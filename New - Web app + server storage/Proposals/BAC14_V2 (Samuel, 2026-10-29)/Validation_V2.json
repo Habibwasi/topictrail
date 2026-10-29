@@ -1,0 +1,96 @@
+{
+  "engine": "PGlite PostgreSQL; mocked Supabase auth.uid and auth.users",
+  "checks": [
+    {
+      "name": "DDL executes in PostgreSQL engine",
+      "passed": true
+    },
+    {
+      "name": "Cross-owner child reference rejected",
+      "passed": true,
+      "code": "23503"
+    },
+    {
+      "name": "Duplicate URL per owner rejected",
+      "passed": true,
+      "code": "23505"
+    },
+    {
+      "name": "Nonqualifying event rejected",
+      "passed": true,
+      "code": "23514"
+    },
+    {
+      "name": "Zero video duration rejected",
+      "passed": true,
+      "code": "22012"
+    },
+    {
+      "name": "Incorrect ratio rejected",
+      "passed": true,
+      "code": "23514"
+    },
+    {
+      "name": "Secret query parameters rejected",
+      "passed": true,
+      "code": "23514"
+    },
+    {
+      "name": "Vector dimension mismatch rejected",
+      "passed": true,
+      "code": "23514"
+    },
+    {
+      "name": "Partial embedding rejected",
+      "passed": true,
+      "code": "23514"
+    },
+    {
+      "name": "Duplicate membership rejected",
+      "passed": true,
+      "code": "23505"
+    },
+    {
+      "name": "Second active consent rejected",
+      "passed": true,
+      "code": "23505"
+    },
+    {
+      "name": "Consent revocation cannot precede grant",
+      "passed": true,
+      "code": "23514"
+    },
+    {
+      "name": "RLS exposes only signed-in owner",
+      "passed": true
+    },
+    {
+      "name": "Client cannot bypass write endpoint",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "Missing identity exposes no rows",
+      "passed": true
+    },
+    {
+      "name": "Anonymous reads denied",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "Item deletion cascades to events chunks memberships",
+      "passed": true
+    },
+    {
+      "name": "Auth account deletion cascades remaining owner records",
+      "passed": true
+    }
+  ],
+  "limits": "No hosted Supabase deployment, live JWT authentication, API/RPC, concurrency, queue or backup restore test. Schema/read-access validation only.",
+  "diagram": {
+    "unique_cell_ids": true,
+    "sql_column_coverage": 54,
+    "white_background_export_visually_reviewed": true
+  }
+}

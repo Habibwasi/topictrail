@@ -1,0 +1,326 @@
+[
+  {
+    "table_name": "consent_records",
+    "column_name": "id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "consent_records",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "consent_records",
+    "column_name": "consent_version",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "consent_records",
+    "column_name": "allowed_types",
+    "data_type": "ARRAY",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "consent_records",
+    "column_name": "given_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "consent_records",
+    "column_name": "revoked_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "content_item_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "position",
+    "data_type": "integer",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "text",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "text_origin",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "content_fingerprint",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "embedding_model",
+    "data_type": "text",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "embedding_version",
+    "data_type": "text",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "embedding_dimension",
+    "data_type": "integer",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "embedding",
+    "data_type": "ARRAY",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_chunks",
+    "column_name": "embedded_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "source_url",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "platform",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "platform_item_id",
+    "data_type": "text",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "title",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "content_type",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "captured_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "last_captured_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "content_items",
+    "column_name": "stored_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "content_item_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "occurred_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "metric",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "observed_value",
+    "data_type": "numeric",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "threshold_value",
+    "data_type": "numeric",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "rule_version",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "watched_seconds",
+    "data_type": "numeric",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "video_duration_seconds",
+    "data_type": "numeric",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "active_dwell_seconds",
+    "data_type": "numeric",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "engagement_events",
+    "column_name": "scroll_depth_ratio",
+    "data_type": "numeric",
+    "is_nullable": "YES"
+  },
+  {
+    "table_name": "topic_memberships",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topic_memberships",
+    "column_name": "topic_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topic_memberships",
+    "column_name": "content_item_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topics",
+    "column_name": "id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topics",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topics",
+    "column_name": "label",
+    "data_type": "text",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topics",
+    "column_name": "created_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "topics",
+    "column_name": "updated_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "user_settings",
+    "column_name": "user_id",
+    "data_type": "uuid",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "user_settings",
+    "column_name": "tracking_paused",
+    "data_type": "boolean",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "user_settings",
+    "column_name": "excluded_sites",
+    "data_type": "ARRAY",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "user_settings",
+    "column_name": "video_threshold",
+    "data_type": "numeric",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "user_settings",
+    "column_name": "archive_generation",
+    "data_type": "bigint",
+    "is_nullable": "NO"
+  },
+  {
+    "table_name": "user_settings",
+    "column_name": "updated_at",
+    "data_type": "timestamp with time zone",
+    "is_nullable": "NO"
+  }
+]

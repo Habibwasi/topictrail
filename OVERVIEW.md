@@ -31,7 +31,8 @@ The project changed architecture partway through. The files are split so the two
 - `Diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the PostgreSQL data schema for the server design. It replaces `TopicTrail_Data_Schema_BAC-14.png` (Electron design).
 - `Diagrams/Earlier drafts/`: v1/v2 of the simplified web-app diagram + preview image, v3 as it was before it was aligned with the data schema, and two earlier versions of the data schema: before `user_keys` was split out, and with `user_keys` before per-user KMS keys replaced it (all 2026-10-29).
 - `Documents/TopicTrail Tech Stack Options.docx`: the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29), with reasons, rejected options (incl. Rust and Supabase) and accepted drawbacks.
-- `Documents/Earlier drafts/`: earlier versions of the Tech Stack Options document and the PRD.
+- `Documents/Earlier drafts/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
+- `Proposals/`: suggestions that are **not** the current design. `BAC14_V2 (Samuel, 2026-10-29)/` is Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
 - The other documents updated to the server design are kept at the top level: the PRD, the non-functional requirements, the FR/NFR spreadsheet and ToS Feasibility (.odt).
 
 ### Top level: shared by both designs
@@ -39,7 +40,8 @@ Project proposal, Agile biweekly report, functional requirements, user stories, 
 
 ## Still to do
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
-- Confirm the stack decision with Samuel (the Agile plan lists it as a joint task).
+- Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
+- Decide: titles only, or also description and page text? The PRD's ToS section says titles and metadata only; the schema and the PRD's *Considerations* allow page text.
 - Ask the supervisor about Google Cloud education credits; otherwise start the $300 / 90-day trial only when deploying for user testing.
 - Try one Cloud Run L4 GPU deployment early to confirm GPU quota.
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.

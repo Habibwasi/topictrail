@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" version="31.1.8">
+  <diagram id="bac14-v2" name="BAC14 V2 Supabase schema">
+    <mxGraphModel page="1" pageWidth="1900" pageHeight="1550" background="#ffffff" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;TopicTrail Data Model / Schema V2&lt;/b&gt;" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;text;strokeColor=none;fillColor=none;fontSize=30;align=left;">
+          <mxGeometry x="30" y="15" width="1840" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="BAC-14 | 29 October 2026 | Supabase PostgreSQL is authoritative | V1 local JSON design retained separately" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;text;strokeColor=none;fillColor=none;align=left;">
+          <mxGeometry x="30" y="65" width="1840" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="extension" value="&lt;b&gt;BROWSER EXTENSION&lt;/b&gt;&lt;br&gt;Dashboard + capture controls | local pending-upload queue and settings cache | signed-in HTTPS requests | remove pending payload only after commit confirmation" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;">
+          <mxGeometry x="25" y="115" width="1850" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="cloud" value="SUPABASE CLOUD / POSTGRESQL" vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;swimlane;fontStyle=1;startSize=42;fillColor=#d5e8d4;swimlaneFillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;rounded=1;">
+          <mxGeometry x="25" y="235" width="1850" height="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" value="&lt;b&gt;auth.users&lt;/b&gt;&lt;br&gt;PK id: uuid&lt;br&gt;Managed by Supabase Auth&lt;br&gt;No duplicate email/password table" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;">
+          <mxGeometry x="45" y="70" width="420" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="user_settings" value="&lt;b&gt;user_settings&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK/FK user_id: uuid&lt;br&gt;tracking_paused: boolean&lt;br&gt;excluded_sites: text[]&lt;br&gt;video_threshold: numeric&lt;br&gt;archive_generation: bigint&lt;br&gt;updated_at: timestamptz&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="45" y="250" width="420" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="consent_records" value="&lt;b&gt;consent_records&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK id: uuid&lt;br&gt;FK user_id: uuid&lt;br&gt;consent_version: text&lt;br&gt;allowed_types: text[]&lt;br&gt;given_at: timestamptz&lt;br&gt;revoked_at?: timestamptz&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="45" y="550" width="420" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="content_items" value="&lt;b&gt;content_items&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK id: uuid&lt;br&gt;FK user_id: uuid&lt;br&gt;source_url: text&lt;br&gt;platform: text&lt;br&gt;platform_item_id?: text&lt;br&gt;title: text&lt;br&gt;content_type: text&lt;br&gt;captured_at: timestamptz&lt;br&gt;last_captured_at: timestamptz&lt;br&gt;stored_at: timestamptz&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="535" y="250" width="500" height="365" as="geometry" />
+        </mxCell>
+        <mxCell id="engagement_events" value="&lt;b&gt;engagement_events&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK id: uuid&lt;br&gt;FK user_id: uuid&lt;br&gt;FK content_item_id: uuid&lt;br&gt;occurred_at: timestamptz&lt;br&gt;metric: text&lt;br&gt;observed_value: numeric&lt;br&gt;threshold_value: numeric&lt;br&gt;rule_version: text&lt;br&gt;watched_seconds?: numeric&lt;br&gt;video_duration_seconds?: numeric&lt;br&gt;active_dwell_seconds?: numeric&lt;br&gt;scroll_depth_ratio?: numeric&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="1120" y="90" width="680" height="455" as="geometry" />
+        </mxCell>
+        <mxCell id="content_chunks" value="&lt;b&gt;content_chunks&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK id: uuid&lt;br&gt;FK user_id: uuid&lt;br&gt;FK content_item_id: uuid&lt;br&gt;position: integer&lt;br&gt;text: text&lt;br&gt;text_origin: text&lt;br&gt;content_fingerprint: text&lt;br&gt;embedding_model?: text&lt;br&gt;embedding_version?: text&lt;br&gt;embedding_dimension?: integer&lt;br&gt;embedding?: real[]&lt;br&gt;embedded_at?: timestamptz&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="535" y="700" width="500" height="405" as="geometry" />
+        </mxCell>
+        <mxCell id="topics" value="&lt;b&gt;topics&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK id: uuid&lt;br&gt;FK user_id: uuid&lt;br&gt;label: text&lt;br&gt;created_at: timestamptz&lt;br&gt;updated_at: timestamptz&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="45" y="850" width="420" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="topic_memberships" value="&lt;b&gt;topic_memberships&lt;/b&gt;&lt;hr&gt;&lt;div style=&quot;text-align:left;line-height:1.35&quot;&gt;PK/FK user_id: uuid&lt;br&gt;PK/FK topic_id: uuid&lt;br&gt;PK/FK content_item_id: uuid&lt;/div&gt;" vertex="1" parent="cloud" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;align=left;verticalAlign=top;spacing=14;">
+          <mxGeometry x="1120" y="840" width="680" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="auth_settings" value="1 → 0..1 settings" edge="1" parent="cloud" source="auth" target="user_settings" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#444444;fontColor=#111111;fontSize=14;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="auth_items" value="1 → 0..* items" edge="1" parent="cloud" source="auth" target="content_items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#444444;fontColor=#111111;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="505" y="135" />
+              <mxPoint x="505" y="220" />
+              <mxPoint x="785" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item_events" value="1 → 0..*" edge="1" parent="cloud" source="content_items" target="engagement_events" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#444444;fontColor=#111111;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=0.25;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="item_chunks" value="1 → 0..* title chunks" edge="1" parent="cloud" source="content_items" target="content_chunks" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#444444;fontColor=#111111;fontSize=14;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="topic_members" value="1 → 0..* memberships" edge="1" parent="cloud" source="topics" target="topic_memberships" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#444444;fontColor=#111111;fontSize=14;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="255" y="1130" />
+              <mxPoint x="1470" y="1130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="item_members" value="1 → 0..* memberships" edge="1" parent="cloud" source="content_items" target="topic_memberships" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#444444;fontColor=#111111;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=0.8;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="535" />
+              <mxPoint x="1070" y="790" />
+              <mxPoint x="1460" y="790" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cloudnotes" value="&lt;b&gt;Ownership and integrity&lt;/b&gt;&lt;br&gt;Every public row belongs to auth.users via user_id. Child references include user_id, preventing cross-account links. Account deletion cascades.&lt;br&gt;RLS permits own-row reads only. Client writes are denied until transactional API/RPC endpoints are implemented. Ingestion must commit an item and its qualifying event together.&lt;br&gt;PK/FK = database keys. ? = nullable. Arrays and model metadata are provisional; no embedding model or vector-search index has been selected." vertex="1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=15;fontColor=#111111;strokeColor=#333333;fillColor=#ffffff;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;">
+          <mxGeometry x="45" y="1398" width="1810" height="115" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

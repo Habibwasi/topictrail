@@ -1,0 +1,52 @@
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'node:fs';
+const root=process.argv[2]; if(!root) throw Error("Pass the schema directory including trailing slash");
+const db=new PGlite();
+const checks=[];
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const I='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',J='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const T='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+async function ok(name,fn){await fn();checks.push({name,passed:true});}
+async function denied(name,sql){try{await db.exec(sql);}catch(e){checks.push({name,passed:true,code:e.code});return;}throw Error('Expected rejection: '+name);}
+await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+GRANT USAGE ON SCHEMA public,auth TO anon,authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated;`);
+await ok('DDL executes in PostgreSQL engine',()=>db.exec(fs.readFileSync(root+'TopicTrail_BAC14_V2.sql','utf8')));
+await db.exec(`INSERT INTO auth.users VALUES ('${A}'),('${B}');
+INSERT INTO public.user_settings(user_id) VALUES ('${A}'),('${B}');
+INSERT INTO public.consent_records(id,user_id,consent_version,allowed_types) VALUES(gen_random_uuid(),'${A}','v1',ARRAY['VIDEO']);
+INSERT INTO public.content_items(id,user_id,source_url,platform,title,content_type,captured_at,last_captured_at) VALUES
+('${I}','${A}','https://example.com/a','web','Alpha','ARTICLE',now(),now()),
+('${J}','${B}','https://example.com/b','web','Beta','ARTICLE',now(),now());
+INSERT INTO public.topics(id,user_id,label) VALUES ('${T}','${A}','Test topic');`);
+await denied('Cross-owner child reference rejected',`INSERT INTO engagement_events(id,user_id,content_item_id,occurred_at,metric,observed_value,threshold_value,rule_version,watched_seconds) VALUES (gen_random_uuid(),'${B}','${I}',now(),'watch_seconds',10,5,'test',10)`);
+await denied('Duplicate URL per owner rejected',`INSERT INTO content_items SELECT gen_random_uuid(),user_id,source_url,platform,platform_item_id,title,content_type,captured_at,last_captured_at,stored_at FROM content_items WHERE id='${I}'`);
+await denied('Nonqualifying event rejected',`INSERT INTO engagement_events(id,user_id,content_item_id,occurred_at,metric,observed_value,threshold_value,rule_version,watched_seconds) VALUES (gen_random_uuid(),'${A}','${I}',now(),'watch_seconds',1,5,'test',1)`);
+await denied('Zero video duration rejected',`INSERT INTO engagement_events(id,user_id,content_item_id,occurred_at,metric,observed_value,threshold_value,rule_version,watched_seconds,video_duration_seconds) VALUES(gen_random_uuid(),'${A}','${I}',now(),'watch_ratio',0.1,0.1,'test',1,0)`);
+await denied('Incorrect ratio rejected',`INSERT INTO engagement_events(id,user_id,content_item_id,occurred_at,metric,observed_value,threshold_value,rule_version,watched_seconds,video_duration_seconds) VALUES(gen_random_uuid(),'${A}','${I}',now(),'watch_ratio',0.2,0.1,'test',10,100)`);
+await denied('Secret query parameters rejected',`UPDATE content_items SET source_url='https://example.com/a?token=secret' WHERE id='${I}'`);
+await denied('Vector dimension mismatch rejected',`INSERT INTO content_chunks VALUES(gen_random_uuid(),'${A}','${I}',0,'Alpha','title','abc','model','v1',3,ARRAY[0.1,0.2]::real[],now())`);
+await denied('Partial embedding rejected',`INSERT INTO content_chunks(id,user_id,content_item_id,position,text,content_fingerprint,embedding_model) VALUES(gen_random_uuid(),'${A}','${I}',0,'Alpha','abc','model')`);
+await db.exec(`INSERT INTO engagement_events(id,user_id,content_item_id,occurred_at,metric,observed_value,threshold_value,rule_version,watched_seconds,video_duration_seconds) VALUES(gen_random_uuid(),'${A}','${I}',now(),'watch_ratio',0.1,0.1,'prototype-video-ratio-v1',10,100);
+INSERT INTO content_chunks(id,user_id,content_item_id,position,text,content_fingerprint) VALUES(gen_random_uuid(),'${A}','${I}',0,'Alpha','abc');
+INSERT INTO topic_memberships VALUES('${A}','${T}','${I}');`);
+await denied('Duplicate membership rejected',`INSERT INTO topic_memberships VALUES('${A}','${T}','${I}')`);
+await denied('Second active consent rejected',`INSERT INTO consent_records(id,user_id,consent_version,allowed_types) VALUES(gen_random_uuid(),'${A}','v2',ARRAY['VIDEO'])`);
+await denied('Consent revocation cannot precede grant',`UPDATE consent_records SET revoked_at=given_at-interval '1 second' WHERE user_id='${A}'`);
+await db.exec(`SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','${A}',false)`);
+await ok('RLS exposes only signed-in owner',async()=>{const r=await db.query('SELECT id FROM content_items');if(r.rows.length!==1||r.rows[0].id!==I)throw Error('RLS failed');});
+await denied('Client cannot bypass write endpoint',`DELETE FROM content_items WHERE id='${I}'`);
+await db.exec(`SELECT set_config('request.jwt.claim.sub','',false)`);
+await ok('Missing identity exposes no rows',async()=>{if((await db.query('SELECT * FROM content_items')).rows.length)throw Error('leak');});
+await db.exec('RESET ROLE; SET ROLE anon');
+await denied('Anonymous reads denied','SELECT * FROM content_items');
+await db.exec('RESET ROLE');
+await ok('Item deletion cascades to events chunks memberships',async()=>{await db.exec(`DELETE FROM content_items WHERE id='${I}'`);for(const t of ['engagement_events','content_chunks','topic_memberships']){if((await db.query('SELECT * FROM '+t)).rows.length)throw Error(t);}});
+await ok('Auth account deletion cascades remaining owner records',async()=>{await db.exec(`DELETE FROM auth.users WHERE id='${A}'`);if((await db.query('SELECT * FROM user_settings WHERE user_id=$1',[A])).rows.length)throw Error('settings remain');if((await db.query('SELECT * FROM topics WHERE user_id=$1',[A])).rows.length)throw Error('topics remain');});
+const catalog=(await db.query("SELECT table_name,column_name,data_type,is_nullable FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position")).rows;
+fs.writeFileSync(root+'schema_columns.json',JSON.stringify(catalog,null,2));
+fs.writeFileSync(root+'Validation_V2.json',JSON.stringify({engine:'PGlite PostgreSQL; mocked Supabase auth.uid and auth.users',checks,limits:'No hosted Supabase deployment, live JWT authentication, API/RPC, concurrency, queue or backup restore test. Schema/read-access validation only.'},null,2));
+console.log(JSON.stringify({passed:checks.length,tables:[...new Set(catalog.map(x=>x.table_name))]}));
+await db.close();

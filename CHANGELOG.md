@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-29 — Ideas from Samuel's BAC-14 V2 adopted; V2 kept as a proposal
+
+**Who:** Edited by Claude Code at Habib's request, based on Samuel's BAC-14 V2 delivery.
+
+**Why:** Samuel delivered a schema revision (BAC-14 V2) that assumed Supabase and plain-text storage, because the tech stack decision wasn't recorded yet when he checked. Those parts conflict with the decision and with NFR-6, but several of his ideas close real gaps in the current design.
+
+**What changed:**
+- `TopicTrail_Data_Schema_WebApp.drawio`:
+  - `user_settings`: new `archiveGeneration` (raised on every deletion and on consent revocation); `trackingPaused` now defaults to **true**.
+  - `consent_records`: at most one active consent per user.
+  - `content_items`, `topics` and `summaries` get `UNIQUE (userId, id)`. Engagement events, chunks, topic memberships and summary sources point to their parents through `(userId, id)` pairs, so the database refuses links between accounts. Topic memberships and summary sources now carry `userId`.
+  - *Keys & rules* note: upload rules (user from the login token; consent, settings and generation checked in one transaction; confirmation only after commit; retries never duplicate). *Deleting data* note: the date-range definition and how `archiveGeneration` rejects stale queued uploads.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `UserSettings.archiveGeneration`. The login note now says `userId` is always taken from the token.
+- `TopicTrail_CRC_Cards_WebApp.drawio`: SyncService, PrivacyService and UserSettings cards updated to match.
+- NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet now define clearing a date range: items whose capture time falls in [from, to), not all activity in that period. The PRD's deletion edge case mentions `archiveGeneration`.
+- Samuel's delivery moved, unchanged, to `New - Web app + server storage/Proposals/BAC14_V2 (Samuel, 2026-10-29)/`, after checking it against his own `SHA256.json`. New `REVIEW.md` there lists what was adopted and what wasn't, and why. The duplicate zip had already been removed.
+- `OVERVIEW.md`: new `Proposals/` folder; new to-do on titles only vs. page text. `AGENTS.md`: proposals go in `Proposals/` or a pull request.
+
+**Backups:** `…_before-samuel-merge` copies of the data schema, class diagram and CRC cards are in `Diagrams/Earlier drafts/`; those of the PRD, the NFR document and the FR/NFR spreadsheet are in `Documents/Earlier drafts/`.
+
+---
+
 ## 2026-10-29 — Project folder put under Git and shared on GitHub
 
 **Who:** Set up by Claude Code at Habib's request.

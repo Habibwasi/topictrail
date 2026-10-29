@@ -7,7 +7,7 @@ TopicTrail is a BSc Software Engineering bachelor project by Habib Ahmed Wasi an
 2. The top entries of `CHANGELOG.md`: what changed recently and why.
 3. For the current design: `New - Web app + server storage/` (class diagram v3, data schema, CRC cards) and the *Decision* section at the end of `New - Web app + server storage/Documents/TopicTrail Tech Stack Options.docx`.
 
-`Old - Electron app + local storage/` is history. Don't edit it or design from it.
+`Old - Electron app + local storage/` is history. Don't edit it or design from it. `New - Web app + server storage/Proposals/` holds suggestions that are not the current design; each has a `REVIEW.md` saying what was adopted. To propose a change, add a folder there (or open a pull request) instead of sending files outside the repo.
 
 ## Decided stack (2026-10-29)
 Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase Hosting, Python FastAPI on Cloud Run (EU region), Firebase Authentication, Cloud SQL PostgreSQL, Cloud KMS + Tink with one KMS key per user, Cloud Tasks, CPU embeddings, an open-weight LLM on a Cloud Run GPU, and BERTopic for topic grouping (k-means as baseline). NFR-6 requires self-hosted models: never send captured content to a third-party AI service.
