@@ -1,0 +1,8 @@
+* text=auto
+
+# Office files, PDFs and images can't be merged line by line
+*.docx binary
+*.xlsx binary
+*.odt binary
+*.pdf binary
+*.png binary

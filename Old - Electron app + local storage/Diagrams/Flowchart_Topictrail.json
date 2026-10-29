@@ -1,0 +1,396 @@
+{
+  "version": "31.7.0",
+  "data": "<mxfile host=\"app.diagrams.net\"><diagram id=\"C5RBs43oDa-KdzZeNtuy\" name=\"Page-1\"><mxGraphModel dx=\"1817\" dy=\"2289\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\" page=\"1\" pageScale=\"1\" pageWidth=\"827\" pageHeight=\"1169\" math=\"0\" shadow=\"1\"><root><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-0\"/><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-1\" parent=\"WIyWlLk6GJQsqaUBKTNV-0\"/><mxCell id=\"2hVAvTi6HpyhYQskuAXI-31\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" value=\"\" vertex=\"1\"><mxGeometry height=\"760\" width=\"770\" x=\"790\" y=\"-40\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-12\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"\" vertex=\"1\"><mxGeometry height=\"1140\" width=\"710\" x=\"-150\" y=\"-40\" as=\"geometry\"/></mxCell><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-2\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"WIyWlLk6GJQsqaUBKTNV-3\" style=\"rounded=0;html=1;jettySize=auto;orthogonalLoop=1;fontSize=8;endArrow=block;endFill=0;endSize=8;strokeWidth=1;shadow=0;labelBackgroundColor=none;edgeStyle=orthogonalEdgeStyle;sketch=1;curveFitting=1;jiggle=2;fontFamily=Comic Sans MS;\" target=\"WIyWlLk6GJQsqaUBKTNV-6\" value=\"\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-3\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;fontSize=8;glass=0;strokeWidth=1;shadow=0;sketch=1;curveFitting=1;jiggle=2;fontFamily=Comic Sans MS;\" value=\"Browser Extension&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"40\" width=\"120\" x=\"160\" y=\"80\" as=\"geometry\"/></mxCell><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-6\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rhombus;whiteSpace=wrap;html=1;shadow=0;fontFamily=Comic Sans MS;fontSize=8;align=center;strokeWidth=1;spacing=6;spacingTop=-4;fillColor=#f8cecc;strokeColor=#b85450;sketch=1;curveFitting=1;jiggle=2;\" value=\"Toogle\" vertex=\"1\"><mxGeometry height=\"80\" width=\"100\" x=\"170\" y=\"170\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-0\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"WIyWlLk6GJQsqaUBKTNV-6\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"WIyWlLk6GJQsqaUBKTNV-3\"><mxGeometry relative=\"1\" as=\"geometry\"><mxPoint x=\"170\" y=\"330\" as=\"sourcePoint\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-2\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-0\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"No\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.8857\" y=\"-6\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-3\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"WIyWlLk6GJQsqaUBKTNV-11\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-4\"><mxGeometry relative=\"1\" as=\"geometry\"><mxPoint x=\"220\" y=\"400\" as=\"targetPoint\"/></mxGeometry></mxCell><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-11\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;fontSize=8;glass=0;strokeWidth=1;shadow=0;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;sketch=1;curveFitting=1;jiggle=2;fontFamily=Comic Sans MS;\" value=\"Content Capture mecanism&amp;nbsp;&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"40\" width=\"120\" x=\"160\" y=\"300\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-6\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-4\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-5\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-7\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-6\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Yes\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"0.28\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-22\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-4\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-21\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-23\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-22\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"No\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.1014\" y=\"1\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-4\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rhombus;whiteSpace=wrap;html=1;shapeInside=1;fillColor=#f8cecc;strokeColor=#b85450;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"&lt;div&gt;Service worker&amp;nbsp;&lt;br&gt;(Engagement&lt;br&gt;Detection)&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;\" vertex=\"1\"><mxGeometry height=\"110\" width=\"130\" x=\"155\" y=\"410\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-19\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-5\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-18\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-5\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Storage/persistant memory&amp;nbsp;&lt;br&gt;(chrome.storage.local&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;)&lt;/span&gt;\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"160\" y=\"620\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-16\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-11\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"WIyWlLk6GJQsqaUBKTNV-3\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-11\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;rotation=45;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"\" vertex=\"1\"><mxGeometry height=\"30\" width=\"15\" x=\"212.5\" y=\"10\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-25\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-18\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-24\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-29\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-25\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Yes\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.4\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-26\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-18\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-5\"><mxGeometry relative=\"1\" as=\"geometry\"><Array as=\"points\"><mxPoint x=\"330\" y=\"785\"/><mxPoint x=\"330\" y=\"650\"/></Array></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-27\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-26\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"No\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.72\" y=\"2\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-18\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rhombus;whiteSpace=wrap;html=1;shapeInside=1;fillColor=#f8cecc;strokeColor=#b85450;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Relay&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"90\" width=\"90\" x=\"175\" y=\"740\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-20\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Electron App&lt;br&gt;(UI)\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"160\" y=\"1020\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-21\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Dropped&lt;div&gt;&lt;br&gt;&lt;/div&gt;\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"354\" y=\"435\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-30\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-24\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-20\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-8\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-30\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Yes\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"0.3333\" y=\"-3\" as=\"geometry\"><mxPoint x=\"3\" y=\"-10\" as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-33\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-24\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-5\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-34\" connectable=\"0\" parent=\"4z1rX2rKMFKpoFHSgU28-33\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"No\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.8606\" y=\"-2\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-4\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-24\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=1;exitDx=0;exitDy=0;endArrow=none;endFill=0;curved=1;dashed=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"2hVAvTi6HpyhYQskuAXI-3\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-24\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rhombus;whiteSpace=wrap;html=1;shapeInside=1;fillColor=#f8cecc;strokeColor=#b85450;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Socket&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"80\" width=\"80\" x=\"180\" y=\"880\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-18\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-35\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Comic Sans MS;endArrow=block;endFill=0;fontSize=8;\" target=\"2hVAvTi6HpyhYQskuAXI-5\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-35\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"Electron App&lt;br&gt;(UI)\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"960\" y=\"90\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-37\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-36\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0;exitDx=80;exitDy=65;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;curved=1;endArrow=none;endFill=0;dashed=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"WIyWlLk6GJQsqaUBKTNV-11\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-36\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"&lt;b&gt;&lt;span lang=&quot;EN-US&quot; style=&quot;&quot;&gt;The&lt;br&gt;page content or the content script is the capture mechanism that checks on the&lt;br&gt;user playing a video or reading stuff&lt;/span&gt;&lt;/b&gt;\" vertex=\"1\"><mxGeometry height=\"100\" width=\"80\" x=\"-110\" y=\"300\" as=\"geometry\"/></mxCell><mxCell id=\"4z1rX2rKMFKpoFHSgU28-38\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"&lt;b&gt;&lt;span lang=&quot;EN-US&quot; style=&quot;&quot;&gt;&lt;font&gt;&amp;nbsp;the service worker. That's&lt;br&gt;our engagement detection that holds the algorithms to filter out the content he&lt;br&gt;or she is consuming, which is sent to the chrome.storage.local file.&lt;/font&gt;&lt;/span&gt;&lt;/b&gt;\" vertex=\"1\"><mxGeometry height=\"100\" width=\"80\" x=\"-100\" y=\"460\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-0\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"4z1rX2rKMFKpoFHSgU28-4\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.975;entryY=0.537;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=none;endFill=0;curved=1;dashed=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-38\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-2\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-1\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0;exitDx=80;exitDy=65;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=none;endFill=0;curved=1;dashed=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-18\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"&lt;b&gt;&lt;span lang=&quot;EN-US&quot; style=&quot;&quot;&gt;&lt;font&gt;a small relay that Chrome&lt;br&gt;launches and passes messages over a socket&lt;/font&gt;&lt;/span&gt;&lt;/b&gt;\" vertex=\"1\"><mxGeometry height=\"100\" width=\"80\" x=\"-100\" y=\"620\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-3\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"&lt;b&gt;&lt;span lang=&quot;EN-US&quot; style=&quot;&quot;&gt;&lt;font&gt;a socket (which is a bridge between the&lt;br&gt;Electron app and the extension)&lt;/font&gt;&lt;/span&gt;&lt;/b&gt;\" vertex=\"1\"><mxGeometry height=\"100\" width=\"80\" x=\"-80\" y=\"930\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-17\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-5\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Comic Sans MS;endArrow=block;endFill=0;fontSize=8;\" target=\"2hVAvTi6HpyhYQskuAXI-9\"><mxGeometry relative=\"1\" as=\"geometry\"><Array as=\"points\"><mxPoint x=\"1020\" y=\"300\"/><mxPoint x=\"1020\" y=\"300\"/></Array></mxGeometry></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-19\" connectable=\"0\" parent=\"2hVAvTi6HpyhYQskuAXI-17\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Comic Sans MS;fontSize=8;\" value=\"Yes\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.1941\" as=\"geometry\"><mxPoint y=\"-1\" as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-5\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;fillColor=#fff2cc;strokeColor=#d6b656;\" value=\"Search/Retrival&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"960\" y=\"210\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-21\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-9\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" target=\"2hVAvTi6HpyhYQskuAXI-20\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-22\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-9\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" target=\"2hVAvTi6HpyhYQskuAXI-23\"><mxGeometry relative=\"1\" as=\"geometry\"><mxPoint x=\"1150\" y=\"390\" as=\"targetPoint\"/></mxGeometry></mxCell><mxCell id=\"emso4xh58ic9CKIub2XZ-0\" connectable=\"0\" parent=\"2hVAvTi6HpyhYQskuAXI-22\" style=\"edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" value=\"No\" vertex=\"1\"><mxGeometry relative=\"1\" x=\"-0.2333\" y=\"-4\" as=\"geometry\"><mxPoint as=\"offset\"/></mxGeometry></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-9\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rhombus;whiteSpace=wrap;html=1;shapeInside=1;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;fillColor=#f8cecc;strokeColor=#b85450;\" value=\"keyword&lt;br&gt;+&lt;br&gt;&lt;span style=&quot;text-decoration-line: inherit; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Semantic&lt;/span&gt;Intelligent search&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"120\" width=\"120\" x=\"960\" y=\"330\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-13\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;sketch=1;curveFitting=1;jiggle=2;fontSize=15;fontFamily=Comic Sans MS;\" value=\"&lt;b&gt;&lt;u&gt;&lt;font&gt;Capture Flow&lt;/font&gt;&lt;/u&gt;&lt;/b&gt;\" vertex=\"1\"><mxGeometry height=\"30\" width=\"150\" x=\"130\" y=\"-40\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-15\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-14\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=block;endFill=0;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" target=\"4z1rX2rKMFKpoFHSgU28-35\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-14\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;rotation=45;sketch=1;curveFitting=1;jiggle=2;fontSize=8;fontFamily=Comic Sans MS;\" value=\"\" vertex=\"1\"><mxGeometry height=\"30\" width=\"15\" x=\"1012.4999025766973\" y=\"9.99990257669732\" as=\"geometry\"/></mxCell><mxCell id=\"WIyWlLk6GJQsqaUBKTNV-4\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"WIyWlLk6GJQsqaUBKTNV-6\" style=\"rounded=0;html=1;jettySize=auto;orthogonalLoop=1;fontSize=8;endArrow=block;endFill=0;endSize=8;strokeWidth=1;shadow=0;labelBackgroundColor=none;edgeStyle=orthogonalEdgeStyle;sketch=1;curveFitting=1;jiggle=2;fontFamily=Comic Sans MS;\" target=\"WIyWlLk6GJQsqaUBKTNV-11\" value=\"Yes\"><mxGeometry relative=\"1\" x=\"-0.2\" as=\"geometry\"><mxPoint as=\"offset\"/><mxPoint x=\"220\" y=\"290\" as=\"targetPoint\"/></mxGeometry></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-25\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-20\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" target=\"2hVAvTi6HpyhYQskuAXI-27\"><mxGeometry relative=\"1\" as=\"geometry\"><mxPoint x=\"1170\" y=\"555\" as=\"targetPoint\"/></mxGeometry></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-20\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;fillColor=#e1d5e7;strokeColor=#9673a6;\" value=\"Result&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"960\" y=\"525\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-23\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" value=\"clear Error&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"1140\" y=\"360\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-24\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;fillColor=#fff2cc;strokeColor=#d6b656;\" value=\"Summarization&amp;nbsp;\" vertex=\"1\"><mxGeometry height=\"60\" width=\"120\" x=\"1380\" y=\"525\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-28\" edge=\"1\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" source=\"2hVAvTi6HpyhYQskuAXI-27\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;\" target=\"2hVAvTi6HpyhYQskuAXI-24\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-27\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"rhombus;whiteSpace=wrap;html=1;shapeInside=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fontFamily=Architects Daughter;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DArchitects%2BDaughter;fillColor=#f8cecc;strokeColor=#b85450;\" value=\"Searched topic\" vertex=\"1\"><mxGeometry height=\"80\" width=\"80\" x=\"1190\" y=\"515\" as=\"geometry\"/></mxCell><mxCell id=\"2hVAvTi6HpyhYQskuAXI-33\" parent=\"WIyWlLk6GJQsqaUBKTNV-1\" style=\"text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;sketch=1;curveFitting=1;jiggle=2;fontSize=15;fontFamily=Comic Sans MS;\" value=\"&lt;b&gt;&lt;u&gt;&lt;font&gt;user Flow&lt;/font&gt;&lt;/u&gt;&lt;/b&gt;\" vertex=\"1\"><mxGeometry height=\"30\" width=\"150\" x=\"1125\" y=\"-40\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>",
+  "pages": [
+    {
+      "id": "C5RBs43oDa-KdzZeNtuy",
+      "name": "Page-1",
+      "cells": [
+        {
+          "id": "WIyWlLk6GJQsqaUBKTNV-1",
+          "type": "layer"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-31",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-12",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1"
+        },
+        {
+          "id": "WIyWlLk6GJQsqaUBKTNV-2",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "WIyWlLk6GJQsqaUBKTNV-3",
+          "target": "WIyWlLk6GJQsqaUBKTNV-6"
+        },
+        {
+          "id": "WIyWlLk6GJQsqaUBKTNV-3",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Browser Extension&nbsp;"
+        },
+        {
+          "id": "WIyWlLk6GJQsqaUBKTNV-6",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Toogle"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-0",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "WIyWlLk6GJQsqaUBKTNV-6",
+          "target": "WIyWlLk6GJQsqaUBKTNV-3"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-2",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-0",
+          "label": "No"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-3",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "WIyWlLk6GJQsqaUBKTNV-11",
+          "target": "4z1rX2rKMFKpoFHSgU28-4"
+        },
+        {
+          "id": "WIyWlLk6GJQsqaUBKTNV-11",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Content Capture mecanism&nbsp;&nbsp;"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-6",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-4",
+          "target": "4z1rX2rKMFKpoFHSgU28-5"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-7",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-6",
+          "label": "Yes"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-22",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-4",
+          "target": "4z1rX2rKMFKpoFHSgU28-21"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-23",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-22",
+          "label": "No"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-4",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Service worker \n(Engagement\nDetection)",
+          "html": "<div>Service worker&nbsp;<br>(Engagement<br>Detection)</div><div><br></div>"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-19",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-5",
+          "target": "4z1rX2rKMFKpoFHSgU28-18"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-5",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Storage/persistant memory \n(chrome.storage.local)",
+          "html": "Storage/persistant memory&nbsp;<br>(chrome.storage.local<span style=\"background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));\">)</span>"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-16",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-11",
+          "target": "WIyWlLk6GJQsqaUBKTNV-3"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-11",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-25",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-18",
+          "target": "4z1rX2rKMFKpoFHSgU28-24"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-29",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-25",
+          "label": "Yes"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-26",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-18",
+          "target": "4z1rX2rKMFKpoFHSgU28-5"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-27",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-26",
+          "label": "No"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-18",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Relay&nbsp;"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-20",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Electron App\n(UI)",
+          "html": "Electron App<br>(UI)"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-21",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Dropped",
+          "html": "Dropped<div><br></div>"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-30",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-24",
+          "target": "4z1rX2rKMFKpoFHSgU28-20"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-8",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-30",
+          "label": "Yes"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-33",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-24",
+          "target": "4z1rX2rKMFKpoFHSgU28-5"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-34",
+          "type": "node",
+          "parent": "4z1rX2rKMFKpoFHSgU28-33",
+          "label": "No"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-4",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-24",
+          "target": "2hVAvTi6HpyhYQskuAXI-3"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-24",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Socket&nbsp;"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-18",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-35",
+          "target": "2hVAvTi6HpyhYQskuAXI-5"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-35",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Electron App\n(UI)",
+          "html": "Electron App<br>(UI)"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-37",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-36",
+          "target": "WIyWlLk6GJQsqaUBKTNV-11"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-36",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "The\npage content or the content script is the capture mechanism that checks on the\nuser playing a video or reading stuff",
+          "html": "<b><span lang=\"EN-US\" style=\"\">The<br>page content or the content script is the capture mechanism that checks on the<br>user playing a video or reading stuff</span></b>"
+        },
+        {
+          "id": "4z1rX2rKMFKpoFHSgU28-38",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "the service worker. That's\nour engagement detection that holds the algorithms to filter out the content he\nor she is consuming, which is sent to the chrome.storage.local file.",
+          "html": "<b><span lang=\"EN-US\" style=\"\"><font>&nbsp;the service worker. That's<br>our engagement detection that holds the algorithms to filter out the content he<br>or she is consuming, which is sent to the chrome.storage.local file.</font></span></b>"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-0",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "4z1rX2rKMFKpoFHSgU28-4",
+          "target": "4z1rX2rKMFKpoFHSgU28-38"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-2",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-1",
+          "target": "4z1rX2rKMFKpoFHSgU28-18"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-1",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "a small relay that Chrome\nlaunches and passes messages over a socket",
+          "html": "<b><span lang=\"EN-US\" style=\"\"><font>a small relay that Chrome<br>launches and passes messages over a socket</font></span></b>"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-3",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "a socket (which is a bridge between the\nElectron app and the extension)",
+          "html": "<b><span lang=\"EN-US\" style=\"\"><font>a socket (which is a bridge between the<br>Electron app and the extension)</font></span></b>"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-17",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-5",
+          "target": "2hVAvTi6HpyhYQskuAXI-9"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-19",
+          "type": "node",
+          "parent": "2hVAvTi6HpyhYQskuAXI-17",
+          "label": "Yes"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-5",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Search/Retrival&nbsp;"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-21",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-9",
+          "target": "2hVAvTi6HpyhYQskuAXI-20"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-22",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-9",
+          "target": "2hVAvTi6HpyhYQskuAXI-23"
+        },
+        {
+          "id": "emso4xh58ic9CKIub2XZ-0",
+          "type": "node",
+          "parent": "2hVAvTi6HpyhYQskuAXI-22",
+          "label": "No"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-9",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "keyword\n+\nSemanticIntelligent search",
+          "html": "keyword<br>+<br><span style=\"text-decoration-line: inherit; background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));\">Semantic</span>Intelligent search&nbsp;"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-13",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Capture Flow",
+          "html": "<b><u><font>Capture Flow</font></u></b>"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-15",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-14",
+          "target": "4z1rX2rKMFKpoFHSgU28-35"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-14",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1"
+        },
+        {
+          "id": "WIyWlLk6GJQsqaUBKTNV-4",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "WIyWlLk6GJQsqaUBKTNV-6",
+          "target": "WIyWlLk6GJQsqaUBKTNV-11",
+          "label": "Yes"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-25",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-20",
+          "target": "2hVAvTi6HpyhYQskuAXI-27"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-20",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Result&nbsp;"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-23",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "clear Error&nbsp;"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-24",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Summarization&nbsp;"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-28",
+          "type": "edge",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "source": "2hVAvTi6HpyhYQskuAXI-27",
+          "target": "2hVAvTi6HpyhYQskuAXI-24"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-27",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "Searched topic"
+        },
+        {
+          "id": "2hVAvTi6HpyhYQskuAXI-33",
+          "type": "node",
+          "parent": "WIyWlLk6GJQsqaUBKTNV-1",
+          "label": "user Flow",
+          "html": "<b><u><font>user Flow</font></u></b>"
+        }
+      ]
+    }
+  ]
+}

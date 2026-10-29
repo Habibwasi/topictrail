@@ -1,0 +1,166 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="schema-webapp" name="Data Schema (Web App)">
+    <mxGraphModel dx="2258" dy="2065" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2260" pageHeight="1850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;fontSize=28;fontStyle=1;align=left;verticalAlign=middle;" value="TopicTrail — Data Schema (Web App + Server)" vertex="1">
+          <mxGeometry height="44" width="1600" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" parent="1" style="text;html=1;fontSize=14;align=left;verticalAlign=middle;fontColor=#555555;whiteSpace=wrap;" value="Replaces BAC-14 (Electron · single local JSON archive). PostgreSQL on the TopicTrail server · one archive per user · OAuth login · per-user encryption · prototype threshold: watched seconds ÷ video length ≥ 0.1 (user-adjustable)" vertex="1">
+          <mxGeometry height="30" width="2160" x="40" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="band0" parent="1" style="rounded=1;arcSize=2;html=1;fillColor=#e1d5e7;opacity=35;strokeColor=#9673a6;dashed=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=8;fontSize=15;fontStyle=1;textOpacity=100;" value="Account &amp; privacy" vertex="1">
+          <mxGeometry height="276" width="2200" x="20" y="124" as="geometry" />
+        </mxCell>
+        <mxCell id="band1" parent="1" style="rounded=1;arcSize=2;html=1;fillColor=#dae8fc;opacity=35;strokeColor=#6c8ebf;dashed=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=8;fontSize=15;fontStyle=1;textOpacity=100;" value="Captured content" vertex="1">
+          <mxGeometry height="416" width="2200" x="20" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="band2" parent="1" style="rounded=1;arcSize=2;html=1;fillColor=#ffe6cc;opacity=35;strokeColor=#d79b00;dashed=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=8;fontSize=15;fontStyle=1;textOpacity=100;" value="Derived data (recomputed by background jobs)" vertex="1">
+          <mxGeometry height="396" width="2200" x="20" y="924" as="geometry" />
+        </mxCell>
+        <mxCell id="user_settings" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="user_settings" vertex="1">
+          <mxGeometry height="170" width="480" x="40" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="user_settings_b" parent="user_settings" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK/FK&lt;/b&gt; userId: UUID → users&lt;br&gt;engagementThreshold: real  DEFAULT 0.1&lt;br&gt;continuationTimeSec: int&lt;br&gt;excludedSites: text[]&lt;br&gt;trackingPaused: boolean  DEFAULT false&lt;br&gt;updatedAt: timestamptz" vertex="1">
+          <mxGeometry height="136" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="users" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="users" vertex="1">
+          <mxGeometry height="190" width="480" x="600" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="users_b" parent="users" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;email: citext  UNIQUE&lt;br&gt;oauthProvider: text&lt;br&gt;oauthSubject: text&lt;br&gt;&lt;i&gt;UNIQUE (oauthProvider, oauthSubject)&lt;/i&gt;&lt;br&gt;createdAt: timestamptz&lt;br&gt;deletionRequestedAt?: timestamptz" vertex="1">
+          <mxGeometry height="156" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="consent_records" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="consent_records" vertex="1">
+          <mxGeometry height="170" width="480" x="1160" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="consent_records_b" parent="consent_records" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; userId: UUID → users&lt;br&gt;consentVersion: text&lt;br&gt;allowedTypes: content_type[]&lt;br&gt;givenAt: timestamptz&lt;br&gt;revokedAt?: timestamptz" vertex="1">
+          <mxGeometry height="136" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="user_keys" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;dashed=1;swimlaneFillColor=#ffffff;collapsible=0;" value="user_keys  (separate key database)" vertex="1">
+          <mxGeometry height="170" width="480" x="1720" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="user_keys_b" parent="user_keys" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; userId: UUID  (= users.id, no FK: other database)&lt;br&gt;wrappedDataKey: bytea  (per-user key, wrapped by KMS)&lt;br&gt;kmsKeyId: text  (which KMS key wrapped it)&lt;br&gt;createdAt: timestamptz&lt;br&gt;&lt;i&gt;Backups kept 7 days only, so a deleted key&lt;br&gt;is gone from every copy within 7 days&lt;/i&gt;" vertex="1">
+          <mxGeometry height="136" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="engagement_events" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="engagement_events" vertex="1">
+          <mxGeometry height="330" width="480" x="40" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="engagement_events_b" parent="engagement_events" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; contentItemId: UUID → content_items&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; userId: UUID → users&lt;br&gt;occurredAt: timestamptz&lt;br&gt;metric: WATCH_RATIO | DWELL | SCROLL_DEPTH&lt;br&gt;observedValue: real&lt;br&gt;thresholdValue: real&lt;br&gt;ruleVersion: text&lt;br&gt;watchedSeconds?: real&lt;br&gt;videoDurationSeconds?: real&lt;br&gt;activeDwellSeconds?: real&lt;br&gt;scrollDepthRatio?: real&lt;br&gt;&lt;i&gt;CHECK: WATCH_RATIO needs watchedSeconds&lt;/i&gt;&lt;br&gt;&lt;i&gt;and videoDurationSeconds &amp;gt; 0&lt;/i&gt;" vertex="1">
+          <mxGeometry height="296" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="content_items" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="content_items" vertex="1">
+          <mxGeometry height="350" width="480" x="600" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="content_items_b" parent="content_items" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; userId: UUID → users&lt;br&gt;clientItemId: UUID&lt;br&gt;&lt;i&gt;UNIQUE (userId, clientItemId)&lt;/i&gt;&lt;br&gt;platform: YOUTUBE | WEB&lt;br&gt;platformItemId?: text&lt;br&gt;urlHash: bytea&lt;br&gt;&lt;i&gt;UNIQUE (userId, urlHash)&lt;/i&gt;&lt;br&gt;sourceUrl: bytea  🔒&lt;br&gt;title: bytea  🔒&lt;br&gt;text?: bytea  🔒&lt;br&gt;contentType: VIDEO | ARTICLE&lt;br&gt;engagementScore: real  (best watch ratio)&lt;br&gt;capturedAt: timestamptz&lt;br&gt;lastCapturedAt: timestamptz" vertex="1">
+          <mxGeometry height="316" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="topic_memberships" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="topic_memberships" vertex="1">
+          <mxGeometry height="150" width="480" x="1160" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="topic_memberships_b" parent="topic_memberships" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK/FK&lt;/b&gt; topicId: UUID → topics&lt;br&gt;&lt;b&gt;PK/FK&lt;/b&gt; contentItemId: UUID → content_items&lt;br&gt;score: real  (how well the item fits)&lt;br&gt;assignedBy: ALGORITHM | USER&lt;br&gt;createdAt: timestamptz" vertex="1">
+          <mxGeometry height="116" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="topics" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="topics" vertex="1">
+          <mxGeometry height="210" width="480" x="1720" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="topics_b" parent="topics" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; userId: UUID → users&lt;br&gt;name: text&lt;br&gt;algorithm: text&lt;br&gt;algorithmVersion: text&lt;br&gt;isStale: boolean&lt;br&gt;createdAt: timestamptz&lt;br&gt;updatedAt: timestamptz" vertex="1">
+          <mxGeometry height="176" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="content_chunks" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="content_chunks" vertex="1">
+          <mxGeometry height="330" width="480" x="600" y="970" as="geometry" />
+        </mxCell>
+        <mxCell id="content_chunks_b" parent="content_chunks" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; contentItemId: UUID → content_items&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; userId: UUID → users&lt;br&gt;position: int&lt;br&gt;&lt;i&gt;UNIQUE (contentItemId, position)&lt;/i&gt;&lt;br&gt;textOrigin: TITLE | DESCRIPTION | PAGE_TEXT&lt;br&gt;text: bytea  🔒&lt;br&gt;contentFingerprint: text&lt;br&gt;embedding?: bytea  🔒&lt;br&gt;embeddingBin?: bytea  🔒  &lt;i&gt;(1 bit per dim)&lt;/i&gt;&lt;br&gt;embeddingModel?: text&lt;br&gt;embeddingModelVersion?: text&lt;br&gt;embeddingDim?: int&lt;br&gt;embeddedAt?: timestamptz" vertex="1">
+          <mxGeometry height="296" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="summary_sources" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="summary_sources" vertex="1">
+          <mxGeometry height="110" width="480" x="1160" y="970" as="geometry" />
+        </mxCell>
+        <mxCell id="summary_sources_b" parent="summary_sources" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK/FK&lt;/b&gt; summaryId: UUID → summaries&lt;br&gt;&lt;b&gt;PK/FK&lt;/b&gt; contentItemId: UUID → content_items&lt;br&gt;sourceTimestampSec?: real  (jump-to point)" vertex="1">
+          <mxGeometry height="76" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="summaries" parent="1" style="swimlane;fontStyle=1;fontSize=15;startSize=34;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;swimlaneFillColor=#ffffff;collapsible=0;" value="summaries" vertex="1">
+          <mxGeometry height="210" width="480" x="1720" y="970" as="geometry" />
+        </mxCell>
+        <mxCell id="summaries_b" parent="summaries" style="text;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=12;fontFamily=Helvetica;whiteSpace=wrap;" value="&lt;b&gt;PK&lt;/b&gt; id: UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; topicId: UUID → topics  UNIQUE&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; userId: UUID → users&lt;br&gt;overview: bytea  🔒&lt;br&gt;sections: bytea  🔒  (JSON)&lt;br&gt;modelVersion: text&lt;br&gt;isStale: boolean&lt;br&gt;generatedAt: timestamptz" vertex="1">
+          <mxGeometry height="176" width="480" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERmandOne;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="user_settings" value="has 1 : 1">
+          <mxGeometry relative="1" x="-0.2" y="-15" as="geometry">
+            <mxPoint x="-15" y="15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r_keys" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;dashed=1;exitX=0.8;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="user_keys" value="key in 1 : 0..1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="984" y="150" />
+              <mxPoint x="1960" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r2" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="consent_records" value="gives 1 : 0..*">
+          <mxGeometry relative="1" x="-0.2" y="-15" as="geometry">
+            <mxPoint x="-15" y="15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r3" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" target="content_items" value="owns 1 : 0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="topics" value="owns 1 : 0..*">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="984" y="480" />
+              <mxPoint x="1960" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r5" edge="1" parent="1" source="content_items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERoneToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" target="engagement_events" value="qualified by 1 : 1..*">
+          <mxGeometry relative="1" x="-0.0698" y="-35" as="geometry">
+            <mxPoint x="-35" y="35" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r6" edge="1" parent="1" source="content_items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="topic_memberships" value="1 : 0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r7" edge="1" parent="1" source="topics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" target="topic_memberships" value="groups 1 : 0..*">
+          <mxGeometry relative="1" x="-0.1837" y="-17" as="geometry">
+            <mxPoint x="-17" y="17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r8" edge="1" parent="1" source="content_items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="content_chunks" value="split into 1 : 0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r9" edge="1" parent="1" source="topics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToOne;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="summaries" value="has 1 : 0..1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r10" edge="1" parent="1" source="summaries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERoneToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="summary_sources" value="cites 1 : 1..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r11" edge="1" parent="1" source="content_items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeWidth=1.5;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;" target="summary_sources" value="cited in 1 : 0..*">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120" y="797.5" />
+              <mxPoint x="1120" y="940" />
+              <mxPoint x="1256" y="940" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note0" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF9B2;strokeColor=none;shadow=1;align=left;verticalAlign=top;spacing=10;fontSize=12;" value="&lt;b&gt;Keys &amp;amp; rules&lt;/b&gt;&lt;br&gt;• PK = primary key, FK = foreign key, ? = nullable, 🔒 = encrypted with the user&#39;s key (AES-GCM, stored as bytea).&lt;br&gt;• Every table carries userId (directly or through its parent), so row-level security limits each user to their own rows.&lt;br&gt;• urlHash = HMAC(user key, normalized URL): lets the server find duplicates although sourceUrl itself is encrypted.&lt;br&gt;• clientItemId is created by the extension, so a retried upload never creates a duplicate; the server returns acceptedIds." vertex="1">
+          <mxGeometry height="160" width="1060" x="40" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="note1" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF9B2;strokeColor=none;shadow=1;align=left;verticalAlign=top;spacing=10;fontSize=12;" value="&lt;b&gt;Deleting data (NFR-8)&lt;/b&gt;&lt;br&gt;• Delete item / date range: CASCADE to engagement_events, content_chunks, topic_memberships, summary_sources.&lt;br&gt;• The affected topics and summaries are set isStale = true and rebuilt by a background job.&lt;br&gt;• Delete account: delete the users row (CASCADE everything) and the user_keys row. user_keys is kept in a separate key database whose backups last 7 days, so after 7 days no copy of the key exists and old main-database backups become unreadable.&lt;br&gt;• Revoking consent stops capture (revokedAt); stored items remain until the user deletes them." vertex="1">
+          <mxGeometry height="160" width="1060" x="1140" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="note2" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF9B2;strokeColor=none;shadow=1;align=left;verticalAlign=top;spacing=10;fontSize=12;" value="&lt;b&gt;Search with encrypted data&lt;/b&gt;&lt;br&gt;• Step 1: decrypt only the user&#39;s embeddingBin vectors (48 B each for 384 dims, 32× smaller than float32); rank all by Hamming distance (XOR + popcount); keep the top 50.&lt;br&gt;• Step 2: decrypt the full embedding for those 50 only and re-rank by exact cosine similarity. Results stay close to a full float search.&lt;br&gt;• Result: the full scan is a few ms, so no database vector index is needed and every vector stays encrypted (no unencrypted pgvector column).&lt;br&gt;• Keyword search runs over decrypted titles/text in memory. Encryption protects stored data and backups, not the running server." vertex="1">
+          <mxGeometry height="160" width="1060" x="40" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="note3" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FFF9B2;strokeColor=none;shadow=1;align=left;verticalAlign=top;spacing=10;fontSize=12;" value="&lt;b&gt;Changed from BAC-14 (Electron)&lt;/b&gt;&lt;br&gt;• Added: users, user_keys, user_settings, consent_records, summaries, summary_sources; userId on all tables.&lt;br&gt;• Renamed: TopicCluster → topics (label → name), to match the class diagram.&lt;br&gt;• Added: urlHash, clientItemId, engagementScore, isStale, algorithmVersion, membership score / assignedBy.&lt;br&gt;• metric and textOrigin are now fixed lists; JSON types replaced by PostgreSQL types (UUID, timestamptz, real, bytea)." vertex="1">
+          <mxGeometry height="160" width="1060" x="1140" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;whiteSpace=wrap;" value="&lt;b&gt;Crow&#39;s-foot notation&lt;/b&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp; ┼┼ exactly one &amp;nbsp;&amp;nbsp; ○┼ zero or one &amp;nbsp;&amp;nbsp; ┼&amp;lt; one or many &amp;nbsp;&amp;nbsp; ○&amp;lt; zero or many &amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; Colours: purple = account &amp;amp; privacy, blue = captured content, orange = derived data (same as the class diagram&#39;s zones)" vertex="1">
+          <mxGeometry height="30" width="2160" x="40" y="1770" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

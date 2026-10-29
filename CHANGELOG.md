@@ -1,0 +1,236 @@
+# TopicTrail – Change Log
+
+Newest entries at the top. Each entry records **when**, **why**, **what** changed, and **where** the originals are kept.
+
+---
+
+## 2026-10-29 — Project folder put under Git and shared on GitHub
+
+**Who:** Set up by Claude Code at Habib's request.
+
+**Why:** So Habib and Samuel work on one shared copy, instead of sending files back and forth, and so both of their coding agents can see the same history and rules.
+
+**What changed:**
+- The folder is now its own Git repository, pushed to a private GitHub repository.
+- `AGENTS.md` (with `CLAUDE.md` pointing to it): what to read first, the decided stack, the documentation rules (changelog, class diagram vs. schema, keeping documents consistent) and how to handle Word files, which can't be merged.
+- `.gitignore` leaves out installers (`WisprFlowInstaller.exe`) and Office lock and temp files (`~$…`, `~WRL….tmp`). `.gitattributes` marks Office files, PDFs and images as binary.
+
+---
+
+## 2026-10-29 — Tech stack decided: B, Google Cloud serverless + Python
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** The tech stack decision was a planned Phase 2 task. These facts decided it:
+- NFR-6 requires self-hosted models.
+- Evaluation and clustering use Python tools.
+- The budget is about €0 (free credits), and the team prefers managed services.
+- User testing has 10 to 30 people.
+
+Rust and Supabase were also considered. The document records why they weren't chosen.
+
+**What changed:**
+- `TopicTrail Tech Stack Options.docx`:
+  - New **Decision** section before *Sources*: a stack table (choice and reason per part), why B, options not chosen (Rust, Supabase alone or as a hybrid, the other stacks), a table of accepted drawbacks with mitigations, and a short plan.
+  - The update note, the Encryption requirement and the Layer 6 key note now describe per-user KMS keys.
+- `TopicTrail_Data_Schema_WebApp.drawio`:
+  - **Removed `user_keys`.** On Google Cloud it would need its own Cloud SQL instance (backup retention is set per instance). Each user gets their own Cloud KMS key instead: about $2 a month for 30 users, and simpler to explain.
+  - `users` has `wrappedDataKey` back, plus `kmsKeyName`.
+  - Deleting an account destroys the user's KMS key, so the wrapped key in old backups can never be unwrapped. The *Deleting data* and *Changed from BAC-14* notes were updated to match.
+- `Product Requirements Document (PRD).docx`:
+  - The four `user_keys` mentions now describe per-user Cloud KMS keys: NFR-6, the privacy success metric, *Considerations* 1 and GDPR *Minimization and defaults*.
+  - *Open design questions* now records the decisions: BERTopic with a k-means baseline for clustering, and Firebase Authentication as the OAuth 2.0 provider.
+
+**Backups:**
+- `New - Web app + server storage/Documents/Earlier drafts/TopicTrail Tech Stack Options_before-decision.docx`
+- `New - Web app + server storage/Documents/Earlier drafts/Product Requirements Document (PRD)_before-decision.docx`
+- `New - Web app + server storage/Diagrams/Earlier drafts/TopicTrail_Data_Schema_WebApp_before-kms-keys.drawio`
+
+---
+
+## 2026-10-29 — PRD, FR, NFR, and ToS documents cleaned up and aligned with the web-app + server design
+
+**Who:** Edited at Habib's request.
+
+**Why:** The PRD still had its old *Considerations* section describing the Electron + `chrome.storage.local` + native-messaging idea, an outdated `FR-J` disclaimer before the two-step encrypted search was chosen, a typo in `FR-B` ("video A" vs. "video B"), unfinished template placeholders in *Goals & Success Metrics* and *UX & Design Considerations*, and leftover draft review highlights. `Functional_requirements_TopicTrail.docx`, `Non_functional_requirements_TopicTrail.docx`, and `ToS Feasibility.odt` were also updated so their wording stays identical to the PRD.
+
+**What changed** in `Product Requirements Document (PRD).docx`:
+- **Considerations:** replaced the old `Local web storage` / Electron section with three current subsections: (1) *Web app + server architecture (superseding the earlier Electron + local-storage draft)*, including the rationale for why the Electron design was superseded; (2) *Background chunking, encrypted two-step search, and on-demand summarization*; and (3) *Transcripts and captions*.
+- **FR-B:** fixed the calculation typo (`0.3.3333…` → `0.3333`) and corrected the ranking conclusion so Video B ranks above Video A.
+- **FR-J:** updated semantic matching to describe `ContentChunk` splitting and the two-step encrypted search (`embeddingBin` Hamming scan for top 50 + cosine similarity re-ranking), removing the old green-highlighted disclaimer.
+- **NFR-6 & GDPR → Minimization and defaults:** updated to mention the separate `user_keys` store outside main database backups for crypto-shredding on account deletion.
+- **Goals & Success Metrics** and **UX & Design Considerations:** removed `(Not Done)` and replaced the bracketed template placeholders with the project's actual evaluation metrics (MRR/Hit@k, nDCG@10/Recall@k, V-measure/BCubed, RAGAS, privacy guardrail) and the extension + `WebApp` UX flows, screens, and edge cases.
+- **Formatting:** removed all leftover draft review highlights (`yellow`, `red`, `green`) and blank spacer paragraphs.
+
+**What changed** in the companion requirement files:
+- `Functional_requirements_TopicTrail.docx`: updated `FR-1` (matches `FR-B`) and `FR-5` (matches `FR-J`, removing the outdated PRD disclaimer and adding the two-step encrypted search description).
+- `Non_functional_requirements_TopicTrail.docx`: updated `NFR-6` to mention the separate `user_keys` store outside main database backups.
+- `ToS Feasibility.odt`: updated *Minimization and defaults* to mention the separate `user_keys` store for crypto-shredding on account deletion.
+
+**Backups** in `New - Web app + server storage/Documents/Earlier drafts/`:
+- `Product Requirements Document (PRD)_before-2026-10-29.docx`
+- `Functional_requirements_TopicTrail_before-2026-10-29.docx`
+- `Non_functional_requirements_TopicTrail_before-2026-10-29.docx`
+- `ToS Feasibility_before-2026-10-29.odt`
+
+---
+
+## 2026-10-29 — Tech Stack Options aligned with the schema; wrapped keys moved out of backups
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** `TopicTrail Tech Stack Options.docx` was written on 2026-10-14, before the data schema and v3 class diagram. Some of its rows no longer matched the design (search method, login, sync endpoints), and it had no section on topic grouping. A review also found that the schema kept `wrappedDataKey` on the `users` table. That table is in every database backup, so deleting an account did not make old backups unreadable. The tech stack document itself warns against this.
+
+**What changed** in `TopicTrail_Data_Schema_WebApp.drawio`:
+- New table **user_keys** (userId, wrappedDataKey, kmsKeyId, createdAt) in a separate key database whose backups are kept for 7 days. `wrappedDataKey` was removed from `users`. The two are joined by a dashed line, because a foreign key can't cross databases.
+- *Deleting data* note: deleting an account now deletes the `user_keys` row. Within 7 days no copy of the key is left, so old main-database backups can't be read. *Changed from BAC-14* note lists `user_keys`.
+- The class diagram is unchanged: this is a storage detail (rule from the entry below).
+
+**What changed** in `TopicTrail Tech Stack Options.docx`:
+- Byline says "updated Oct 29, 2026", and an *Update* paragraph under the intro lists the changes.
+- *What the stack must support*:
+  - Backend API now lists the class diagram's endpoints. The cursor pull and deletion markers were removed, because the extension only uploads.
+  - Authentication: OAuth sign-in with no stored passwords.
+  - Encryption: keys outside backups, plus `urlHash`.
+  - Search: the chosen two-step method.
+  - Summaries cite their sources.
+  - New *Topic grouping* row.
+  - Background jobs now list chunking, regrouping topics and rebuilding stale topics and summaries.
+- Layer 5:
+  - The semantic search heading now says the choice is made.
+  - The memory estimate is per chunk.
+  - New row *Binary quantization + re-ranking (chosen)* and a note pointing to `embeddingBin`.
+- Layer 6: the crypto-shredding note says the schema now uses a separate `user_keys` store.
+- Layer 7: the job list was updated.
+- Layer 8:
+  - The title now includes topic grouping.
+  - New *NFR-6 check* paragraph: Bedrock, Vertex, Azure AI Foundry and Modal/RunPod conflict with NFR-6 as written.
+  - The embedding note says to test recall after binary quantization and to fix the vector size.
+  - New *Topic grouping (clustering)* table: HDBSCAN, BERTopic, k-means/agglomerative, incremental assignment.
+- *Complete stack options*: the intro mentions the two-step search, and the summary options that conflict with NFR-6 are marked.
+
+**Moved:** the document from the top level to `New - Web app + server storage/Documents/` (the move that was blocked on 2026-10-28).
+
+**Backups:**
+- `New - Web app + server storage/Documents/Earlier drafts/TopicTrail Tech Stack Options_before-2026-10-29.docx`
+- `New - Web app + server storage/Diagrams/Earlier drafts/TopicTrail_Data_Schema_WebApp_before-2026-10-29.drawio`
+
+---
+
+## 2026-10-29 — Class diagram explainer updated to match v3
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** `TopicTrail Class Diagram explainer.html` was written on 2026-10-28, before the class diagram gained ContentChunk and ConsentRecord. It still put consent on User and the embedding on ContentItem.
+
+**What changed** in `New - Web app + server storage/TopicTrail Class Diagram explainer.html`:
+- Overview map: the stored-data row now shows all 7 classes (ConsentRecord and ContentChunk added).
+- Story steps 4 and 5: SyncService stores consent as a ConsentRecord; background jobs split items into chunks and embed each chunk.
+- Class list: User no longer holds consent; added ConsentRecord and ContentChunk; ContentItem and Summary attributes match v3 (`text?`, SourceLink).
+- Data-model figure and its cards: added User ◆ ConsentRecord (1 : *) and ContentItem ◆ ContentChunk (1 : *).
+- Likely questions: added "Why split items into chunks?" and "Why is consent its own class?".
+
+---
+
+## 2026-10-29 — Class diagram and CRC cards aligned with the data schema
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** The data schema made design decisions that the v3 class diagram didn't show yet. **Rule from now on:** the class diagram decides which concepts exist, and the schema decides how they're stored. A schema change that adds a new concept also goes into the class diagram. A storage-only detail (for example `embeddingBin`, `urlHash`, `clientItemId`, `wrappedDataKey`, `isStale`) stays in the schema only.
+
+**What changed** in `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+- New class **ContentChunk** (id, position, text, embedding), with ContentItem ◆ ContentChunk 1 : *. `embedding` was removed from ContentItem.
+- New class **ConsentRecord** (consentVersion, allowedTypes, givenAt, revokedAt?), with User ◆ ConsentRecord 1 : *. `consentVersion` and `consentGivenAt` were removed from User. The SyncService "records consent" line now goes to ConsentRecord.
+- `ContentItem.text` → `text?` (optional, since some sources may only be stored by title).
+- `Summary.sources: URL[]` → `sources: SourceLink[]` (an item plus an optional video timestamp, FR-Q).
+- The encryption note was moved next to ContentChunk and now also explains SourceLink and `?`. The background-work note mentions chunking.
+
+**CRC cards** (`TopicTrail_CRC_Cards_WebApp.drawio`): added ContentChunk and ConsentRecord (18 cards now), and updated User, ContentItem, Summary, SyncService and SearchService to match.
+
+**Backup:** the previous v3 is at `Diagrams/Earlier drafts/TopicTrail_ClassDiagram_Simplified_WebApp_v3_before-2026-10-29.drawio`.
+
+---
+
+## 2026-10-29 — Binary-quantized embeddings for encrypted search
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** Encrypted embeddings can't be indexed by PostgreSQL, so every search has to decrypt and scan a user's whole archive. The other option, unencrypted pgvector columns, would leak what the content is about. A binary (1-bit) copy of each embedding is 32× smaller and fast to compare. Scanning it is cheap enough that no index is needed, so everything can stay encrypted.
+
+**What changed** in `New - Web app + server storage/Diagrams/TopicTrail_Data_Schema_WebApp.drawio`:
+- `content_chunks`: added `embeddingBin?: bytea 🔒` (1 bit per dimension, encrypted like `embedding`).
+- The *Search with encrypted data* note now describes the two-step search: a Hamming scan over the decrypted binary vectors (top 50), then exact cosine re-ranking with the full embeddings of those 50. The note also says encryption protects stored data and backups, not the running server. It replaces the old "trade-off to decide" line.
+
+---
+
+## 2026-10-28 — Data schema redone for the web-app design
+
+**Who:** Created by Claude Code at Habib's request.
+
+**Why:** `TopicTrail_Data_Schema_BAC-14.png` describes the old Electron design (single local JSON archive, no users). The current design is a web app with a PostgreSQL server, so the schema has to match it.
+
+**What happened:** Added `New - Web app + server storage/Diagrams/TopicTrail_Data_Schema_WebApp.drawio`. It has 11 tables with crow's-foot relationships, plus notes on keys, deletion and encrypted search.
+- New tables: `users`, `user_settings`, `consent_records`, `summaries`, `summary_sources`.
+- Kept from BAC-14 and extended: `content_items`, `engagement_events`, `content_chunks`, `topic_memberships`. `TopicCluster` is renamed `topics`.
+- Added `userId` to every table for per-user separation; `urlHash` and `clientItemId` to prevent duplicates; encrypted columns marked 🔒; `isStale` and version fields for derived data; fixed lists for `metric` and `textOrigin`.
+- `TopicTrail_Data_Schema_BAC-14.png` was left unchanged.
+
+**Note:** Files stay where Habib placed them. The documents are at the top level, not in `New - Web app + server storage/Documents/`.
+
+---
+
+## 2026-10-28 — CRC cards for the web-app design
+
+**Who:** Created by Claude Code at Habib's request.
+
+**Why:** The old CRC cards (`Old - Electron app + local storage/Diagrams/TopicTrail_CRC_Cards.drawio`) describe the Electron design (RelayHost, SocketBridge, ElectronApp). The web-app class diagram had no matching CRC cards.
+
+**What happened:** Added `New - Web app + server storage/Diagrams/TopicTrail_CRC_Cards_WebApp.drawio`, with 16 cards (one per class in `TopicTrail_ClassDiagram_Simplified_WebApp_v3`), grouped and coloured the same way as the class diagram (extension, web app, services, stored data). Each card's responsibilities come from the class's attributes and methods; its collaborators come from the lines connected to it in the class diagram. It uses the same card layout as the old CRC file.
+
+---
+
+## 2026-10-28 — Files split into Old (Electron + local) and New (Web app + server)
+
+**Who:** Organized by Claude Code at Habib's request.
+
+**Why:** Diagrams and documents from both architectures were mixed in one folder, so it was hard to tell which ones describe the current design.
+
+**What happened:**
+- Created `Old - Electron app + local storage/` (Diagrams, Documents) and `New - Web app + server storage/` (Diagrams, Diagrams/Earlier drafts, Documents).
+- Files were sorted by content. Anything mentioning Electron, native messaging or `chrome.storage.local` went to Old; WebApp / server / PostgreSQL went to New.
+- The backup folder `_backup_2026-10-28/` (from the entry below) was moved to `Old - Electron app + local storage/Documents/Before 2026-10-28 edit/`.
+- Files that apply to both designs (proposal, Agile report, functional requirements, user stories, research themes) stay at the top level.
+- Added `OVERVIEW.md`, a side-by-side comparison of the two designs and a guide to the folders.
+- Files were moved only. No file contents changed.
+
+**Not moved:** `TopicTrail Tech Stack Options.docx` (it was open in another program, so Windows refused the move). It belongs in `New - Web app + server storage/Documents/`.
+
+---
+
+## 2026-10-28 16:09 — Storage requirement aligned with the server-based design
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:**
+The class diagram (`TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`) and `TopicTrail Tech Stack Options.docx` describe a **server design**: a PostgreSQL database, server-side embeddings and summaries, per-user encryption and self-hosted AI models.
+The requirement documents still said storage was **local-first** and that "the user's data doesn't need to go out of their device." That contradicts the diagram, and an examiner would likely point it out. The requirements were therefore updated to describe the design as it now stands.
+
+**What changed:**
+
+| File | Section | Before (summary) | After (summary) |
+|---|---|---|---|
+| `Product Requirements Document (PRD).docx` | NFR-6 | Local-first storage in `chrome.storage.local`; data never leaves the device | Data minimization (only URL, title, text, type, timestamps, engagement score) + synced over HTTPS to the server, encrypted per user, self-hosted models, full user controls (pause, exclude, delete, export, delete account) |
+| `Product Requirements Document (PRD).docx` | Legal → GDPR → *Minimization and defaults* | "Art. 5(1)(c) and Art. 25 support local-first" | Explains how minimization and privacy by default are met with server storage: opt-in, minimal capture, per-user encryption, self-hosted models |
+| `Product Requirements Document (PRD).docx` | Legal → GDPR → *Controller role* | "If data stays on-device, controller exposure is limited" | The project team is the data controller, the hosting provider is a processor (DPA needed), and an EU region is used to avoid international transfers |
+| `Product Requirements Document (PRD).docx` | Legal → GDPR → *DPIA* (the university note) | "Check whether the university requires ethics approval" | A DPIA would likely be required for production. Before any user testing, confirm with the supervisor / university ethics board, because participants' data will be stored on our server |
+| `Non_functional_requirements_TopicTrail.docx` | NFR-6 | Local-first (CSV/JSON), data stays on the device | Same new NFR-6 wording as the PRD |
+| `TopicTrail_FR_NFR_Requirements.xlsx` | NFR-6 row | "favor local-first storage/processing" | Stored on the TopicTrail server, encrypted per user, processed only by self-hosted models |
+| `ToS Feasibility.odt` | GDPR → *Minimization and defaults*, *Controller role* | Same local-first / on-device wording as the PRD | Same new wording as the PRD |
+
+Formatting note: in the PRD's NFR-6, the old red and yellow review highlights were removed because the text they marked was replaced.
+
+**Not changed (on purpose):**
+- `PRD (Reviewed).pdf` and `ToS Feasibility.pdf`: snapshots / exports. Re-export them from the edited files when you're ready.
+- PRD → *Considerations*: the old Electron + `chrome.storage.local` + native-messaging idea is still there. It's a historical note, but it no longer matches the design. Decide whether to delete it or mark it "superseded".
+
+**Backups:** the originals were saved in `_backup_2026-10-28/`, now at `Old - Electron app + local storage/Documents/Before 2026-10-28 edit/` (see the entry above).

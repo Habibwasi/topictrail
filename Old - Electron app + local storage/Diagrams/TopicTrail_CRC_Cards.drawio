@@ -1,0 +1,490 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="crc" name="CRC Cards">
+    <mxGraphModel dx="2525" dy="933" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="2400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sec0" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Browser Extension Layer" vertex="1">
+          <mxGeometry height="40" width="1660" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_BrowserExtension" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="BrowserExtension" vertex="1">
+          <mxGeometry height="230" width="360" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_BrowserExtension_rh" parent="crc_BrowserExtension" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_BrowserExtension_ch" parent="crc_BrowserExtension" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_BrowserExtension_rb" parent="crc_BrowserExtension" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Knows tracking status&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Toggle that starts and stops captures&lt;/div&gt;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_BrowserExtension_cb" parent="crc_BrowserExtension" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentCaptureScript" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ContentCaptureScript" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentCaptureScript_rh" parent="crc_ContentCaptureScript" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentCaptureScript_ch" parent="crc_ContentCaptureScript" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentCaptureScript_rb" parent="crc_ContentCaptureScript" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Knows Page URL as strings&lt;br&gt;Knows content type&amp;nbsp;&lt;div&gt;&lt;br&gt;observes playback&amp;nbsp;&lt;br&gt;Extracts content like tile, decsription etc.&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentCaptureScript_cb" parent="crc_ContentCaptureScript" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;Sends signals&amp;nbsp; to Engagement signal&amp;nbsp;&lt;br&gt;&lt;br&gt;Checks the scope of the content type user opted in from Consent Manager&lt;br&gt;&lt;br&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementSignal" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="EngagementSignal" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementSignal_rh" parent="crc_EngagementSignal" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementSignal_ch" parent="crc_EngagementSignal" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementSignal_rb" parent="crc_EngagementSignal" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Knows URL&lt;br&gt;Knows watched sec&lt;br&gt;Knows content length&amp;nbsp;&lt;br&gt;Knows captured timestamp&lt;br&gt;&lt;br&gt;Calculates Watch Ratio&lt;br&gt;watchRatio = secondsWatched ÷ contentLength&amp;nbsp;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementSignal_cb" parent="crc_EngagementSignal" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Collaborates with engagement detector for evaluation of watch ratio" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementDetector" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="EngagementDetector" vertex="1">
+          <mxGeometry height="230" width="360" x="1200" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementDetector_rh" parent="crc_EngagementDetector" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementDetector_ch" parent="crc_EngagementDetector" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementDetector_rb" parent="crc_EngagementDetector" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Knows the threshold&lt;br&gt;&lt;br&gt;Check the engagement by using the continuation metric&amp;nbsp;&amp;nbsp;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_EngagementDetector_cb" parent="crc_EngagementDetector" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Collaborates with UserSettings to read the engagementThreshold" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ConsentManager" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ConsentManager" vertex="1">
+          <mxGeometry height="230" width="360" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ConsentManager_rh" parent="crc_ConsentManager" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ConsentManager_ch" parent="crc_ConsentManager" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ConsentManager_rb" parent="crc_ConsentManager" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Knows scope of what the user accepted&lt;br&gt;&lt;br&gt;request user opt in&amp;nbsp;&lt;br&gt;Shows pop up of consent&amp;nbsp;&lt;br&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ConsentManager_cb" parent="crc_ConsentManager" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="ContentCaptureScript calls IsAllowed to know the scope the user opted in for.&lt;br&gt;collaborates with PrivacyController for pausing tracking or changing consent, which goes through &lt;code dir=&quot;ltr&quot;&gt;revoke()&lt;br&gt;&lt;/code&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;AwarenessIndicator&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Calls ConsentManager,&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Reads getScope() to show what is being tracked.&lt;/span&gt;" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ExtensionStorage" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ExtensionStorage" vertex="1">
+          <mxGeometry height="230" width="360" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ExtensionStorage_rh" parent="crc_ExtensionStorage" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ExtensionStorage_ch" parent="crc_ExtensionStorage" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ExtensionStorage_rb" parent="crc_ExtensionStorage" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Knows the list of engaged items that the extension has saved but not yet delivered to the Electron app&lt;div&gt;remove(ids: String[]), Removes items after the Electron app confirms receipt through ack.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ExtensionStorage_cb" parent="crc_ExtensionStorage" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Collaborated with EngagementDetector, which adds&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;&amp;nbsp;an item once &lt;/span&gt;&lt;code dir=&quot;ltr&quot; style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;EngagementDetector.&lt;br&gt;isEngaged()&lt;/code&gt;&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt; returns &lt;/span&gt;&lt;code dir=&quot;ltr&quot; style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;true&lt;br&gt;&lt;/code&gt;&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;Collaborates with RelayHost&amp;nbsp;&lt;br&gt;to&amp;nbsp;&lt;/span&gt;Returns the items still waiting, for &lt;code dir=&quot;ltr&quot;&gt;RelayHost&lt;/code&gt; to forward&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;&amp;nbsp;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_RelayHost" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="RelayHost" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_RelayHost_rh" parent="crc_RelayHost" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_RelayHost_ch" parent="crc_RelayHost" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_RelayHost_rb" parent="crc_RelayHost" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Receive message&amp;nbsp;&lt;br&gt;Forward message&amp;nbsp;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_RelayHost_cb" parent="crc_RelayHost" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="ExtensionStorage&amp;nbsp;&lt;br&gt;&lt;br&gt;SocketBridge&amp;nbsp;&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SocketBridge" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SocketBridge" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SocketBridge_rh" parent="crc_SocketBridge" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SocketBridge_ch" parent="crc_SocketBridge" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SocketBridge_rb" parent="crc_SocketBridge" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="Open the local connection between&amp;nbsp;the relay and the Electron app&amp;nbsp;&lt;br&gt;Reconnect when the link drops&amp;nbsp;&lt;br&gt;Send queued items to Electron Carry acknowledgements back to the extension&lt;br&gt;Report whether the link is up, so&amp;nbsp;items stay queued when it isn&#39;t&amp;nbsp;Keep data on the local machine&amp;nbsp;&amp;nbsp;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SocketBridge_cb" parent="crc_SocketBridge" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;RelayHost&lt;br&gt;ElectronApp&amp;nbsp;&lt;br&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="sec1" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;fillColor=#d5e8d4;strokeColor=#82b366;" value="Electron App Layer" vertex="1">
+          <mxGeometry height="40" width="1660" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ElectronApp" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ElectronApp" vertex="1">
+          <mxGeometry height="230" width="360" y="1260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ElectronApp_rh" parent="crc_ElectronApp" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ElectronApp_ch" parent="crc_ElectronApp" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ElectronApp_rb" parent="crc_ElectronApp" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="&lt;ul dir=&quot;ltr&quot;&gt;&lt;li&gt;Receive captured items from the extension&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Save received items to local storage&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Acknowledge receipt back to the extension&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Show the dashboard&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Accept the user&#39;s search query and show the results&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Show a grouped summary of results&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Show that tracking is active&lt;/li&gt;&lt;br/&gt;&lt;li&gt;Open settings and privacy controls&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ElectronApp_cb" parent="crc_ElectronApp" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_AwarenessIndicator" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="AwarenessIndicator" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="1260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_AwarenessIndicator_rh" parent="crc_AwarenessIndicator" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_AwarenessIndicator_ch" parent="crc_AwarenessIndicator" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_AwarenessIndicator_rb" parent="crc_AwarenessIndicator" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_AwarenessIndicator_cb" parent="crc_AwarenessIndicator" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_TopicBrowser" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="TopicBrowser" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="1260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_TopicBrowser_rh" parent="crc_TopicBrowser" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_TopicBrowser_ch" parent="crc_TopicBrowser" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_TopicBrowser_rb" parent="crc_TopicBrowser" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_TopicBrowser_cb" parent="crc_TopicBrowser" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Topic" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="Topic" vertex="1">
+          <mxGeometry height="230" width="360" x="1200" y="1260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Topic_rh" parent="crc_Topic" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Topic_ch" parent="crc_Topic" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Topic_rb" parent="crc_Topic" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Topic_cb" parent="crc_Topic" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_PrivacyController" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="PrivacyController" vertex="1">
+          <mxGeometry height="230" width="360" y="1590" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_PrivacyController_rh" parent="crc_PrivacyController" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_PrivacyController_ch" parent="crc_PrivacyController" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_PrivacyController_rb" parent="crc_PrivacyController" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_PrivacyController_cb" parent="crc_PrivacyController" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SiteExclusionRule" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SiteExclusionRule" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="1590" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SiteExclusionRule_rh" parent="crc_SiteExclusionRule" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SiteExclusionRule_ch" parent="crc_SiteExclusionRule" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SiteExclusionRule_rb" parent="crc_SiteExclusionRule" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SiteExclusionRule_cb" parent="crc_SiteExclusionRule" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_UserSettings" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="UserSettings" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="1590" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_UserSettings_rh" parent="crc_UserSettings" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_UserSettings_ch" parent="crc_UserSettings" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_UserSettings_rb" parent="crc_UserSettings" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_UserSettings_cb" parent="crc_UserSettings" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="sec2" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="Data &amp; Local Storage" vertex="1">
+          <mxGeometry height="40" width="800" y="1840" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_LocalStore" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="LocalStore" vertex="1">
+          <mxGeometry height="230" width="360" y="1900" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_LocalStore_rh" parent="crc_LocalStore" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_LocalStore_ch" parent="crc_LocalStore" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_LocalStore_rb" parent="crc_LocalStore" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_LocalStore_cb" parent="crc_LocalStore" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentItem" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ContentItem" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="1900" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentItem_rh" parent="crc_ContentItem" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentItem_ch" parent="crc_ContentItem" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentItem_rb" parent="crc_ContentItem" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentItem_cb" parent="crc_ContentItem" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentChunk" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ContentChunk" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="1900" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentChunk_rh" parent="crc_ContentChunk" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentChunk_ch" parent="crc_ContentChunk" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentChunk_rb" parent="crc_ContentChunk" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentChunk_cb" parent="crc_ContentChunk" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentType" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="ContentType" vertex="1">
+          <mxGeometry height="230" width="360" x="1200" y="1900" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentType_rh" parent="crc_ContentType" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentType_ch" parent="crc_ContentType" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentType_rb" parent="crc_ContentType" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_ContentType_cb" parent="crc_ContentType" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="sec3" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="Search / Retrieval" vertex="1">
+          <mxGeometry height="40" width="800" y="2200" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchService" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SearchService" vertex="1">
+          <mxGeometry height="230" width="360" y="2260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchService_rh" parent="crc_SearchService" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchService_ch" parent="crc_SearchService" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchService_rb" parent="crc_SearchService" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchService_cb" parent="crc_SearchService" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchStrategy" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SearchStrategy" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="2260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchStrategy_rh" parent="crc_SearchStrategy" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchStrategy_ch" parent="crc_SearchStrategy" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchStrategy_rb" parent="crc_SearchStrategy" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchStrategy_cb" parent="crc_SearchStrategy" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchQuery" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SearchQuery" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="2260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchQuery_rh" parent="crc_SearchQuery" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchQuery_ch" parent="crc_SearchQuery" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchQuery_rb" parent="crc_SearchQuery" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchQuery_cb" parent="crc_SearchQuery" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_KeywordSearch" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="KeywordSearch" vertex="1">
+          <mxGeometry height="230" width="360" x="1200" y="2260" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_KeywordSearch_rh" parent="crc_KeywordSearch" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_KeywordSearch_ch" parent="crc_KeywordSearch" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_KeywordSearch_rb" parent="crc_KeywordSearch" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_KeywordSearch_cb" parent="crc_KeywordSearch" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SemanticSearch" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SemanticSearch" vertex="1">
+          <mxGeometry height="230" width="360" y="2530" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SemanticSearch_rh" parent="crc_SemanticSearch" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SemanticSearch_ch" parent="crc_SemanticSearch" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SemanticSearch_rb" parent="crc_SemanticSearch" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SemanticSearch_cb" parent="crc_SemanticSearch" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_HybridSearch" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="HybridSearch" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="2530" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_HybridSearch_rh" parent="crc_HybridSearch" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_HybridSearch_ch" parent="crc_HybridSearch" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_HybridSearch_rb" parent="crc_HybridSearch" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_HybridSearch_cb" parent="crc_HybridSearch" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Embedder" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="Embedder" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="2530" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Embedder_rh" parent="crc_Embedder" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Embedder_ch" parent="crc_Embedder" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Embedder_rb" parent="crc_Embedder" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Embedder_cb" parent="crc_Embedder" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchResult" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SearchResult" vertex="1">
+          <mxGeometry height="230" width="360" x="1200" y="2530" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchResult_rh" parent="crc_SearchResult" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchResult_ch" parent="crc_SearchResult" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchResult_rb" parent="crc_SearchResult" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SearchResult_cb" parent="crc_SearchResult" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="sec4" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="Summarization" vertex="1">
+          <mxGeometry height="40" width="800" y="2830" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summarizer" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="Summarizer" vertex="1">
+          <mxGeometry height="230" width="360" y="2890" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summarizer_rh" parent="crc_Summarizer" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summarizer_ch" parent="crc_Summarizer" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summarizer_rb" parent="crc_Summarizer" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summarizer_cb" parent="crc_Summarizer" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summary" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="Summary" vertex="1">
+          <mxGeometry height="230" width="360" x="400" y="2890" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summary_rh" parent="crc_Summary" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summary_ch" parent="crc_Summary" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summary_rb" parent="crc_Summary" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_Summary_cb" parent="crc_Summary" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SourceReference" parent="1" style="swimlane;fontStyle=1;fontSize=16;startSize=36;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;collapsible=0;" value="SourceReference" vertex="1">
+          <mxGeometry height="230" width="360" x="800" y="2890" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SourceReference_rh" parent="crc_SourceReference" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Responsibilities" vertex="1">
+          <mxGeometry height="30" width="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SourceReference_ch" parent="crc_SourceReference" style="rounded=0;html=1;whiteSpace=wrap;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="Collaborators" vertex="1">
+          <mxGeometry height="30" width="180" x="180" y="36" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SourceReference_rb" parent="crc_SourceReference" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="crc_SourceReference_cb" parent="crc_SourceReference" style="rounded=0;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffffff;strokeColor=#666666;" value="" vertex="1">
+          <mxGeometry height="164" width="180" x="180" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="BamGhk6IYq-rhnzgs3Ff-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 22px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 700; letter-spacing: normal; orphans: 2; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(236, 236, 236); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;Capture &amp;amp; Engagement Detection&lt;/span&gt;&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="520" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="BamGhk6IYq-rhnzgs3Ff-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;&lt;b&gt;Consent&lt;/b&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="520" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="BamGhk6IYq-rhnzgs3Ff-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;span style=&quot;font-weight: 700; text-align: center;&quot;&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;Storage &amp;amp; Transport&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="30" width="520" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="BamGhk6IYq-rhnzgs3Ff-5" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="Privacy &amp;amp; Settings" vertex="1">
+          <mxGeometry height="40" width="800" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="BamGhk6IYq-rhnzgs3Ff-6" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="UI &amp;amp; Dashboard" vertex="1">
+          <mxGeometry height="40" width="800" y="1210" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

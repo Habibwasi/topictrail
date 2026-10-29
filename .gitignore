@@ -1,0 +1,13 @@
+# Installers and programs (not project material)
+*.exe
+*.msi
+
+# Office lock and temp files
+~$*
+~WRL*.tmp
+*.tmp
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,352 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>TopicTrail Class Diagram</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; the colour of each zone in the class diagram (blue / green / orange / purple) is reused everywhere so the page and the diagram teach the same code. */
+:root {
+  --bg: #f7f8fa; --surface: #ffffff; --fg: #1b2230; --muted: #5a6475; --line: #d6dbe4;
+  --ext: #3e6fb0; --ext-bg: #e4edf9;
+  --web: #4f8a3c; --web-bg: #e3f1dd;
+  --srv: #b86e00; --srv-bg: #fdeed9;
+  --data: #7a5296; --data-bg: #efe6f4;
+  --note: #fff6c2; --drop: #b8404a;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --surface: #1a2029; --fg: #e6e9ef; --muted: #9aa4b4; --line: #2e3643;
+  --ext: #7fa9e6; --ext-bg: #1d2a3d; --web: #8cc477; --web-bg: #1e2d1b;
+  --srv: #f0a742; --srv-bg: #33260f; --data: #c19ae0; --data-bg: #2a2034;
+  --note: #3a3418; --drop: #ef7f88; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1a2029; --fg: #e6e9ef; --muted: #9aa4b4; --line: #2e3643;
+  --ext: #7fa9e6; --ext-bg: #1d2a3d; --web: #8cc477; --web-bg: #1e2d1b;
+  --srv: #f0a742; --srv-bg: #33260f; --data: #c19ae0; --data-bg: #2a2034;
+  --note: #3a3418; --drop: #ef7f88; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; max-width: 66ch; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 20px; }
+
+/* header */
+header { display: flex; flex-direction: column; gap: 16px; }
+.lede { font-size: 1.2rem; color: var(--fg); }
+.pitch { border-left: 3px solid var(--fg); padding: 4px 0 4px 18px; font-style: italic; color: var(--muted); max-width: 70ch; }
+.prio { display: flex; flex-wrap: wrap; gap: 8px; }
+.prio span { font-size: 0.85rem; border: 1px solid var(--line); background: var(--surface); padding: 4px 10px; border-radius: 4px; }
+.prio b { font-family: var(--mono); font-size: 0.78rem; margin-right: 6px; }
+
+/* map */
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
+.figure svg { display: block; min-width: 760px; width: 100%; height: auto; }
+svg text { font-family: var(--mono); font-size: 13px; fill: var(--fg); }
+svg .lane-t { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.04em; }
+svg .small { font-family: var(--body); font-size: 12px; fill: var(--muted); }
+svg .lbl { font-family: var(--body); font-size: 12px; fill: var(--fg); }
+.l-ext { fill: var(--ext-bg); stroke: var(--ext); } .t-ext { fill: var(--ext); }
+.l-web { fill: var(--web-bg); stroke: var(--web); } .t-web { fill: var(--web); }
+.l-srv { fill: var(--srv-bg); stroke: var(--srv); } .t-srv { fill: var(--srv); }
+.l-data { fill: var(--data-bg); stroke: var(--data); } .t-data { fill: var(--data); }
+.box { fill: var(--surface); stroke-width: 1.5; }
+.lane { stroke-width: 1.5; fill-opacity: 0.55; }
+.flow { stroke: var(--fg); stroke-width: 1.5; fill: none; }
+.dash { stroke-dasharray: 5 4; }
+.https { stroke: var(--srv); stroke-width: 3; fill: none; }
+.step circle { fill: var(--fg); } .step text { fill: var(--bg); font-family: var(--display); font-weight: 700; font-size: 13px; }
+.notebox { fill: var(--note); stroke: none; }
+.ah { fill: var(--fg); } .ah-srv { fill: var(--srv); }
+.dia-f { fill: var(--fg); stroke: var(--fg); } .dia-o { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+
+/* journey */
+.journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; counter-reset: s; }
+.journey li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.journey li::before { content: counter(s); font-family: var(--display); font-weight: 700; width: 26px; height: 26px; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; font-size: 0.85rem; }
+.journey p { font-size: 0.95rem; }
+.who { font-family: var(--mono); font-size: 0.8rem; color: var(--c); font-weight: 600; }
+
+/* classes table */
+.zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.zone { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.zone h3 { display: flex; align-items: center; gap: 10px; }
+.zone h3::before { content: ""; width: 14px; height: 14px; border-radius: 3px; background: var(--c); }
+.zone dl { margin: 0; display: grid; grid-template-columns: minmax(0, auto) 1fr; gap: 6px 14px; font-size: 0.92rem; }
+.zone dt { font-family: var(--mono); font-size: 0.8rem; font-weight: 600; color: var(--c); padding-top: 2px; }
+.zone dd { margin: 0; }
+
+/* legend */
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 24px; }
+.legend div { display: flex; align-items: center; gap: 12px; font-size: 0.92rem; }
+.legend svg { flex: none; }
+
+/* callouts */
+.callout { background: var(--note); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.qa { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.qa div { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.qa h3 { font-family: var(--body); font-size: 1rem; }
+.qa p { font-size: 0.95rem; color: var(--muted); }
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">Bachelor project · class diagram v3 · explainer</span>
+  <h1>TopicTrail</h1>
+  <p class="lede">A memory for the internet. TopicTrail quietly keeps the videos and articles you actually paid attention to, groups them by topic, and lets you search and summarize them later.</p>
+  <div class="prio">
+    <span><b>P0</b>Automatic retention</span>
+    <span><b>P0</b>Organize by topic</span>
+    <span><b>P1</b>Keyword + semantic search</span>
+    <span><b>P2</b>Summaries with sources</span>
+  </div>
+  <p class="pitch">“You scroll past something useful and never find it again. TopicTrail notices what you engaged with, saves it, and turns it into topics you can search and summarize.”</p>
+</header>
+
+<section>
+  <span class="eyebrow">The whole diagram on one screen</span>
+  <h2>Three zones, one colour each</h2>
+  <p>The class diagram is split the same way the system is deployed: what runs in the user's <b style="color:var(--ext)">browser extension</b>, the <b style="color:var(--web)">web app</b> dashboard, and the <b style="color:var(--srv)">server</b>, whose <b style="color:var(--data)">stored data</b> lives in PostgreSQL. The numbered dots follow one video through the system.</p>
+  <div class="figure">
+    <svg viewBox="0 0 1000 620" role="img" aria-label="Map of TopicTrail classes in three zones with the path of one captured video">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+        <marker id="arrS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-srv"/></marker>
+      </defs>
+      <!-- lanes -->
+      <rect x="10" y="10" width="600" height="335" rx="8" class="lane l-ext"/>
+      <text x="26" y="36" class="lane-t t-ext">BROWSER EXTENSION</text>
+      <rect x="630" y="10" width="360" height="335" rx="8" class="lane l-web"/>
+      <text x="646" y="36" class="lane-t t-web">WEB APP (dashboard)</text>
+      <rect x="10" y="365" width="980" height="245" rx="8" class="lane l-srv"/>
+      <text x="26" y="391" class="lane-t t-srv">SERVER</text>
+      <text x="110" y="391" class="small">services (do the work)</text>
+      <text x="26" y="512" class="small">stored data · PostgreSQL · encrypted per user</text>
+
+      <!-- extension classes -->
+      <rect x="260" y="50" width="170" height="36" rx="3" class="box l-ext"/><text x="345" y="73" text-anchor="middle">BrowserExtension</text>
+      <rect x="30" y="130" width="160" height="36" rx="3" class="box l-ext"/><text x="110" y="153" text-anchor="middle">ConsentManager</text>
+      <rect x="260" y="130" width="170" height="36" rx="3" class="box l-ext"/><text x="345" y="153" text-anchor="middle">ContentCaptureScript</text>
+      <rect x="260" y="210" width="170" height="36" rx="3" class="box l-ext"/><text x="345" y="233" text-anchor="middle">EngagementDetector</text>
+      <rect x="30" y="290" width="160" height="36" rx="3" class="box l-ext"/><text x="110" y="313" text-anchor="middle">SyncClient</text>
+      <rect x="260" y="290" width="170" height="36" rx="3" class="box l-ext"/><text x="345" y="313" text-anchor="middle">ExtensionStorage</text>
+      <rect x="455" y="200" width="140" height="58" class="notebox"/>
+      <text x="465" y="222" class="lbl">keep if</text><text x="465" y="242" class="lbl">watched ÷ length ≥ 0.1</text>
+
+      <!-- extension flows -->
+      <path d="M345 86 V130" class="flow"/><polygon points="345,86 340,95 345,104 350,95" class="dia-f"/>
+      <text x="355" y="113" class="small">owns its 5 parts</text>
+      <path d="M260 148 H190" class="flow dash" marker-end="url(#arr)"/><text x="196" y="140" class="small">consent?</text>
+      <path d="M345 166 V210" class="flow" marker-end="url(#arr)"/><text x="355" y="193" class="small">sends signal</text>
+      <path d="M345 246 V290" class="flow" marker-end="url(#arr)"/><text x="355" y="273" class="small">saves if engaged</text>
+      <path d="M190 308 H260" class="flow" marker-start="url(#arr)"/><text x="196" y="300" class="small">reads</text>
+
+      <!-- web app -->
+      <rect x="725" y="150" width="170" height="36" rx="3" class="box l-web"/><text x="810" y="173" text-anchor="middle">WebApp</text>
+      <text x="660" y="220" class="small">login · topics · search</text>
+      <text x="660" y="238" class="small">summary · privacy settings</text>
+      <path d="M430 68 H700 V150" class="flow dash" marker-end="url(#arr)"/><text x="470" y="60" class="small">opens privacy settings</text>
+
+      <!-- services -->
+      <rect x="25" y="410" width="170" height="36" rx="3" class="box l-srv"/><text x="110" y="433" text-anchor="middle">SyncService</text>
+      <rect x="270" y="410" width="170" height="36" rx="3" class="box l-srv"/><text x="355" y="433" text-anchor="middle">PrivacyService</text>
+      <rect x="510" y="410" width="170" height="36" rx="3" class="box l-srv"/><text x="595" y="433" text-anchor="middle">SearchService</text>
+      <rect x="750" y="410" width="170" height="36" rx="3" class="box l-srv"/><text x="835" y="433" text-anchor="middle">Summarizer</text>
+      <path d="M750 428 H680" class="flow dash" marker-end="url(#arr)"/><text x="684" y="420" class="small">finds items</text>
+
+      <!-- data -->
+      <rect x="38" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="98" y="553" text-anchor="middle">UserSettings</text>
+      <rect x="172" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="232" y="553" text-anchor="middle">User</text>
+      <rect x="306" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="366" y="553" text-anchor="middle">ConsentRecord</text>
+      <rect x="440" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="500" y="553" text-anchor="middle">ContentItem</text>
+      <rect x="574" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="634" y="553" text-anchor="middle">ContentChunk</text>
+      <rect x="708" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="768" y="553" text-anchor="middle">Topic</text>
+      <rect x="842" y="530" width="120" height="36" rx="3" class="box l-data"/><text x="902" y="553" text-anchor="middle">Summary</text>
+      <text x="410" y="590" class="small">services read and write these records (dashed arrows in the diagram)</text>
+
+      <!-- HTTPS -->
+      <path d="M110 326 V410" class="https" marker-end="url(#arrS)"/>
+      <text x="120" y="372" class="small" style="fill:var(--srv);font-weight:700">HTTPS</text>
+      <path d="M810 186 V385 M355 385 H835 M355 385 V410 M595 385 V410 M835 385 V410" class="https"/>
+      <text x="818" y="300" class="small" style="fill:var(--srv);font-weight:700">HTTPS</text>
+
+      <!-- steps -->
+      <g class="step"><circle cx="252" cy="130" r="11"/><text x="252" y="135" text-anchor="middle">1</text></g>
+      <g class="step"><circle cx="252" cy="210" r="11"/><text x="252" y="215" text-anchor="middle">2</text></g>
+      <g class="step"><circle cx="252" cy="290" r="11"/><text x="252" y="295" text-anchor="middle">3</text></g>
+      <g class="step"><circle cx="96" cy="372" r="11"/><text x="96" y="377" text-anchor="middle">4</text></g>
+      <g class="step"><circle cx="502" cy="410" r="11"/><text x="502" y="415" text-anchor="middle">5</text></g>
+      <g class="step"><circle cx="717" cy="150" r="11"/><text x="717" y="155" text-anchor="middle">6</text></g>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Explain it as a story</span>
+  <h2>Follow one video through the system</h2>
+  <ol class="journey">
+    <li style="--c:var(--ext)"><span class="who">ContentCaptureScript → ConsentManager, ExtensionStorage</span><h3>Check before capturing</h3><p>You open a video. <code>isCaptureAllowed(url)</code> first asks: did the user opt in to this content type, is the site excluded, is tracking paused? If any answer is no, nothing is captured.</p></li>
+    <li style="--c:var(--ext)"><span class="who">EngagementDetector</span><h3>Was it worth keeping?</h3><p>The script sends a signal with seconds watched and length. The detector computes the watch ratio and keeps the item only if it reaches the threshold (0.1 by default).</p></li>
+    <li style="--c:var(--ext)"><span class="who">ExtensionStorage</span><h3>Wait locally</h3><p>Engaged items sit in a pending list in the browser, together with a cached copy of the user's settings, until the next sync.</p></li>
+    <li style="--c:var(--srv)"><span class="who">SyncClient → SyncService</span><h3>Upload over HTTPS</h3><p>The SyncClient sends pending items and consent to the server and fetches the latest settings. SyncService saves each item as a ContentItem and stores the consent as a ConsentRecord. Every request carries the OAuth login token.</p></li>
+    <li style="--c:var(--srv)"><span class="who">SearchService · Summarizer · PrivacyService</span><h3>The server does the heavy work</h3><p>Background jobs split each item into chunks, compute an embedding for each chunk (for semantic search), group items into topics, and generate summaries with a self-hosted AI model.</p></li>
+    <li style="--c:var(--web)"><span class="who">WebApp</span><h3>The user finds it again</h3><p>In the dashboard the user browses topics, searches by keyword or meaning with a date range, reads a summary that links back to the sources, and manages privacy.</p></li>
+  </ol>
+</section>
+
+<section>
+  <span class="eyebrow">The one formula in the diagram</span>
+  <h2>Watch ratio = seconds watched ÷ length</h2>
+  <p>This is how the EngagementDetector separates real attention from scrolling past. Examples use a 60-second video.</p>
+  <div class="figure">
+    <svg viewBox="0 0 600 160" role="img" aria-label="Watch ratio scale from 0 to 0.5 with threshold at 0.1" style="min-width:520px">
+      <rect x="40" y="70" width="104" height="14" style="fill:var(--drop);opacity:.18"/>
+      <rect x="144" y="70" width="416" height="14" style="fill:var(--web);opacity:.18"/>
+      <line x1="40" y1="84" x2="560" y2="84" class="flow"/>
+      <g class="small">
+        <line x1="40" y1="84" x2="40" y2="90" class="flow"/><text x="40" y="104" text-anchor="middle" class="small">0</text>
+        <line x1="144" y1="60" x2="144" y2="90" class="flow"/><text x="144" y="104" text-anchor="middle" class="small">0.1</text>
+        <line x1="248" y1="84" x2="248" y2="90" class="flow"/><text x="248" y="104" text-anchor="middle" class="small">0.2</text>
+        <line x1="352" y1="84" x2="352" y2="90" class="flow"/><text x="352" y="104" text-anchor="middle" class="small">0.3</text>
+        <line x1="456" y1="84" x2="456" y2="90" class="flow"/><text x="456" y="104" text-anchor="middle" class="small">0.4</text>
+        <line x1="560" y1="84" x2="560" y2="90" class="flow"/><text x="560" y="104" text-anchor="middle" class="small">0.5</text>
+      </g>
+      <text x="150" y="52" class="lbl" style="font-weight:700">threshold 0.1</text>
+      <circle cx="127" cy="77" r="6" style="fill:var(--drop)"/>
+      <text x="127" y="128" text-anchor="middle" class="lbl" style="fill:var(--drop)">5 s → 0.08 dropped</text>
+      <circle cx="214" cy="77" r="6" style="fill:var(--web)"/>
+      <text x="230" y="30" class="lbl">10 s → 0.17 kept</text>
+      <line x1="214" y1="71" x2="228" y2="35" class="flow" style="stroke:var(--muted)"/>
+      <circle cx="387" cy="77" r="6" style="fill:var(--web)"/>
+      <text x="380" y="52" class="lbl">20 s → 0.33 kept, ranks higher</text>
+      <text x="40" y="150" class="small">Long videos are treated fairly: 1 minute of a 10-minute video is also 0.1.</text>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">What every box is for</span>
+  <h2>The classes, one line each</h2>
+  <div class="zones">
+    <div class="zone" style="--c:var(--ext)"><h3>Browser extension</h3><dl>
+      <dt>BrowserExtension</dt><dd>The main class. Pause/resume, sign-in, the "tracking is on" indicator.</dd>
+      <dt>ConsentManager</dt><dd>Opt-in popup; remembers which content types are allowed.</dd>
+      <dt>ContentCaptureScript</dt><dd>Runs on the page, measures watch time, extracts text.</dd>
+      <dt>EngagementDetector</dt><dd>Applies the watch-ratio threshold.</dd>
+      <dt>ExtensionStorage</dt><dd>Pending items and cached settings.</dd>
+      <dt>SyncClient</dt><dd>The messenger to the server.</dd>
+    </dl></div>
+    <div class="zone" style="--c:var(--web)"><h3>Web app</h3><dl>
+      <dt>WebApp</dt><dd>The dashboard: login (OAuth 2.0), topics, search with date range, summaries, settings.</dd>
+    </dl></div>
+    <div class="zone" style="--c:var(--srv)"><h3>Server services</h3><dl>
+      <dt>SyncService</dt><dd>Receives uploads, saves items, records consent, returns settings.</dd>
+      <dt>SearchService</dt><dd>Keyword search, semantic search, grouping into topics.</dd>
+      <dt>Summarizer</dt><dd>Summaries from a self-hosted model; <code>expand()</code> for more detail.</dd>
+      <dt>PrivacyService</dt><dd>Settings, delete items or a date range, export, delete account.</dd>
+    </dl></div>
+    <div class="zone" style="--c:var(--data)"><h3>Stored data</h3><dl>
+      <dt>User</dt><dd>id and email. Consent is kept in ConsentRecord.</dd>
+      <dt>UserSettings</dt><dd>Threshold, continuation time, excluded sites, paused.</dd>
+      <dt>ConsentRecord</dt><dd>One consent given: version, allowed content types, given date, revoked date if withdrawn.</dd>
+      <dt>ContentItem</dt><dd>One saved video or article: URL, title, text (optional), type, capture date, engagement score.</dd>
+      <dt>ContentChunk</dt><dd>A piece of an item's text with its embedding, in order (position).</dd>
+      <dt>Topic</dt><dd>A named group of items.</dd>
+      <dt>Summary</dt><dd>Overview, sections, date, and source links (an item plus an optional video timestamp).</dd>
+    </dl></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">The part examiners ask about</span>
+  <h2>How the stored data relates</h2>
+  <div class="figure">
+    <svg viewBox="0 0 1000 310" role="img" aria-label="Data model: User owns UserSettings, ConsentRecords and ContentItems; a ContentItem is split into ContentChunks; Topic groups ContentItems and has a Summary" style="min-width:720px">
+      <rect x="60" y="40" width="180" height="40" rx="3" class="box l-data"/><text x="150" y="65" text-anchor="middle">User</text>
+      <rect x="30" y="250" width="160" height="40" rx="3" class="box l-data"/><text x="110" y="275" text-anchor="middle">UserSettings</text>
+      <rect x="240" y="250" width="160" height="40" rx="3" class="box l-data"/><text x="320" y="275" text-anchor="middle">ConsentRecord</text>
+      <rect x="410" y="110" width="180" height="40" rx="3" class="box l-data"/><text x="500" y="135" text-anchor="middle">ContentItem</text>
+      <rect x="420" y="250" width="160" height="40" rx="3" class="box l-data"/><text x="500" y="275" text-anchor="middle">ContentChunk</text>
+      <rect x="780" y="40" width="180" height="40" rx="3" class="box l-data"/><text x="870" y="65" text-anchor="middle">Topic</text>
+      <rect x="780" y="180" width="180" height="40" rx="3" class="box l-data"/><text x="870" y="205" text-anchor="middle">Summary</text>
+
+      <path d="M110 80 V250" class="flow"/><polygon points="110,80 105,90 110,100 115,90" class="dia-f"/>
+      <text x="120" y="116" class="lbl">1</text><text x="120" y="245" class="lbl">1</text><text x="120" y="170" class="small">has</text>
+
+      <path d="M190 80 V200 H320 V250" class="flow"/><polygon points="190,80 185,90 190,100 195,90" class="dia-f"/>
+      <text x="200" y="116" class="lbl">1</text><text x="330" y="245" class="lbl">*</text><text x="232" y="192" class="small">records</text>
+
+      <path d="M500 150 V250" class="flow"/><polygon points="500,150 495,160 500,170 505,160" class="dia-f"/>
+      <text x="510" y="186" class="lbl">1</text><text x="510" y="245" class="lbl">*</text><text x="514" y="216" class="small">split into</text>
+
+      <path d="M240 60 H330 V130 H410" class="flow"/><polygon points="240,60 250,55 260,60 250,65" class="dia-f"/>
+      <text x="262" y="52" class="lbl">1</text><text x="396" y="124" class="lbl">*</text><text x="338" y="100" class="small">owns</text>
+
+      <path d="M780 60 H690 V130 H590" class="flow"/><polygon points="780,60 770,55 760,60 770,65" class="dia-o"/>
+      <text x="748" y="52" class="lbl">*</text><text x="600" y="124" class="lbl">*</text><text x="634" y="100" class="small">groups</text>
+
+      <path d="M870 80 V180" class="flow"/><polygon points="870,80 865,90 870,100 875,90" class="dia-f"/>
+      <text x="880" y="116" class="lbl">1</text><text x="880" y="175" class="lbl">0..1</text><text x="884" y="146" class="small">has</text>
+    </svg>
+  </div>
+  <div class="qa">
+    <div><h3>User ◆ UserSettings (1 to 1)</h3><p>Each user has exactly one settings record. Delete the user and the settings go too.</p></div>
+    <div><h3>User ◆ ContentItem (1 to many)</h3><p>A user owns all their saved items. Deleting the account deletes them.</p></div>
+    <div><h3>User ◆ ConsentRecord (1 to many)</h3><p>Every time a user gives or withdraws consent, a record is kept. This shows which privacy text they agreed to and when.</p></div>
+    <div><h3>ContentItem ◆ ContentChunk (1 to many)</h3><p>An item's text is split into chunks, each with its own embedding. The chunks are deleted with the item.</p></div>
+    <div><h3>Topic ◇ ContentItem (many to many)</h3><p>Hollow diamond: a topic groups items but does not own them. One item can be in several topics, and deleting a topic keeps the items.</p></div>
+    <div><h3>Topic ◆ Summary (1 to 0..1)</h3><p>A topic may have one summary, or none yet. The summary is deleted with its topic.</p></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Reading the lines</span>
+  <h2>Legend</h2>
+  <div class="legend">
+    <div><svg width="64" height="16" viewBox="0 0 64 16"><path d="M4 8 H60" class="flow"/><polygon points="4,8 12,3 20,8 12,13" class="dia-f"/></svg><span><b>Composition.</b> Made of / owns; parts die with the whole.</span></div>
+    <div><svg width="64" height="16" viewBox="0 0 64 16"><path d="M4 8 H60" class="flow"/><polygon points="4,8 12,3 20,8 12,13" class="dia-o"/></svg><span><b>Aggregation.</b> Groups without owning.</span></div>
+    <div><svg width="64" height="16" viewBox="0 0 64 16"><path d="M4 8 H56" class="flow" marker-end="url(#arr)"/></svg><span><b>Association.</b> Sends data to / works directly with.</span></div>
+    <div><svg width="64" height="16" viewBox="0 0 64 16"><path d="M4 8 H56" class="flow dash" marker-end="url(#arr)"/></svg><span><b>Dependency.</b> Calls it to do a task.</span></div>
+    <div><svg width="64" height="16" viewBox="0 0 64 16"><path d="M4 8 H56" class="https"/></svg><span><b>Orange.</b> Request over the internet (HTTPS).</span></div>
+    <div><svg width="64" height="16" viewBox="0 0 64 16"><text x="4" y="12">1 * 0..1</text></svg><span><b>Multiplicity.</b> How many; * means many.</span></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Design decision</span>
+  <div class="callout">
+    <h2>Why a server, and how privacy is kept</h2>
+    <p>Earlier drafts stored everything on the user's device. The design moved to a server because embeddings, semantic search and summaries need more computing power than a browser has. The requirements (NFR-6) were updated to match. Privacy is protected by:</p>
+    <p>opt-in before any capture · only URL, title, text and timing are stored, never video or audio · per-user encryption, and deleting the account destroys the key · self-hosted AI models, so no third party sees the content · pause, exclude site, delete, export · a visible "tracking is on" indicator.</p>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Be ready for these</span>
+  <h2>Likely questions</h2>
+  <div class="qa">
+    <div><h3>What is an embedding?</h3><p>A list of numbers that represents the meaning of a text. Texts with similar meaning get similar numbers, so “Python tutorial” can find “learning to code in Python” without matching words. Similarity is measured with cosine. Each ContentChunk has its own embedding.</p></div>
+    <div><h3>Why split items into chunks?</h3><p>A long article covers several things. One embedding for the whole text blurs them together. Smaller chunks let search find the exact part that matches.</p></div>
+    <div><h3>Why is consent its own class?</h3><p>Consent can be given, changed and withdrawn over time. Keeping each one as a ConsentRecord gives a history that shows what the user agreed to and when.</p></div>
+    <div><h3>Why keep keyword search too?</h3><p>Keyword search is the baseline (FR-J). The project compares keyword, semantic and the combination instead of assuming one wins.</p></div>
+    <div><h3>Why does ExtensionStorage have a copy of the settings?</h3><p>So the capture script can check excluded sites and pause instantly, without asking the server for every page.</p></div>
+    <div><h3>Can a summary replace the original?</h3><p>No. Every Summary carries source links back to the items it came from (FR-Q).</p></div>
+  </div>
+</section>
+
+<footer>Based on <span class="mono">TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio</span> (as updated 2026-10-29) and the PRD. Requirement IDs (FR-, NFR-) refer to the PRD.</footer>
+</div>
+
+</body></html>

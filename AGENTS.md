@@ -1,0 +1,25 @@
+# TopicTrail – notes for coding agents
+
+TopicTrail is a BSc Software Engineering bachelor project by Habib Ahmed Wasi and Samuel Osei Adjabeng (supervisor: Amir Ghomashi). It is a Chrome extension that passively captures YouTube videos and web pages the user engaged with, plus a web dashboard to browse them by topic, search them and read summaries.
+
+## Read first
+1. `OVERVIEW.md`: the two designs (old Electron vs. current web app + server), what each folder holds, and the open to-dos.
+2. The top entries of `CHANGELOG.md`: what changed recently and why.
+3. For the current design: `New - Web app + server storage/` (class diagram v3, data schema, CRC cards) and the *Decision* section at the end of `New - Web app + server storage/Documents/TopicTrail Tech Stack Options.docx`.
+
+`Old - Electron app + local storage/` is history. Don't edit it or design from it.
+
+## Decided stack (2026-10-29)
+Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase Hosting, Python FastAPI on Cloud Run (EU region), Firebase Authentication, Cloud SQL PostgreSQL, Cloud KMS + Tink with one KMS key per user, Cloud Tasks, CPU embeddings, an open-weight LLM on a Cloud Run GPU, and BERTopic for topic grouping (k-means as baseline). NFR-6 requires self-hosted models: never send captured content to a third-party AI service.
+
+## Rules
+- **Class diagram vs. data schema:** the class diagram decides which concepts exist; the schema decides how they are stored. A schema change that adds a concept also goes into the class diagram. Storage-only details (`embeddingBin`, `urlHash`, `clientItemId`, `wrappedDataKey`, `kmsKeyName`, `isStale`) stay in the schema only.
+- **Keep documents consistent.** When a design decision changes, update every place that states it (PRD, NFR document, FR/NFR spreadsheet, ToS Feasibility, tech stack doc, diagrams). Search all files for the old wording.
+- **Changelog:** every change to a document or diagram gets an entry at the top of `CHANGELOG.md` with **Who**, **Why**, **What changed** and, if any, **Backup**. Use absolute dates (YYYY-MM-DD). Update `OVERVIEW.md` when files move or to-dos change.
+- **Old versions:** Git history keeps every committed version, so new `Earlier drafts/` copies are optional. Keep the existing ones.
+- **Word, Excel and ODT files can't be merged.** Before editing one: pull, and tell the other person which file you're editing. Commit and push right after. Close the file in Word before pulling.
+- Reading `.docx` without Word: unzip it and read `word/document.xml`. `.drawio` files are plain XML.
+
+## Working together
+- Pull before you start; commit and push small changes often, with messages that say what changed and why.
+- Current sprint plan: Section 2 of the latest `Formal_Agile_Biweekly_Student_Report_*.docx`. Habib works on the extension and dashboard; Samuel works on the server (database, API, login checks, encryption).
