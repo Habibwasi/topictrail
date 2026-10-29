@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-29 — Tech stack: why not C# or C
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** The tech stack decision explained why Rust wasn't chosen, but not C# (only a row in the backend table) or C (never discussed). The reasons should be written down in case the supervisor asks.
+
+**What changed:**
+- `New - Web app + server storage/Documents/TopicTrail Tech Stack Options.docx`: two new entries under *Options considered and not chosen*, after Rust. **C# (ASP.NET Core):** small ML ecosystem, so Python would still be needed (two backends for two people); its Azure fit only matters for Stack C, which NFR-6 rules out; no .NET background in the team. **C:** no mainstream web API or ML tooling, and manual memory management is risky in a server that parses untrusted web content.
+
+**Backup:** Git history (previous commit).
+
+---
+
 ## 2026-10-29 — Ideas from Samuel's BAC-14 V2 adopted; V2 kept as a proposal
 
 **Who:** Edited by Claude Code at Habib's request, based on Samuel's BAC-14 V2 delivery.
