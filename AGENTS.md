@@ -30,4 +30,5 @@ Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase 
 
 ## Working together
 - Pull before you start; commit and push small changes often, with messages that say what changed and why.
-- Current sprint plan: Section 2 of the latest `Formal_Agile_Biweekly_Student_Report_*.docx`. Habib works on the extension and dashboard; Samuel works on the server (database, API, login checks, encryption).
+- Current sprint plan: Section 2 of the latest `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_*.docx`. Tasks are tracked in Linear (team *Bachelor Project*, issues `BAC-…`).
+- **Who owns a task is its Linear assignee**, not the area it's in: Habib and Samuel both work across the extension, dashboard and server. Check the assignee before saying who builds something; if an issue's description names a different person, the assignee wins.
