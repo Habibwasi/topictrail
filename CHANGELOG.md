@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-30 — API spec (BAC-16)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** BAC-16 (sprint task 2) is written first because the sync endpoints (BAC-33) and the extension's upload (BAC-32) both build on it. One agreed contract lets the extension, the dashboard and the server be built in parallel.
+
+**What changed:**
+- New `docs/design/api/openapi.yaml` (OpenAPI 3.1). Endpoints under `/v1`, each mapped to a method in the v3 class diagram: `GET /me`, `DELETE /account`, `POST /sync/items`, `GET`/`PATCH /settings`, `GET`/`POST`/`DELETE /consent`, `GET /items` (list and search, with `mode` = keyword / semantic / hybrid for FR-5), `GET`/`DELETE /items/{id}`, `POST /items/delete` (by IDs or date range), `GET /export`, `GET /topics`, and the summary endpoints (marked as a later sprint).
+- Rules written into the spec: Firebase login token on every request, `userId` only from the token, another user's IDs answered with `404`; upload is idempotent per `clientItemId`, checked in one transaction and confirmed after commit; per-item rejections (`STALE_GENERATION`, `CONTENT_TYPE_NOT_ALLOWED`, `SITE_EXCLUDED`) versus whole-request failures (`CONSENT_REQUIRED`, `TRACKING_PAUSED`); re-capturing the same URL merges into the existing item; errors as RFC 9457 problem details with a fixed list of codes.
+- Decisions not stated in the design before: URL normalization keeps YouTube's `v` parameter (stripping every query string, as the PRD says, would make YouTube URLs useless); revoking consent also pauses tracking; the export leaves out embeddings; the extension refreshes settings often, because items captured between a deletion and the next refresh are rejected as stale.
+- CI: new `api-spec` job lints the spec with Redocly (rules in the new top-level `redocly.yaml`).
+- `OVERVIEW.md` and `server/README.md` point to the spec.
+
+---
+
 ## 2026-10-30 — Starter projects and CI
 
 **Who:** Done by Claude Code at Habib's request (BAC-25, CI part).
