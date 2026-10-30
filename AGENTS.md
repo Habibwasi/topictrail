@@ -15,7 +15,7 @@ TopicTrail is a BSc Software Engineering bachelor project by Habib Ahmed Wasi an
 - `dashboard/`: the web dashboard (React + Vite, Firebase Hosting).
 - `server/`: the API and background jobs (Python FastAPI on Cloud Run).
 
-Code lives only in the three code folders; documents live only in `docs/`.
+Code lives only in the three code folders; documents live only in `docs/`. Each code folder's README lists its commands. CI (`.github/workflows/ci.yml`) runs lint, tests and build for all three on every pull request; run the same checks locally before opening one.
 
 ## Decided stack (2026-10-29)
 Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase Hosting, Python FastAPI on Cloud Run (EU region), Firebase Authentication, Cloud SQL PostgreSQL, Cloud KMS + Tink with one KMS key per user, Cloud Tasks, CPU embeddings, an open-weight LLM on a Cloud Run GPU, and BERTopic for topic grouping (k-means as baseline). NFR-6 requires self-hosted models: never send captured content to a third-party AI service.
