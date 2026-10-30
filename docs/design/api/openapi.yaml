@@ -52,11 +52,19 @@ info:
     The server normalizes again (lower-case host, no trailing slash, same rules) before
     computing `urlHash` and before checking `excludedSites`.
 
+    ## Pages never captured
+    Whatever the settings, the extension never captures (and the server rejects as
+    `SITE_EXCLUDED`) pages whose first path segment is `admin`, `wp-admin`, `login`, `signin`,
+    `account`, `checkout` or `settings` (so `/account/billing` is skipped, `/accounting-basics`
+    is not). Such pages exist on every site, so they can't be covered by `excludedSites`. **Proposed, to be agreed** together with the default list.
+
     ## Deleting (NFR-8)
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
     items cascades to their engagement events, chunks, topic memberships and summary
     sources; the affected topics and summaries are marked `isStale` and rebuilt in the
     background. A date range `[from, to)` deletes the items whose `capturedAt` falls in it.
+    "Clear all data" (`POST /v1/items/delete` with `all: true`) deletes every item, topic and
+    summary but keeps the account.
   contact:
     name: Habib Ahmed Wasi and Samuel Osei Adjabeng
 servers:
@@ -345,10 +353,14 @@ paths:
     post:
       tags: [Privacy]
       operationId: deleteItems
-      summary: Delete several items or a date range
+      summary: Delete several items, a date range, or all data
       description: |
-        `PrivacyService.deleteItems(userId, ids or dateRange)`. Send either `ids` or `from`
-        and `to`. A range `[from, to)` deletes the items whose `capturedAt` falls in it.
+        `PrivacyService.deleteItems(userId, ids, dateRange or all)`. Send exactly one of:
+        `ids`; `from` and `to`; or `all: true`.
+        - A range `[from, to)` deletes the items whose `capturedAt` falls in it.
+        - `all: true` is "clear all data" (NFR-8): every item is deleted, and with them all
+          topics and summaries, since nothing is left to group. The account, its settings and
+          its consent history stay; to remove those too, use `DELETE /v1/account`.
         IDs that don't exist (or belong to someone else) are skipped silently. Raises
         `archiveGeneration` once, even if nothing matched.
       requestBody:
@@ -361,6 +373,8 @@ paths:
                 value: { ids: [7b0e5a8c-3f0d-4c2a-9f61-0f4b8f3e2c10] }
               byDateRange:
                 value: { from: '2026-10-01T00:00:00Z', to: '2026-10-08T00:00:00Z' }
+              clearAll:
+                value: { all: true }
       responses:
         '200':
           description: Deleted.
@@ -581,9 +595,44 @@ components:
           description: Continuation checkpoint in seconds, the secondary signal (FR-2).
         excludedSites:
           type: array
-          description: Host names never captured, e.g. `mybank.com` (also excludes its subdomains). New users start with a default list of sensitive sites.
+          description: |
+            Host names never captured, e.g. `mybank.com` (also excludes its subdomains).
+            The server fills in the default list below when it creates a user (NFR-8:
+            banking, email, health and account pages); the user can remove or add sites.
+            **Proposed default, to be agreed**; the privacy notice (BAC-30) should list it.
+            Admin and login pages on other sites are covered by the path rule in
+            *Pages never captured*, since they can't be listed by host name.
           items: { type: string }
           maxItems: 500
+          default:
+            # Email
+            - mail.google.com
+            - outlook.live.com
+            - outlook.office.com
+            - outlook.office365.com
+            - mail.yahoo.com
+            - mail.proton.me
+            # Banking and payments
+            - danskebank.dk
+            - nordea.dk
+            - jyskebank.dk
+            - sydbank.dk
+            - nykredit.dk
+            - lunar.app
+            - mobilepay.dk
+            - paypal.com
+            # Public services, digital post and health
+            - mitid.dk
+            - borger.dk
+            - e-boks.dk
+            - mit.dk
+            - skat.dk
+            - sundhed.dk
+            # Accounts and passwords
+            - accounts.google.com
+            - myaccount.google.com
+            - vault.bitwarden.com
+            - my.1password.com
         trackingPaused:
           type: boolean
           description: '`true` by default: nothing is captured until the user consents and turns tracking on.'
@@ -744,7 +793,7 @@ components:
                 description: |
                   `STALE_GENERATION`: captured before a deletion or consent revocation.
                   `CONTENT_TYPE_NOT_ALLOWED`: the active consent doesn't cover this content type.
-                  `SITE_EXCLUDED`: the site is in `excludedSites`.
+                  `SITE_EXCLUDED`: the site is in `excludedSites`, or the page is one that is never captured.
         archiveGeneration:
           type: integer
           minimum: 0
@@ -821,6 +870,14 @@ components:
           properties:
             from: { type: string, format: date-time }
             to: { type: string, format: date-time }
+        - type: object
+          title: All data
+          required: [all]
+          additionalProperties: false
+          properties:
+            all:
+              const: true
+              description: Delete every item, topic and summary. Keeps the account, settings and consent history.
 
     Topic:
       type: object

@@ -4,6 +4,24 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-30 — API spec: "clear all data" and default excluded sites (NFR-8)
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** Checking the API spec against the NFRs found two gaps in NFR-8 as the PRD states it: "clear all data" had no endpoint (only deleting items, a date range or the whole account), and the "default exclusion list for sensitive sites" was mentioned but never defined.
+
+**What changed:**
+- `docs/design/api/openapi.yaml`:
+  - `POST /v1/items/delete` takes a third form, `{ "all": true }`: deletes every item, topic and summary but keeps the account, settings and consent history.
+  - `excludedSites` has a **proposed** default list (email, Danish banks and payments, MitID / borger.dk / e-boks / mit.dk / skat.dk / sundhed.dk, Google account and password-manager pages), filled in by the server when it creates a user.
+  - New rule *Pages never captured*: pages whose first path segment is `admin`, `wp-admin`, `login`, `signin`, `account`, `checkout` or `settings` are never captured on any site (also **proposed**). Rejected uploads report `SITE_EXCLUDED`.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `PrivacyService.deleteItems(userId, ids or dateRange)` → `deleteItems(userId, ids, dateRange or all)`.
+- `TopicTrail_CRC_Cards_WebApp.drawio` (PrivacyService) and `TopicTrail Class Diagram explainer.html`: the same, in words.
+
+**Backup:** Git history (previous commit).
+
+---
+
 ## 2026-10-30 — AGENTS.md: task owners come from Linear
 
 **Who:** Edited by Claude Code at Habib's request.
