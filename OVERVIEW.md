@@ -1,10 +1,10 @@
 # TopicTrail – Folder Overview
 
-The project changed architecture partway through. The files are split so the two designs are never mixed up.
+All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `server/`. The project changed architecture partway through: the current (web app + server) design is in `docs/design/`, and the old Electron design is in `docs/archive/` so the two are never mixed up.
 
 ## Old design vs. new design
 
-| | **Old** — `Old - Electron app + local storage/` | **New** — `New - Web app + server storage/` |
+| | **Old** — `docs/archive/electron-design/` | **New (current)** — `docs/design/` |
 |---|---|---|
 | Dashboard / UI | **Electron desktop app** the user installs | **Web app** in the browser (`WebApp` class) |
 | Where data is stored | **On the device**: `chrome.storage.local` (CSV/JSON), "data never leaves the device" | **On the server**: PostgreSQL, synced over HTTPS |
@@ -18,25 +18,34 @@ The project changed architecture partway through. The files are split so the two
 
 ## What's in each folder
 
-### `Old - Electron app + local storage/`
-- `Diagrams/`: original class diagram (+ .html/.pdf), simplified class diagram, CRC cards, package diagram, flowchart (.json/.pdf). All of them describe the Electron + local-storage design.
-- `Documents/`: `PRD (Reviewed).pdf` and `ToS Feasibility.pdf`, exports that still use the local-first wording.
-- `Documents/Before 2026-10-28 edit/`: the original PRD, NFR, requirements spreadsheet and ToS files, saved before they were updated to the server design.
+| Folder | What it holds |
+|---|---|
+| `docs/project/` | Project proposal and research themes 1, 3 and 5. |
+| `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
+| `docs/design/` | The current design: diagrams, class diagram explainer and the tech stack decision. |
+| `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
+| `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 .docx + PDF). |
+| `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). |
+| `docs/archive/electron-design/` | The old Electron + local-storage design. History only. |
+| `docs/archive/earlier-drafts/` | Backup copies of current documents and diagrams from before earlier edits. |
+| `extension/`, `dashboard/`, `server/` | Code (not started yet). Each has a README with its stack. |
 
-### `New - Web app + server storage/`
+### `docs/design/`
+- `diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: **the current class diagram.**
+- `diagrams/TopicTrail_ClassDiagram_WebApp_v2.drawio`: the detailed web-app diagram. It also contains a note listing what was removed or replaced from the Electron version.
+- `diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: CRC cards for every class in the v3 diagram.
+- `diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the PostgreSQL data schema for the server design. It replaces `archive/electron-design/diagrams/TopicTrail_Data_Schema_BAC-14.png` (Electron design).
 - `TopicTrail Class Diagram explainer.html`: a plain-language walkthrough of the v3 class diagram.
-- `Diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: **the current class diagram.**
-- `Diagrams/TopicTrail_ClassDiagram_WebApp_v2.drawio`: the detailed web-app diagram. It also contains a note listing what was removed or replaced from the Electron version.
-- `Diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: CRC cards for every class in the v3 diagram.
-- `Diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the PostgreSQL data schema for the server design. It replaces `TopicTrail_Data_Schema_BAC-14.png` (Electron design).
-- `Diagrams/Earlier drafts/`: v1/v2 of the simplified web-app diagram + preview image, v3 as it was before it was aligned with the data schema, and two earlier versions of the data schema: before `user_keys` was split out, and with `user_keys` before per-user KMS keys replaced it (all 2026-10-29).
-- `Documents/TopicTrail Tech Stack Options.docx`: the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29), with reasons, rejected options (incl. Rust and Supabase) and accepted drawbacks.
-- `Documents/Earlier drafts/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
-- `Proposals/`: suggestions that are **not** the current design. `BAC14_V2 (Samuel, 2026-10-29)/` is Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
-- The other documents updated to the server design are kept at the top level: the PRD, the non-functional requirements, the FR/NFR spreadsheet and ToS Feasibility (.odt).
+- `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
 
-### Top level: shared by both designs
-Project proposal, Agile biweekly report, functional requirements, user stories, research themes 1/3/5. These don't depend on where the data is stored.
+### `docs/proposals/`
+- `bac14-v2-samuel-2026-10-29/`: Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
+
+### `docs/archive/`
+- `electron-design/diagrams/`: original class diagram (+ .html/.pdf), simplified class diagram, CRC cards, package diagram, flowchart (.json/.pdf) and the BAC-14 data schema image. All of them describe the Electron + local-storage design.
+- `electron-design/documents/`: `PRD (Reviewed).pdf` and `ToS Feasibility.pdf`, exports that still use the local-first wording; `before-2026-10-28-edit/` has the original PRD, NFR, requirements spreadsheet and ToS files, saved before they were updated to the server design.
+- `earlier-drafts/diagrams/`: v1/v2 of the simplified web-app diagram + preview image, v3 before it was aligned with the data schema, and earlier versions of the data schema and CRC cards (`_before-…` in the file name says which change they predate).
+- `earlier-drafts/documents/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
 
 ## Still to do
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.

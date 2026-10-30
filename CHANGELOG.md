@@ -4,6 +4,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-30 — Repository reorganised for coding
+
+**Who:** Done by Claude Code at Habib's request.
+
+**Why:** Implementation is starting. The documents were spread over the top level and two long folder names with spaces, and there was nowhere for code to go. Now everything is grouped by purpose, and the old design is moved out of the way.
+
+**What changed:** (files moved only; no document content changed, and file names are the same)
+- All documents moved under `docs/`:
+  - `docs/project/`: project proposal, research themes 1/3/5.
+  - `docs/requirements/`: PRD, FR, NFR, user stories, FR/NFR spreadsheet, ToS Feasibility (all from the top level).
+  - `docs/design/`: the four current `.drawio` files (in `diagrams/`), the class diagram explainer, the Tech Stack Options document and its PDF export (from `New - Web app + server storage/`).
+  - `docs/proposals/bac14-v2-samuel-2026-10-29/`: was `New - Web app + server storage/Proposals/BAC14_V2 (Samuel, 2026-10-29)/`. Its contents are unchanged except one path in `REVIEW.md`, so `SHA256.json` still matches.
+  - `docs/agile-reports/`: cycle 3 PDF, cycle 4 .docx, and the cycle 4 PDF export (newly added).
+  - `docs/report/`: the LaTeX report template (newly added; was `Bachelor_Project_Report___Latex_Template/`).
+  - `docs/archive/electron-design/`: everything from `Old - Electron app + local storage/` (its `Documents/Before 2026-10-28 edit/` is now `documents/before-2026-10-28-edit/`), plus `TopicTrail_Data_Schema_BAC-14.png`.
+  - `docs/archive/earlier-drafts/`: the two `Earlier drafts/` folders, as `diagrams/` and `documents/`.
+- New empty code folders `extension/`, `dashboard/` and `server/`, each with a README naming its stack. New top-level `README.md`.
+- `OVERVIEW.md` and `AGENTS.md` updated to the new paths; `AGENTS.md` has a new *Repository layout* section. Older entries below still use the old paths.
+
+**Backup:** Git history (previous commit).
+
+---
+
 ## 2026-10-29 — Tech stack: why not C# or C
 
 **Who:** Edited by Claude Code at Habib's request.

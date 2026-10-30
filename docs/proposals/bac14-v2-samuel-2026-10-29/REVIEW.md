@@ -3,7 +3,7 @@
 2026-10-29. Reviewed against the current design at Habib's request (written by Claude Code). Samuel's files in this folder are unchanged.
 
 ## Context
-When V2 was written, BAC-15 (tech stack) showed no completed decision. The decision was recorded the same morning: **stack B, Google Cloud serverless + Python** (Cloud SQL, Firebase Authentication, FastAPI on Cloud Run, one Cloud KMS key per user, self-hosted models). It's in the *Decision* section of `Documents/TopicTrail Tech Stack Options.docx`, which also explains why Supabase was not chosen. Please read it and raise anything you disagree with; it was meant to be a joint decision.
+When V2 was written, BAC-15 (tech stack) showed no completed decision. The decision was recorded the same morning: **stack B, Google Cloud serverless + Python** (Cloud SQL, Firebase Authentication, FastAPI on Cloud Run, one Cloud KMS key per user, self-hosted models). It's in the *Decision* section of `docs/design/TopicTrail Tech Stack Options.docx`, which also explains why Supabase was not chosen. Please read it and raise anything you disagree with; it was meant to be a joint decision.
 
 ## Adopted into the current design
 | V2 idea | Where it went |
