@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-30 — NFR-6 and ToS Feasibility: per-user KMS keys instead of `user_keys`
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** Two documents still described the earlier design, where wrapped user keys were kept in a separate `user_keys` store outside the database backups. The current design (data schema, PRD, tech stack decision) gives each user their own Cloud KMS key, which wraps their data key.
+
+**What changed:**
+- `docs/requirements/Non_functional_requirements_TopicTrail.docx`, NFR-6: "encrypted with a per-user key kept in a separate user_keys store outside main database backups" → "encrypted with a per-user data key, which is wrapped by that user's own key in Google Cloud KMS" (the PRD's wording).
+- `docs/requirements/ToS Feasibility.odt`, *Minimization and defaults*: the `user_keys` database replaced by the per-user Cloud KMS key, and how deleting the account makes old backups unreadable (crypto-shredding).
+- Checked and already correct: the PRD, the FR/NFR spreadsheet, and the Tech Stack Options document (which mentions a separate key store only as the option not chosen).
+
+**Backup:** Git history (previous commit).
+
+---
+
 ## 2026-10-30 — Starter projects and CI
 
 **Who:** Done by Claude Code at Habib's request (BAC-25, CI part).
