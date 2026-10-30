@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-30 — AGENTS.md: task owners come from Linear
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** `AGENTS.md` said Habib works on the extension and dashboard and Samuel on the server (including the API and encryption). The sprint's Linear assignments no longer follow that split (e.g. BAC-29 encryption and BAC-33 sync endpoints are Habib's, BAC-27 dashboard skeleton is Samuel's), so coding agents were naming the wrong owner.
+
+**What changed:**
+- `AGENTS.md`, *Working together*: the fixed split is replaced by "who owns a task is its Linear assignee", with a pointer to Linear. The Agile report path now points to `docs/agile-reports/`.
 ## 2026-10-30 — NFR-6 and ToS Feasibility: per-user KMS keys instead of `user_keys`
 
 **Who:** Edited by Claude Code at Habib's request.
