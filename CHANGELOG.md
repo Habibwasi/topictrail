@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-30 — Starter projects and CI
+
+**Who:** Done by Claude Code at Habib's request (BAC-25, CI part).
+
+**Why:** BAC-25 asks for a CI check (lint + tests) on pull requests. A CI check needs code to run on, so each code folder now has a minimal starter project with its linter and one test. From the first real pull request on, every change is checked automatically.
+
+**What changed:**
+- `extension/`: WXT + React + TypeScript starter (popup with a heading, empty background script). ESLint, TypeScript type check, Vitest with one popup test. The template's demo content script (on google.com) and logos were removed.
+- `dashboard/`: Vite + React + TypeScript starter (one page with a heading). The Vite template's oxlint was replaced with the same ESLint setup as the extension, and TypeScript is pinned to 5.9, because typescript-eslint doesn't support TypeScript 7 yet. Vitest with one page test.
+- `server/`: FastAPI starter with `GET /health`. Ruff (lint + format check) and pytest with one test. Dependencies in `pyproject.toml`.
+- `.github/workflows/ci.yml`: three jobs (extension, dashboard, server) on every pull request and push to `main`.
+- READMEs of the three folders list the commands. `OVERVIEW.md` and `AGENTS.md` mention CI.
+
+---
+
 ## 2026-10-30 — Repository reorganised for coding
 
 **Who:** Done by Claude Code at Habib's request.

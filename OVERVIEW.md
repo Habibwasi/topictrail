@@ -28,7 +28,8 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). |
 | `docs/archive/electron-design/` | The old Electron + local-storage design. History only. |
 | `docs/archive/earlier-drafts/` | Backup copies of current documents and diagrams from before earlier edits. |
-| `extension/`, `dashboard/`, `server/` | Code (not started yet). Each has a README with its stack. |
+| `extension/`, `dashboard/`, `server/` | Code: starter projects so far. Each README lists its stack and the commands to run, lint and test it. |
+| `.github/workflows/ci.yml` | CI: lints, tests and builds all three projects on every pull request. |
 
 ### `docs/design/`
 - `diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: **the current class diagram.**
