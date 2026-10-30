@@ -22,7 +22,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 |---|---|
 | `docs/project/` | Project proposal and research themes 1, 3 and 5. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
-| `docs/design/` | The current design: diagrams, class diagram explainer and the tech stack decision. |
+| `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
 | `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 .docx + PDF). |
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). |
@@ -36,6 +36,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `diagrams/TopicTrail_ClassDiagram_WebApp_v2.drawio`: the detailed web-app diagram. It also contains a note listing what was removed or replaced from the Electron version.
 - `diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: CRC cards for every class in the v3 diagram.
 - `diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the PostgreSQL data schema for the server design. It replaces `archive/electron-design/diagrams/TopicTrail_Data_Schema_BAC-14.png` (Electron design).
+- `api/openapi.yaml`: **the API contract** (OpenAPI 3.1) between the extension, the dashboard and the server: every endpoint, request and response, the upload and deletion rules, and the error codes. Each endpoint names the class-diagram method it implements. CI lints it (`redocly.yaml` at the top level holds the lint rules).
 - `TopicTrail Class Diagram explainer.html`: a plain-language walkthrough of the v3 class diagram.
 - `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
 

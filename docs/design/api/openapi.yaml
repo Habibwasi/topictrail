@@ -1,0 +1,900 @@
+openapi: 3.1.0
+info:
+  title: TopicTrail API
+  version: 0.1.0
+  summary: The HTTPS API between the extension, the dashboard and the server.
+  description: |
+    Design-first contract for BAC-16. The server (`server/`, FastAPI) implements it;
+    the extension's `SyncClient` and the dashboard's `WebApp` call it. Every endpoint
+    maps to a method in `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`
+    (named in each operation's description). Stored fields follow
+    `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`.
+
+    ## Rules for every request
+    - **Login.** Every request carries a Firebase ID token: `Authorization: Bearer <token>`.
+      The server verifies it before anything else and takes `userId` from the verified
+      token, never from the path, query or body. No endpoint accepts a `userId`.
+      The `users` row (with default settings) is created on the first verified request.
+    - **Own data only.** A user can only ever see or change their own rows. An ID that
+      belongs to another account is answered with `404`, exactly as if it didn't exist.
+    - **Times** are RFC 3339 in UTC (`2026-10-30T14:05:00Z`). **IDs** are UUIDs.
+    - **Errors** use `application/problem+json` (RFC 9457) with a stable `code`;
+      see `components.schemas.Problem`.
+    - **No captured content in logs.** URLs, titles and text are never written to
+      server logs or error messages (NFR-6).
+
+    ## Uploading items (`POST /v1/sync/items`)
+    - The extension creates a `clientItemId` per item when it is captured. Sending the
+      same `clientItemId` again never creates a duplicate or overwrites anything; the
+      server just reports it as accepted again. So the extension can retry freely.
+    - The server checks everything in **one transaction**: active consent, settings
+      (pause, excluded sites, allowed content types) and `archiveGeneration`. It
+      answers only **after the commit**, so an accepted ID is always really stored.
+    - Each item carries the `archiveGeneration` it was captured under. If the user
+      deleted data or revoked consent since then, the generation is older than the
+      server's and the item is rejected (`STALE_GENERATION`), so a delayed retry can
+      never bring a deleted item back.
+      Trade-off: an item captured after a deletion but before the extension has fetched
+      the new generation is rejected too. To keep that window short, the extension
+      refreshes settings when the browser starts, when the popup opens, after every
+      upload whose response shows a newer `archiveGeneration`, and every 5 minutes.
+    - The extension removes from its queue every ID in `acceptedIds` **and** in
+      `rejected` (rejections are final). On a `409 TRACKING_PAUSED`, `403 CONSENT_REQUIRED`
+      or any `5xx`/network error it keeps the queue and retries later.
+    - Capturing the same page again (same normalized URL, new `clientItemId`) does not
+      create a second item: the server adds the new engagement events to the existing
+      item, updates `lastCapturedAt`, and keeps the higher `engagementScore`.
+
+    ## URL normalization
+    Before upload the extension strips the query string and fragment (PRD: search terms
+    and tokens must not be stored). **Exception:** YouTube watch URLs keep `v`, because the
+    URL is meaningless without it; they are sent as `https://www.youtube.com/watch?v=<id>`.
+    The server normalizes again (lower-case host, no trailing slash, same rules) before
+    computing `urlHash` and before checking `excludedSites`.
+
+    ## Deleting (NFR-8)
+    Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
+    items cascades to their engagement events, chunks, topic memberships and summary
+    sources; the affected topics and summaries are marked `isStale` and rebuilt in the
+    background. A date range `[from, to)` deletes the items whose `capturedAt` falls in it.
+  contact:
+    name: Habib Ahmed Wasi and Samuel Osei Adjabeng
+servers:
+  - url: http://localhost:8000
+    description: Local development (Docker Compose)
+security:
+  - firebaseToken: []
+tags:
+  - name: Account
+    description: The signed-in user and account deletion.
+  - name: Sync
+    description: Called by the extension (`SyncClient` → `SyncService`).
+  - name: Privacy
+    description: Settings and data controls (`PrivacyService`, NFR-5 to NFR-8).
+  - name: Browse & search
+    description: Called by the dashboard (`WebApp` → `SearchService`).
+  - name: Summaries
+    description: |
+      Called by the dashboard (`WebApp` → `Summarizer`). Planned for a later sprint;
+      the shapes may still change.
+
+paths:
+  /v1/me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: The signed-in user
+      description: Returns the user from the login token (creates the user on first sign-in).
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /v1/account:
+    delete:
+      tags: [Privacy]
+      operationId: deleteAccount
+      summary: Delete the account and all its data
+      description: |
+        `PrivacyService.deleteAccount()`. Deletes the `users` row (cascading to everything),
+        schedules destruction of the user's Cloud KMS key, and deletes the Firebase account.
+        Once the key is destroyed, old backups can't be decrypted either. Answers `202`
+        because KMS key destruction completes after its scheduled-destruction period.
+      responses:
+        '202':
+          description: Deletion accepted. The token stops working immediately.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deletionRequestedAt]
+                properties:
+                  deletionRequestedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /v1/sync/items:
+    post:
+      tags: [Sync]
+      operationId: uploadItems
+      summary: Upload captured items
+      description: |
+        `SyncService.uploadItems(userId, items): acceptedIds`. See *Uploading items* above.
+        Whole-request failures (`403`, `409`, `413`, `422`) store nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UploadRequest' }
+            example:
+              items:
+                - clientItemId: 3f1c9a52-8a4e-4b8e-9a0e-2a7d5d1e6b11
+                  archiveGeneration: 0
+                  platform: YOUTUBE
+                  platformItemId: dQw4w9WgXcQ
+                  sourceUrl: https://www.youtube.com/watch?v=dQw4w9WgXcQ
+                  title: An introduction to vector search
+                  contentType: VIDEO
+                  capturedAt: '2026-10-30T14:05:00Z'
+                  events:
+                    - occurredAt: '2026-10-30T14:05:00Z'
+                      metric: WATCH_RATIO
+                      observedValue: 0.25
+                      thresholdValue: 0.1
+                      ruleVersion: watch-ratio-v1
+                      watchedSeconds: 150
+                      videoDurationSeconds: 600
+      responses:
+        '200':
+          description: Every item is either accepted or rejected.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadResponse' }
+              example:
+                acceptedIds: [3f1c9a52-8a4e-4b8e-9a0e-2a7d5d1e6b11]
+                rejected: []
+                archiveGeneration: 0
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`CONSENT_REQUIRED`: the user has no active consent. Keep the queue.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: '`TRACKING_PAUSED`: tracking is paused. Keep the queue.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/settings:
+    get:
+      tags: [Sync, Privacy]
+      operationId: getSettings
+      summary: Get settings
+      description: |
+        `SyncService.getSettings(userId)`. The extension caches the result in
+        `ExtensionStorage` and uses `archiveGeneration` for newly captured items.
+      responses:
+        '200':
+          description: The user's settings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    patch:
+      tags: [Privacy]
+      operationId: updateSettings
+      summary: Change settings (pause, excluded sites, threshold)
+      description: |
+        `PrivacyService.updateSettings(userId, settings)`. Send only the fields to change.
+        `excludedSites` replaces the whole list. `archiveGeneration` can't be set.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserSettingsUpdate' }
+            example:
+              trackingPaused: true
+      responses:
+        '200':
+          description: The settings after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /v1/consent:
+    get:
+      tags: [Sync, Privacy]
+      operationId: getConsent
+      summary: Get the active consent
+      responses:
+        '200':
+          description: The active consent, or `null` if the user hasn't consented (or revoked it).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active]
+                properties:
+                  active:
+                    oneOf:
+                      - $ref: '#/components/schemas/ConsentRecord'
+                      - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Sync]
+      operationId: saveConsent
+      summary: Give or change consent
+      description: |
+        `SyncService.saveConsent(userId, consent)`. Creates a new `ConsentRecord`; any
+        earlier active record gets `revokedAt` set in the same transaction (history is kept,
+        and at most one record is active). Does not unpause tracking: the extension does
+        that with `PATCH /v1/settings` once the user turns tracking on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsentInput' }
+            example:
+              consentVersion: '2026-10-30'
+              allowedTypes: [VIDEO, ARTICLE]
+      responses:
+        '201':
+          description: The new active consent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConsentRecord' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Privacy]
+      operationId: revokeConsent
+      summary: Revoke consent
+      description: |
+        `ConsentManager.revoke()`. Sets `revokedAt` on the active record, sets
+        `trackingPaused = true` and raises `archiveGeneration`, so no upload captured
+        before the revocation is accepted. Stored items stay until the user deletes them.
+        Calling it with no active consent is not an error.
+      responses:
+        '200':
+          description: Consent revoked. Returns the settings after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserSettings' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /v1/items:
+    get:
+      tags: [Browse & search]
+      operationId: searchItems
+      summary: List or search items
+      description: |
+        `SearchService.search(userId, text, dateRange)`. Without `q`, lists items newest
+        first (`capturedAt`). With `q`, returns the best matches first. `mode` exists so
+        keyword, semantic and combined search can be compared (FR-5); `HYBRID` is the default.
+      parameters:
+        - name: q
+          in: query
+          description: Search text. Leave out to list items.
+          schema: { type: string, minLength: 1, maxLength: 500 }
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [KEYWORD, SEMANTIC, HYBRID]
+            default: HYBRID
+        - name: from
+          in: query
+          description: Only items captured at or after this time.
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Only items captured before this time.
+          schema: { type: string, format: date-time }
+        - name: contentType
+          in: query
+          schema: { $ref: '#/components/schemas/ContentType' }
+        - name: topicId
+          in: query
+          description: Only items in this topic (the browse-by-topic view, FR-4).
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /v1/items/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Browse & search]
+      operationId: getItem
+      summary: Get one item
+      responses:
+        '200':
+          description: The item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContentItem' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Privacy]
+      operationId: deleteItem
+      summary: Delete one item
+      description: '`PrivacyService.deleteItems(userId, ids)` for a single ID. Raises `archiveGeneration`.'
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/items/delete:
+    post:
+      tags: [Privacy]
+      operationId: deleteItems
+      summary: Delete several items or a date range
+      description: |
+        `PrivacyService.deleteItems(userId, ids or dateRange)`. Send either `ids` or `from`
+        and `to`. A range `[from, to)` deletes the items whose `capturedAt` falls in it.
+        IDs that don't exist (or belong to someone else) are skipped silently. Raises
+        `archiveGeneration` once, even if nothing matched.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeleteItemsRequest' }
+            examples:
+              byIds:
+                value: { ids: [7b0e5a8c-3f0d-4c2a-9f61-0f4b8f3e2c10] }
+              byDateRange:
+                value: { from: '2026-10-01T00:00:00Z', to: '2026-10-08T00:00:00Z' }
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deletedCount, archiveGeneration]
+                properties:
+                  deletedCount: { type: integer, minimum: 0 }
+                  archiveGeneration: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /v1/export:
+    get:
+      tags: [Privacy]
+      operationId: exportData
+      summary: Export all of the user's data
+      description: |
+        `PrivacyService.exportData(userId)`. Everything stored about the user, decrypted,
+        as one JSON file (GDPR Art. 15 and 20). Embeddings are left out: they are derived
+        numbers, not readable data, and are rebuilt from the text.
+      responses:
+        '200':
+          description: 'The export, sent as a file download (`Content-Disposition: attachment`).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Export' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/topics:
+    get:
+      tags: [Browse & search]
+      operationId: listTopics
+      summary: List topics
+      description: '`SearchService.groupByTopic(userId)`. Topics are computed in the background, so a list can be stale for a while after new uploads or deletions (`isStale`).'
+      responses:
+        '200':
+          description: All of the user's topics, largest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [topics]
+                properties:
+                  topics:
+                    type: array
+                    items: { $ref: '#/components/schemas/Topic' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /v1/topics/{topicId}/summary:
+    parameters:
+      - $ref: '#/components/parameters/TopicId'
+    get:
+      tags: [Summaries]
+      operationId: getSummary
+      summary: Get a topic's summary
+      description: '`WebApp.showSummary(topicId)`. `404` if the topic has no summary yet; request one with `POST`.'
+      responses:
+        '200':
+          description: The summary.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Summary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Summaries]
+      operationId: requestSummary
+      summary: Generate or rebuild a topic's summary
+      description: |
+        `Summarizer.summarize(topicId)`, queued as a background job (Cloud Tasks). Poll
+        `GET` until a summary with a newer `generatedAt` appears. Requesting again while a
+        job is queued doesn't queue a second one.
+      responses:
+        '202': { description: Queued. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/topics/{topicId}/summary/expand:
+    parameters:
+      - $ref: '#/components/parameters/TopicId'
+    post:
+      tags: [Summaries]
+      operationId: expandSummary
+      summary: Expand a summary for more detail
+      description: '`Summarizer.expand(summary)` (FR-8). Returns a longer version; the stored short summary is not replaced.'
+      responses:
+        '200':
+          description: The expanded summary.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Summary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+components:
+  securitySchemes:
+    firebaseToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A Firebase Authentication ID token. The server verifies it with the Firebase Admin SDK.
+
+  parameters:
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      description: The server's item `id` (not the `clientItemId`).
+      schema: { type: string, format: uuid }
+    TopicId:
+      name: topicId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    Cursor:
+      name: cursor
+      in: query
+      description: '`nextCursor` from the previous page. Opaque: don''t build or parse it.'
+      schema: { type: string }
+
+  responses:
+    Unauthenticated:
+      description: '`UNAUTHENTICATED`: the token is missing, invalid or expired. Sign in again.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: '`NOT_FOUND`: doesn''t exist, or belongs to another user.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationFailed:
+      description: '`VALIDATION_FAILED`: the request doesn''t match this spec. `errors` says where.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    PayloadTooLarge:
+      description: '`PAYLOAD_TOO_LARGE`: the request body is over 5 MB. Send fewer items per request.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: '`RATE_LIMITED`: too many requests. Wait for `Retry-After` seconds.'
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    ContentType:
+      type: string
+      enum: [VIDEO, ARTICLE]
+    Platform:
+      type: string
+      enum: [YOUTUBE, WEB]
+    EngagementMetric:
+      type: string
+      enum: [WATCH_RATIO, DWELL, SCROLL_DEPTH]
+
+    Problem:
+      type: object
+      description: |
+        RFC 9457 problem details. Clients branch on `code`, never on `title` or `detail`.
+        Codes: `UNAUTHENTICATED` (401), `CONSENT_REQUIRED` (403), `NOT_FOUND` (404),
+        `TRACKING_PAUSED` (409), `PAYLOAD_TOO_LARGE` (413), `VALIDATION_FAILED` (422),
+        `RATE_LIMITED` (429), `INTERNAL` (500), `UNAVAILABLE` (503).
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference, example: about:blank }
+        title: { type: string, example: Tracking is paused }
+        status: { type: integer, example: 409 }
+        code:
+          type: string
+          enum: [UNAUTHENTICATED, CONSENT_REQUIRED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
+        detail: { type: string, description: Never contains captured content. }
+        errors:
+          type: array
+          description: Only for `VALIDATION_FAILED`.
+          items:
+            type: object
+            required: [location, message]
+            properties:
+              location: { type: string, example: 'body.items[0].events[0].videoDurationSeconds' }
+              message: { type: string }
+
+    User:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+
+    UserSettings:
+      type: object
+      required: [engagementThreshold, continuationTimeSec, excludedSites, trackingPaused, archiveGeneration, updatedAt]
+      properties:
+        engagementThreshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Minimum watch ratio (watched seconds ÷ video length) for a video to be kept. Default 0.1 (FR-1, FR-2).
+        continuationTimeSec:
+          type: integer
+          minimum: 0
+          description: Continuation checkpoint in seconds, the secondary signal (FR-2).
+        excludedSites:
+          type: array
+          description: Host names never captured, e.g. `mybank.com` (also excludes its subdomains). New users start with a default list of sensitive sites.
+          items: { type: string }
+          maxItems: 500
+        trackingPaused:
+          type: boolean
+          description: '`true` by default: nothing is captured until the user consents and turns tracking on.'
+        archiveGeneration:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Raised by every deletion and consent revocation. New captures are tagged with it.
+        updatedAt: { type: string, format: date-time }
+
+    UserSettingsUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        engagementThreshold: { type: number, minimum: 0, maximum: 1 }
+        continuationTimeSec: { type: integer, minimum: 0, maximum: 3600 }
+        excludedSites:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 253 }
+          maxItems: 500
+        trackingPaused: { type: boolean }
+
+    ConsentInput:
+      type: object
+      required: [consentVersion, allowedTypes]
+      additionalProperties: false
+      properties:
+        consentVersion:
+          type: string
+          description: Version of the consent text the user agreed to.
+          maxLength: 50
+        allowedTypes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/ContentType' }
+
+    ConsentRecord:
+      type: object
+      required: [id, consentVersion, allowedTypes, givenAt]
+      properties:
+        id: { type: string, format: uuid }
+        consentVersion: { type: string }
+        allowedTypes:
+          type: array
+          items: { $ref: '#/components/schemas/ContentType' }
+        givenAt: { type: string, format: date-time }
+        revokedAt:
+          type: [string, 'null']
+          format: date-time
+
+    EngagementEventInput:
+      type: object
+      description: |
+        One engagement measurement. For `WATCH_RATIO`, `watchedSeconds` and
+        `videoDurationSeconds` (> 0) are required and `observedValue` must equal their ratio.
+      required: [occurredAt, metric, observedValue, thresholdValue, ruleVersion]
+      additionalProperties: false
+      properties:
+        occurredAt: { type: string, format: date-time }
+        metric: { $ref: '#/components/schemas/EngagementMetric' }
+        observedValue: { type: number, minimum: 0 }
+        thresholdValue: { type: number, minimum: 0 }
+        ruleVersion:
+          type: string
+          maxLength: 50
+          description: Which version of the detection rule produced this, e.g. `watch-ratio-v1`.
+        watchedSeconds: { type: number, minimum: 0 }
+        videoDurationSeconds: { type: number, exclusiveMinimum: 0 }
+        activeDwellSeconds: { type: number, minimum: 0 }
+        scrollDepthRatio: { type: number, minimum: 0, maximum: 1 }
+      if:
+        properties:
+          metric: { const: WATCH_RATIO }
+      then:
+        required: [watchedSeconds, videoDurationSeconds]
+
+    EngagementEvent:
+      allOf:
+        - $ref: '#/components/schemas/EngagementEventInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+
+    UploadItem:
+      type: object
+      required: [clientItemId, archiveGeneration, platform, sourceUrl, title, contentType, capturedAt, events]
+      additionalProperties: false
+      properties:
+        clientItemId:
+          type: string
+          format: uuid
+          description: Created by the extension at capture time. Makes retries safe.
+        archiveGeneration:
+          type: integer
+          minimum: 0
+          description: The `archiveGeneration` from the cached settings when the item was captured.
+        platform: { $ref: '#/components/schemas/Platform' }
+        platformItemId:
+          type: string
+          maxLength: 100
+          description: The YouTube video ID. Required when `platform` is `YOUTUBE`.
+        sourceUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Normalized URL (see *URL normalization*). Stored encrypted.
+        title: { type: string, minLength: 1, maxLength: 1000, description: Stored encrypted. }
+        text:
+          type: string
+          maxLength: 200000
+          description: Extracted text, if any (optional; some items only have a title). Stored encrypted.
+        contentType: { $ref: '#/components/schemas/ContentType' }
+        capturedAt: { type: string, format: date-time }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/EngagementEventInput' }
+      if:
+        properties:
+          platform: { const: YOUTUBE }
+      then:
+        required: [platformItemId]
+
+    UploadRequest:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/UploadItem' }
+
+    UploadResponse:
+      type: object
+      required: [acceptedIds, rejected, archiveGeneration]
+      properties:
+        acceptedIds:
+          type: array
+          description: '`clientItemId`s that are stored (now or by an earlier attempt). Remove them from the queue.'
+          items: { type: string, format: uuid }
+        rejected:
+          type: array
+          description: Items that will never be accepted. Remove them from the queue too.
+          items:
+            type: object
+            required: [clientItemId, reason]
+            properties:
+              clientItemId: { type: string, format: uuid }
+              reason:
+                type: string
+                enum: [STALE_GENERATION, CONTENT_TYPE_NOT_ALLOWED, SITE_EXCLUDED]
+                description: |
+                  `STALE_GENERATION`: captured before a deletion or consent revocation.
+                  `CONTENT_TYPE_NOT_ALLOWED`: the active consent doesn't cover this content type.
+                  `SITE_EXCLUDED`: the site is in `excludedSites`.
+        archiveGeneration:
+          type: integer
+          minimum: 0
+          description: The server's current generation. If it is newer than the cached one, fetch settings again.
+
+    ContentItem:
+      type: object
+      required: [id, platform, sourceUrl, title, contentType, engagementScore, capturedAt, lastCapturedAt]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { $ref: '#/components/schemas/Platform' }
+        platformItemId: { type: [string, 'null'] }
+        sourceUrl: { type: string, format: uri }
+        title: { type: string, description: Plain text. The dashboard must never render it as HTML. }
+        text:
+          type: [string, 'null']
+          description: Only in `GET /v1/items/{itemId}` and the export; left out of lists and search results.
+        contentType: { $ref: '#/components/schemas/ContentType' }
+        engagementScore:
+          type: number
+          description: The best watch ratio over all captures of this item.
+        capturedAt: { type: string, format: date-time }
+        lastCapturedAt: { type: string, format: date-time }
+        topicIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    ItemPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ContentItem'
+              - type: object
+                properties:
+                  score:
+                    type: number
+                    description: Relevance, only when searching with `q`. Higher is better; only comparable within one response.
+                  matchedChunk:
+                    type: object
+                    description: The part of the item that matched best (semantic or hybrid search).
+                    required: [position, textOrigin, snippet]
+                    properties:
+                      position: { type: integer, minimum: 0 }
+                      textOrigin:
+                        type: string
+                        enum: [TITLE, DESCRIPTION, PAGE_TEXT]
+                      snippet: { type: string, maxLength: 300 }
+        nextCursor:
+          type: [string, 'null']
+          description: Pass as `cursor` to get the next page. `null` on the last page.
+
+    DeleteItemsRequest:
+      oneOf:
+        - type: object
+          title: By IDs
+          required: [ids]
+          additionalProperties: false
+          properties:
+            ids:
+              type: array
+              minItems: 1
+              maxItems: 500
+              uniqueItems: true
+              items: { type: string, format: uuid }
+        - type: object
+          title: By date range
+          description: Items with `from` ≤ `capturedAt` < `to`.
+          required: [from, to]
+          additionalProperties: false
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+
+    Topic:
+      type: object
+      required: [id, name, itemCount, isStale, hasSummary, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        itemCount: { type: integer, minimum: 0 }
+        isStale:
+          type: boolean
+          description: Items were added or deleted since the topic was computed; a rebuild is queued.
+        hasSummary: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+
+    Summary:
+      type: object
+      required: [topicId, overview, sections, sources, generatedAt, modelVersion, isStale]
+      properties:
+        topicId: { type: string, format: uuid }
+        overview: { type: string, description: A short overview (FR-8). }
+        sections:
+          type: array
+          description: Headings with grouped content (FR-7).
+          items:
+            type: object
+            required: [heading, body]
+            properties:
+              heading: { type: string }
+              body: { type: string }
+        sources:
+          type: array
+          description: Links back to the original items (FR-9). Never empty.
+          minItems: 1
+          items: { $ref: '#/components/schemas/SourceLink' }
+        generatedAt: { type: string, format: date-time }
+        modelVersion: { type: string }
+        isStale: { type: boolean }
+
+    SourceLink:
+      type: object
+      required: [contentItemId, title, sourceUrl]
+      properties:
+        contentItemId: { type: string, format: uuid }
+        title: { type: string }
+        sourceUrl: { type: string, format: uri }
+        sourceTimestampSec:
+          type: [number, 'null']
+          description: Where in the video the point is made, if known.
+
+    Export:
+      type: object
+      required: [exportedAt, user, settings, consentRecords, items, topics, summaries]
+      properties:
+        exportedAt: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+        settings: { $ref: '#/components/schemas/UserSettings' }
+        consentRecords:
+          type: array
+          description: Full history, including revoked records.
+          items: { $ref: '#/components/schemas/ConsentRecord' }
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ContentItem'
+              - type: object
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/EngagementEvent' }
+        topics:
+          type: array
+          items: { $ref: '#/components/schemas/Topic' }
+        summaries:
+          type: array
+          items: { $ref: '#/components/schemas/Summary' }
