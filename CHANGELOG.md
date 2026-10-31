@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — BAC-7: draft spec for engagement thresholds
+
+**Who:** Habib (drafted with Claude Code); Samuel to review.
+
+**Why:** BAC-8 (YouTube) and BAC-9 (web page) detection proofs of concept need concrete "meaningful consumption" values to build and test against.
+
+**What changed:** New `docs/specs/BAC-7-engagement-thresholds/` (requirement, plan, validation, changelog). Video: watch ratio 0.1 and the 5 s checkpoint as a gate. Web page: 30 s active dwell and 25% scroll depth, with a 30 s idle cutoff. These web values and the 0.1 ratio are marked *proposed*, since the literature gives no numbers for them. No schema or API change.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — BAC-39: open API defaults decided
 
 **Who:** Habib (decisions agreed in Claude Code session; Samuel to confirm in the PR review).
