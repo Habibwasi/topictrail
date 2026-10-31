@@ -1,0 +1,35 @@
+% -------------------------------------------------------------
+% Proposed Solution
+% -------------------------------------------------------------
+
+\section{Proposed Solution}
+
+\begin{itemize}
+
+    \item [-] Identify the key components of the solution, techniques, or tools chosen to address the issue.
+    \item [-] Discuss why this solution and the engineering rational for its selection.
+    \item [-] Justify why this solution is a good fit for the problem.
+
+\end{itemize}
+
+\subsection{How to set tables in \LaTeX?}
+
+\hl{Now lets add a table that looks good}. For the relevant data please see Table~\ref{tab:nicetable}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[This is the short table caption]{This is a very long table caption, with lots of information and interesting facts.}
+  \label{tab:nicetable}
+  \begin{tabular}{lcr}  \toprule   % l-left, c-centre, r-right
+      \multicolumn{2}{c}{Group text add}            \\ \cmidrule(r){1-2}
+      Property \hspace{35mm}      & Units    & Value   \\ \midrule
+      Young's modulus  & MPa      & $2.10\times 10^5$  \\ 
+      Density          & kg/m$^3$ & 7,830              \\
+      Ultimate stress  & MPa      & 235.0              \\
+      Young's modulus  & MPa      & $2.10\times 10^5$  \\
+      Density          & kg/m$^3$ & 7,830              \\
+      Ultimate stress  & MPa      & 235.0              \\
+      Colour           & $-$      & Blue               \\ \bottomrule
+  \end{tabular}
+\end{table}
+
