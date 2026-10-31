@@ -29,5 +29,12 @@ Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase 
 - Reading `.docx` without Word: unzip it and read `word/document.xml`. `.drawio` files are plain XML.
 
 ## Working together
-- Pull before you start; commit and push small changes often, with messages that say what changed and why.
+- **Never push to `main`.** Every change goes through a branch and a pull request:
+  1. `git checkout main` and `git pull`, so you start from the latest version.
+  2. Create a branch named after who and what, e.g. `habib/api-spec` or `samuel/encryption-module`.
+  3. Commit there with messages that say what changed and why, then push the branch.
+  4. Open a pull request into `main` (`gh pr create`) that says what changed and why. The other person reads it before it is merged.
+  5. After merging, delete the branch, then `git checkout main` and `git pull` again.
+- Keep pull requests small and focused, and put the `CHANGELOG.md` entry in the same pull request as the change it describes.
+- Leave files you didn't intend to change out of the commit; don't commit someone else's unfinished work.
 - Current sprint plan: Section 2 of the latest `Formal_Agile_Biweekly_Student_Report_*.docx`. Habib works on the extension and dashboard; Samuel works on the server (database, API, login checks, encryption).
