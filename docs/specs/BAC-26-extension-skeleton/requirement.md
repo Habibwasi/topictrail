@@ -41,7 +41,7 @@ Each requirement has an ID that `validation.md` uses.
 
 - **R-1** On first run, and whenever there is no active consent, the popup shows the consent screen and nothing else. No other screen can be reached.
 - **R-2** The consent screen lists the content types the extension can capture (`VIDEO`, `ARTICLE`, from `ContentType`) as separate choices, none pre-selected. The user must select at least one before the agree button is enabled (the API requires `allowedTypes` to have at least one entry).
-- **R-3** Agreeing saves a consent record locally with `consentVersion`, `allowedTypes` and `givenAt`, matching `ConsentInput`/`ConsentRecord`. Agreeing does **not** turn tracking on.
+- **R-3** Agreeing saves a consent record locally with `consentVersion`, `allowedTypes` and `givenAt`, matching `ConsentInput`/`ConsentRecord`. Agreeing saves tracking as paused, including when renewing an outdated consent; turning it on requires a separate toggle choice.
 - **R-4** `ConsentManager.isAllowed(contentType)` is true only when there is an active (not revoked) consent record that lists that type.
 - **R-5** `ConsentManager.revoke()` sets `revokedAt` on the active record, sets `trackingPaused` to `true`, and empties the pending queue (API rule: revoking consent also pauses tracking; items captured under that consent must not be uploaded). The queue is only emptied after the user has confirmed the warning in R-26; `revoke()` itself is never called without that confirmation. After revoking, the popup shows the consent screen again.
 - **R-6** A saved consent that is not yet known to the server is marked as not synced, so BAC-32 can send it with `sendConsent`. The skeleton does not call the server.
@@ -52,7 +52,7 @@ Each requirement has an ID that `validation.md` uses.
 - **R-8** `trackingPaused` is `true` on a fresh install and stays `true` until the user turns tracking on.
 - **R-9** With active consent, the popup shows a toggle. Turning it on sets `trackingPaused` to `false`; turning it off sets it to `true`. The state is saved in the cached settings, so it survives closing the popup and restarting the browser.
 - **R-10** The popup always shows the state in words, "Tracking is on" or "Tracking is paused", not by colour alone.
-- **R-11** The toolbar badge shows the state while the popup is closed: a visible "ON" badge when tracking is on, no badge when paused. It is correct after a browser restart and after the state changes from any popup.
+- **R-11** The toolbar badge shows the state while the popup is closed: a visible "ON" badge when tracking is on, no badge when paused. It is correct after a browser restart and after the state changes from any popup. Missing, revoked or outdated consent always clears the badge, even if the saved toggle was on.
 - **R-12** The popup has a link or button for privacy settings (`openPrivacySettings()`). In this issue it may open a placeholder page; it must exist so NFR-9's "link into the controls" has a place to land.
 
 ### Local queue and settings cache
@@ -61,7 +61,7 @@ Each requirement has an ID that `validation.md` uses.
 - **R-14** `clientItemId` never changes after creation and is unique per item.
 - **R-15** `loadPending()` returns items oldest first. `removeSent(ids)` removes exactly the items whose `clientItemId` is in `ids` and ignores unknown ids.
 - **R-16** Saving an item whose `clientItemId` is already queued replaces nothing and adds nothing (idempotent).
-- **R-17** Concurrent `savePending` and `removeSent` calls must not lose items.
+- **R-17** Concurrent `savePending` and `removeSent` calls must not lose items, including calls from independently loaded extension pages and the service worker. Future content scripts route writes through the background context.
 - **R-18** `getSettings()` returns the cached `UserSettings`; on a fresh install it returns the defaults: `trackingPaused: true`, `archiveGeneration: 0`, `engagementThreshold: 0.1`, `excludedSites` empty (the server fills the real default list in BAC-33), `continuationTimeSec` 0. `updateSettings(partial)` merges and saves.
 - **R-19** Queue and settings live in `chrome.storage.local` only. Nothing is sent over the network.
 

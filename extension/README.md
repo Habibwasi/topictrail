@@ -8,7 +8,7 @@ Design: `SyncClient` and the capture classes in `docs/design/diagrams/TopicTrail
 
 ## Commands
 
-Needs Node.js 24.
+Needs Node.js 24.5 or newer in the 24 LTS line (tests use its native LockManager).
 
 ```sh
 npm install        # once, and after pulling dependency changes
@@ -38,3 +38,5 @@ entrypoints/
 ## Try it
 
 `npm run build`, open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `.output/chrome-mv3`. Tracking starts paused; the manual checks are in `docs/specs/BAC-26-extension-skeleton/validation.md`.
+
+Storage writes use one named Web Lock across extension pages and the service worker. Future content scripts must send writes to the background context; content-script web locks have the host page origin. Renewing consent always pauses tracking, and the badge requires current consent as well as an enabled toggle.

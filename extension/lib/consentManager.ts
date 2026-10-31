@@ -15,6 +15,9 @@ export const ConsentManager = {
   async requestOptIn(allowedTypes: ContentType[]): Promise<boolean> {
     const valid = allowedTypes.length > 0 && allowedTypes.every((t) => CONTENT_TYPES.includes(t));
     if (!valid) return false;
+    // Renewed consent is also a fresh choice: never inherit an old ON toggle.
+    // Pause first so a failed consent write leaves tracking safely paused.
+    await ExtensionStorage.updateSettings({ trackingPaused: true });
     await ExtensionStorage.setConsent({
       record: {
         consentVersion: CONSENT_VERSION,

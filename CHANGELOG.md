@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — PR review: consent renewal and concurrent storage
+
+**Who:** Samuel, during PR review.
+
+**Why:** Renewed consent could inherit tracking on, and a module-local queue lock did not coordinate separate extension contexts.
+
+**What changed:** Consent renewal pauses tracking; the badge checks current consent and watches consent changes. Storage uses a browser-managed Web Lock across extension pages and the service worker. Added consent, badge and independent-context queue regression tests and aligned the requirements, plan and validation notes. Future content scripts must route storage writes through the background context.
+
+**Backup:** Git history.
+
+---
+
+
 ## 2026-10-31 — Extension skeleton implemented (BAC-26)
 
 **Who:** Written by Claude Code at Habib's request.

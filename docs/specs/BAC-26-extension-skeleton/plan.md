@@ -61,11 +61,11 @@ Write `extensionStorage.test.ts` first from `validation.md` section 2, then impl
 - `savePending(captureFields)`: adds `clientItemId = crypto.randomUUID()` and `archiveGeneration` from settings, appends (R-13, R-14). If a `clientItemId` is passed in and already queued, do nothing (R-16).
 - `loadPending()`: oldest first (R-15). `removeSent(ids)` (R-15).
 - `clearPending()`: used by `ConsentManager.revoke()`. This method is not in the class diagram; it is a helper for `removeSent` of everything, so no diagram change unless we decide it is a real concept (see R-25).
-- All writes to `pendingItems` go through one promise chain (a tiny mutex) so read-modify-write cannot lose items (R-17).
+- All storage writes use the named Web Lock `topictrail-storage-write`, shared by extension pages and the service worker, so independently loaded contexts cannot overwrite each other (R-17). Future content scripts must route writes through the background context because their web-platform locks belong to the host page origin.
 
 ### Step 4 – ConsentManager (1.5 h, test first)
-- `requestOptIn(allowedTypes)`: validates at least one known type, stores the record with `givenAt = now`, `synced: false`. Returns `true` on success, `false` if the input is invalid. It does not touch `trackingPaused` (R-3).
-- `isAllowed(contentType)`: active record, matching `CONSENT_VERSION`, type listed (R-4, R-7).
+- `requestOptIn(allowedTypes)`: validates at least one known type, stores the record with `givenAt = now`, `synced: false`. Returns `true` on success, `false` if the input is invalid. It first saves `trackingPaused = true`, including during renewal (R-3).
+- `isAllowed(contentType)`: active record, matching `CONSENT_VERSION`, type listed (R-4, R-7). `requestOptIn` always pauses before saving consent, including renewal, so tracking needs a separate toggle choice.
 - `hasActiveConsent()`: used by the popup to choose the screen.
 - `revoke()`: set `revokedAt`, `trackingPaused = true`, clear queue (R-5). It does no asking; the warning is the popup's job (Step 6, R-26). Order: pause first, then revoke, then clear, so a crash in the middle never leaves tracking on without consent.
 
@@ -73,7 +73,7 @@ Write `extensionStorage.test.ts` first from `validation.md` section 2, then impl
 
 ### Step 5 – Badge and background (1 h)
 - `lib/badge.ts`: `updateBadge(trackingPaused)` sets text "ON" and a green background when tracking, clears the text when paused (R-11). Uses `browser.action`.
-- `background.ts`: on startup and on `browser.runtime.onInstalled`, read settings and call `updateBadge`. Subscribe to `storage.watch('local:settings', …)` so any change updates the badge.
+- `background.ts`: refresh the badge on startup, install, browser restart, and settings or consent changes. `refreshBadge()` requires both current consent and an unpaused toggle; missing or expired consent clears the badge.
 
 ### Step 6 – Popup UI (3 h)
 - `useExtensionState`: loads settings and consent, subscribes to changes with `storage.watch`, returns `{ loading, hasConsent, trackingPaused }`.
@@ -99,7 +99,7 @@ Write `extensionStorage.test.ts` first from `validation.md` section 2, then impl
 |---|---|
 | WXT storage and `browser.action` need the fake browser in tests | `WxtVitest()` is already configured; if `action` is not faked, wrap `badge.ts` so the test passes a stub. |
 | Popup loads asynchronously and flashes the wrong screen | Render nothing until the first read finishes (Step 6). |
-| Two popups or the background write at the same time | Single promise-chain lock in `ExtensionStorage`; settings writes are whole-object merges done inside the same lock. |
+| Two popups or the background write at the same time | One browser-managed Web Lock across extension pages and the service worker; settings writes are whole-object merges inside the same lock. |
 | `requestOptIn` signature differs from the diagram | Update diagram, CRC and explainer in the same PR (Step 8). |
 | Scope creep into capture or sync | Anything that touches pages, tabs, the network or sign-in goes to its own issue (see `requirement.md` section 4). |
 

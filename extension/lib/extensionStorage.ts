@@ -13,12 +13,12 @@ const settingsItem = storage.defineItem<UserSettings>('local:settings', { fallba
 const pendingItem = storage.defineItem<PendingItem[]>('local:pendingItems', { fallback: [] });
 const consentItem = storage.defineItem<StoredConsent | null>('local:consent', { fallback: null });
 
-// One promise chain serialises every read-modify-write (R-17).
-let lock: Promise<unknown> = Promise.resolve();
-function locked<T>(fn: () => Promise<T>): Promise<T> {
-  const run = lock.then(fn, fn);
-  lock = run.catch(() => undefined);
-  return run;
+// A browser-managed lock is shared by extension pages and the service worker.
+// A module-local promise chain cannot coordinate those separate JS contexts.
+// Future content scripts must send writes to the extension background context:
+// web-platform locks in a content script belong to the host page's origin.
+async function locked<T>(fn: () => Promise<T>): Promise<T> {
+  return await navigator.locks.request('topictrail-storage-write', fn);
 }
 
 async function readSettings(): Promise<UserSettings> {

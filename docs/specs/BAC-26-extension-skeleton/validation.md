@@ -140,3 +140,9 @@ Run `npm run build`, open `chrome://extensions`, turn on Developer mode, **Load 
 - [x] Section 4 document checks done.
 - [x] Decisions in `requirement.md` section 6 confirmed (or changed) by Habib/Samuel. Habib confirmed all four on 2026-10-31.
 - [x] BAC-26 moved to In Review with the PR linked.
+
+## PR review regressions, 2026-10-31
+
+- `lib/review-regressions.test.ts` checks that renewing outdated consent pauses tracking and that independently imported storage clients preserve simultaneous queue writes (R-3, R-7, R-17).
+- `lib/badge.test.ts` checks that missing/outdated consent clears the badge even when the stored toggle is on, and that current consent needs a separate toggle choice (R-11).
+- jsdom uses Node 24.5+ native LockManager in `test/setup.ts`; no production lock fallback is used. Browser manual checks M1-M11 are Habibs earlier evidence, not newly repeated checks for this revision.
