@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-10-31 — Decisions confirmed
+
+**Who:** Habib confirmed; recorded by Claude Code.
+
+**Why:** Definition of done requires the section 6 decisions to be confirmed.
+
+**What changed:** `validation.md` checklist ticked. The four decisions in `requirement.md` section 6 stand unchanged.
+
+---
+
 ## 2026-10-31 — M11 expected text corrected
 
 **Who:** Edited by Claude Code at Habib's request.
