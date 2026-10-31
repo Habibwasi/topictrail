@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — BAC-32: draft spec for extension sign-in and upload
+
+**Who:** Habib (drafted with Claude Code); Samuel to review.
+
+**Why:** Spec-driven rule: the spec comes before the code. BAC-32 is in progress.
+
+**What changed:** New `docs/specs/BAC-32-extension-sign-in-and-upload/` (requirement, plan, validation, changelog). Three points go beyond the Linear text: the extension must push `trackingPaused` to the server, because new users start paused and uploads would get `409`; the manifest needs `identity`, `alarms` and host permissions (replaces BAC-26 R-21); a different account signing in clears the pending queue. No code, schema or API change yet.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.
