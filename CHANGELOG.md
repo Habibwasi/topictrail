@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — Extension skeleton implemented (BAC-26)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the privacy shell described in `docs/specs/BAC-26-extension-skeleton/` before any capture code exists.
+
+**What changed:**
+- `extension/`: `lib/` (`ExtensionStorage`, `ConsentManager`, `badge`, types, consent version), popup consent and main screens with the withdraw warning, background badge updates, placeholder privacy page, manifest limited to the `storage` permission, ESLint rule keeping React out of `lib/`, and tests for all of it. `@testing-library/user-event` added as a dev dependency. `extension/README.md` describes the structure.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `ConsentManager.requestOptIn(): boolean` → `requestOptIn(allowedTypes): boolean` (the screen passes the user's choice in). The CRC cards and explainer never named this method, so they are unchanged. `TopicTrail_ClassDiagram_WebApp_v2.drawio` still shows the old signature (older version, left as is).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-10-31 — Spec files for BAC-26 (extension skeleton)
 
 **Who:** Written by Claude Code at Habib's request.

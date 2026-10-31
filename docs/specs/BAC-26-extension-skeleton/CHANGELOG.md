@@ -4,6 +4,19 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-10-31 — Code written (steps 1–8, except manual checks)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Implement the plan.
+
+**What changed:**
+- All code and automated tests from `plan.md` steps 1–7 are in `extension/`; `npm run lint`, `compile`, `test` (40 tests) and `build` pass locally.
+- `requestOptIn(allowedTypes)` is now in the v3 class diagram (step 8). Manifest check (`manifest.test.ts`) reads `wxt.config.ts`; the built `manifest.json` was also inspected by hand.
+- Still open: manual checks M1–M11 in real Chrome, the PR, and moving BAC-26 to In Review.
+
+---
+
 ## 2026-10-31 — Warn before withdrawing consent deletes the queue
 
 **Who:** Edited by Claude Code at Habib's request.

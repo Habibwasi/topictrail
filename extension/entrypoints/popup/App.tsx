@@ -1,10 +1,13 @@
+import ConsentScreen from './ConsentScreen';
+import MainScreen from './MainScreen';
+import { useExtensionState } from './useExtensionState';
+
 function App() {
-  return (
-    <main>
-      <h1>TopicTrail</h1>
-      <p>Capture is not set up yet.</p>
-    </main>
-  );
+  const { loading, hasConsent, trackingPaused } = useExtensionState();
+
+  // Render nothing until storage has been read, so the wrong screen never flashes (R-1).
+  if (loading) return null;
+  return hasConsent ? <MainScreen trackingPaused={trackingPaused} /> : <ConsentScreen />;
 }
 
 export default App;
