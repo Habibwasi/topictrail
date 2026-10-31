@@ -1,0 +1,7 @@
+# Lint rules for docs/design/api/openapi.yaml (run: npx @redocly/cli@2.72.1 lint).
+extends:
+  - recommended
+rules:
+  info-license: off                                # private project, no license
+  no-server-example.com: off                       # localhost is the intended dev server
+  no-required-schema-properties-undefined: off     # false positive for if/then required fields

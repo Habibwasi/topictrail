@@ -37,4 +37,5 @@ Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase 
   5. After merging, delete the branch, then `git checkout main` and `git pull` again.
 - Keep pull requests small and focused, and put the `CHANGELOG.md` entry in the same pull request as the change it describes.
 - Leave files you didn't intend to change out of the commit; don't commit someone else's unfinished work.
-- Current sprint plan: Section 2 of the latest `Formal_Agile_Biweekly_Student_Report_*.docx`. Habib works on the extension and dashboard; Samuel works on the server (database, API, login checks, encryption).
+- Current sprint plan: Section 2 of the latest `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_*.docx`. Tasks are tracked in Linear (team *Bachelor Project*, issues `BAC-…`).
+- **Who owns a task is its Linear assignee**, not the area it's in: Habib and Samuel both work across the extension, dashboard and server. Check the assignee before saying who builds something; if an issue's description names a different person, the assignee wins.

@@ -1,4 +1,4 @@
-# Lint, type-check, test and build each project on every pull request and on pushes to main.
+# Lint the API spec, and lint, type-check, test and build each project on every pull request and on pushes to main.
 name: CI
 
 on:
@@ -7,6 +7,15 @@ on:
     branches: [main]
 
 jobs:
+  api-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npx --yes @redocly/cli@2.72.1 lint docs/design/api/openapi.yaml
+
   extension:
     runs-on: ubuntu-latest
     defaults:
