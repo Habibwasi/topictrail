@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-10-31 — M11 expected text corrected
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** In real Chrome the Details page does not list storage access, because `storage` has no permission warning. It shows "requires no special permissions" and "no additional site access", which satisfies R-21.
+
+**What changed:** `validation.md`, check M11: expected text updated. M11 passed on 2026-10-31.
+
+---
+
 ## 2026-10-31 — Code written (steps 1–8, except manual checks)
 
 **Who:** Written by Claude Code at Habib's request.

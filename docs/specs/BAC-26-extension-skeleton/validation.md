@@ -104,7 +104,7 @@ Run `npm run build`, open `chrome://extensions`, turn on Developer mode, **Load 
 | M9a | Click "Withdraw consent", read the warning, click Cancel. | Warning names the number of pending items; after Cancel nothing changed (badge, toggle, `pendingItems`). | R-26 |
 | M9b | Click "Withdraw consent" again, then "Withdraw and delete". | Consent screen returns; badge disappears; `pendingItems` is empty. | R-5, R-11, R-26 |
 | M10 | Open the Network tab of the popup and service worker during M1–M9. | No requests. | R-19 |
-| M11 | `chrome://extensions` → Details. | Permissions list shows only storage access ("Read and change data it stores"), no site access. | R-21 |
+| M11 | `chrome://extensions` → Details. | Permissions: "This extension requires no special permissions" (`storage` shows no warning). Site access: "This extension has no additional site access". | R-21 |
 
 ## 4. Document checks
 
@@ -134,9 +134,9 @@ Run `npm run build`, open `chrome://extensions`, turn on Developer mode, **Load 
 
 ## 6. Definition of done
 
-- [ ] Every row in section 2 passes.
-- [ ] M1–M11 done once in real Chrome, result noted in the PR description.
-- [ ] `npm run lint`, `compile`, `test`, `build` pass locally and in CI on the PR.
-- [ ] Section 4 document checks done.
+- [x] Every row in section 2 passes.
+- [x] M1–M11 done once in real Chrome, result noted in the PR description.
+- [ ] `npm run lint`, `compile`, `test`, `build` pass locally (CI to confirm on the PR).
+- [x] Section 4 document checks done.
 - [ ] Decisions in `requirement.md` section 6 confirmed (or changed) by Habib/Samuel.
 - [ ] BAC-26 moved to In Review with the PR linked.
