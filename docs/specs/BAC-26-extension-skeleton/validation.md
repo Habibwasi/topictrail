@@ -136,7 +136,7 @@ Run `npm run build`, open `chrome://extensions`, turn on Developer mode, **Load 
 
 - [x] Every row in section 2 passes.
 - [x] M1–M11 done once in real Chrome, result noted in the PR description.
-- [ ] `npm run lint`, `compile`, `test`, `build` pass locally (CI to confirm on the PR).
+- [x] `npm run lint`, `compile`, `test`, `build` pass locally and in CI on the PR (PR #10, all four jobs green).
 - [x] Section 4 document checks done.
 - [x] Decisions in `requirement.md` section 6 confirmed (or changed) by Habib/Samuel. Habib confirmed all four on 2026-10-31.
-- [ ] BAC-26 moved to In Review with the PR linked.
+- [x] BAC-26 moved to In Review with the PR linked.

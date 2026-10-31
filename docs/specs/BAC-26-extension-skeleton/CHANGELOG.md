@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-10-31 — Definition of done completed
+
+**Who:** Recorded by Claude Code at Habib's request.
+
+**Why:** CI passed on PR #10 and BAC-26 was moved to In Review.
+
+**What changed:** `validation.md`: last two checklist items ticked.
+
+---
+
 ## 2026-10-31 — Decisions confirmed
 
 **Who:** Habib confirmed; recorded by Claude Code.
