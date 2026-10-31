@@ -6,5 +6,7 @@ export default defineConfig({
   manifest: {
     name: 'TopicTrail',
     description: 'Captures the videos and pages you engaged with, grouped by topic.',
+    // R-21: storage only. No host permissions, content scripts or tabs.
+    permissions: ['storage'],
   },
 });

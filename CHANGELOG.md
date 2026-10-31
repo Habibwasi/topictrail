@@ -4,6 +4,48 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — PR review: consent renewal and concurrent storage
+
+**Who:** Samuel, during PR review.
+
+**Why:** Renewed consent could inherit tracking on, and a module-local queue lock did not coordinate separate extension contexts.
+
+**What changed:** Consent renewal pauses tracking; the badge checks current consent and watches consent changes. Storage uses a browser-managed Web Lock across extension pages and the service worker. Added consent, badge and independent-context queue regression tests and aligned the requirements, plan and validation notes. Future content scripts must route storage writes through the background context.
+
+**Backup:** Git history.
+
+---
+
+
+## 2026-10-31 — Extension skeleton implemented (BAC-26)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the privacy shell described in `docs/specs/BAC-26-extension-skeleton/` before any capture code exists.
+
+**What changed:**
+- `extension/`: `lib/` (`ExtensionStorage`, `ConsentManager`, `badge`, types, consent version), popup consent and main screens with the withdraw warning, background badge updates, placeholder privacy page, manifest limited to the `storage` permission, ESLint rule keeping React out of `lib/`, and tests for all of it. `@testing-library/user-event` added as a dev dependency. `extension/README.md` describes the structure.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `ConsentManager.requestOptIn(): boolean` → `requestOptIn(allowedTypes): boolean` (the screen passes the user's choice in). The CRC cards and explainer never named this method, so they are unchanged. `TopicTrail_ClassDiagram_WebApp_v2.drawio` still shows the old signature (older version, left as is).
+
+**Backup:** Git history.
+
+---
+
+## 2026-10-31 — Spec files for BAC-26 (extension skeleton)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: each issue gets requirements, a plan and a validation list before code is written.
+
+**What changed:**
+- New `docs/specs/BAC-26-extension-skeleton/` with `requirement.md`, `plan.md`, `validation.md` and its own `CHANGELOG.md`.
+- New convention: this file is the changelog for the whole repo; each feature or issue spec in `docs/specs/<issue>/` keeps its own `CHANGELOG.md` for changes to that spec and its code.
+- `OVERVIEW.md`: `docs/specs/` added to the folder table.
+- `AGENTS.md`, *Rules*: the *Changelog* rule mentions the per-feature changelogs, and a new *Specs* rule describes the `docs/specs/<issue>-<name>/` folder (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`).
+- The plan notes one proposed class-diagram change (`ConsentManager.requestOptIn` takes the chosen content types); the diagram is **not** changed yet, only when the code is written.
+
+---
+
 ## 2026-10-31 — Validate stored engagement events and exports
 
 **Who:** Samuel, during PR review.
