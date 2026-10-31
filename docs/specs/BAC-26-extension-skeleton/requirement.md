@@ -62,7 +62,7 @@ Each requirement has an ID that `validation.md` uses.
 - **R-15** `loadPending()` returns items oldest first. `removeSent(ids)` removes exactly the items whose `clientItemId` is in `ids` and ignores unknown ids.
 - **R-16** Saving an item whose `clientItemId` is already queued replaces nothing and adds nothing (idempotent).
 - **R-17** Concurrent `savePending` and `removeSent` calls must not lose items, including calls from independently loaded extension pages and the service worker. Future content scripts route writes through the background context.
-- **R-18** `getSettings()` returns the cached `UserSettings`; on a fresh install it returns the defaults: `trackingPaused: true`, `archiveGeneration: 0`, `engagementThreshold: 0.1`, `excludedSites` empty (the server fills the real default list in BAC-33), `continuationTimeSec` 0. `updateSettings(partial)` merges and saves.
+- **R-18** `getSettings()` returns the cached `UserSettings`; on a fresh install it returns the defaults: `trackingPaused: true`, `archiveGeneration: 0`, `engagementThreshold: 0.1`, `excludedSites` empty (the server fills the real default list in BAC-33), `continuationTimeSec` 5 (BAC-39). `updateSettings(partial)` merges and saves.
 - **R-19** Queue and settings live in `chrome.storage.local` only. Nothing is sent over the network.
 
 ### Manifest and privacy hygiene

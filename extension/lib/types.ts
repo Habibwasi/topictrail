@@ -35,7 +35,7 @@ export interface CaptureFields {
   platformItemId?: string;
   sourceUrl: string;
   title: string;
-  text?: string;
+  description?: string;
   contentType: ContentType;
   capturedAt: string;
   events: EngagementEventInput[];
