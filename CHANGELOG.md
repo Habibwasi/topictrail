@@ -108,6 +108,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-29 — Changes now go through branches and pull requests
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** So each of us sees and checks the other's changes before they reach `main`, and nobody overwrites the shared version by accident.
+
+**What changed:** `AGENTS.md` → *Working together*: never push to `main`. Pull `main`, work on a branch named after who and what (e.g. `samuel/encryption-module`), push the branch, open a pull request, and let the other person read it before merging. The changelog entry goes in the same pull request. The first two commits went directly to `main`, before this rule existed.
+
+---
+
 ## 2026-10-29 — Ideas from Samuel's BAC-14 V2 adopted; V2 kept as a proposal
 
 **Who:** Edited by Claude Code at Habib's request, based on Samuel's BAC-14 V2 delivery.
