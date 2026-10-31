@@ -31,6 +31,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `AGENTS.md`, *Rules*: the *Changelog* rule mentions the per-feature changelogs, and a new *Specs* rule describes the `docs/specs/<issue>-<name>/` folder (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`).
 - The plan notes one proposed class-diagram change (`ConsentManager.requestOptIn` takes the chosen content types); the diagram is **not** changed yet, only when the code is written.
 
+---
+
+## 2026-10-31 — Validate stored engagement events and exports
+
+**Who:** Samuel, during PR review.
+
+**Why:** The event response added a required `id` to an input schema that rejected additional fields, making valid stored events impossible to validate.
+
+**What changed:** The API shares event fields between separately closed input and response schemas. Contract tests validate exported events, required IDs, unknown fields and watch-ratio duration fields. Server development dependencies include the schema validator and YAML reader used by these tests.
+
 **Backup:** Git history.
 
 ---
@@ -136,6 +146,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `New - Web app + server storage/Documents/TopicTrail Tech Stack Options.docx`: two new entries under *Options considered and not chosen*, after Rust. **C# (ASP.NET Core):** small ML ecosystem, so Python would still be needed (two backends for two people); its Azure fit only matters for Stack C, which NFR-6 rules out; no .NET background in the team. **C:** no mainstream web API or ML tooling, and manual memory management is risky in a server that parses untrusted web content.
 
 **Backup:** Git history (previous commit).
+
+---
+
+## 2026-10-29 — Changes now go through branches and pull requests
+
+**Who:** Edited by Claude Code at Habib's request.
+
+**Why:** So each of us sees and checks the other's changes before they reach `main`, and nobody overwrites the shared version by accident.
+
+**What changed:** `AGENTS.md` → *Working together*: never push to `main`. Pull `main`, work on a branch named after who and what (e.g. `samuel/encryption-module`), push the branch, open a pull request, and let the other person read it before merging. The changelog entry goes in the same pull request. The first two commits went directly to `main`, before this rule existed.
 
 ---
 
