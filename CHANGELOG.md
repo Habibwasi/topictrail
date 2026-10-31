@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — Spec files for BAC-26 (extension skeleton)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: each issue gets requirements, a plan and a validation list before code is written.
+
+**What changed:**
+- New `docs/specs/BAC-26-extension-skeleton/` with `requirement.md`, `plan.md`, `validation.md` and its own `CHANGELOG.md`.
+- New convention: this file is the changelog for the whole repo; each feature or issue spec in `docs/specs/<issue>/` keeps its own `CHANGELOG.md` for changes to that spec and its code.
+- `OVERVIEW.md`: `docs/specs/` added to the folder table.
+- `AGENTS.md`, *Rules*: the *Changelog* rule mentions the per-feature changelogs, and a new *Specs* rule describes the `docs/specs/<issue>-<name>/` folder (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`).
+- The plan notes one proposed class-diagram change (`ConsentManager.requestOptIn` takes the chosen content types); the diagram is **not** changed yet, only when the code is written.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-10-30 — API spec: "clear all data" and default excluded sites (NFR-8)
 
 **Who:** Edited by Claude Code at Habib's request.
