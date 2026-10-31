@@ -685,13 +685,12 @@ components:
           type: [string, 'null']
           format: date-time
 
-    EngagementEventInput:
+    EngagementEventFields:
       type: object
       description: |
         One engagement measurement. For `WATCH_RATIO`, `watchedSeconds` and
         `videoDurationSeconds` (> 0) are required and `observedValue` must equal their ratio.
       required: [occurredAt, metric, observedValue, thresholdValue, ruleVersion]
-      additionalProperties: false
       properties:
         occurredAt: { type: string, format: date-time }
         metric: { $ref: '#/components/schemas/EngagementMetric' }
@@ -711,13 +710,19 @@ components:
       then:
         required: [watchedSeconds, videoDurationSeconds]
 
+    EngagementEventInput:
+      allOf:
+        - $ref: '#/components/schemas/EngagementEventFields'
+      unevaluatedProperties: false
+
     EngagementEvent:
       allOf:
-        - $ref: '#/components/schemas/EngagementEventInput'
+        - $ref: '#/components/schemas/EngagementEventFields'
         - type: object
           required: [id]
           properties:
             id: { type: string, format: uuid }
+      unevaluatedProperties: false
 
     UploadItem:
       type: object

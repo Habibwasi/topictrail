@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — Validate stored engagement events and exports
+
+**Who:** Samuel, during PR review.
+
+**Why:** The event response added a required `id` to an input schema that rejected additional fields, making valid stored events impossible to validate.
+
+**What changed:** The API shares event fields between separately closed input and response schemas. Contract tests validate exported events, required IDs, unknown fields and watch-ratio duration fields. Server development dependencies include the schema validator and YAML reader used by these tests.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-10-30 — API spec: "clear all data" and default excluded sites (NFR-8)
 
 **Who:** Edited by Claude Code at Habib's request.
