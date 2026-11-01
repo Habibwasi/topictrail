@@ -1,24 +1,108 @@
 % -------------------------------------------------------------
 % Project Background
 % -------------------------------------------------------------
----------------------------------------------------------
 
-\section{Project Background}
+\section{Literature Foundation}
 \label{sec:pb}
 
-\subsection{What should go into this chapter?}
+\noindent Prior to designing TopicTrail, a structured literature review was conducted across six interconnected research themes covering human--computer interaction (HCI), personal information retrieval, cognitive psychology, educational natural language processing, and privacy engineering. Each theme directly informs specific functional and non-functional requirements of the system.
 
+\subsection{Theme 1: Passive and Implicit Interaction Detection}
+
+\noindent Serim and Jacucci~\cite{serim2019explicating} formalise \emph{implicit interaction} in HCI through an input--effect relationship in which a system responds appropriately to user behaviour that was not deliberately performed to invoke that system action. TopicTrail operationalises this concept by treating sustained reading and video viewing as implicit signals of keeping intent.
+
+For web pages, Biedermann et al.~\cite{biedermann2023detecting} demonstrate on $565$ students across eight texts that classifying viewport scroll-position time series alone---without eye-tracking hardware---achieves up to $70\%$ accuracy in detecting reader disengagement. Complementing session-level classification, Grusky et al.~\cite{grusky2017modeling} analyse $1.2$~million news-reading sessions and show that a Gaussian Viewport Attention Model (GVAM), which weights dwell time toward the vertical centre of the viewport, achieves a correlation of $0.529$ with empirical reading rates ($0.749$ when one outlier language is excluded), compared with $0.094$ for a naive uniform-attention baseline.
+
+For online video, three independent large-scale studies establish that a fixed watch-time cutoff (e.g., ``watched for 5 seconds'') is fundamentally flawed because raw watch time is confounded by video duration. Studying $5.3$~million YouTube videos, Wu et al.~\cite{wu2018beyond} introduce a duration-calibrated \emph{relative engagement} metric that outperforms raw view counts and watch seconds. At industrial scale ($20+$~billion samples on Kuaishou), Zhan et al.~\cite{zhan2022deconfounding} propose Duration-Deconfounded Quantile-based (D2Q) prediction by conditioning watch time on duration groups. Focusing specifically on $90{,}000$ short-form videos, Li et al.~\cite{li2024delving} define Normalised Average Watch Percentage (NAWP) alongside Engagement Continuation Rate (ECR)---the probability that a viewer continues watching past an initial $5$-second hook. Together, these findings ground TopicTrail's duration-normalised watch ratio and continuation checkpoint (FR-1, FR-2).
+
+\subsection{Theme 2: Personal Information Management and Retrieval}
+
+\noindent Literature in Personal Information Management shows that retaining information does not guarantee its later recovery. Lush~\cite{lush2014fundamental} highlights that deciding what to keep is difficult because future value is uncertain, and later re-finding depends heavily on contextual memory cues (such as source and time) that degrade when content is fragmented across platforms. In an empirical study of researchers, Chaudhry and Alajmi~\cite{chaudhry2024personal} observe that users combine keyword search with category browsing inside hierarchical folders while struggling with time pressure and fragmentation anxiety.
+
+Dumais et al.~\cite{dumais2003stuff} address personal re-finding in their landmark system \emph{Stuff I've Seen} (evaluated with $234$ users), demonstrating that unifying previously encountered web pages, emails, and documents into a single index with date sorting and contextual filters significantly aids information recovery. Through a three-week diary study of $412$ re-finding tasks across $36$ participants, Elsweiler and Ruthven~\cite{elsweiler2007towards} establish that personal retrieval tasks fall into three distinct categories: \emph{known-item tasks} ($46.12\%$, dominant in web re-finding), \emph{single-fact lookup tasks} ($42.96\%$), and \emph{multi-item gathering tasks} ($8.98\%$). Surveying the state of the art in personal search, Bendersky et al.~\cite{bendersky2025searching} emphasise that personal collections are smaller, sparser, and recall-oriented compared to open-web search, motivating TopicTrail's combination of contextual filters (FR-3), topic browsing (FR-4), and hybrid lexical--semantic search evaluated across all three re-finding task types (FR-5, FR-6).
+
+\subsection{Theme 3: Short-Form Video Consumption and Attention}
+
+\noindent Understanding how users consume modern video feeds is essential when interpreting passive behavioural signals. In a systematic review and meta-analysis of $71$ studies ($N = 98{,}299$), Nguyen et al.~\cite{nguyen2025feeds} find significant negative associations between heavy short-form video use and attention ($r = -0.38$) and inhibitory control ($r = -0.41$), noting that compulsive-use measures predict cognitive outcomes much more strongly than raw usage duration. Neurophysiological and laboratory studies reinforce this distinction: Yan et al.~\cite{yan2024mobile} observe reduced prefrontal theta power via EEG among users with high short-video addiction tendencies even when behavioural task scores appear normal, while Chen et al.~\cite{chen2023effect} document fragmented eye-tracking fixations and worse Stroop interference performance during short clips.
+
+Combining an $84$-participant survey with an $18$-day field experiment, Lin et al.~\cite{lin2024understanding} show that manipulating daily watch duration alone does not significantly alter sustained attention on the SART benchmark, pointing instead to fast content switching and fragmentation as the underlying drivers. Behavioural models of \emph{binge-scrolling}~\cite{karunakaran2022antecedents,park2024unveiling} and \emph{scroll immersion}~\cite{alruwaili2025scroll} further demonstrate that infinite-scroll affordances induce habitual, semi-conscious consumption followed by regret and memory disruption. For TopicTrail, Theme~3 provides two critical design constraints: (1)~raw watch duration is an insufficient signal on its own, and (2)~passive behavioural telemetry must be documented explicitly as a behavioural proxy rather than a direct measure of cognitive attention.
+
+\subsection{Theme 4: Automatic Summarisation for Learning and Review}
+
+\noindent TopicTrail generates summaries not merely to compress text, but to help users skim, recall, and decide whether to reopen a captured source. Classical memory experiments by Reder and Anderson~\cite{reder1980comparison} show that summaries preserving central ideas and conceptual relationships can support retention and transfer across intervals from $20$~minutes to one year. Leopold et al.~\cite{leopold2013learning} further show that structured representations improve comprehension and transfer compared to unstructured prose, while Shimada et al.~\cite{shimada2018automatic} demonstrate with $372$ students that concise preview summaries reduce study time while improving pre-lecture quiz scores.
+
+In the context of video and LLM summarisation, Gonzalez et al.~\cite{gonzalez2023automatically} place timestamped text summaries alongside lecture videos ($N = 106$), finding that timestamp links help learners connect condensed points back to the original video. The summary-only condition showed the smallest learning gain ($17.7\%$, against $24.4\%$ for summary plus video), although the differences between conditions were not statistically significant. Xie et al.~\cite{xie2025using} show in an eight-week study that segmenting lectures into coherent themes prior to LLM summarisation significantly improves knowledge recall. Conversely, Candan~\c{S}im\c{s}ek et al.~\cite{candansimsek2025chatgpt} report across two experiments ($N = 101$ and $N = 215$) that displaying GPT-4 summaries at video pause points did not automatically improve retention or transfer over transcript excerpts. Consequently, TopicTrail formats summaries using structured headings (FR-7), offers a concise overview with expandable detail (FR-8), mandates source and timestamp citations so summaries never replace original items (FR-9), and evaluates summary faithfulness separately from claims about human learning.
+
+\subsection{Theme 5: Information Retrieval and Clustering Evaluation}
+
+\noindent Because TopicTrail combines ranked search, unsupervised topic grouping, and retrieval-augmented summarisation over private personal archives, no single evaluation metric suffices. For ranked retrieval, Manning et al.~\cite{manning2008introduction} and J{\"a}rvelin and Kek{\"a}l{\"a}inen~\cite{jarvelin2002cumulated} define binary and graded relevance metrics (Precision@$k$, Recall@$k$, Mean Reciprocal Rank, and nDCG@$k$). Because personal re-finding frequently targets a specific remembered item and favours recall over precision~\cite{elsweiler2007towards,bendersky2025searching}, TopicTrail designates MRR and Hit@$k$ as primary retrieval metrics alongside Recall@$k$ and nDCG@10 (NFR-1, NFR-2).
+
+For topic grouping, Rosenberg and Hirschberg~\cite{rosenberg2007vmeasure} introduce V-measure---the harmonic mean of conditional-entropy homogeneity and completeness---which diagnoses whether auto-generated topics mix unrelated items or fragment a single topic across clusters without requiring the number of clusters to be fixed in advance. Amig{\'o} et al.~\cite{amigo2009comparison} prove across four formal constraints that BCubed precision, recall, and $F_1$ provide the most mathematically consistent extrinsic evaluation, including for overlapping topics (NFR-3). Finally, Es et al.~\cite{es2024ragas} introduce the RAGAS framework for evaluating retrieval-augmented generation via Faithfulness, Answer Relevance, and Context Precision/Recall, which TopicTrail pairs with human spot-checking to guard against summary hallucinations (NFR-4).
+
+\subsection{Theme 6: Privacy, Contextual Integrity, and User Agency}
+
+\noindent Even when a user views publicly available web pages or YouTube videos, passively recording, aggregating, and deriving topic profiles from that activity alters the expected flow of information. Under Nissenbaum's theory of \emph{contextual integrity}~\cite{nissenbaum2004privacy}, a privacy violation occurs when personal information flows violate the norms of appropriateness or distribution of its original context. Shilton et al.~\cite{shilton2009designing} translate this into participatory privacy principles for personal sensing: user primacy, data legibility, and ongoing lifecycle control.
+
+Empirical HCI studies reveal how these principles must be implemented in practice. In a $22$-day smartphone field study, Almuhimedi et al.~\cite{almuhimedi2015location} show that installation-time permission prompts are quickly forgotten, whereas periodic awareness nudges linked directly to permission controls caused $95\%$ of participants to reassess access and $58\%$ to restrict permissions. In a $2 \times 2$ field experiment with $227$ users, Bemmann et al.~\cite{bemmann2022influence} find that \emph{transparency alone} (showing users what is logged without giving them control) increases feelings of surveillance and reduces adoption, whereas combining transparency with granular pause and deletion controls builds trust---even though users rarely needed to invoke those controls. Furthermore, Kolovson et al.~\cite{kolovson2020understanding} show that onboarding must use concrete examples and clearly distinguish raw telemetry, stored items, and derived inferences, while Nicholas et al.~\cite{nicholas2019role} demonstrate ($N = 211$, $p < 0.001$) that user comfort depends strongly on both the specific data type and the recipient. These findings directly shape TopicTrail's privacy architecture (NFR-5 through NFR-9).
+
+\section{Requirements Overview}
+
+\noindent Derived from four core user stories---automatic retention (\texttt{US-001}, Must Have), automatic topic organisation (\texttt{US-002}, Must Have), efficient search (\texttt{US-003}, Should Have), and skimmable summarisation (\texttt{US-004}, Could Have)---Table~\ref{tab:requirements_summary} summarises the in-scope functional requirements (\texttt{FR-1}--\texttt{FR-9}) and non-functional requirements (\texttt{NFR-4}--\texttt{NFR-9}) alongside their literature grounding.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Summary of in-scope functional and non-functional requirements]{Summary of in-scope functional (\texttt{FR-1}--\texttt{FR-9}) and non-functional (\texttt{NFR-4}--\texttt{NFR-9}) requirements and their grounding in Themes 1--6.}
+  \label{tab:requirements_summary}
+  \footnotesize
+  \begin{tabular}{lp{2.4cm}p{6.8cm}p{2.6cm}}
+    \toprule
+    \textbf{ID} & \textbf{Area} & \textbf{Requirement Summary} & \textbf{Literature Basis} \\
+    \midrule
+    \texttt{FR-1} & Engagement & Compute duration-normalised watch ratio ($t_{\text{watched}} / t_{\text{duration}}$) as a floating-point engagement weight. & \cite{wu2018beyond,zhan2022deconfounding,li2024delving} \\
+    \texttt{FR-2} & Engagement & Keep only items whose watch ratio reaches a configurable threshold (default $0.1$); log a continuation checkpoint (in seconds) as a secondary signal. & \cite{serim2019explicating,li2024delving} \\
+    \texttt{FR-3} & Retrieval & Capture normalised source URL, capture timestamp, and content type as queryable search filters. & \cite{lush2014fundamental,dumais2003stuff} \\
+    \texttt{FR-4} & Retrieval & Provide a browse-by-topic view alongside direct search. & \cite{chaudhry2024personal,grootendorst2022bertopic} \\
+    \texttt{FR-5} & Retrieval & Implement a keyword search baseline and a two-step semantic search (embeddings encrypted at rest, searched in memory), and compare both against their combination. & \cite{reimers2019sentence,bendersky2025searching} \\
+    \texttt{FR-6} & Retrieval & Support single-fact lookup, known-item, and multi-item gathering retrieval scenarios. & \cite{elsweiler2007towards,bendersky2025searching} \\
+    \texttt{FR-7} & Summarisation & Format summaries using structured headings and grouped concepts rather than unstructured prose. & \cite{reder1980comparison,leopold2013learning,xie2025using} \\
+    \texttt{FR-8} & Summarisation & Generate a concise overview by default with an expand-for-detail option. & \cite{shimada2018automatic,xie2025using} \\
+    \texttt{FR-9} & Summarisation & Attach source links and video timestamps to every summary; never replace the original source. & \cite{gonzalez2023automatically,candansimsek2025chatgpt} \\
+    \midrule
+    \texttt{NFR-4} & Evaluation & Evaluate summary quality with RAGAS (Faithfulness, Context Precision/Recall, Answer Relevance) and human spot-checking. & \cite{es2024ragas,candansimsek2025chatgpt} \\
+    \texttt{NFR-5} & Privacy / Consent & Require explicit, granular opt-in before any capture begins and keep consent scope visible during use. & \cite{shilton2009designing,kolovson2020understanding} \\
+    \texttt{NFR-6} & Privacy / Security & Enforce data minimisation, per-user envelope encryption with one Cloud KMS key per user (crypto-shredding on account deletion), and self-hosted AI models only. & \cite{nicholas2019role,nissenbaum2004privacy} \\
+    \texttt{NFR-7} & Privacy / UX & Explicitly separate raw engagement signals, stored \texttt{ContentItem}s, and derived topics/summaries in the UI. & \cite{shilton2009designing,kolovson2020understanding} \\
+    \texttt{NFR-8} & Privacy / Control & Provide real API and UI controls to pause tracking, exclude sites (with sensitive-site defaults), delete items/date ranges/all data, and export data. & \cite{shilton2009designing,bemmann2022influence} \\
+    \texttt{NFR-9} & Privacy / UX & Display a persistent tracking awareness indicator and periodic reminders linking directly to privacy controls. & \cite{almuhimedi2015location,bemmann2022influence} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Regulatory, Platform, and Privacy Feasibility}\label{sec:feasibility}\sectionmark{Regulatory Feasibility}
+
+\noindent A dedicated feasibility assessment was conducted prior to implementation to ensure that passive browser capture complies with Chrome Web Store policies, YouTube's Terms of Service, and the European Union General Data Protection Regulation (GDPR):
 \begin{itemize}
-
-    \item [-] Suggested length is 1 – 1.5 pages
-    \item [-] Provide a brief overview of the bachelor project.
-    \item [-] Outline the scope of the project, its key deliverables, and expected outcomes.
-    \item [-] Explain your selected problem(s) and how you addressed them in your project.
-
+    \item \textbf{Chrome Web Store Developer Program Policies:} Collecting web browsing activity is permitted only when directly required by a prominently disclosed, user-facing single purpose. Furthermore, Chrome's \emph{Limited Use} rules apply equally to raw browsing data and derived artifacts (such as topics and summaries), prohibiting third-party data brokerage or undisclosed external transfers. TopicTrail satisfies these rules by keeping capture strictly off until opt-in, requesting minimal host permissions, and processing all data exclusively on self-hosted models.
+    \item \textbf{YouTube Terms of Service:} YouTube prohibits automated scraping, bots, and downloading of audio or video streams. TopicTrail never sends automated background requests to YouTube servers, never downloads media streams, and never scrapes comments or third-party user identifiers. Instead, its content script observes only the client-side Document Object Model (DOM) and HTML5 video player state (\texttt{currentTime} and \texttt{duration}) inside the user's own browser while the user watches manually.
+    \item \textbf{GDPR Compliance:} Because captured items are synchronised to the TopicTrail cloud backend for embedding, clustering, and summarisation, the project team acts as the data controller and Google Cloud (configured in an EU region under a Data Processing Agreement) acts as the data processor.\footnote{Firebase Authentication processes account sign-in identifiers (email address and user ID) on Google infrastructure, which may involve processing in the United States. TopicTrail's privacy notice must disclose this. Captured browsing content, embeddings, and encryption keys stay in the EU region.} Lawful processing rests on explicit, granular, and easily withdrawable consent (GDPR Art.~6(1)(a) and Art.~7). Data minimisation and privacy by default (Art.~5(1)(c) and Art.~25) are enforced through URL query-string stripping (preserving only essential video identifiers such as YouTube's \texttt{v} parameter), a default exclusion list for sensitive sites (banking, health, email, and admin or login pages; a proposed list that also covers Danish public services such as MitID and \texttt{borger.dk} is still to be agreed), and per-user envelope encryption. Specifically, each user's data encryption key (DEK) is wrapped by a dedicated key in Google Cloud KMS; when a user deletes their account, destroying their KMS key renders both live rows and immutable database backups permanently unreadable (\emph{crypto-shredding}). Derived topics can reveal special-category data (Art.~9) even when no single page does. Users can delete individual items, date ranges, or their entire account at any time; the feasibility assessment also recommends an easy per-topic delete, which the current API design does not yet include.
 \end{itemize}
 
 \section{Project Scope}
 \label{sec:ps}
 
-\noindent State and explain clearly what is included and not included in your project. This would further clarify what to expect from your work.
-
+\noindent To deliver a well-engineered and verifiable system within a 15-week semester, the project boundary is defined as follows:
+\begin{itemize}
+    \item \textbf{In Scope (Minimum Viable Product):}
+    \begin{itemize}
+        \item Passive capture and duration-normalised engagement filtering (\texttt{FR-1}, \texttt{FR-2}) for YouTube videos and ordinary web pages within Google Chrome via a Manifest~V3 extension.
+        \item Explicit opt-in consent management, persistent extension badge awareness indicators, sensitive-site exclusion rules, and offline-resilient upload queueing (\texttt{NFR-5}--\texttt{NFR-9}).
+        \item Authenticated backend synchronisation, per-user Tink + Cloud KMS envelope encryption, background chunking, dense vector embedding, BERTopic clustering (with $k$-means as baseline), two-step encrypted semantic and keyword search, and source-linked LLM summarisation (\texttt{FR-3}--\texttt{FR-9}).
+        \item A responsive web dashboard for browsing topics, searching items, reading expandable summaries, and exercising data export and deletion rights.
+    \end{itemize}
+    \item \textbf{Out of Scope and Future Considerations:}
+    \begin{itemize}
+        \item Native mobile applications or third-party social platforms with restrictive terms or closed ecosystems (such as TikTok, Instagram Reels, Facebook, or Reddit).
+        \item Background fetching of video transcripts or audio transcription. The MVP reads only what the page has already rendered in the user's browser; whether it stores extracted page text or only titles and metadata is still being decided.
+        \item Fine-grained per-category engagement thresholds (\texttt{FR-10}), Gaussian viewport-centre sub-document attention weighting (\texttt{FR-11}), scroll-timeseries disengagement classifiers (\texttt{FR-13}), and session-level ``scroll immersion'' cadence telemetry (\texttt{FR-12}, \texttt{FR-14}), which are documented as future extensions grounded in Themes~1 and~3.
+    \end{itemize}
+\end{itemize}

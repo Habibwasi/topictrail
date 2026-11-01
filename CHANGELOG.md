@@ -4,16 +4,53 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-01 — Research themes 2, 4, 6 added; report cover page and BibTeX bibliography set up
+## 2026-11-01 — Design diagrams added to the report
+
+**Who:** Habib, with Claude Code.
+
+**Why:** The report described the class diagram and data schema but showed neither; its only architecture figure was a hand-drawn TikZ sketch captioned as "Class Diagram v3", which it is not.
+
+**What changed:**
+- docs/report/Images/: added `class-diagram-v3.pdf`, `data-schema.pdf` and `crc-cards.pdf`, exported (cropped, vector) from the matching `.drawio` files in `docs/design/diagrams/` with the draw.io Desktop CLI.
+- docs/report/Chapters/Solution.tex: new Figure 4.2 (class diagram v3, full page) and Figure 4.3 (data schema, landscape page); the TikZ figure (4.1) is now captioned as a simplified overview and points to Figure 4.2; Sections 4.2 and 4.4.1 reference the new figures.
+- docs/report/Chapters/Appendix.tex and main.tex: replaced the empty template sections with Appendix A "Design Diagrams" holding the CRC cards (Figure A.1); the appendix chapter title no longer repeats "Appendix A".
+- Not included: the detailed v2 class diagram, because it predates v3 and contradicts the current design (e.g. `SyncController`, `SOCIAL_POST`, a `changesSince` pull endpoint); and the archived Electron diagrams.
+- OVERVIEW.md: notes that the report's diagram PDFs must be re-exported when a `.drawio` file changes.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-01 — Report chapters 1–4 checked against the design and requirement documents
+
+**Who:** Habib, with Claude Code (review).
+
+**Why:** The drafted Abstract and Chapters 1–4 contradicted the class diagram v3, data schema, API spec, tech stack decision, PRD, ToS Feasibility, Theme 4 and `OVERVIEW.md` in several places.
+
+**What changed:**
+- docs/report/Chapters/Abstract.tex, Introduction.tex, Project_Background.tex (Table 2.1, FR-2): 0.1 is now the watch-ratio threshold; the continuation checkpoint is a separate secondary signal in seconds (matches `engagementThreshold` and `continuationTimeSec` in openapi.yaml). Web-page engagement (active dwell time, scroll depth) is now mentioned.
+- "Encrypted semantic search" reworded: embeddings are encrypted at rest and searched in memory per user after decryption (PRD, tech stack decision).
+- Project_Background.tex: removed the claim that users can delete topics (no such endpoint) and noted that ToS Feasibility recommends it; the Firebase footnote no longer claims an existing privacy notice; the MitID/borger.dk exclusion list is marked as proposed; the scope no longer settles the open "titles only vs. page text" question; Gonzalez et al. now notes the non-significant difference; Grusky et al. figures stated without the "tripling" claim; NFR-5/NFR-6 sources aligned with the FR/NFR spreadsheet; added label `sec:feasibility`.
+- Problem.tex: explains how the sub-goals differ from the proposal's.
+- Solution.tex: `EngagementEvent` no longer listed as a class-diagram concept (v3 has no such class; it exists only as the `engagement_events` table) and the step-2 text uses `EngagementDetector.onSignal()`; API table method names match openapi.yaml (`saveConsent`, `revoke`, `WebApp.showSummary`), the missing `/summary/expand` endpoint is added, search modes are upper-case with the topic filter, and export cites GDPR Art. 15 and 20 without embeddings; Plasmo is "development has slowed", not "maintenance mode"; embedding models are marked as still to be compared; Stack F described as running our own servers; added the accepted drawbacks the tech stack decision says the report must name (US CLOUD Act, Firebase account data in the US, GPU cold start); removed the uncited embedding-inversion claim; binary-quantisation recall is now something the evaluation measures, not a result; crypto-shredding mentions the KMS destruction period and that encryption does not protect the running server; chunk text added to the encrypted fields; web-page engagement noted as not yet fixed. Layout: Figure 4.1 labels no longer overlap boxes or the server zone title, and Sections 4.3–4.5 use short running-header titles so the page header no longer collides with the chapter name.
+- Fixed the entry below (tab characters in "themes 1–6", bibliography entry count, title and Why now mention the drafted chapters).
+- Not changed, pending a decision with Samuel: whether NFR-1–3 and FR-13/FR-14 are in the MVP (the NFR/FR documents and the spreadsheet disagree), and the spreadsheet-only requirements FR-H, FR-N and FR-R.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-01 — Research themes 2, 4, 6 added; report cover page, BibTeX bibliography and Chapters 1–4 drafted
 
 **Who:** Habib (added Theme 2, 4, 6 documents) and Antigravity.
 
-**Why:** Complete the six literature review themes (docs/project/) and prepare the LaTeX bachelor report (docs/report/) with project metadata and all references from the proposal, themes 1–6 and ToS feasibility study.
+**Why:** Complete the six literature review themes (docs/project/) and prepare the LaTeX bachelor report (docs/report/) with project metadata, all references from the proposal, themes 1–6 and ToS feasibility study, and a first draft of the Abstract and Chapters 1–4.
 
 **What changed:**
-- docs/project/: added Theme 2 - Personal Information Management and Retrieval.docx, Theme 4 - Automatic Summarisation.docx and Theme 6 - Privacy in Activity Tracking.docx. Updated OVERVIEW.md (	hemes 1, 3 and 5 → 	hemes 1–6).
+- docs/project/: added Theme 2 - Personal Information Management and Retrieval.docx, Theme 4 - Automatic Summarisation.docx and Theme 6 - Privacy in Activity Tracking.docx. Updated OVERVIEW.md (themes 1, 3 and 5 → themes 1–6).
 - docs/report/main.tex: filled in project subtitle (*TopicTrail: A Passive System for Semantic Organisation of Online Content*), running header title, authors (Habib Ahmed Wasi and Samuel Osei Adjabeng with SDU emails), supervisor (Amir Ghomashi), matched \bibliography{References} to the file's casing, and set \usepackage[expansion=false]{microtype} so pdflatex compiles cleanly with cmbright.
-- docs/report/References.bib: added 40 BibTeX entries across all six themes: Theme 1 passive/implicit interaction detection (Serim & Jacucci 2019, Biedermann et al. 2023, Grusky et al. 2017, Wu et al. 2018, Zhan et al. 2022, Li et al. 2024), Theme 2 PIM and retrieval (Lush 2014, Chaudhry & Alajmi 2024, Dumais et al. 2003, Elsweiler & Ruthven 2007, Bendersky et al. 2025), Theme 3 short-form video consumption and attention (Nguyen et al. 2025, Yan et al. 2024, Chen et al. 2023, Lin et al. 2024, Park & Jung 2024, Karunakaran et al. 2022, Alruwaili 2025), Theme 4 automatic summarisation (Reder & Anderson 1980, Leopold et al. 2013, Shimada et al. 2018, Gonzalez et al. 2023, Xie et al. 2025, Candan Şimşek et al. 2025), Theme 5 IR and clustering evaluation (Järvelin & Kekäläinen 2002, Manning et al. 2008, Rosenberg & Hirschberg 2007, Amigó et al. 2009, Es et al. 2024, Tauscher & Greenberg 1997, Cockburn & McKenzie 2001), Theme 6 privacy in activity tracking (Nissenbaum 2004, Shilton et al. 2009, Almuhimedi et al. 2015, Bemmann et al. 2022, Kolovson et al. 2020, Nicholas et al. 2019), plus embeddings/clustering and platform docs (Reimers & Gurevych 2019, Grootendorst 2022, Chrome Extension docs).
+- docs/report/Chapters/: drafted Abstract.tex, Introduction.tex (Ch. 1), Project_Background.tex (Ch. 2, synthesising Themes 1–6, Table 2.1 of FR/NFRs, ToS/GDPR feasibility, and scope), Problem.tex (Ch. 3, problem formulation, SG-1 to SG-6 sub-goals, and engineering challenges), and Solution.tex (Ch. 4, Electron vs. Web App + Server transition, TikZ Class Diagram v3 architecture figure, Stack B and rejected languages justification, PostgreSQL schema, Cloud KMS + Tink crypto-shredding, two-step binary-quantised search, and OpenAPI /v1 contract).
+- docs/report/References.bib: added 43 BibTeX entries across all six themes: Theme 1 passive/implicit interaction detection (Serim & Jacucci 2019, Biedermann et al. 2023, Grusky et al. 2017, Wu et al. 2018, Zhan et al. 2022, Li et al. 2024), Theme 2 PIM and retrieval (Lush 2014, Chaudhry & Alajmi 2024, Dumais et al. 2003, Elsweiler & Ruthven 2007, Bendersky et al. 2025), Theme 3 short-form video consumption and attention (Nguyen et al. 2025, Yan et al. 2024, Chen et al. 2023, Lin et al. 2024, Park & Jung 2024, Karunakaran et al. 2022, Alruwaili 2025), Theme 4 automatic summarisation (Reder & Anderson 1980, Leopold et al. 2013, Shimada et al. 2018, Gonzalez et al. 2023, Xie et al. 2025, Candan Şimşek et al. 2025), Theme 5 IR and clustering evaluation (Järvelin & Kekäläinen 2002, Manning et al. 2008, Rosenberg & Hirschberg 2007, Amigó et al. 2009, Es et al. 2024, Tauscher & Greenberg 1997, Cockburn & McKenzie 2001), Theme 6 privacy in activity tracking (Nissenbaum 2004, Shilton et al. 2009, Almuhimedi et al. 2015, Bemmann et al. 2022, Kolovson et al. 2020, Nicholas et al. 2019), plus embeddings/clustering and platform docs (Reimers & Gurevych 2019, Grootendorst 2022, Chrome Extension docs).
 
 **Backup:** Git history.
 
