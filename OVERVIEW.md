@@ -20,7 +20,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 
 | Folder | What it holds |
 |---|---|
-| `docs/project/` | Project proposal and research themes 1, 3 and 5. |
+| `docs/project/` | Project proposal and research themes 1–6. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
 | `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-26-extension-skeleton/`. |

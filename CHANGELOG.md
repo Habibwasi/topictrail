@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-01 — Research themes 2, 4, 6 added; report cover page and BibTeX bibliography set up
+
+**Who:** Habib (added Theme 2, 4, 6 documents) and Antigravity.
+
+**Why:** Complete the six literature review themes (docs/project/) and prepare the LaTeX bachelor report (docs/report/) with project metadata and all references from the proposal, themes 1–6 and ToS feasibility study.
+
+**What changed:**
+- docs/project/: added Theme 2 - Personal Information Management and Retrieval.docx, Theme 4 - Automatic Summarisation.docx and Theme 6 - Privacy in Activity Tracking.docx. Updated OVERVIEW.md (	hemes 1, 3 and 5 → 	hemes 1–6).
+- docs/report/main.tex: filled in project subtitle (*TopicTrail: A Passive System for Semantic Organisation of Online Content*), running header title, authors (Habib Ahmed Wasi and Samuel Osei Adjabeng with SDU emails), supervisor (Amir Ghomashi), matched \bibliography{References} to the file's casing, and set \usepackage[expansion=false]{microtype} so pdflatex compiles cleanly with cmbright.
+- docs/report/References.bib: added 40 BibTeX entries across all six themes: Theme 1 passive/implicit interaction detection (Serim & Jacucci 2019, Biedermann et al. 2023, Grusky et al. 2017, Wu et al. 2018, Zhan et al. 2022, Li et al. 2024), Theme 2 PIM and retrieval (Lush 2014, Chaudhry & Alajmi 2024, Dumais et al. 2003, Elsweiler & Ruthven 2007, Bendersky et al. 2025), Theme 3 short-form video consumption and attention (Nguyen et al. 2025, Yan et al. 2024, Chen et al. 2023, Lin et al. 2024, Park & Jung 2024, Karunakaran et al. 2022, Alruwaili 2025), Theme 4 automatic summarisation (Reder & Anderson 1980, Leopold et al. 2013, Shimada et al. 2018, Gonzalez et al. 2023, Xie et al. 2025, Candan Şimşek et al. 2025), Theme 5 IR and clustering evaluation (Järvelin & Kekäläinen 2002, Manning et al. 2008, Rosenberg & Hirschberg 2007, Amigó et al. 2009, Es et al. 2024, Tauscher & Greenberg 1997, Cockburn & McKenzie 2001), Theme 6 privacy in activity tracking (Nissenbaum 2004, Shilton et al. 2009, Almuhimedi et al. 2015, Bemmann et al. 2022, Kolovson et al. 2020, Nicholas et al. 2019), plus embeddings/clustering and platform docs (Reimers & Gurevych 2019, Grootendorst 2022, Chrome Extension docs).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.

@@ -11,7 +11,7 @@
 % -------------------------------------------------------------
 % PACKAGES - Only load if necessary / used
 % -------------------------------------------------------------
-\usepackage{microtype}                                        % Tweak font spacing for aesthetics
+\usepackage[expansion=false]{microtype}                                        % Tweak font spacing for aesthetics
 \usepackage{cmbright}                                         % SS font - Comment this line for LaTeX base font
 \usepackage[utf8]{inputenc}                                   % Includes letters with accents
 \usepackage[T1]{fontenc}                                      % 8-bit encoding with 256 glyphs
@@ -50,8 +50,9 @@
 % -------------------------------------------------------------
 %\newcommand{}{}
 \newcommand{\theTitle}{Bachelor Project in Software Engineering}            % Thesis title
-\newcommand{\runningTitle}{Bachelor Project Report}                % Short title for headers
-\newcommand{\thegroup}{\textbf{Students}}                  % Author name
+\newcommand{\runningTitle}{TopicTrail --- Bachelor Project Report}          % Short title for headers
+\newcommand{\thegroup}{\textbf{Authors}}                                    % Author heading
+\newcommand{\thesupervisor}{\textbf{Supervisor}}                            % Supervisor heading
 
 \newcommand{\subtitle}[1]{%
   \\[0.5em] % adjust vertical space as needed
@@ -87,15 +88,15 @@
 \vspace{40mm}                                                 % Vertical space
 \hrule\vspace{5mm}                                            % Horizontal rule above title
 
-{\LARGE \textbf{\textcolor{mygrey}{\theTitle}}} \subtitle{Your project title here}\\           % The title of the report
+{\LARGE \textbf{\textcolor{mygrey}{\theTitle}}} \subtitle{TopicTrail: A Passive System for Semantic Organisation of Online Content}\\           % The title of the report
 
 \vspace{5mm}\hrule\vspace{20mm}                               % Horizontal rule below title
 
-{\large \thegroup} \\ \vspace{2mm} 
-{\large Student Name} \\ \vspace{2mm} % The author
-{\large Student Name} \\ \vspace{2mm} % The author
-{\large Student Name} \\ \vspace{2mm} % The author
-{\large Student Name} \\ \vspace{2mm} % The author
+{\large \thegroup} \\ \vspace{2mm}
+{\large Habib Ahmed Wasi (\texttt{hawas23@student.sdu.dk})} \\ \vspace{2mm}
+{\large Samuel Osei Adjabeng (\texttt{saadj23@student.sdu.dk})} \\ \vspace{8mm}
+{\large \thesupervisor} \\ \vspace{2mm}
+{\large Amir Ghomashi} \\ \vspace{2mm}
 
 \vfill                                                        % Fill space down to bottom of page
 {\small \today}               
@@ -175,14 +176,10 @@
 % BIBLIOGRAPHY 
 % -------------------------------------------------------------
 \bibliographystyle{abbrv}
-\bibliography{references}
+\bibliography{References}
 
 
 % -------------------------------------------------------------
 % END DOCUMENT CONTENT
 % -------------------------------------------------------------
 \end{document}
-
-
-
-
