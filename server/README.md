@@ -14,11 +14,11 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 from app.crypto import LocalKeyEncryptionKeys, provision_user, open_user, destroy_user_key
 
 kek = LocalKeyEncryptionKeys(".keys")
-key_name, wrapped = provision_user(kek, user_id)          # store both in the users row
+key_name, wrapped = provision_user(kek, user_id)  # store both in the users row
 cipher = open_user(kek, user_id, key_name, wrapped)
 title = cipher.encrypt_str("...", table="content_items", row_id=item_id, field="title")
 url_hash = cipher.url_hash(normalized_url)
-destroy_user_key(kek, key_name)                            # account deletion
+destroy_user_key(kek, key_name)  # account deletion
 ```
 
 `LocalKeyEncryptionKeys` is a stand-in for Cloud KMS for development and tests only: it keeps each user's key unencrypted in `.keys/` (git-ignored). Never use it with real user data. The Cloud KMS adapter comes with deployment.
