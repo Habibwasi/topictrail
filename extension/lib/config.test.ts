@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { ConfigError, parseApiBaseUrl } from './config';
 
@@ -18,4 +20,18 @@ test('an unset or empty URL means "not configured", and garbage is refused', () 
   expect(parseApiBaseUrl('  ', true)).toBeNull();
   expect(() => parseApiBaseUrl('not a url', true)).toThrow(ConfigError);
   expect(() => parseApiBaseUrl('ftp://example.com', true)).toThrow(ConfigError);
+});
+
+// R-20: reading `import.meta.env` as a whole object makes Vite inline every WXT_*
+// value into the bundle, including the dev-only test token. Read variables by name.
+test('no source file reads import.meta.env as a whole object', () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? files(path) : /\.tsx?$/.test(name) && !name.includes('.test.') ? [path] : [];
+    });
+  const offenders = ['lib', 'entrypoints']
+    .flatMap((dir) => files(join(process.cwd(), dir)))
+    .filter((file) => /import\.meta\.env(?![.\w])/.test(readFileSync(file, 'utf-8')));
+  expect(offenders).toEqual([]);
 });

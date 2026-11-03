@@ -44,7 +44,15 @@ export interface AppConfig {
 
 /** Reads the configuration of this build. Throws `ConfigError` on an unsafe API URL. */
 export function loadConfig(): AppConfig {
-  const env = import.meta.env;
+  // Each variable is read by name. Taking the whole env object makes
+  // Vite inline every WXT_* value, including the dev-only test token (R-20).
+  const env = {
+    WXT_API_BASE_URL: import.meta.env.WXT_API_BASE_URL,
+    WXT_FIREBASE_API_KEY: import.meta.env.WXT_FIREBASE_API_KEY,
+    WXT_FIREBASE_AUTH_DOMAIN: import.meta.env.WXT_FIREBASE_AUTH_DOMAIN,
+    WXT_FIREBASE_PROJECT_ID: import.meta.env.WXT_FIREBASE_PROJECT_ID,
+    WXT_GOOGLE_OAUTH_CLIENT_ID: import.meta.env.WXT_GOOGLE_OAUTH_CLIENT_ID,
+  };
   const firebase =
     env.WXT_FIREBASE_API_KEY && env.WXT_FIREBASE_AUTH_DOMAIN && env.WXT_FIREBASE_PROJECT_ID
       ? {

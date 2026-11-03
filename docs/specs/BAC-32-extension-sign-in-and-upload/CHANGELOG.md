@@ -4,6 +4,26 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-03 — Manual checks M1, M2, M4 (test tokens), M5, M6
+
+**Who:** Habib (run by Claude Code).
+
+**Why:** `validation.md` section 3. Run in Playwright's Chromium with the development build, `npm run mock-api` and two test tokens (`test-a`, `test-b`).
+
+**Results:**
+- **M1 passed.** Sign-in screen first; after sign-in, consent, tracking on and 3 test items, the queue was empty about 10 s after the last item. Mock saw `POST /v1/consent`, `PATCH /v1/settings` and one `POST /v1/sync/items`.
+- **M2 passed.** Mock offline: item kept, popup says it cannot reach TopicTrail, delays grew 1, 2, 4, 8 min. Mock online again with the popup closed: the retry alarm fired one minute after the failure and uploaded the item. After a mock restart (forgotten consent) the `403 CONSENT_REQUIRED` path re-sent consent and the next retry uploaded.
+- **M4 passed with test tokens** (real Google still waits for M3). Switching A to B with 2 items waiting shows both emails and the count; **Cancel** signs B out and keeps A's items; the warning survives closing the popup; **Keep them** keeps A's items under A, and signing back in as A (no warning, B had nothing waiting) uploaded them with A's token; **Delete them** removed every `acct:test-a:` key. When the session's account differed from the stored one at start-up, the extension signed out instead of continuing as the stored account.
+- **M5 failed, then fixed.** With a test token in `.env.local`, `npm run build` failed the check: `loadConfig` read `import.meta.env` as a whole object, so Vite inlined every `WXT_*` value, the token included, into the production bundle. `lib/config.ts` now reads each variable by name, and a test fails if any source file uses the env object whole. The build now passes the check with the token set.
+- **M6 passed.** Only the extension's own pages and `http://127.0.0.1:4010` were contacted.
+- Not run: **M3** (needs the Firebase project).
+
+**What changed:** `lib/config.ts`, `lib/config.test.ts` (134 tests). `test/mockServer.ts`: `o` + Enter takes the mock offline and back without losing its data; M2 in `validation.md` uses it. `.env.example` names `npm run mock-api` instead of Prism.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Code
 
 **Who:** Habib (with Claude Code); Samuel reviews in the pull request.

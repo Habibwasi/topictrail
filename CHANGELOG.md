@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — BAC-32: manual checks run, test-token leak fixed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Running the BAC-32 manual checks showed that a test token in `.env.local` reached the production bundle (R-20).
+
+**What changed:**
+- `extension/lib/config.ts` reads each `WXT_*` variable by name (reading `import.meta.env` whole inlined all of them); a new test guards this.
+- `extension/test/mockServer.ts`: offline switch (`o` + Enter) for check M2; `validation.md` M2 and `.env.example` updated.
+- Results of M1, M2, M4 (test tokens), M5 and M6 are in the BAC-32 `CHANGELOG.md`. M3 waits for the Firebase project.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — BAC-32: extension sign-in and upload implemented
 
 **Who:** Habib (with Claude Code); Samuel to review in the pull request.
