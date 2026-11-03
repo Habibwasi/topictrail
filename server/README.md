@@ -37,4 +37,4 @@ The migration command uses SQL files in the checkout (or the Docker image); a st
 
 For real PostgreSQL integration tests, set `BAC28_TEST_DATABASE_URL` to a **dedicated disposable database whose name starts with `bac28_test`**, then run `pytest` from `server/`. Each test creates and removes a temporary schema. Without this variable the database tests are skipped.
 
-These are development scaffolding: the API health endpoint does not check the database. Authentication, encryption, user-level access isolation, key provisioning and sync endpoints are not implemented by this change. Do not use real user data. Compose startup still needs a Docker-enabled verification.
+These are development scaffolding: the API health endpoint does not check the database. Authentication, encryption, user-level access isolation, key provisioning and sync endpoints are not implemented by this change. Do not use real user data. CI runs the Compose startup and migration smoke test; local Docker startup was not tested.
