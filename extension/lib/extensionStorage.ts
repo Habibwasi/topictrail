@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   archiveGeneration: 0,
   engagementThreshold: 0.1,
   excludedSites: [],
-  continuationTimeSec: 0,
+  continuationTimeSec: 5,
 };
 
 const settingsItem = storage.defineItem<UserSettings>('local:settings', { fallback: DEFAULT_SETTINGS });

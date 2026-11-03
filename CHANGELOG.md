@@ -24,6 +24,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-10-31 — BAC-39: open API defaults decided
+
+**Who:** Habib (decisions agreed in Claude Code session; Samuel to confirm in the PR review).
+
+**Why:** BAC-16 left three defaults open. Code for sync (BAC-33), the privacy text (BAC-30) and the detection proofs of concept (BAC-8, BAC-9) needs them settled.
+
+**What changed:**
+- **Excluded sites and page rule:** the proposed default list and the never-captured first-path-segment rule (`admin`, `wp-admin`, `login`, `signin`, `account`, `checkout`, `settings`) are agreed. "Proposed" removed from `openapi.yaml`. BAC-30 must list them.
+- **`continuationTimeSec` default = 5** (Li et al. 2024, see BAC-7). Set in `openapi.yaml` and the data schema (`DEFAULT 5`), and in the extension's `DEFAULT_SETTINGS`, its test and BAC-26 `requirement.md` R-18 (was 0).
+- **Titles and descriptions only, no page text:** `ContentItem.text` is now `description` (max 5000 characters, optional) in `openapi.yaml`, the data schema, class diagram v3 and `extension/lib/types.ts`. `PAGE_TEXT` removed from `textOrigin`. PRD (data-minimization requirement, edge cases, ToS section) and the NFR document say "description" instead of "extracted text". `ContentChunk.text` stays: it is the encrypted chunk of the title or description.
+- `OVERVIEW.md`: removed the titles-only to-do.
+- Not changed: the FR document, PRD continuation paragraph and spreadsheet don't state the 5-second default as a number; the spreadsheet row already says "5-second continuation checkpoint". ToS Feasibility.odt already says titles and metadata only.
+- Word files edited (PRD, NFR): only the sentences above.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.
