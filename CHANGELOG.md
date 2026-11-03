@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — Spec files for BAC-8 (YouTube capture)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-8 is needed for the end-of-sprint demo (BAC-34).
+
+**What changed:** New `docs/specs/BAC-8-youtube-capture/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), applying the BAC-7 watch-ratio rule to YouTube. Five decisions are open for review, including adding a content script for `https://www.youtube.com/*` (replaces BAC-32 R-21's "no content scripts"). `OVERVIEW.md` lists the new spec folder.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — BAC-32: Firebase project set up, real sign-in works
 
 **Who:** Habib (with Claude Code).
