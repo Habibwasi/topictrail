@@ -90,7 +90,7 @@ All four must pass (R-23).
 |---|---|---|---|
 | M1 | `npm run mock-api`; `.env.local` with its URL and a test token; `npm run dev`. Sign in, consent, turn tracking on, press **Add a test item** 3 times. | Within 10 s of the last item the popup says nothing is waiting; the mock printed a consent call, a settings push and one upload. | R-12 to R-19 |
 | M2 | In the mock's terminal type `o` + Enter (offline), add an item, close the popup; after a minute type `o` + Enter again. (Stopping the mock instead would also wipe its stored consent and settings.) | Popup says it cannot reach TopicTrail; item stays queued; retry delays grow; the timed retry uploads it with the popup closed. | R-14 |
-| M3 | Sign in with real Google (once the Firebase project exists). Reload the extension, restart Chrome. | Still signed in after restart; popup shows the email. | R-2 to R-4 |
+| M3 | Sign in with real Google. Close Chrome and run `npm run dev` again (it keeps its profile in `.wxt/chrome-data`). | Still signed in after restart; popup shows the email. | R-2 to R-4 |
 | M4 | As account A, queue items with the mock stopped. Sign out, sign in as B. | Warning names A and the count. **Keep them**: B's popup shows an empty queue; signing back in as A uploads A's items to A. Repeat with **Delete them**: A's items are gone. | R-6, R-7 |
 | M5 | `npm run build` with a test token in `.env.local`. | The build ends with "contains no test-token code". | R-20 |
 | M6 | Open the network panel for the service worker during M1 and M3. | Only the API origin and Google's sign-in endpoints are contacted; no other hosts. | R-21 |

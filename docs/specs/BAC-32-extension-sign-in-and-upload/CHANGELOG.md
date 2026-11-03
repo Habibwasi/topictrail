@@ -4,6 +4,24 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-03 — Firebase project set up; M3 passed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last open check: real Google sign-in (R-2 to R-4, R-21).
+
+**Results:**
+- **M3 passed.** Signed in with a real Google account through Chrome's identity window and the Firebase SDK in the service worker; after closing Chrome and starting it again, still signed in with the email shown. The service worker survived the Google window, so the open risk from plan step 5 did not happen. Google's sign-in endpoints needed no host permission (R-21).
+- First attempt looked like a sign-out after restart, but the cause was the dev runner: `npm run dev` started Chrome with a new temporary profile each time. `wxt.config.ts` now keeps the profile in `.wxt/chrome-data` (web-ext `chromiumProfile` + `keepProfileChanges`; a `--user-data-dir` flag is overridden by web-ext's own).
+- Google's side was also checked directly: an auth request with our redirect URI reaches the sign-in page, a wrong one gets `redirect_uri_mismatch`.
+- Still open: **M4 with two real Google accounts** (done with test tokens).
+
+**What changed:** `requirement.md` R-2, R-21 and section 6 (project set up); `validation.md` M3 steps; `plan.md` risk row; `extension/wxt.config.ts`; `extension/README.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Manual checks M1, M2, M4 (test tokens), M5, M6
 
 **Who:** Habib (run by Claude Code).

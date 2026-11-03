@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — BAC-32: Firebase project set up, real sign-in works
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-32 needed a real Firebase sign-in in the extension (check M3).
+
+**What changed:**
+- Firebase project `topictrail` created with Google sign-in, plus a Google OAuth web client for the extension's fixed ID; recorded in BAC-32 `requirement.md` section 6. Values stay out of the repo (`.env.local`).
+- `extension/wxt.config.ts`: `npm run dev` keeps its Chrome profile in `.wxt/chrome-data`, so sign-in survives a restart during development.
+- BAC-32 check M3 passed; `validation.md`, `plan.md`, the BAC-32 changelog and `extension/README.md` updated.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — BAC-32: manual checks run, test-token leak fixed
 
 **Who:** Habib (with Claude Code).

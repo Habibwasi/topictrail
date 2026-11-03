@@ -26,7 +26,7 @@ CI runs lint, compile, test and build on every pull request.
 Copy `.env.example` to `.env.local` (git-ignored) and fill in what you have. Without values the extension still builds, but sign-in and upload stay off and the popup says so.
 
 - `WXT_API_BASE_URL`: the API. `https` only; `http://localhost` / `127.0.0.1` work in `npm run dev`.
-- `WXT_FIREBASE_*` and `WXT_GOOGLE_OAUTH_CLIENT_ID`: real Google sign-in (needs the Firebase project, see BAC-32 `requirement.md` section 6).
+- `WXT_FIREBASE_*` and `WXT_GOOGLE_OAUTH_CLIENT_ID`: real Google sign-in with the Firebase project `topictrail` (BAC-32 `requirement.md` section 6). Ask Habib for the values; your Google account must be a test user.
 - `WXT_EXTENSION_KEY`: fixes the extension ID so the OAuth redirect URI `https://<id>.chromiumapp.org/` is stable.
 - `WXT_DEV_TEST_ID_TOKEN`: `npm run dev` only. Signs in with this Firebase ID token instead of Google. Production builds never contain it.
 
@@ -64,6 +64,6 @@ npm run mock-api   # test/mockApi.ts on http://127.0.0.1:4010; validates bodies 
 npm run dev
 ```
 
-Sign in, agree, turn tracking on, and use **Add a test item** (development builds only). The mock prints each request's method, path and status. `npx @stoplight/prism-cli mock ../docs/design/api/openapi.yaml` also works for checking request shapes, but it answers with the spec's fixed examples, so the queue never empties there. The manual checks are in `docs/specs/BAC-32-extension-sign-in-and-upload/validation.md` (and BAC-26's for the privacy shell).
+Sign in, agree, turn tracking on, and use **Add a test item** (development builds only). The mock prints each request's method, path and status; type `o` + Enter in its terminal to take it offline and back without losing its data. `npm run dev` keeps its Chrome profile in `.wxt/chrome-data`, so sign-in and data survive a restart; delete that folder for a fresh start. `npx @stoplight/prism-cli mock ../docs/design/api/openapi.yaml` also works for checking request shapes, but it answers with the spec's fixed examples, so the queue never empties there. The manual checks are in `docs/specs/BAC-32-extension-sign-in-and-upload/validation.md` (and BAC-26's for the privacy shell).
 
 Storage writes use one named Web Lock across extension pages and the service worker. Future content scripts must send writes to the background context; content-script web locks have the host page origin. Renewing consent always pauses tracking, and the badge requires a signed-in account, current consent and an enabled toggle.

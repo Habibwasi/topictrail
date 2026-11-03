@@ -53,7 +53,7 @@ entrypoints/
 | Risk | Handling |
 |---|---|
 | `launchWebAuthFlow` + SDK does not work in the service worker, or takes too long | 2 h time-box; R-20 test token; offscreen-document fallback next sprint |
-| No Firebase project or stable extension ID yet (true on 2026-11-03) | Steps 1 to 4 and 6 to 8 do not need them; only the real attempt in step 5 and the demo do |
+| No Firebase project or stable extension ID yet (both set up on 2026-11-03) | Steps 1 to 4 and 6 to 8 do not need them; only the real attempt in step 5 and the demo do |
 | BAC-33 not ready for the demo | Run against `npm run mock-api`; real endpoints later |
 | PR #11 changes before merge | Code branch is rebased on `main` after #11 is merged |
 | Firebase SDK adds bundle size | Only `firebase/app` and `firebase/auth/web-extension` are imported; size noted in the changelog |
