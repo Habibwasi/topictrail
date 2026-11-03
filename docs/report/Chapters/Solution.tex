@@ -28,8 +28,8 @@ To resolve these limitations without compromising the privacy guarantees of \tex
     Primary Storage & Device-local \texttt{chrome.storage.local} (JSON/CSV archive). & Managed Cloud SQL for PostgreSQL (EU region) with per-user encrypted fields. \\
     Extension $\rightarrow$ App Link & Service worker $\rightarrow$ \texttt{storage.local} $\rightarrow$ Native Messaging local socket. & \texttt{SyncClient} $\rightarrow$ authenticated HTTPS REST API (\texttt{SyncService}). \\
     Authentication & None (implicit single local OS user). & OAuth~2.0 via Firebase Authentication; verified bearer token on every request. \\
-    Search, Clustering \& Summaries & Planned to run locally on user CPU/RAM. & Asynchronous server-side background jobs using self-hosted CPU/GPU models. \\
-    Privacy \& Erasure Mechanism & Physical device confinement (``data never leaves device''). & Per-user envelope encryption (Tink + one Cloud KMS key per user), crypto-shredding on account deletion, and self-hosted AI models. \\
+    Search, Clustering \& Summaries & Planned to run locally on user CPU/RAM. & Asynchronous server-side jobs with a planned managed inference endpoint. \\
+    Privacy \& Erasure Mechanism & Physical device confinement (``data never leaves device''). & Per-user envelope encryption (Tink + one Cloud KMS key per user), a proposed account-deletion mechanism, and managed model inference subject to a privacy assessment. \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -140,9 +140,9 @@ To resolve these limitations without compromising the privacy guarantees of \tex
 \section[Technology Stack Selection]{Technology Stack Selection and Justification}
 \label{sec:tech_stack}
 
-\noindent Six end-to-end technology stacks were systematically evaluated against TopicTrail's functional requirements, \texttt{NFR-6} (self-hosted models only; per-user encryption), team expertise, operational overhead, and a student budget of approximately EUR~0:
+\noindent Six end-to-end technology stacks were systematically evaluated against TopicTrail's functional requirements, the then-current \texttt{NFR-6} (self-hosted models and per-user encryption), team expertise, operational overhead, and a student budget of approximately EUR~0:
 \begin{itemize}
-    \item \textbf{Stack A (AWS-Native)}, \textbf{Stack C (Azure Enterprise)}, and \textbf{Stack E (TypeScript on a PaaS)}: Rely on managed third-party model APIs (Amazon Bedrock, Azure AI Foundry, or external serverless GPU endpoints) that process decrypted user text outside our infrastructure, conflicting with \texttt{NFR-6}, or require complex multi-vendor Data Processing Agreements.
+    \item \textbf{Stack A (AWS-Native)}, \textbf{Stack C (Azure Enterprise)}, and \textbf{Stack E (TypeScript on a PaaS)}: Were assessed under the earlier self-hosting requirement, including the operational and data-processing implications of managed model APIs. That requirement is being revised for the agreed managed inference direction.
     \item \textbf{Stack D (Supabase Fast Start)}: Supabase's primary advantage---direct browser-to-database queries under Row-Level Security---cannot be used when fields are encrypted server-side per user and when vector search must run in memory over decrypted binary embeddings. Moreover, Supabase's \texttt{pgsodium} column encryption is pending deprecation, and Supabase cannot host Python ML workers or GPU models.
     \item \textbf{Stack F (EU Self-Hosted on Hetzner/Scaleway)}: Offers the strongest sovereignty (outside the US CLOUD Act), but requires operating our own servers (patching, backups, failover) and paying approximately EUR~184/month for an always-on dedicated GPU server even when idle.
 \end{itemize}
@@ -167,12 +167,12 @@ To resolve these limitations without compromising the privacy guarantees of \tex
     Background Queue & Google Cloud Tasks & Managed asynchronous job dispatch with retries; task payloads carry only UUIDs, never user content. \\
     Embeddings (CPU) & In-worker CPU model, $384$-dim (\texttt{multilingual-e5-small} to be compared with \texttt{Qwen3-Embedding-0.6B} cut to $384$ dims) & Runs inside the Python worker on CPU at zero GPU cost; $384$ dimensions yield compact $48$-byte 1-bit binary vectors and support both English and Danish content. \\
     Topic Grouping & BERTopic (UMAP + HDBSCAN + c-TF-IDF), $k$-means baseline & Discovers topic count automatically and leaves outliers unassigned; compared against $k$-means in evaluation using V-measure and BCubed. \\
-    Summarisation (GPU) & Open-weight LLM (\texttt{gpt-oss-20b} / \texttt{Qwen3}) via vLLM/Ollama on Cloud Run L4 GPU & Self-hosted inside our own container (\texttt{NFR-6}); Cloud Run scales the L4 GPU ($24\,\text{GB}$ VRAM) to zero when idle, avoiding EUR~184/month fixed GPU costs. \\
+    Summarisation & Managed Hugging Face inference endpoint (planned) & Separates managed inference from the Google Cloud application infrastructure. Model, region, data handling, cost and performance remain to be verified. \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\noindent \textbf{Accepted Drawbacks:} Google is a US company subject to the US CLOUD Act and also operates the key service. For a student prototype this risk is limited by the EU region and per-user encryption, and an EU-owned stack (Stack~F) would be the answer for a production release. Firebase Authentication stores account data (email address and user ID, never captured content) in the US, which must be stated in the privacy notice. Summaries run on a GPU that scales to zero, so the first summary after an idle period takes about $20\,\text{s}$.
+\noindent \textbf{Accepted Drawbacks:} Google is a US company subject to the US CLOUD Act and also operates the key service. For a student prototype this risk is limited by the EU region and per-user encryption, and an EU-owned stack (Stack~F) would be the answer for a production release. Firebase Authentication stores account data (email address and user ID, never captured content) in the US, which must be stated in the privacy notice. The latency and cost of the selected managed inference endpoint remain to be measured.
 
 \noindent \textbf{Rejected Backend Languages (Rust, C\#, C):} We also evaluated writing the backend API in Rust (Axum), C\# (ASP.NET Core), or C. Because memory consumption and latency in TopicTrail are dominated by multi-gigabyte neural embedding and language models rather than HTTP routing, systems languages provide negligible end-to-end speedup while introducing severe drawbacks: C lacks memory safety when parsing untrusted web text, and both Rust and C\# lack native implementations of BERTopic, HDBSCAN, and RAGAS, which would force a two-person team to maintain two separate backend runtimes.
 
@@ -219,7 +219,7 @@ A unique constraint \texttt{UNIQUE(userId, urlHash)} enables the server to detec
         \text{sim}(\mathbf{q}, \mathbf{c}) = \frac{\mathbf{q} \cdot \mathbf{c}}{\|\mathbf{q}\|_2 \, \|\mathbf{c}\|_2}
     \end{equation}
 \end{enumerate}
-For a typical personal archive of $1{,}000$--$10{,}000$ chunks, scanning $48$--$480\,\text{KB}$ of binary vectors in memory completes in a few milliseconds, so no unencrypted database vector index is needed. Results are expected to stay close to an exhaustive floating-point search; recall after binary quantisation is measured in the evaluation. Keyword search runs over the decrypted titles and text in memory.
+For an archive of $1{,}000$--$10{,}000$ chunks, the proposed binary vectors occupy $48$--$480\,\text{KB}$ before encryption overhead. Search latency, including decryption and re-ranking, must be measured on a defined workload. Results are expected to stay close to an exhaustive floating-point search; recall after binary quantisation is measured in the evaluation. Keyword search runs over the decrypted titles and text in memory.
 
 \section[REST API Contract]{REST API Contract and Archive Consistency}
 \label{sec:api_contract}
@@ -254,5 +254,5 @@ For a typical personal archive of $1{,}000$--$10{,}000$ chunks, scanning $48$--$
 \noindent Two protocol mechanisms in the API contract warrant special attention:
 \begin{itemize}
     \item \textbf{Preventing Deleted Items from Returning via \texttt{archiveGeneration}:} Suppose a user captures an item while offline (queued in \texttt{ExtensionStorage} under \texttt{archiveGeneration = 0}), then opens the dashboard and clears their recent history or revokes consent. Every deletion or consent revocation increments \texttt{user\_settings.archiveGeneration} on the server (to $1$). When the extension later reconnects and retries uploading the old queued item carrying \texttt{archiveGeneration = 0}, \texttt{SyncService} rejects it with \texttt{STALE\_GENERATION} and returns the new generation number. The extension drops the rejected item and refreshes its cached settings, guaranteeing that delayed network retries can never resurrect deleted browsing history.
-    \item \textbf{Incremental Invalidation via \texttt{isStale}:} When an item is deleted, database foreign keys cascade-delete its chunks, engagement events, topic memberships, and summary source links, while the transaction sets \texttt{isStale = true} on any affected \texttt{Topic} or \texttt{Summary}. Background workers asynchronously re-cluster or re-summarise stale records so that deletions complete with low latency while derived artifacts never retain ghosts of deleted content.
+    \item \textbf{Incremental Invalidation via \texttt{isStale}:} When an item is deleted, database foreign keys cascade-delete its chunks, engagement events, topic memberships, and summary source links, while the transaction sets \texttt{isStale = true} on any affected \texttt{Topic} or \texttt{Summary}. Background workers can asynchronously rebuild stale records. Until an affected summary is suppressed, redacted or regenerated, however, it may still contain information derived from the deleted item. The implementation must define and test this interval.
 \end{itemize}

@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — Report review and theme conclusions
+
+**Who:** Samuel, with Codex.
+
+**Why:** The theme copies omitted the conclusions approved in the shared literature review, and selected report claims needed to reflect the evidence and the later managed-inference direction.
+
+**What changed:** Added the approved conclusions to Themes 2, 4 and 6. Corrected selected literature descriptions and qualified claims about model hosting, privacy assessment, deletion and unmeasured latency in the report chapters. The report diagrams and other project requirements still need a coordinated architecture update; this PR does not claim that implementation, compliance or the full literature audit is complete.
+
+**Backup:** Git history; the shared literature review remains unchanged.
+
+---
+
 ## 2026-11-01 — Design diagrams added to the report
 
 **Who:** Habib, with Claude Code.
