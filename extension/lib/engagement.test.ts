@@ -1,0 +1,162 @@
+import { describe, expect, test } from 'vitest';
+import { schemaErrors } from '../test/openapi';
+import { buildVideoItem, isEngaged, type PlaybackReading, ratio, WatchTracker } from './engagement';
+
+const RULE = { threshold: 0.1, continuationTimeSec: 5 };
+const on: Omit<PlaybackReading, 'position'> = { playing: true, visible: true, adShowing: false };
+
+/** Feeds readings every `step` seconds from `from` to `to`. */
+function play(t: WatchTracker, from: number, to: number, step = 0.25, state: Partial<PlaybackReading> = {}) {
+  for (let p = from; p <= to + 1e-9; p += step) t.observe({ ...on, ...state, position: p });
+}
+
+describe('WatchTracker (R-5)', () => {
+  test('continuous play from 0 to 30 s counts 30 s', () => {
+    const t = new WatchTracker();
+    play(t, 0, 30);
+    expect(t.watchedSeconds).toBeCloseTo(30);
+  });
+
+  test('a seek forward adds nothing; watching after it counts again', () => {
+    const t = new WatchTracker();
+    play(t, 0, 10);
+    play(t, 70, 80);
+    expect(t.watchedSeconds).toBeCloseTo(20);
+  });
+
+  test('a seek back adds nothing; replaying adds again', () => {
+    const t = new WatchTracker();
+    play(t, 0, 10);
+    play(t, 0, 10);
+    expect(t.watchedSeconds).toBeCloseTo(20);
+  });
+
+  test('a step just over 2 s is a seek; exactly 2 s counts', () => {
+    const t = new WatchTracker();
+    t.observe({ ...on, position: 0 });
+    t.observe({ ...on, position: 2 });
+    t.observe({ ...on, position: 4.01 });
+    expect(t.watchedSeconds).toBeCloseTo(2);
+  });
+
+  test.each([
+    ['paused', { playing: false }],
+    ['hidden', { visible: false }],
+    ['during an ad', { adShowing: true }],
+  ])('nothing counts while %s', (_name, state) => {
+    const t = new WatchTracker();
+    play(t, 0, 30, 0.25, state);
+    expect(t.watchedSeconds).toBe(0);
+  });
+
+  test('hidden time in the middle is left out', () => {
+    const t = new WatchTracker();
+    play(t, 0, 10);
+    play(t, 10.25, 50, 0.25, { visible: false });
+    play(t, 50.25, 60);
+    // 0–10 s, then 50.25–60 s; the steps into and out of the hidden part don't count.
+    expect(t.watchedSeconds).toBeCloseTo(10 + 9.75);
+  });
+
+  test('the first reading after an ad adds nothing, even a small step', () => {
+    const t = new WatchTracker();
+    t.observe({ ...on, adShowing: true, position: 14.5 });
+    t.observe({ ...on, position: 15 });
+    expect(t.watchedSeconds).toBe(0);
+    t.observe({ ...on, position: 15.25 });
+    expect(t.watchedSeconds).toBeCloseTo(0.25);
+  });
+
+  test('non-finite positions are ignored', () => {
+    const t = new WatchTracker();
+    t.observe({ ...on, position: NaN });
+    t.observe({ ...on, position: 1 });
+    t.observe({ ...on, position: 1.5 });
+    expect(t.watchedSeconds).toBeCloseTo(0.5);
+  });
+});
+
+describe('ratio and isEngaged (R-6 to R-8)', () => {
+  test('ratio is capped at 1 after watching a 20 s video three times', () => {
+    const t = new WatchTracker();
+    for (let i = 0; i < 3; i++) play(t, 0, 20);
+    expect(t.watchedSeconds).toBeCloseTo(60);
+    expect(ratio(t.watchedSeconds, 20)).toBe(1);
+  });
+
+  test('600 s video: 59 s is not enough, 60 s is', () => {
+    expect(isEngaged(59, 600, RULE)).toBe(false);
+    expect(isEngaged(60, 600, RULE)).toBe(true);
+  });
+
+  test('20 s Short: 2 s reaches the ratio but not the 5 s gate', () => {
+    expect(isEngaged(2, 20, RULE)).toBe(false);
+    expect(isEngaged(5, 20, RULE)).toBe(true);
+  });
+
+  test('3 s video: the gate is the whole video', () => {
+    expect(isEngaged(2.9, 3, RULE)).toBe(false);
+    expect(isEngaged(3, 3, RULE)).toBe(true);
+  });
+
+  test('threshold 0 still needs the gate; continuation 0 leaves only the ratio', () => {
+    expect(isEngaged(4, 600, { threshold: 0, continuationTimeSec: 5 })).toBe(false);
+    expect(isEngaged(5, 600, { threshold: 0, continuationTimeSec: 5 })).toBe(true);
+    expect(isEngaged(60, 600, { threshold: 0.1, continuationTimeSec: 0 })).toBe(true);
+    expect(isEngaged(59, 600, { threshold: 0.1, continuationTimeSec: 0 })).toBe(false);
+  });
+
+  test.each([Infinity, NaN, 0, -10])('duration %s is never engaged', (duration) => {
+    expect(isEngaged(1000, duration, RULE)).toBe(false);
+    expect(ratio(1000, duration)).toBe(0);
+  });
+});
+
+test('buildVideoItem gives the R-10 fields and a valid upload item', () => {
+  const at = new Date('2026-11-03T12:00:00Z');
+  const item = buildVideoItem({
+    videoId: 'dQw4w9WgXcQ',
+    sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    title: 'A video',
+    description: 'About it',
+    watchedSeconds: 30,
+    durationSeconds: 212,
+    threshold: 0.1,
+    at,
+  });
+  expect(item).toMatchObject({
+    platform: 'YOUTUBE',
+    platformItemId: 'dQw4w9WgXcQ',
+    sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    contentType: 'VIDEO',
+    title: 'A video',
+    description: 'About it',
+    capturedAt: at.toISOString(),
+  });
+  expect(item.events).toEqual([
+    {
+      occurredAt: at.toISOString(),
+      metric: 'WATCH_RATIO',
+      observedValue: 30 / 212,
+      thresholdValue: 0.1,
+      ruleVersion: 'watch-ratio-v1',
+      watchedSeconds: 30,
+      videoDurationSeconds: 212,
+    },
+  ]);
+  const upload = { items: [{ ...item, clientItemId: crypto.randomUUID(), archiveGeneration: 0 }] };
+  expect(schemaErrors('UploadRequest', upload)).toBeNull();
+});
+
+test('buildVideoItem leaves out a missing description', () => {
+  const item = buildVideoItem({
+    videoId: 'dQw4w9WgXcQ',
+    sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    title: 'A video',
+    watchedSeconds: 30,
+    durationSeconds: 212,
+    threshold: 0.1,
+    at: new Date(),
+  });
+  expect('description' in item).toBe(false);
+});

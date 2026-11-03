@@ -32,7 +32,7 @@ All four must pass (R-20).
 | Duration `Infinity`, `NaN`, 0 or negative → never engaged | R-8 |
 | `buildVideoItem` gives the fields of R-10 and passes the `UploadItem` schema check from BAC-32's tests | R-10 |
 
-### `lib/captureRules.test.ts`
+### `lib/captureRules.test.ts` (also covers `urlRules.ts`)
 
 | Test | Requirement |
 |---|---|
@@ -59,10 +59,21 @@ All four must pass (R-20).
 | Test | Requirement |
 |---|---|
 | Title from `(3) My video - YouTube` is `My video`; long titles cut to 1000; empty → `null` | R-11 |
-| Description from `meta[name=description]`, cut to 5000; missing → `undefined` | R-12 |
+| Description from `meta[name=description]`, cut to 5000; missing, or `og:url` naming another video → `undefined` | R-12 |
 | `isAdShowing` follows the `ad-showing` class | R-5 |
 | `isLive` true for duration `Infinity` | R-8 |
 | `currentVideoId` for watch and Shorts locations | R-4 |
+
+### `lib/contentCaptureScript.test.ts` (fake page)
+
+| Test | Requirement |
+|---|---|
+| Sends one `capture-video` when the video first qualifies, with the measured watched seconds | R-10 |
+| Not allowed → observes nothing; no video on the page → asks nothing | R-3, R-4 |
+| Moving to another video drops the unfinished one; the new one is measured from scratch | R-9 |
+| A different video ID seen before the navigation callback ends the session | R-13 |
+| Live stream or hidden tab → nothing sent; no title → nothing sent | R-5, R-8, R-11 |
+| Background gone (extension reloaded) → no error | R-18 |
 
 ### `manifest.test.ts`
 
@@ -74,7 +85,7 @@ All four must pass (R-20).
 
 | Check | Requirement |
 |---|---|
-| `git grep` in `entrypoints/youtube.content.ts`: no `fetch`, `storage` or `XMLHttpRequest` | R-18 |
+| `git grep` in `entrypoints/youtube.content.ts`: no `fetch`, `storage` or `XMLHttpRequest`; ESLint forbids storage, consent, sync and auth imports in the content script's modules; the built `content-scripts/youtube.js` contains no storage code | R-18 |
 | YouTube selectors and class names appear only in `lib/youtube/page.ts` | R-15 |
 
 ## 3. Manual checks (real Chrome, `npm run dev`, signed in, consent given for videos, tracking on)
@@ -98,9 +109,9 @@ At least 5–10 real videos in total, as the Linear issue asks; record which vid
 
 ## 4. Definition of done
 
-- [ ] Decisions 1–5 in `requirement.md` section 6 confirmed
-- [ ] All automated tests in section 2 written and passing
+- [x] Decisions 1–5 in `requirement.md` section 6 confirmed (Habib, 2026-11-03)
+- [x] All automated tests in section 2 written and passing
 - [ ] Manual checks M1–M10 passed and recorded in `CHANGELOG.md`
-- [ ] Class diagram updated (R-19); README updated
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [x] Class diagram updated (R-19); README updated
+- [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green on the PR; BAC-8 linked and moved to In Review

@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — YouTube capture implemented (BAC-8)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the capture described in `docs/specs/BAC-8-youtube-capture/`; needed for the end-of-sprint demo (BAC-34).
+
+**What changed:**
+- `extension/`: a content script on `https://www.youtube.com/*` measures watched time (playing, visible, no ads, no seeks) and sends a video once it meets the BAC-7 rule; the background re-checks consent, pause, excluded sites and the rule before queuing it. New `lib/` modules and tests; `README.md` updated.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `EngagementDetector` gains `-continuationTimeSec: int`, and its note mentions the 5 s gate. The CRC cards and the v2 diagram are unchanged (older version, left as is).
+- `docs/specs/BAC-32-extension-sign-in-and-upload/requirement.md`: R-21 notes that BAC-8 adds the YouTube content script.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Spec files for BAC-8 (YouTube capture)
 
 **Who:** Written by Claude Code at Habib's request.

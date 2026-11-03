@@ -59,16 +59,16 @@ The Linear issue started as a throwaway proof of concept. The sprint plan made i
 
 - **R-10** Each video is captured at most once per visit, when it first qualifies. The item has `platform = YOUTUBE`, `platformItemId = <video id>`, `sourceUrl = https://www.youtube.com/watch?v=<id>` (Shorts too), `contentType = VIDEO`, `title`, optional `description`, `capturedAt`, and one event: `metric = WATCH_RATIO`, `observedValue`, `thresholdValue = engagementThreshold`, `ruleVersion = watch-ratio-v1`, `watchedSeconds`, `videoDurationSeconds`, `occurredAt`.
 - **R-11** `title` is the video title without YouTube's suffix (" - YouTube") or notification count ("(3) "), trimmed and cut to 1000 characters. If no title can be read, nothing is captured.
-- **R-12** `description` is the page's meta description, if any, cut to 5000 characters. No transcript, comments or other page text is read.
+- **R-12** `description` is the page's meta description, if any, cut to 5000 characters, and only when the page's `og:url` names the same video (YouTube keeps the first page's meta tags when it moves to another video without reloading). No transcript, comments or other page text is read.
 - **R-13** The video ID in the item is the ID of the video that was measured; if the page shows a different video by the time the item is built, nothing is captured.
-- **R-14** The background re-checks R-1, R-6 to R-8 and the item's shape before saving; a message that fails any check is ignored. Only messages from this extension's own content script are accepted.
+- **R-14** The background re-checks R-1, R-6 to R-8 and the item's shape before saving, and stores the ratio and threshold it computed itself; a message that fails any check is ignored. Only messages from this extension's own content script in a `https://www.youtube.com/` tab are accepted, and tabs may only send capture messages (sign-in, sign-out and sync stay popup-only).
 
 ### Code and permissions
 
 - **R-15** All code that knows YouTube's page structure (element selectors, class names, events, URL patterns) lives in one module, `lib/youtube/page.ts`.
 - **R-16** The rule (R-5 to R-7) is plain TypeScript with no DOM or browser API, so it is unit-tested with recorded playback readings.
 - **R-17** The manifest gains one content script matching only `https://www.youtube.com/*`. No `tabs`, `activeTab`, `scripting` or other new permissions. This replaces BAC-32 R-21's "no content scripts".
-- **R-18** The content script sends nothing anywhere except to the extension's own background, and stores nothing.
+- **R-18** The content script sends nothing anywhere except to the extension's own background, and stores nothing. Its code does not include the storage, consent, sync or auth modules (ESLint rule).
 - **R-19** Names follow the class diagram: `ContentCaptureScript` (content script) and `EngagementDetector` (rule and background check). The diagram gains `EngagementDetector.continuationTimeSec` (R-7), in the same pull request as the code, with a changelog entry.
 - **R-20** `npm run lint`, `compile`, `test` and `build` pass (CI).
 

@@ -10,8 +10,10 @@ Each step ends with `npm run lint && npm run compile && npm test` green in `exte
 extension/
   lib/
     engagement.ts             # EngagementDetector: WatchTracker (R-5, R-6), isEngaged (R-7), buildVideoItem (R-10)
-    captureRules.ts           # isUrlAllowed (R-2), youtubeWatchUrl, isCaptureAllowed (R-1)
+    urlRules.ts               # pure: isUrlAllowed (R-2), youtubeVideoId, youtubeWatchUrl (R-4, R-10)
+    captureRules.ts           # isCaptureAllowed (R-1); uses storage, so background only
     captureHandler.ts         # background side: answers 'capture-check', validates and saves 'capture-video' (R-3, R-14)
+    contentCaptureScript.ts   # ContentCaptureScript logic, with the page passed in so it is unit-tested
     youtube/
       page.ts                 # the only code that knows YouTube's page (R-15)
   entrypoints/
@@ -31,7 +33,7 @@ extension/
 - `buildVideoItem(...)`: the `CaptureFields` from R-10.
 
 ### Step 2 – URL rules, test first (1 h)
-`captureRules.ts`: `isUrlAllowed(url, excludedSites)` (R-2, case-insensitive host, subdomains, the fixed path list); `youtubeVideoId(url)` for `/watch?v=` and `/shorts/<id>` (11-character IDs); `youtubeWatchUrl(id)`. `isCaptureAllowed(url)` combines the active account, `ConsentManager.isAllowed('VIDEO')`, `trackingPaused` and `isUrlAllowed` (R-1).
+`urlRules.ts` (no storage, so the content script can import it without pulling storage into its bundle): `isUrlAllowed(url, excludedSites)` (R-2, case-insensitive host, subdomains, the fixed path list); `youtubeVideoId(url)` for `/watch?v=` and `/shorts/<id>` (11-character IDs); `youtubeWatchUrl(id)`. `captureRules.ts`: `isCaptureAllowed(url)` combines the active account, `ConsentManager.isAllowed('VIDEO')`, `trackingPaused` and `isUrlAllowed` (R-1).
 
 ### Step 3 – Background handler, test first (1.5 h)
 `captureHandler.ts`:
@@ -46,7 +48,7 @@ extension/
 - `isAdShowing()`: `#movie_player` has class `ad-showing`.
 - `isLive()`: duration not finite, or the player shows the live badge.
 - `readTitle()`: `document.title` cleaned (R-11), falling back to the watch page's heading.
-- `readDescription()`: `meta[name="description"]` (R-12).
+- `readDescription(videoId)`: `meta[name="description"]`, only when `og:url` names the same video (R-12).
 - `onNavigate(cb)`: YouTube's `yt-navigate-finish` event plus a `popstate` fallback.
 
 ### Step 5 – Content script (1.5 h)
@@ -54,7 +56,7 @@ extension/
 1. On start and on each navigation: stop the old tracker (R-9); if the URL is a watch or Shorts page, send `capture-check`; if allowed, start a new `WatchTracker` for that video ID.
 2. Feed the tracker a reading on each `timeupdate`, `play`, `pause`, `seeking`, `visibilitychange` and ad-state change.
 3. When `isEngaged` first turns true: check the video ID is unchanged (R-13), build the item and send `capture-video` once (R-10). After that, stop observing this video.
-4. No `fetch`, no storage (R-18).
+4. No `fetch`, no storage (R-18). The logic lives in `lib/contentCaptureScript.ts` with the page passed in; an ESLint rule keeps storage, consent, sync and auth modules out of the content script's imports.
 
 ### Step 6 – Manifest, diagram, docs (1 h)
 - `manifest.test.ts`: exactly one content script, matches only `https://www.youtube.com/*`; permissions unchanged (R-17).

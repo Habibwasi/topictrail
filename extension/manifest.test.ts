@@ -30,11 +30,20 @@ test('the only host permission is the API origin', () => {
   expect(apiHostPermission('not a url')).toBeNull();
 });
 
-test('no tabs, activeTab or content scripts', () => {
+test('no tabs, activeTab or scripting permission; no content scripts declared in the config', () => {
   const m = manifestWith({ WXT_API_BASE_URL: 'https://api.topictrail.eu' });
   expect(m.permissions).not.toContain('tabs');
   expect(m.permissions).not.toContain('activeTab');
+  expect(m.permissions).not.toContain('scripting');
   expect(m.content_scripts).toBeUndefined();
+});
+
+// BAC-8 R-17: WXT adds content scripts from entrypoints; the only one is for www.youtube.com.
+test('the only content script runs on www.youtube.com only', async () => {
+  const entries = import.meta.glob('./entrypoints/*.content.ts');
+  expect(Object.keys(entries)).toEqual(['./entrypoints/youtube.content.ts']);
+  const script = (await import('./entrypoints/youtube.content')).default as { matches: string[] };
+  expect(script.matches).toEqual(['https://www.youtube.com/*']);
 });
 
 test('a key from the environment fixes the extension ID', () => {

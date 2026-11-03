@@ -4,7 +4,7 @@ The Chrome extension that captures YouTube videos and web pages the user engaged
 
 **Stack:** WXT + React + TypeScript, Firebase Authentication (`firebase/auth/web-extension`).
 
-Design: `SyncClient` and the capture classes in `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`. So far: the privacy shell (BAC-26) and sign-in and upload (BAC-32). The user signs in first, then consents, then turns tracking on; each account's queue is uploaded only to that account. There is no capture code yet.
+Design: `SyncClient` and the capture classes in `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`. So far: the privacy shell (BAC-26), sign-in and upload (BAC-32) and YouTube capture (BAC-8). The user signs in first, then consents, then turns tracking on; each account's queue is uploaded only to that account. Web pages (BAC-9) are not captured yet.
 
 ## Commands
 
@@ -42,9 +42,16 @@ lib/                   plain TypeScript, no React (ESLint enforces it)
   devTokenBackend.ts     dev-only test-token sign-in
   syncClient.ts          SyncClient: uploadPending, fetchSettings, sendConsent, updateSettings
   syncScheduler.ts       when syncs run, backoff, one sync at a time
+  engagement.ts          EngagementDetector rule: WatchTracker, isEngaged (watch ratio + 5 s gate), buildVideoItem
+  urlRules.ts            excluded sites, never-captured paths, YouTube video IDs (pure, used by the content script)
+  captureRules.ts        isCaptureAllowed: signed in, consent, tracking on, URL allowed
+  captureHandler.ts      background side of capture: re-checks and saves YouTube items
+  contentCaptureScript.ts  ContentCaptureScript: measures one video, sends it once it qualifies
+  youtube/page.ts        the only code that knows YouTube's page (selectors, classes, events)
   config.ts, apiTypes.ts, messages.ts, badge.ts, consentVersion.ts
 entrypoints/
-  background.ts          sign-in, sync triggers (alarms, start-up, new items), badge
+  background.ts          sign-in, sync triggers (alarms, start-up, new items), badge, capture messages
+  youtube.content.ts     content script on https://www.youtube.com/* (the only one)
   popup/                 sign-in, switch warning, consent, main screen (toggle, sync status, failed items)
   privacy/               placeholder page behind "Privacy settings"
 test/
@@ -66,4 +73,8 @@ npm run dev
 
 Sign in, agree, turn tracking on, and use **Add a test item** (development builds only). The mock prints each request's method, path and status; type `o` + Enter in its terminal to take it offline and back without losing its data. `npm run dev` keeps its Chrome profile in `.wxt/chrome-data`, so sign-in and data survive a restart; delete that folder for a fresh start. `npx @stoplight/prism-cli mock ../docs/design/api/openapi.yaml` also works for checking request shapes, but it answers with the spec's fixed examples, so the queue never empties there. The manual checks are in `docs/specs/BAC-32-extension-sign-in-and-upload/validation.md` (and BAC-26's for the privacy shell).
 
-Storage writes use one named Web Lock across extension pages and the service worker. Future content scripts must send writes to the background context; content-script web locks have the host page origin. Renewing consent always pauses tracking, and the badge requires a signed-in account, current consent and an enabled toggle.
+### YouTube capture (BAC-8)
+
+With tracking on, watch a video on `www.youtube.com`: once at least 10% of it (the `engagementThreshold`) and at least 5 s (`continuationTimeSec`, or the whole video if shorter) were watched, it appears in the pending count. Only time while the video plays, the tab is visible and no ad shows counts; jumps over 2 s are seeks and don't count; live streams are never captured. Captured: title, `watch?v=` URL, video ID, the meta description when it belongs to the video, and one `WATCH_RATIO` event. Never transcripts, comments or page text. The manual checks are in `docs/specs/BAC-8-youtube-capture/validation.md`.
+
+Storage writes use one named Web Lock across extension pages and the service worker. The YouTube content script stores nothing: it sends its result to the background, which re-checks consent, pause, excluded sites and the rule before saving (ESLint keeps storage modules out of the content script's code). Renewing consent always pauses tracking, and the badge requires a signed-in account, current consent and an enabled toggle.

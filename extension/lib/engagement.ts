@@ -1,0 +1,101 @@
+// EngagementDetector (class diagram v3): the BAC-7 watch-ratio rule for videos.
+// Plain TypeScript, no DOM or browser API (BAC-8 R-16).
+import type { CaptureFields, EngagementEventInput } from './types';
+
+export const WATCH_RATIO_RULE = 'watch-ratio-v1';
+
+/** A step in playback position larger than this is a seek, not watching (BAC-7 R-1). */
+export const MAX_STEP_SECONDS = 2;
+
+/** One observation of the player. */
+export interface PlaybackReading {
+  /** Playback position in seconds (`video.currentTime`). */
+  position: number;
+  playing: boolean;
+  visible: boolean;
+  adShowing: boolean;
+}
+
+export interface EngagementSettings {
+  /** `engagementThreshold`: minimum watch ratio, 0 to 1. */
+  threshold: number;
+  /** `continuationTimeSec`: minimum watched seconds (capped at the video length). */
+  continuationTimeSec: number;
+}
+
+/**
+ * Adds up the seconds actually watched (BAC-8 R-5): only while playing, visible and
+ * ad-free, and only steps between 0 and 2 s, so seeks and ad clocks never count.
+ */
+export class WatchTracker {
+  private last: PlaybackReading | null = null;
+  private watched = 0;
+
+  get watchedSeconds(): number {
+    return this.watched;
+  }
+
+  observe(reading: PlaybackReading): void {
+    const prev = this.last;
+    this.last = reading;
+    if (!prev || !counts(prev) || !counts(reading)) return;
+    const step = reading.position - prev.position;
+    if (step > 0 && step <= MAX_STEP_SECONDS) this.watched += step;
+  }
+}
+
+function counts(r: PlaybackReading): boolean {
+  return r.playing && r.visible && !r.adShowing && Number.isFinite(r.position);
+}
+
+function validDuration(duration: number): boolean {
+  return Number.isFinite(duration) && duration > 0;
+}
+
+/** min(1, watched ÷ duration); 0 for a duration that isn't a finite number above 0 (R-6, R-8). */
+export function ratio(watchedSeconds: number, durationSeconds: number): number {
+  if (!validDuration(durationSeconds) || !(watchedSeconds > 0)) return 0;
+  return Math.min(1, watchedSeconds / durationSeconds);
+}
+
+/** `isEngaged(secondsWatched, length)` in the class diagram (R-7, R-8). */
+export function isEngaged(watchedSeconds: number, durationSeconds: number, settings: EngagementSettings): boolean {
+  if (!validDuration(durationSeconds)) return false;
+  const gate = Math.min(Math.max(settings.continuationTimeSec, 0), durationSeconds);
+  return ratio(watchedSeconds, durationSeconds) >= settings.threshold && watchedSeconds >= gate;
+}
+
+export interface VideoCapture {
+  videoId: string;
+  sourceUrl: string;
+  title: string;
+  description?: string;
+  watchedSeconds: number;
+  durationSeconds: number;
+  threshold: number;
+  at: Date;
+}
+
+/** The queued item for a qualifying YouTube video (R-10). */
+export function buildVideoItem(c: VideoCapture): CaptureFields {
+  const occurredAt = c.at.toISOString();
+  const event: EngagementEventInput = {
+    occurredAt,
+    metric: 'WATCH_RATIO',
+    observedValue: ratio(c.watchedSeconds, c.durationSeconds),
+    thresholdValue: c.threshold,
+    ruleVersion: WATCH_RATIO_RULE,
+    watchedSeconds: c.watchedSeconds,
+    videoDurationSeconds: c.durationSeconds,
+  };
+  return {
+    platform: 'YOUTUBE',
+    platformItemId: c.videoId,
+    sourceUrl: c.sourceUrl,
+    title: c.title,
+    ...(c.description ? { description: c.description } : {}),
+    contentType: 'VIDEO',
+    capturedAt: occurredAt,
+    events: [event],
+  };
+}
