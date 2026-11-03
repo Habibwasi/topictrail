@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** Habib settled the four open decisions in the BAC-32 draft.
+
+**What changed:** `docs/specs/BAC-32-extension-sign-in-and-upload/` reworked. Sign-in is now required before consent and tracking. The queue, consent and settings are stored per account; switching accounts warns and offers to keep or delete the other account's waiting items, instead of clearing them. Items the server rejects as invalid move to a "couldn't upload" list that the user can see. Sign-in uses `launchWebAuthFlow` with the Firebase SDK's extension build instead of hand-written REST calls. Host permissions shrink to the API origin. Requirements renumbered (R-1 to R-26). No code, schema or API change yet.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — BAC-32: draft spec for extension sign-in and upload
 
 **Who:** Habib (drafted with Claude Code); Samuel to review.
