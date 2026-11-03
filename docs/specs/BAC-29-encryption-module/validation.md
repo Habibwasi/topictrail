@@ -60,8 +60,8 @@ All three must pass (R-16). Tests are written **before** the code they cover (`p
 ## 4. Definition of done
 
 - [ ] Decisions 1–4 in `requirement.md` section 6 confirmed (decision 4 agreed with Samuel in PR #18)
-- [ ] All tests in section 2 written and passing
-- [ ] Review checks in section 3 done
-- [ ] `server/README.md` has the *Encryption* section
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [x] All tests in section 2 written and passing
+- [x] Review checks in section 3 done
+- [x] `server/README.md` has the *Encryption* section
+- [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green on the PR; BAC-29 linked and moved to In Review

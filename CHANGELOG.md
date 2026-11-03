@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — Encryption module implemented (BAC-29)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
+
+**What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Spec files for BAC-29 (encryption module)
 
 **Who:** Written by Claude Code at Habib's request.

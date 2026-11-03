@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-03 — Code written (steps 1–7)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Implement the plan, built on the proposed answers to decisions 1–3 while review is pending.
+
+**What changed:**
+- `server/app/crypto/`: `LocalKeyEncryptionKeys` (local Cloud KMS stand-in), wrapping of both data keysets into one versioned `wrappedDataKey` value, `UserCipher` (field encryption bound to user/table/row/field, `url_hash`), and `provision_user`, `open_user`, `destroy_user_key`.
+- Tests: `test_crypto_kek.py`, `test_crypto_cipher.py`, `test_crypto_shredding.py` (31 new tests; all 37 server tests pass). `tink>=1.16` added; `.keys/` git-ignored; `server/README.md` has an *Encryption* section.
+- `plan.md` step 2: the local stand-in leaves a tombstone file when a key is destroyed, so a destroyed key is told apart from an unknown one and can't be recreated.
+- Still open: decisions 1–4 (decision 4 with Samuel in PR #18), CI on the PR.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Spec first written
 
 **Who:** Written by Claude Code at Habib's request.

@@ -31,7 +31,7 @@ Add `tink>=1.16` to the `pyproject.toml` dependencies; `pip install -e ".[dev]"`
 
 ### Step 2 – KEK interface and local stand-in (2 h, test first)
 - `KeyEncryptionKeys` (a `typing.Protocol`): `create_key(user_id) -> key_name`, `wrap(key_name, plaintext, associated_data) -> bytes`, `unwrap(key_name, ciphertext, associated_data) -> bytes`, `destroy(key_name)`. The same operations Cloud KMS offers (R-12).
-- `LocalKeyEncryptionKeys(directory)`: one Tink AES256-GCM keyset per user in a file; key names look like Cloud KMS names (`local/keyRings/topictrail/cryptoKeys/user-<uuid>`) mapped to safe file names. `destroy` deletes the file; afterwards `unwrap` raises `KeyDestroyedError` (R-11).
+- `LocalKeyEncryptionKeys(directory)`: one Tink AES256-GCM keyset per user in `user-<uuid>.key`; key names look like Cloud KMS names (`local/keyRings/topictrail/cryptoKeys/user-<uuid>`) and are checked against a strict pattern before mapping to a file name. `destroy` deletes the key file and leaves a `user-<uuid>.destroyed` tombstone without key material; afterwards `unwrap` raises `KeyDestroyedError` (R-11), and a destroyed user's key can't be created again.
 - The local keyset file is plaintext by design (it plays the part of the KMS hardware); the module docstring and the README say it is for development only.
 
 ### Step 3 – Data keys (2 h, test first)
