@@ -4,6 +4,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — BAC-28 local database foundation
+
+**Who:** Samuel, with Codex assistance and independent review.
+
+**Why:** Provide a testable local backend database foundation for the sync and authentication work.
+
+**What changed:** Added the initial schema, transactional migration runner, PostgreSQL integration tests, Compose development setup and CI smoke test. Authentication, encryption and tenant access isolation remain separate work. Key provisioning and capture defaults need alignment before finalising the schema.
+
+**Backup:** Git history. No cloud resources or real user data were used.
+
+---
+
+## 2026-11-02 — BAC-28 working specification
+
+**Who:** Samuel, with Codex assistance.
+
+**Why:** Prepare the assigned backend and database foundation against the current design and its dependent tasks.
+
+**What changed:** Added a draft requirements, plan and validation package under `docs/specs/BAC-28-backend-database/`. No implementation or cloud deployment yet.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.

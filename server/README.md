@@ -2,7 +2,7 @@
 
 The API and background jobs: receives uploads from the extension, stores them encrypted, and computes embeddings, topics and summaries.
 
-**Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a Cloud Run GPU, and BERTopic (k-means as baseline). NFR-6: models are self-hosted; captured content is never sent to a third-party AI service.
+The proposed stack uses FastAPI, Google Cloud, Firebase Authentication and a managed Hugging Face inference endpoint. Hosting, model-provider data handling, region and costs still need verification.
 
 Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. So far it is a starter project: one `GET /health` endpoint.
 
@@ -22,3 +22,19 @@ pytest                              # tests
 ```
 
 CI runs ruff and pytest on every pull request (Python 3.12).
+
+## Local database development
+
+The Compose configuration at the repository root provides PostgreSQL 14 and the API starter. Choose a development-only database password and set `POSTGRES_PASSWORD`. Set `DATABASE_URL` to a PostgreSQL connection URL for database `topictrail`, user `topictrail`, host `db`, port `5432`, using the same password. URL-encode special characters. Keep both values out of Git and shell history. The database uses a Docker-managed named volume and binds its host port to localhost.
+
+```sh
+docker compose up --build -d
+docker compose run --rm api python -m app.migrate up
+curl http://localhost:8000/health
+```
+
+The migration command uses SQL files in the checkout (or the Docker image); a standalone wheel does not yet include them. `up` is repeatable and verifies applied checksums. `down` reverses the most recent migration and **deletes its tables and their data**; use it only on a disposable database. Migrations and their ledger changes run in one transaction with an advisory lock.
+
+For real PostgreSQL integration tests, set `BAC28_TEST_DATABASE_URL` to a **dedicated disposable database whose name starts with `bac28_test`**, then run `pytest` from `server/`. Each test creates and removes a temporary schema. Without this variable the database tests are skipped.
+
+These are development scaffolding: the API health endpoint does not check the database. Authentication, encryption, user-level access isolation, key provisioning and sync endpoints are not implemented by this change. Do not use real user data. Compose startup still needs a Docker-enabled verification.
