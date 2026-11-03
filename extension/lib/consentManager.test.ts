@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { signInAs } from '../test/helpers';
 import { ConsentManager } from './consentManager';
 import { CONSENT_VERSION } from './consentVersion';
 import { ExtensionStorage } from './extensionStorage';
@@ -22,8 +23,9 @@ const item: CaptureFields = {
   ],
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
+  await signInAs();
 });
 
 test('no stored consent: nothing is allowed', async () => {

@@ -1,31 +1,13 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { ExtensionStorage } from './extensionStorage';
-import type { CaptureFields } from './types';
+import { ALICE, BOB, capture, signInAs } from '../test/helpers';
+import { accountKey, ExtensionStorage, NotSignedInError } from './extensionStorage';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-function capture(n = 0): CaptureFields {
-  return {
-    platform: 'WEB',
-    sourceUrl: `https://example.com/${n}`,
-    title: `Page ${n}`,
-    contentType: 'ARTICLE',
-    capturedAt: new Date(2026, 0, 1, 0, 0, n).toISOString(),
-    events: [
-      {
-        occurredAt: new Date().toISOString(),
-        metric: 'DWELL',
-        observedValue: 30,
-        thresholdValue: 20,
-        ruleVersion: 'dwell-v1',
-      },
-    ],
-  };
-}
-
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
+  await signInAs(ALICE);
 });
 
 test('fresh storage returns the default settings', async () => {
@@ -126,4 +108,113 @@ test('nothing calls fetch', async () => {
   await ExtensionStorage.removeSent([a.clientItemId]);
   await ExtensionStorage.clearPending();
   expect(spy).not.toHaveBeenCalled();
+});
+
+// ---- Accounts (BAC-32 R-6 to R-8) ----
+
+test('items, consent and settings are separate per account', async () => {
+  await ExtensionStorage.savePending(capture(1));
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  await ExtensionStorage.setConsent({
+    record: { consentVersion: 'v', allowedTypes: ['VIDEO'], givenAt: new Date().toISOString() },
+    synced: false,
+  });
+  await signInAs(BOB);
+  expect(await ExtensionStorage.loadPending()).toEqual([]);
+  expect(await ExtensionStorage.getConsent()).toBeNull();
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  await ExtensionStorage.savePending(capture(2));
+  await signInAs(ALICE);
+  expect((await ExtensionStorage.loadPending()).map((i) => i.title)).toEqual(['Page 1']);
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(false);
+});
+
+test('the failed-items list is separate per account', async () => {
+  const a = await ExtensionStorage.savePending(capture(1));
+  await ExtensionStorage.forAccount(ALICE.uid).moveToFailed([a.clientItemId]);
+  await signInAs(BOB);
+  expect(await ExtensionStorage.loadFailed()).toEqual([]);
+});
+
+test("waitingCountFor counts another account's queue and failed list", async () => {
+  const a = await ExtensionStorage.savePending(capture(1));
+  await ExtensionStorage.savePending(capture(2));
+  await ExtensionStorage.forAccount(ALICE.uid).moveToFailed([a.clientItemId]);
+  await signInAs(BOB);
+  expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(2);
+  expect(await ExtensionStorage.waitingCountFor(BOB.uid)).toBe(0);
+});
+
+test("deleteAccountData removes only that account's data", async () => {
+  await ExtensionStorage.savePending(capture(1));
+  await signInAs(BOB);
+  await ExtensionStorage.savePending(capture(2));
+  await ExtensionStorage.deleteAccountData(ALICE.uid);
+  expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(0);
+  expect(await ExtensionStorage.loadPending()).toHaveLength(1);
+});
+
+test('signed out: savePending refuses, settings read as paused, account data is kept', async () => {
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  await ExtensionStorage.savePending(capture(1));
+  await ExtensionStorage.setActiveAccount(null);
+  await expect(ExtensionStorage.savePending(capture(2))).rejects.toBeInstanceOf(NotSignedInError);
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  expect(await ExtensionStorage.loadPending()).toEqual([]);
+  expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(1);
+  expect((await ExtensionStorage.getLastAccount())?.uid).toBe(ALICE.uid);
+});
+
+test('BAC-26 data is moved into the first account that signs in, then removed', async () => {
+  await ExtensionStorage.setActiveAccount(null);
+  await fakeBrowser.storage.local.clear();
+  const legacyItem = { ...capture(9), clientItemId: 'legacy-1', archiveGeneration: 0 };
+  await fakeBrowser.storage.local.set({
+    pendingItems: [legacyItem],
+    settings: { trackingPaused: false },
+    consent: { record: { consentVersion: 'v', allowedTypes: ['VIDEO'], givenAt: 'x' }, synced: false },
+  });
+  await signInAs(BOB);
+  expect((await ExtensionStorage.loadPending()).map((i) => i.clientItemId)).toEqual(['legacy-1']);
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(false);
+  expect(await ExtensionStorage.getConsent()).not.toBeNull();
+  const rest = await fakeBrowser.storage.local.get(['pendingItems', 'settings', 'consent']);
+  expect(rest).toEqual({});
+  expect(await fakeBrowser.storage.local.get(accountKey(BOB.uid, 'pendingItems').slice('local:'.length))).not.toEqual({});
+});
+
+test('changing trackingPaused marks the settings push; server settings keep it while marked', async () => {
+  const store = ExtensionStorage.forAccount(ALICE.uid);
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  expect((await store.getSyncState()).settingsDirty).toBe(true);
+  const server = { engagementThreshold: 0.3, continuationTimeSec: 7, excludedSites: ['bank.dk'], trackingPaused: true, archiveGeneration: 2 };
+  let s = await store.applyServerSettings(server);
+  expect(s).toEqual({ ...server, trackingPaused: false });
+  await store.markSettingsPushed({ trackingPaused: false });
+  s = await store.applyServerSettings(server);
+  expect(s.trackingPaused).toBe(true);
+});
+
+test('markSettingsPushed keeps the flag if the value changed again meanwhile', async () => {
+  const store = ExtensionStorage.forAccount(ALICE.uid);
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await store.markSettingsPushed({ trackingPaused: false });
+  expect((await store.getSyncState()).settingsDirty).toBe(true);
+});
+
+test("watchActive fires for the active account's changes and for account switches", async () => {
+  const cb = vi.fn();
+  const stop = ExtensionStorage.watchActive(cb);
+  await new Promise((r) => setTimeout(r, 0));
+  await ExtensionStorage.savePending(capture(1));
+  await vi.waitFor(() => expect(cb).toHaveBeenCalled());
+  cb.mockClear();
+  await signInAs(BOB);
+  await vi.waitFor(() => expect(cb).toHaveBeenCalled());
+  cb.mockClear();
+  await ExtensionStorage.forAccount(ALICE.uid).savePending(capture(2));
+  await new Promise((r) => setTimeout(r, 10));
+  expect(cb).not.toHaveBeenCalled();
+  stop();
 });

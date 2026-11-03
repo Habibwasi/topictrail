@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — BAC-32: extension sign-in and upload implemented
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** BAC-32 (sprint task 5): the extension must sign the user in and upload the pending queue, removing items only once the server confirms them.
+
+**What changed:**
+- `extension/`: sign-in first (Google via `launchWebAuthFlow` + Firebase `signInWithCredential`, run in the service worker), per-account storage with the account-switch warning, `SyncClient` (upload in batches of 100, consent, settings push and fetch, 401 refresh, 413/422 splitting with a "could not upload" list), a sync scheduler (start-up, sign-in, popup, 5-minute alarm, 10 s after new items, backoff 1 to 30 min), popup screens, `.env.example`, a dev-only test token that a post-build check keeps out of production builds, `npm run mock-api`. Manifest permissions: `storage`, `identity`, `alarms`, API origin. New dependency: `firebase`; dev: `ajv`, `ajv-formats`, `yaml`, `jiti`. 133 tests.
+- Class diagram v3: `BrowserExtension.signOut()`, `SyncClient.updateSettings(partial)`, `ExtensionStorage.failedItems` (BAC-32 R-26).
+- BAC-26 `requirement.md`: R-1, R-19 and R-21 point to what BAC-32 replaced.
+- BAC-32 spec: R-7 gains **Cancel** and the warning survives the popup closing; plan and validation list the real files and use `npm run mock-api` instead of Prism (Prism returns fixed example IDs, so the queue would never empty).
+- Real Google sign-in is not tried in Chrome yet: the Firebase project does not exist (validation M3).
+
+**Backup:** Git history.
+
 ## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
 
 **Who:** Habib (with Claude Code); Samuel to review in the pull request.

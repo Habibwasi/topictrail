@@ -4,6 +4,21 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-03 — Code
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request.
+
+**Why:** Plan steps 1 to 9.
+
+**What changed:**
+- Code as in `plan.md` (files list updated to match). `npm run lint`, `compile`, `test` (133 tests) and `build` pass.
+- Spec changes found while building: R-7 gets a **Cancel** button and the pending switch is kept in `session` storage, because the popup closes during Google sign-in and would lose the warning. A Firebase network error while refreshing the token counts as a network problem, not a sign-out (only `SessionEnded` signs out). Manual runs use `npm run mock-api` (the tests' mock as a local server) instead of Prism, whose fixed example responses never empty the queue.
+- Sign-in spike (plan step 5): code and unit tests done; the real attempt in Chrome waits for the Firebase project. Until then, manual runs use the test token (R-20).
+
+**Manual checks:** not run yet. M1, M2, M5 and M6 need only `npm run mock-api` and a test token; M3 and M4 need the Firebase project.
+
+**Backup:** Git history.
+
 ## 2026-11-03 — Decisions agreed
 
 **Who:** Habib (with Claude Code); Samuel reviews in the pull request.

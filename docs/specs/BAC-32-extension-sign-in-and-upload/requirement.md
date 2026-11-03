@@ -52,7 +52,7 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 ### Accounts on one device
 
 - **R-6** The queue, consent, settings, "couldn't upload" list and sync state are stored **per account**, keyed by the Firebase user ID. Every item belongs to the account that was signed in when it was queued and is only ever uploaded to that account.
-- **R-7** Signing in with a different account than the last one shows a clear warning first: the other account's email, how many of its items have not been uploaded yet, and that they stay on this device and upload only when that account signs in again. The user picks **Keep them** (default, focused) or **Delete them** (removes that account's local data). Signing in again as the same account shows no warning, and neither does switching when the other account has nothing waiting.
+- **R-7** Signing in with a different account than the last one shows a clear warning first: the other account's email, how many of its items have not been uploaded yet, and that they stay on this device and upload only when that account signs in again. The user picks **Keep them** (default, focused), **Delete them** (removes that account's local data) or **Cancel** (signs the new account out again). The warning survives the popup closing during Google sign-in and is answered when the popup is opened again. Signing in again as the same account shows no warning, and neither does switching when the other account has nothing waiting.
 - **R-8** Without a signed-in account nothing is queued, nothing is sent, and the badge shows tracking as off. Data written by BAC-26 builds before accounts existed is moved into the first account that signs in.
 
 ### Requests
