@@ -113,31 +113,6 @@ describe('ContentCaptureScript', () => {
     expect(t.captures()).toHaveLength(0);
   });
 
-  test('a live stream with a finite, growing length is never captured (R-8)', async () => {
-    const t = setup();
-    t.video.duration = 40; // YouTube reports the rewindable part of the stream
-    await t.script.onPageChange();
-    for (let p = 0; p <= 30; p += 0.25) {
-      t.video.currentTime = p;
-      t.video.duration = 40 + Math.floor(p / 5) * 5; // a new 5 s segment arrives
-      t.script.onPlayerEvent();
-    }
-    expect(t.captures()).toHaveLength(0);
-  });
-
-  test('the switch from an ad to the video is not a growing length (R-8)', async () => {
-    const t = setup();
-    t.state.ad = true;
-    t.video.duration = 15; // the ad's length
-    await t.script.onPageChange();
-    t.playTo(15);
-    t.state.ad = false;
-    t.video.duration = 100;
-    t.video.currentTime = 0;
-    t.playTo(10.25);
-    expect(t.captures()).toHaveLength(1);
-  });
-
   test('a 25 s Short still qualifies after 5 s (R-7)', async () => {
     const t = setup();
     t.video.duration = 25;

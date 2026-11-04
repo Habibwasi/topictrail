@@ -46,14 +46,14 @@ extension/
 - `currentVideoId()` from `location` (watch and Shorts).
 - `mainVideo()`: the `<video>` inside `#movie_player` (watch) or the active Shorts player.
 - `isAdShowing()`: `#movie_player` has class `ad-showing`.
-- `isLive()`: duration not finite, or the player shows the live badge.
+- `isLive()`: duration infinite, or the player's time display is marked `ytp-live` (R-8; the live stream's length is finite).
 - `readTitle()`: `document.title` cleaned (R-11), falling back to the watch page's heading.
 - `readDescription(videoId)`: `meta[name="description"]`, only when `og:url` names the same video (R-12).
 - `onNavigate(cb)`: YouTube's `yt-navigate-finish` event plus a `popstate` fallback.
 
 ### Step 5 – Content script (1.5 h)
 `entrypoints/youtube.content.ts` (`matches: ['https://www.youtube.com/*']`, `runAt: 'document_idle'`):
-1. On start and on each navigation: stop the old tracker (R-9); if the URL is a watch or Shorts page, send `capture-check`; if allowed, start a new `WatchTracker` for that video ID. If not allowed, ask again on player events while the video plays, at most every 5 s (R-3). Treat a length that grows between two ad-free readings as live, and decide only after the length has been stable for `continuationTimeSec` watched seconds (R-8). Development builds log each decision to the tab's console (`[TopicTrail]`).
+1. On start and on each navigation: stop the old tracker (R-9); if the URL is a watch or Shorts page, send `capture-check`; if allowed, start a new `WatchTracker` for that video ID. If not allowed, ask again on player events while the video plays, at most every 5 s (R-3). Development builds log each decision to the tab's console (`[TopicTrail]`).
 2. Feed the tracker a reading on each `timeupdate`, `play`, `pause`, `seeking`, `visibilitychange` and ad-state change.
 3. When `isEngaged` first turns true: check the video ID is unchanged (R-13), build the item and send `capture-video` once (R-10). After that, stop observing this video.
 4. No `fetch`, no storage (R-18). The logic lives in `lib/contentCaptureScript.ts` with the page passed in; an ESLint rule keeps storage, consent, sync and auth modules out of the content script's imports.

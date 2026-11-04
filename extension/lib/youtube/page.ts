@@ -37,12 +37,18 @@ export function isAdShowing(video: HTMLVideoElement): boolean {
 }
 
 /**
- * Live streams have an infinite length; the player is also marked `ytp-live` (R-8).
- * `NaN` only means the video hasn't loaded yet, so it is not live (no decision is made
- * without a valid length anyway).
+ * Live streams (R-8). YouTube gives a live stream a finite length (the part that can be
+ * rewound, e.g. 19311.5 s), so the length can't tell. The player's time display is marked
+ * `ytp-live` on live streams only (seen in manual check M7, 2026-11-04). The "Live" badge
+ * button is in every player, so it is not used. `NaN` only means the video hasn't loaded yet.
  */
 export function isLive(video: HTMLVideoElement): boolean {
-  return video.duration === Infinity || (playerOf(video)?.classList.contains('ytp-live') ?? false);
+  const player = playerOf(video);
+  return (
+    video.duration === Infinity ||
+    (player?.classList.contains('ytp-live') ?? false) ||
+    !!player?.querySelector('.ytp-time-display.ytp-live')
+  );
 }
 
 /** The video title without "(3) " and " - YouTube" (R-11); null if there is none. */

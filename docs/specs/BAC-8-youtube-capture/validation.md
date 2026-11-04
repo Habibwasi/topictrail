@@ -61,7 +61,7 @@ All four must pass (R-20).
 | Title from `(3) My video - YouTube` is `My video`; long titles cut to 1000; empty → `null` | R-11 |
 | Description from `meta[name=description]`, cut to 5000; missing, or `og:url` naming another video → `undefined` | R-12 |
 | `isAdShowing` follows the `ad-showing` class | R-5 |
-| `isLive` true for duration `Infinity` | R-8 |
+| `isLive` true for duration `Infinity` or a time display marked `ytp-live` (finite length 19311.5 s, as on YouTube); false for a normal video although every player has the "Live" badge button | R-8 |
 | `currentVideoId` for watch and Shorts locations | R-4 |
 | `mainVideo` prefers the watch page's player over a hover-preview `#movie_player`, and the active Short over a stale `#shorts-player` | R-4 |
 
@@ -75,7 +75,7 @@ All four must pass (R-20).
 | Moving to another video drops the unfinished one; the new one is measured from scratch | R-9 |
 | A different video ID seen before the navigation callback ends the session | R-13 |
 | Live stream or hidden tab → nothing sent; no title → nothing sent | R-5, R-8, R-11 |
-| Live stream with a finite length that grows every 5 s → nothing sent; the switch from an ad's length to the video's → still captured; a 25 s Short still qualifies after 5 s | R-7, R-8 |
+| A 25 s Short qualifies after 5 s | R-7 |
 | Background gone (extension reloaded) → no error | R-18 |
 
 ### `manifest.test.ts`

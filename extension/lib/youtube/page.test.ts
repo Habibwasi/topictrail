@@ -124,6 +124,18 @@ describe('player (R-4, R-5, R-8)', () => {
     const live = mainVideo()!;
     setDuration(live, 300);
     expect(isLive(live)).toBe(true);
+
+    // As seen on YouTube (M7): finite length, the time display marked ytp-live, and a
+    // "Live" badge button that every player has.
+    const display = (classes: string) =>
+      `<ytd-watch-flexy><div id="movie_player" class="html5-video-player"><video class="html5-main-video"></video>` +
+      `<div class="${classes}"></div><button class="ytp-live-badge ytp-button">Live</button></div></ytd-watch-flexy>`;
+    page(`/watch?v=${ID}`, display('ytp-time-display notranslate ytp-live'));
+    setDuration(mainVideo()!, 19311.5);
+    expect(isLive(mainVideo()!)).toBe(true);
+    page(`/watch?v=${ID}`, display('ytp-time-display notranslate'));
+    setDuration(mainVideo()!, 500.821);
+    expect(isLive(mainVideo()!)).toBe(false);
   });
 });
 

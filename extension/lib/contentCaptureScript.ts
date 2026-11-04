@@ -21,13 +21,6 @@ export type Send = (request: CaptureRequest) => Promise<unknown>;
 /** Development builds pass a console logger; production passes nothing. */
 export type Log = (message: string, data?: unknown) => void;
 
-/**
- * A live stream's length grows while it plays (YouTube reports the rewindable part, which
- * is finite); a normal video's length is fixed. One increase outside ads marks the video
- * live (R-8). The jump from an ad's length to the video's is not counted: the length is
- * only compared between two readings without an ad.
- */
-
 /** While capture is not allowed, a playing video asks again at most this often (R-3). */
 export const RECHECK_MS = 5000;
 
@@ -39,11 +32,6 @@ interface Session {
   /** Development log: last 10-second step of watched time that was reported. */
   loggedStep: number;
   loggedLive: boolean;
-  /** Length at the previous reading without an ad; null after an ad or before loading (R-8). */
-  lastDuration: number | null;
-  live: boolean;
-  /** Watched seconds when the length last changed. */
-  stableSince: number;
 }
 
 export class ContentCaptureScript {
@@ -100,9 +88,6 @@ export class ContentCaptureScript {
       done: false,
       loggedStep: 0,
       loggedLive: false,
-      lastDuration: null,
-      live: false,
-      stableSince: 0,
     };
     this.onPlayerEvent();
   }
@@ -137,16 +122,7 @@ export class ContentCaptureScript {
       visible: this.page.visible(),
       adShowing,
     });
-    if (adShowing || !Number.isFinite(video.duration) || video.duration <= 0) {
-      s.lastDuration = null; // the next length is not compared with an ad's
-    } else {
-      if (s.lastDuration !== null && Math.abs(video.duration - s.lastDuration) > 0.5) {
-        if (video.duration > s.lastDuration) s.live = true;
-        s.stableSince = s.tracker.watchedSeconds;
-      }
-      s.lastDuration = video.duration;
-    }
-    const live = this.page.isLive(video) || s.live;
+    const live = this.page.isLive(video);
     if (live && !s.loggedLive) {
       s.loggedLive = true;
       this.log(`${s.videoId} looks like a live stream (duration ${video.duration}); never captured`);
@@ -160,9 +136,6 @@ export class ContentCaptureScript {
     // During an ad, `video.duration` is the ad's length, so only decide outside ads.
     if (adShowing || live) return;
     const duration = video.duration;
-    // No decision until the length has been stable for the minimum watching time, so a live
-    // stream shows its first new segment before it could qualify (R-8).
-    if (s.tracker.watchedSeconds - s.stableSince < Math.min(s.settings.continuationTimeSec, duration)) return;
     if (!isEngaged(s.tracker.watchedSeconds, duration, s.settings)) return;
     s.done = true; // at most once per visit (R-10)
     const title = this.page.title();

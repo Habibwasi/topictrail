@@ -11,8 +11,9 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 **Why:** Validation section 3. M7 showed that a live stream reports a finite, growing length (`KXAkTf-sPuA`: 14770 s) and the player had no `ytp-live` class, so it was not recognised as live. It was not captured only because 10 % of 4 h was out of reach; a stream with a short rewind window could have been.
 
 **What changed:**
-- Results: M1 passed (`_6IoO8YeYEQ` saved at 77.1 s of 769 s). M2/M8 passed (`nCOF0GPup2A` left at 60 s of the 78.5 s needed: not saved). M3/M4 passed (nothing counted). M5 passed earlier (Shorts saved with `watch?v=` URLs). M6 (pre-roll ad) passed per Habib. M7 **failed** (see above), fixed below; to be re-checked. M9 passed (`TRACKING_PAUSED`, nothing tracked). M10 passed (`EXCLUDED`, nothing tracked; tracking resumed after the exclusion was removed).
-- `contentCaptureScript.ts`: a length that grows between two readings without an ad marks the video live (the ad-to-video switch is not compared); no decision until the length has been stable for `continuationTimeSec` watched seconds (or the whole video if shorter). A first version waited 10 s; Habib asked to keep the 5 s minimum, so it uses `continuationTimeSec`. Three tests added; 226 pass.
+- Results: M1 passed (`_6IoO8YeYEQ` saved at 77.1 s of 769 s). M2/M8 passed (`nCOF0GPup2A` left at 60 s of the 78.5 s needed: not saved). M3/M4 passed (nothing counted). M5 passed earlier (Shorts saved with `watch?v=` URLs). M6 (pre-roll ad) passed per Habib. M7 **failed** (see above), fixed below; to be re-checked with the new live check. M9 passed (`TRACKING_PAUSED`, nothing tracked). M10 passed (`EXCLUDED`, nothing tracked; tracking resumed after the exclusion was removed).
+- First fix tried (commits bc15c35, fa9d3ef): treat a growing length as live. The M7 re-check (`m4UaAGFTPVs`) showed the length stays fixed (19311.5 s), so this was removed. Habib compared a live stream and a normal video in the console: only the live one has `ytp-live` on the player's time display (`.ytp-time-display`); the "Live" badge button is in both.
+- `youtube/page.ts`: `isLive` also checks `.ytp-time-display.ytp-live` inside the player. Test with the values seen on YouTube. 224 tests pass. The 5 s minimum is unchanged.
 - `requirement.md` R-8, `plan.md` step 5, `validation.md` updated.
 
 **Backup:** Git history.
