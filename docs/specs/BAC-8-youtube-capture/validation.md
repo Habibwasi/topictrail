@@ -117,4 +117,4 @@ At least 5–10 real videos in total, as the Linear issue asks; record which vid
 - [x] Manual checks M1–M10 run and recorded in `CHANGELOG.md` (M7 found the live-stream gap; fixed and passed on re-check)
 - [x] Class diagram updated (R-19); README updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
-- [ ] CI green on the PR; BAC-8 linked and moved to In Review
+- [x] CI green on the PR (#20); BAC-8 linked and moved to In Review
