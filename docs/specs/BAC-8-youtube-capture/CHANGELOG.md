@@ -4,6 +4,26 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-04 — Fix: videos not tracked in Chrome
+
+**Who:** Written by Claude Code at Habib's request, after Habib reported that nothing was tracked.
+
+**Why:** First run in real Chrome captured nothing. Three likely causes found in the code: (1) the content script asked "allowed?" only when the page opened, so turning tracking on afterwards had no effect until the next video; (2) `mainVideo` used a selector list, which returns the first match in page order, so a hover-preview `#movie_player` could be picked instead of the watch player; (3) the background compared the video with the tab's URL as Chrome reports it, which doesn't follow in-page navigation.
+
+**What changed:**
+- `contentCaptureScript.ts`: while not allowed, a playing video asks again at most every 5 s (`RECHECK_MS`); optional log callback. `youtube.content.ts` logs to the tab console in development builds only (`[TopicTrail] …`).
+- `youtube/page.ts`: `mainVideo` tries selectors in order (watch player in `ytd-watch-flexy` first; active Short first).
+- `captureHandler.ts`: no longer compares the video with Chrome's `sender.url`. Habib's test showed `WRONG_TAB` for every video: `sender.url` keeps the address the tab loaded with (e.g. the home page) and doesn't follow YouTube's in-page navigation. The host check (`isYouTubeSender`) stays; `capture-check` only requires a video URL (`NOT_A_VIDEO` otherwise), and the save no longer requires the item to match the sender URL (R-13 is enforced in the content script).
+- `captureRules.ts`: `decideCapture` returns why capture is blocked (`SIGNED_OUT`, `NO_CONSENT`, `TRACKING_PAUSED`, `EXCLUDED`); the `capture-check` answer carries it (or `NOT_A_VIDEO`) so the development log names the cause. `isCaptureAllowed` is unchanged for callers.
+- `contentCaptureScript.ts`: a rewritten URL of the same video (YouTube drops `&pp=` after opening it) no longer restarts the measurement; development logs show progress every 10 s of counted watching.
+- `youtube/page.ts`: `isLive` no longer treats `NaN` (length not loaded yet) as live; only an infinite length or the `ytp-live` class.
+- **Manual test (Habib, real Chrome, `npm run dev` with `npm run mock-api`):** videos tracked after the fixes; three videos qualified and were saved (`0EJD5LXYlzI` 6.4 s of 64 s, `HFinV9fwyc8` 5.1 s of 25 s, `G8Z00G-jrn4` 5.9 s of 57 s: the 10 % / 5 s rule, Shorts included). With the mock API offline the popup showed the item waiting; back online it was uploaded and the queue emptied. A Shorts preview on the home page was correctly ignored. The full M1–M10 list is still to do.
+- Spec: R-3 updated; plan step 5 and validation rows added. Tests: 223 pass; lint, compile, build pass; the production content script has no log calls.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Code written (steps 1–6); decisions confirmed
 
 **Who:** Written by Claude Code at Habib's request; Habib confirmed decisions 1–5.

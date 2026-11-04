@@ -47,12 +47,12 @@ All four must pass (R-20).
 
 | Test | Requirement |
 |---|---|
-| `capture-check` returns the current threshold and continuation time when allowed, `{ allowed: false }` otherwise | R-3 |
+| `capture-check` returns the current threshold and continuation time when allowed, `{ allowed: false }` otherwise; a URL that isn't a video → `NOT_A_VIDEO`; the not-allowed answer names the reason | R-3 |
 | A valid `capture-video` is saved once to the active account's queue | R-10, R-14 |
 | Not saved when paused, consent withdrawn, signed out or excluded at save time | R-1, R-14 |
 | Not saved when the event doesn't meet the rule under the current settings | R-14 |
 | Not saved when `platformItemId` doesn't match `sourceUrl`, the title is empty, the event metric is wrong or values are out of range | R-13, R-14 |
-| Messages from another extension, or from a tab that isn't `https://www.youtube.com/`, are ignored | R-14 |
+| Messages from another extension, or from a tab that isn't `https://www.youtube.com/`, are ignored; a YouTube tab still reporting the home page URL is accepted | R-14 |
 
 ### `lib/youtube/page.test.ts` (jsdom fixtures)
 
@@ -63,6 +63,7 @@ All four must pass (R-20).
 | `isAdShowing` follows the `ad-showing` class | R-5 |
 | `isLive` true for duration `Infinity` | R-8 |
 | `currentVideoId` for watch and Shorts locations | R-4 |
+| `mainVideo` prefers the watch page's player over a hover-preview `#movie_player`, and the active Short over a stale `#shorts-player` | R-4 |
 
 ### `lib/contentCaptureScript.test.ts` (fake page)
 
@@ -70,6 +71,7 @@ All four must pass (R-20).
 |---|---|
 | Sends one `capture-video` when the video first qualifies, with the measured watched seconds | R-10 |
 | Not allowed → observes nothing; no video on the page → asks nothing | R-3, R-4 |
+| Allowed later (tracking switched on after the page opened) → a playing video asks again after 5 s, not sooner, not while paused, and is then captured | R-3 |
 | Moving to another video drops the unfinished one; the new one is measured from scratch | R-9 |
 | A different video ID seen before the navigation callback ends the session | R-13 |
 | Live stream or hidden tab → nothing sent; no title → nothing sent | R-5, R-8, R-11 |
@@ -90,7 +92,7 @@ All four must pass (R-20).
 
 ## 3. Manual checks (real Chrome, `npm run dev`, signed in, consent given for videos, tracking on)
 
-Open the service worker's console to see queued items (or the popup's pending count).
+Open the service worker's console to see queued items (or the popup's pending count). In development builds the YouTube tab's console (filter `[TopicTrail]`) shows whether a video is tracked, when it qualifies and the background's answer. Note that a queued item is uploaded about 10 s later when the API is reachable, so the pending count can drop back.
 
 | # | Do this | Expected | Requirement |
 |---|---|---|---|

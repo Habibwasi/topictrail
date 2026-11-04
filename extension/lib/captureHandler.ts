@@ -1,6 +1,6 @@
 // EngagementDetector.onSignal (class diagram v3): the background side of capture.
 // The content script measures; this re-checks everything before saving (BAC-8 R-14).
-import { isCaptureAllowed } from './captureRules';
+import { type CaptureBlock, decideCapture, isCaptureAllowed } from './captureRules';
 import { youtubeVideoId, youtubeWatchUrl } from './urlRules';
 import { isEngaged, ratio, WATCH_RATIO_RULE } from './engagement';
 import { ExtensionStorage } from './extensionStorage';
@@ -11,7 +11,7 @@ export type CaptureRequest =
   | { type: 'capture-video'; item: CaptureFields };
 
 export type CaptureCheckResponse =
-  | { allowed: false }
+  | { allowed: false; reason: CaptureBlock | 'NOT_A_VIDEO' }
   | { allowed: true; threshold: number; continuationTimeSec: number };
 
 export interface CaptureSaveResponse {
@@ -34,28 +34,28 @@ export function isCaptureRequest(request: unknown): request is CaptureRequest {
   return type === 'capture-check' || type === 'capture-video';
 }
 
-export async function handleCapture(
-  request: CaptureRequest,
-  senderUrl: string,
-): Promise<CaptureCheckResponse | CaptureSaveResponse> {
+/**
+ * Handles a message from the YouTube content script. The sender's URL is not compared with
+ * the video: Chrome's `sender.url` keeps the address the tab loaded with and doesn't follow
+ * YouTube's in-page navigation (home page → video). Only this extension's own content
+ * script on www.youtube.com can send these (`isYouTubeSender`), and the item is checked here.
+ */
+export async function handleCapture(request: CaptureRequest): Promise<CaptureCheckResponse | CaptureSaveResponse> {
   if (request.type === 'capture-check') {
-    // The asked-about URL must be the tab's own page.
-    if (request.url !== senderUrl) return { allowed: false };
-    const settings = await isCaptureAllowed(request.url, 'VIDEO');
-    return settings
-      ? { allowed: true, threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec }
-      : { allowed: false };
+    if (!youtubeVideoId(String(request.url))) return { allowed: false, reason: 'NOT_A_VIDEO' };
+    const decision = await decideCapture(request.url, 'VIDEO');
+    if (!decision.allowed) return decision;
+    const { settings } = decision;
+    return { allowed: true, threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec };
   }
-  return { saved: await saveVideo(request.item, senderUrl) };
+  return { saved: await saveVideo(request.item) };
 }
 
 const MAX_TITLE = 1000;
 const MAX_DESCRIPTION = 5000;
 
-async function saveVideo(item: CaptureFields, senderUrl: string): Promise<boolean> {
+async function saveVideo(item: CaptureFields): Promise<boolean> {
   if (!isValidVideoItem(item)) return false;
-  // The item must be about the video the sending tab shows (R-13).
-  if (youtubeVideoId(senderUrl) !== item.platformItemId) return false;
   const settings = await isCaptureAllowed(item.sourceUrl, 'VIDEO');
   if (!settings) return false;
   const event = item.events[0]!;

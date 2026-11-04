@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { CaptureRequest } from './captureHandler';
-import { ContentCaptureScript, type PageReader } from './contentCaptureScript';
+import { ContentCaptureScript, type PageReader, RECHECK_MS } from './contentCaptureScript';
 
 const A = 'dQw4w9WgXcQ';
 const B = 'aaaaaaaaaaa';
@@ -30,7 +30,7 @@ function setup(allowed = true) {
     return r.type === 'capture-check'
       ? allowed
         ? { allowed: true, threshold: 0.1, continuationTimeSec: 5 }
-        : { allowed: false }
+        : { allowed: false, reason: 'TRACKING_PAUSED' }
       : { saved: true };
   };
   const script = new ContentCaptureScript(reader, send, () => new Date('2026-11-03T12:00:00Z'));
@@ -86,6 +86,16 @@ describe('ContentCaptureScript', () => {
     expect((t.captures()[0] as Extract<CaptureRequest, { type: 'capture-video' }>).item.platformItemId).toBe(B);
   });
 
+  test('a rewritten URL of the same video keeps the measurement', async () => {
+    const t = setup();
+    await t.script.onPageChange();
+    t.playTo(8);
+    await t.script.onPageChange(); // e.g. YouTube dropped `&pp=` from the URL
+    t.playTo(10.25);
+    expect(t.captures()).toHaveLength(1);
+    expect(t.sent.filter((r) => r.type === 'capture-check')).toHaveLength(1);
+  });
+
   test('a page change seen before the navigation callback stops the old session (R-13)', async () => {
     const t = setup();
     await t.script.onPageChange();
@@ -117,6 +127,47 @@ describe('ContentCaptureScript', () => {
     await t.script.onPageChange();
     t.playTo(30);
     expect(t.captures()).toHaveLength(0);
+  });
+
+  test('tracking turned on after the page opened: a playing video asks again (R-3)', async () => {
+    const { reader, video } = fakePage();
+    let allowed = false;
+    let clock = 0;
+    const sent: CaptureRequest[] = [];
+    const send = async (r: CaptureRequest) => {
+      sent.push(r);
+      return r.type === 'capture-check'
+        ? allowed
+          ? { allowed: true, threshold: 0.1, continuationTimeSec: 5 }
+          : { allowed: false, reason: 'TRACKING_PAUSED' }
+        : { saved: true };
+    };
+    const script = new ContentCaptureScript(reader, send, () => new Date(clock));
+    await script.onPageChange();
+    const checks = () => sent.filter((r) => r.type === 'capture-check').length;
+    expect(checks()).toBe(1);
+
+    allowed = true; // the user switches tracking on in the popup
+    clock = RECHECK_MS - 1;
+    script.onPlayerEvent();
+    expect(checks()).toBe(1); // not yet: at most one question per RECHECK_MS
+
+    clock = RECHECK_MS;
+    (video as { paused: boolean }).paused = true;
+    script.onPlayerEvent();
+    expect(checks()).toBe(1); // a paused video doesn't ask
+
+    (video as { paused: boolean }).paused = false;
+    script.onPlayerEvent();
+    expect(checks()).toBe(2);
+    await Promise.resolve();
+    await Promise.resolve();
+    for (let p = 0; p <= 30; p += 0.25) {
+      video.currentTime = p;
+      script.onPlayerEvent();
+    }
+    expect(sent.filter((r) => r.type === 'capture-video')).toHaveLength(1);
+    expect(checks()).toBe(2); // once tracking, no more questions
   });
 
   test('a background that is gone means nothing is observed', async () => {

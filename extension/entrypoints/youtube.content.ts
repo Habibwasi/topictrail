@@ -29,11 +29,20 @@ export default defineContentScript({
         description: (id) => readDescription(id),
       },
       (request) => browser.runtime.sendMessage(request),
+      () => new Date(),
+      // Development builds only: the YouTube tab's console shows why a video is or isn't tracked.
+      import.meta.env.DEV ? (message, data) => console.log('[TopicTrail]', message, data ?? '') : undefined,
     );
 
     // Media events don't bubble, but capture-phase listeners on the document still see them.
+    let loggedOtherVideo = false;
     const onPlayer = (event: Event) => {
-      if (event.target === mainVideo()) capture.onPlayerEvent();
+      if (event.target === mainVideo()) {
+        capture.onPlayerEvent();
+      } else if (import.meta.env.DEV && !loggedOtherVideo && event.type === 'timeupdate') {
+        loggedOtherVideo = true;
+        console.log('[TopicTrail] a <video> plays that is not the one being measured', event.target, mainVideo());
+      }
     };
     for (const name of PLAYER_EVENTS) document.addEventListener(name, onPlayer, true);
     const onVisibility = () => capture.onPlayerEvent();

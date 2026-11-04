@@ -4,14 +4,26 @@ import { ExtensionStorage } from './extensionStorage';
 import type { ContentType, UserSettings } from './types';
 import { isUrlAllowed } from './urlRules';
 
+/** Why capture is not allowed; shown in development logs so a tester knows what to fix. */
+export type CaptureBlock = 'SIGNED_OUT' | 'NO_CONSENT' | 'TRACKING_PAUSED' | 'EXCLUDED';
+
+export type CaptureDecision = { allowed: true; settings: UserSettings } | { allowed: false; reason: CaptureBlock };
+
+/** Signed in, consent for the type, tracking on, URL allowed (R-1), checked in that order. */
+export async function decideCapture(url: string, type: ContentType): Promise<CaptureDecision> {
+  if (!(await ExtensionStorage.getActiveAccount())) return { allowed: false, reason: 'SIGNED_OUT' };
+  if (!(await ConsentManager.isAllowed(type))) return { allowed: false, reason: 'NO_CONSENT' };
+  const settings = await ExtensionStorage.getSettings();
+  if (settings.trackingPaused) return { allowed: false, reason: 'TRACKING_PAUSED' };
+  if (!isUrlAllowed(url, settings.excludedSites)) return { allowed: false, reason: 'EXCLUDED' };
+  return { allowed: true, settings };
+}
+
 /**
- * `isCaptureAllowed(url)` (class diagram): signed in, consent for the type, tracking on,
- * URL allowed (R-1). Returns the settings so callers use the same snapshot.
+ * `isCaptureAllowed(url)` (class diagram): the settings when capture is allowed, so callers
+ * use the same snapshot; null otherwise.
  */
 export async function isCaptureAllowed(url: string, type: ContentType): Promise<UserSettings | null> {
-  if (!(await ExtensionStorage.getActiveAccount())) return null;
-  if (!(await ConsentManager.isAllowed(type))) return null;
-  const settings = await ExtensionStorage.getSettings();
-  if (settings.trackingPaused) return null;
-  return isUrlAllowed(url, settings.excludedSites) ? settings : null;
+  const decision = await decideCapture(url, type);
+  return decision.allowed ? decision.settings : null;
 }

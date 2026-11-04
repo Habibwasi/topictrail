@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { signInAs } from '../test/helpers';
-import { isCaptureAllowed } from './captureRules';
+import { decideCapture, isCaptureAllowed } from './captureRules';
 import { isUrlAllowed, NEVER_CAPTURED_PATHS, youtubeVideoId, youtubeWatchUrl } from './urlRules';
 import { ConsentManager } from './consentManager';
 import { ExtensionStorage } from './extensionStorage';
@@ -107,5 +107,17 @@ describe('isCaptureAllowed (R-1)', () => {
     await ready();
     await ExtensionStorage.updateSettings({ excludedSites: ['youtube.com'] });
     expect(await isCaptureAllowed(WATCH, 'VIDEO')).toBeNull();
+  });
+
+  test('decideCapture names the first thing that blocks capture', async () => {
+    expect(await decideCapture(WATCH, 'VIDEO')).toEqual({ allowed: false, reason: 'SIGNED_OUT' });
+    await signInAs();
+    expect(await decideCapture(WATCH, 'VIDEO')).toEqual({ allowed: false, reason: 'NO_CONSENT' });
+    await ConsentManager.requestOptIn(['VIDEO']);
+    expect(await decideCapture(WATCH, 'VIDEO')).toEqual({ allowed: false, reason: 'TRACKING_PAUSED' });
+    await ExtensionStorage.updateSettings({ trackingPaused: false, excludedSites: ['youtube.com'] });
+    expect(await decideCapture(WATCH, 'VIDEO')).toEqual({ allowed: false, reason: 'EXCLUDED' });
+    await ExtensionStorage.updateSettings({ excludedSites: [] });
+    expect(await decideCapture(WATCH, 'VIDEO')).toMatchObject({ allowed: true });
   });
 });

@@ -86,6 +86,24 @@ describe('player (R-4, R-5, R-8)', () => {
     expect(mainVideo()?.id).toBe('active');
   });
 
+  test('watch page: the watch player wins over a hover-preview player earlier in the page', () => {
+    page(
+      `/watch?v=${ID}`,
+      '<ytd-video-preview><div id="movie_player" class="html5-video-player"><video id="preview"></video></div></ytd-video-preview>' +
+        '<ytd-watch-flexy><div id="movie_player" class="html5-video-player"><video id="watch" class="html5-main-video"></video></div></ytd-watch-flexy>',
+    );
+    expect(mainVideo()?.id).toBe('watch');
+  });
+
+  test('Shorts: the active Short wins over an earlier #shorts-player', () => {
+    page(
+      `/shorts/${ID}`,
+      '<div id="shorts-player"><video id="stale"></video></div>' +
+        '<ytd-reel-video-renderer is-active><video id="active"></video></ytd-reel-video-renderer>',
+    );
+    expect(mainVideo()?.id).toBe('active');
+  });
+
   test('isAdShowing follows the ad-showing class', () => {
     page(`/watch?v=${ID}`, watchPlayer('ad-showing'));
     expect(isAdShowing(mainVideo()!)).toBe(true);
@@ -99,6 +117,8 @@ describe('player (R-4, R-5, R-8)', () => {
     setDuration(v, Infinity);
     expect(isLive(v)).toBe(true);
     setDuration(v, 300);
+    expect(isLive(v)).toBe(false);
+    setDuration(v, NaN); // not loaded yet
     expect(isLive(v)).toBe(false);
     page(`/watch?v=${ID}`, watchPlayer('ytp-live'));
     const live = mainVideo()!;

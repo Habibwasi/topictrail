@@ -10,13 +10,21 @@ export function currentVideoId(doc: Document = document): string | null {
   return youtubeVideoId(doc.location.href);
 }
 
-/** The main `<video>` of the watch page or the active Short. */
+/**
+ * The main `<video>` of the watch page or the active Short. YouTube can keep more than one
+ * player in the page (hover previews from the home page, the Shorts player after visiting
+ * Shorts), so the selectors are tried in order, most specific first.
+ */
 export function mainVideo(doc: Document = document): HTMLVideoElement | null {
   const isShorts = doc.location.pathname.startsWith('/shorts/');
-  const selector = isShorts
-    ? '#shorts-player video, ytd-reel-video-renderer[is-active] video'
-    : '#movie_player video.html5-main-video, #movie_player video';
-  return doc.querySelector<HTMLVideoElement>(selector);
+  const selectors = isShorts
+    ? ['ytd-reel-video-renderer[is-active] video', '#shorts-player video']
+    : ['ytd-watch-flexy #movie_player video', '#movie_player video.html5-main-video', '#movie_player video'];
+  for (const selector of selectors) {
+    const video = doc.querySelector<HTMLVideoElement>(selector);
+    if (video) return video;
+  }
+  return null;
 }
 
 function playerOf(video: HTMLVideoElement): Element | null {
@@ -28,9 +36,13 @@ export function isAdShowing(video: HTMLVideoElement): boolean {
   return playerOf(video)?.classList.contains('ad-showing') ?? false;
 }
 
-/** Live streams have no finite length; the player is also marked `ytp-live` (R-8). */
+/**
+ * Live streams have an infinite length; the player is also marked `ytp-live` (R-8).
+ * `NaN` only means the video hasn't loaded yet, so it is not live (no decision is made
+ * without a valid length anyway).
+ */
 export function isLive(video: HTMLVideoElement): boolean {
-  return !Number.isFinite(video.duration) || (playerOf(video)?.classList.contains('ytp-live') ?? false);
+  return video.duration === Infinity || (playerOf(video)?.classList.contains('ytp-live') ?? false);
 }
 
 /** The video title without "(3) " and " - YouTube" (R-11); null if there is none. */

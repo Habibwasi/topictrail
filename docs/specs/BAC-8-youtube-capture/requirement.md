@@ -44,7 +44,7 @@ The Linear issue started as a throwaway proof of concept. The sprint plan made i
 
 - **R-1** Capture only happens when all of these hold at the moment the item is saved: a user is signed in, consent is active and allows `VIDEO`, tracking is not paused, and the URL is allowed (R-2). This check (`isCaptureAllowed`) runs in the background, not only in the content script.
 - **R-2** A URL is not allowed when its host equals an entry of `excludedSites` or is a subdomain of one, or when its first path segment is `admin`, `wp-admin`, `login`, `signin`, `account`, `checkout` or `settings`.
-- **R-3** Before observing a video, the content script asks the background whether capture is allowed and gets `engagementThreshold` and `continuationTimeSec`. If it is not allowed, it observes nothing for that video.
+- **R-3** Before observing a video, the content script asks the background whether capture is allowed and gets `engagementThreshold` and `continuationTimeSec`. If it is not allowed, it observes nothing for that video; while that video plays it asks again at most every 5 s, so turning tracking on or consenting after the page opened takes effect without a reload. The background does not compare the asked-about URL with Chrome's `sender.url`: that stays at the address the tab loaded with and doesn't follow YouTube's in-page navigation (home page → video).
 - **R-4** Watch pages (`/watch?v=<id>`) and Shorts (`/shorts/<id>`) are observed. Other YouTube pages (home, search, channel, embedded previews on hover) are not.
 
 ### Measuring (BAC-7 R-1 to R-5)
@@ -61,7 +61,7 @@ The Linear issue started as a throwaway proof of concept. The sprint plan made i
 - **R-11** `title` is the video title without YouTube's suffix (" - YouTube") or notification count ("(3) "), trimmed and cut to 1000 characters. If no title can be read, nothing is captured.
 - **R-12** `description` is the page's meta description, if any, cut to 5000 characters, and only when the page's `og:url` names the same video (YouTube keeps the first page's meta tags when it moves to another video without reloading). No transcript, comments or other page text is read.
 - **R-13** The video ID in the item is the ID of the video that was measured; if the page shows a different video by the time the item is built, nothing is captured.
-- **R-14** The background re-checks R-1, R-6 to R-8 and the item's shape before saving, and stores the ratio and threshold it computed itself; a message that fails any check is ignored. Only messages from this extension's own content script in a `https://www.youtube.com/` tab are accepted, and tabs may only send capture messages (sign-in, sign-out and sync stay popup-only).
+- **R-14** The background re-checks R-1, R-6 to R-8 and the item's shape before saving, and stores the ratio and threshold it computed itself; a message that fails any check is ignored. Only messages from this extension's own content script in a `https://www.youtube.com/` tab are accepted (the tab's reported URL is used only for that host check, see R-3), and tabs may only send capture messages (sign-in, sign-out and sync stay popup-only).
 
 ### Code and permissions
 

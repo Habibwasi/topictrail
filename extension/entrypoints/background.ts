@@ -120,7 +120,7 @@ export default defineBackground(() => {
     // Messages from a tab come from the YouTube content script and may only capture (BAC-8 R-14).
     if (sender.tab) {
       if (!isCaptureRequest(request) || !isYouTubeSender(sender, browser.runtime.id)) return false;
-      void handleCapture(request, sender.url!).then(sendResponse, () => sendResponse(null));
+      void handleCapture(request).then(sendResponse, () => sendResponse(null));
       return true;
     }
     void handle(request as BackgroundRequest).then(sendResponse, () =>

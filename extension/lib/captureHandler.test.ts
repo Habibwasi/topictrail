@@ -38,7 +38,7 @@ describe('capture-check (R-3)', () => {
   test('returns the current threshold and continuation time when allowed', async () => {
     await ready();
     await ExtensionStorage.updateSettings({ engagementThreshold: 0.3, continuationTimeSec: 8 });
-    expect(await handleCapture({ type: 'capture-check', url: TAB }, TAB)).toEqual({
+    expect(await handleCapture({ type: 'capture-check', url: TAB })).toEqual({
       allowed: true,
       threshold: 0.3,
       continuationTimeSec: 8,
@@ -48,13 +48,14 @@ describe('capture-check (R-3)', () => {
   test('not allowed while paused', async () => {
     await ready();
     await ExtensionStorage.updateSettings({ trackingPaused: true });
-    expect(await handleCapture({ type: 'capture-check', url: TAB }, TAB)).toEqual({ allowed: false });
+    expect(await handleCapture({ type: 'capture-check', url: TAB })).toEqual({ allowed: false, reason: 'TRACKING_PAUSED' });
   });
 
-  test('not allowed for a URL other than the sending tab', async () => {
+  test('not allowed for a page that is not a video', async () => {
     await ready();
-    expect(await handleCapture({ type: 'capture-check', url: WATCH }, 'https://www.youtube.com/')).toEqual({
+    expect(await handleCapture({ type: 'capture-check', url: 'https://www.youtube.com/' })).toEqual({
       allowed: false,
+      reason: 'NOT_A_VIDEO',
     });
   });
 });
@@ -64,7 +65,7 @@ describe('capture-video (R-10, R-14)', () => {
     await ready();
     const item = video();
     item.events[0]!.observedValue = 0.99; // a sender's claim is not trusted
-    expect(await handleCapture({ type: 'capture-video', item }, TAB)).toEqual({ saved: true });
+    expect(await handleCapture({ type: 'capture-video', item })).toEqual({ saved: true });
     const queue = await ExtensionStorage.loadPending();
     expect(queue).toHaveLength(1);
     expect(queue[0]).toMatchObject({ platform: 'YOUTUBE', platformItemId: ID, sourceUrl: WATCH, title: 'A video' });
@@ -80,7 +81,7 @@ describe('capture-video (R-10, R-14)', () => {
   ])('not saved when %s at save time', async (_name, change) => {
     await ready();
     await change();
-    expect(await handleCapture({ type: 'capture-video', item: video() }, TAB)).toEqual({ saved: false });
+    expect(await handleCapture({ type: 'capture-video', item: video() })).toEqual({ saved: false });
     await signInAs();
     expect(await ExtensionStorage.loadPending()).toEqual([]);
   });
@@ -88,7 +89,7 @@ describe('capture-video (R-10, R-14)', () => {
   test('not saved below the 5 s gate', async () => {
     await ready();
     const item = video({ watchedSeconds: 3, durationSeconds: 20 });
-    expect(await handleCapture({ type: 'capture-video', item }, TAB)).toEqual({ saved: false });
+    expect(await handleCapture({ type: 'capture-video', item })).toEqual({ saved: false });
   });
 
   const broken: Array<[string, (i: CaptureFields) => void]> = [
@@ -107,21 +108,18 @@ describe('capture-video (R-10, R-14)', () => {
     await ready();
     const item = video();
     breakIt(item);
-    expect(await handleCapture({ type: 'capture-video', item }, TAB)).toEqual({ saved: false });
+    expect(await handleCapture({ type: 'capture-video', item })).toEqual({ saved: false });
     expect(await ExtensionStorage.loadPending()).toEqual([]);
   });
 
-  test('not saved when the tab now shows another video (R-13)', async () => {
-    await ready();
-    const other = 'https://www.youtube.com/watch?v=aaaaaaaaaaa';
-    expect(await handleCapture({ type: 'capture-video', item: video() }, other)).toEqual({ saved: false });
-  });
 });
 
 describe('isYouTubeSender (R-14)', () => {
   const tab = { id: 1 };
   test('accepts only this extension, from a www.youtube.com tab', () => {
     expect(isYouTubeSender({ id: 'me', tab, url: TAB }, 'me')).toBe(true);
+    // After in-page navigation Chrome still reports the URL the tab loaded with.
+    expect(isYouTubeSender({ id: 'me', tab, url: 'https://www.youtube.com/' }, 'me')).toBe(true);
     expect(isYouTubeSender({ id: 'other', tab, url: TAB }, 'me')).toBe(false);
     expect(isYouTubeSender({ id: 'me', url: TAB }, 'me')).toBe(false);
     expect(isYouTubeSender({ id: 'me', tab, url: 'https://evil.example/watch?v=x' }, 'me')).toBe(false);
