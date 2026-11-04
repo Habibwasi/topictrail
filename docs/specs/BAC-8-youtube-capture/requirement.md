@@ -52,7 +52,7 @@ The Linear issue started as a throwaway proof of concept. The sprint plan made i
 - **R-5** `watchedSeconds` grows only while the video plays, the tab is visible (`document.visibilityState === 'visible'`) and no ad is showing. Each step is the difference between two readings of the playback position; a step below 0 or above 2 s is a seek and adds nothing.
 - **R-6** `observedValue = min(1, watchedSeconds ÷ durationSeconds)`. Replays within one visit keep adding to `watchedSeconds`; the ratio stays capped at 1.
 - **R-7** The video qualifies when `observedValue ≥ engagementThreshold` **and** `watchedSeconds ≥ min(continuationTimeSec, durationSeconds)`.
-- **R-8** Live streams, and videos whose duration is not a finite number above 0, are never captured.
+- **R-8** Live streams, and videos whose duration is not a finite number above 0, are never captured. YouTube gives a live stream a finite length (the part that can be rewound) that grows while it plays, so a video whose length grows twice outside ads counts as live; and no decision is made until the length has stayed the same for 10 watched seconds (or the whole video, if shorter). Found in manual check M7. Side effect: videos of 10 s or longer qualify after at least 10 s of watching, not 5 s.
 - **R-9** When the user moves to another video (YouTube changes the page without reloading), the measurement starts again for the new video; an earlier video that had not qualified is dropped.
 
 ### What is captured

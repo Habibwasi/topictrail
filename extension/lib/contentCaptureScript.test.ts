@@ -7,7 +7,7 @@ const B = 'aaaaaaaaaaa';
 
 /** A fake page whose state the test changes directly. */
 function fakePage() {
-  const video = { currentTime: 0, duration: 100, paused: false, ended: false } as HTMLVideoElement;
+  const video = { currentTime: 0, duration: 100, paused: false, ended: false } as { -readonly [K in keyof HTMLVideoElement]: HTMLVideoElement[K] };
   const state = { id: A as string | null, visible: true, ad: false, live: false, title: 'A video' as string | null };
   const reader: PageReader = {
     url: () => (state.id ? `https://www.youtube.com/watch?v=${state.id}` : 'https://www.youtube.com/'),
@@ -111,6 +111,27 @@ describe('ContentCaptureScript', () => {
     t.state.live = true;
     t.playTo(50);
     expect(t.captures()).toHaveLength(0);
+  });
+
+  test('a live stream with a finite, growing length is never captured (R-8)', async () => {
+    const t = setup();
+    t.video.duration = 40; // YouTube reports the rewindable part of the stream
+    await t.script.onPageChange();
+    for (let p = 0; p <= 30; p += 0.25) {
+      t.video.currentTime = p;
+      t.video.duration = 40 + Math.floor(p / 5) * 5; // a new 5 s segment arrives
+      t.script.onPlayerEvent();
+    }
+    expect(t.captures()).toHaveLength(0);
+  });
+
+  test('one length change (an ad ending) does not make a video live (R-8)', async () => {
+    const t = setup();
+    t.video.duration = 15; // the ad's length, seen just before the ad flag clears
+    await t.script.onPageChange();
+    t.video.duration = 100;
+    t.playTo(10.25);
+    expect(t.captures()).toHaveLength(1);
   });
 
   test('hidden time does not count (R-5)', async () => {

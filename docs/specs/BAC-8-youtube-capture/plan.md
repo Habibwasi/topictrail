@@ -53,7 +53,7 @@ extension/
 
 ### Step 5 – Content script (1.5 h)
 `entrypoints/youtube.content.ts` (`matches: ['https://www.youtube.com/*']`, `runAt: 'document_idle'`):
-1. On start and on each navigation: stop the old tracker (R-9); if the URL is a watch or Shorts page, send `capture-check`; if allowed, start a new `WatchTracker` for that video ID. If not allowed, ask again on player events while the video plays, at most every 5 s (R-3). Development builds log each decision to the tab's console (`[TopicTrail]`).
+1. On start and on each navigation: stop the old tracker (R-9); if the URL is a watch or Shorts page, send `capture-check`; if allowed, start a new `WatchTracker` for that video ID. If not allowed, ask again on player events while the video plays, at most every 5 s (R-3). Treat a length that grows twice outside ads as live, and decide only after the length has been stable for 10 watched seconds (R-8). Development builds log each decision to the tab's console (`[TopicTrail]`).
 2. Feed the tracker a reading on each `timeupdate`, `play`, `pause`, `seeking`, `visibilitychange` and ad-state change.
 3. When `isEngaged` first turns true: check the video ID is unchanged (R-13), build the item and send `capture-video` once (R-10). After that, stop observing this video.
 4. No `fetch`, no storage (R-18). The logic lives in `lib/contentCaptureScript.ts` with the page passed in; an ESLint rule keeps storage, consent, sync and auth modules out of the content script's imports.

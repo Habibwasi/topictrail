@@ -75,6 +75,7 @@ All four must pass (R-20).
 | Moving to another video drops the unfinished one; the new one is measured from scratch | R-9 |
 | A different video ID seen before the navigation callback ends the session | R-13 |
 | Live stream or hidden tab → nothing sent; no title → nothing sent | R-5, R-8, R-11 |
+| Live stream with a finite length that grows every 5 s → nothing sent; a single length change (ad ending) → still captured | R-8 |
 | Background gone (extension reloaded) → no error | R-18 |
 
 ### `manifest.test.ts`
@@ -113,7 +114,7 @@ At least 5–10 real videos in total, as the Linear issue asks; record which vid
 
 - [x] Decisions 1–5 in `requirement.md` section 6 confirmed (Habib, 2026-11-03)
 - [x] All automated tests in section 2 written and passing
-- [ ] Manual checks M1–M10 passed and recorded in `CHANGELOG.md`
+- [x] Manual checks M1–M10 run and recorded in `CHANGELOG.md` (M7 found the live-stream gap, fixed; re-check M7 after the fix)
 - [x] Class diagram updated (R-19); README updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green on the PR; BAC-8 linked and moved to In Review
