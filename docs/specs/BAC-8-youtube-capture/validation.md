@@ -75,7 +75,7 @@ All four must pass (R-20).
 | Moving to another video drops the unfinished one; the new one is measured from scratch | R-9 |
 | A different video ID seen before the navigation callback ends the session | R-13 |
 | Live stream or hidden tab → nothing sent; no title → nothing sent | R-5, R-8, R-11 |
-| Live stream with a finite length that grows every 5 s → nothing sent; a single length change (ad ending) → still captured | R-8 |
+| Live stream with a finite length that grows every 5 s → nothing sent; the switch from an ad's length to the video's → still captured; a 25 s Short still qualifies after 5 s | R-7, R-8 |
 | Background gone (extension reloaded) → no error | R-18 |
 
 ### `manifest.test.ts`

@@ -12,7 +12,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 **What changed:**
 - Results: M1 passed (`_6IoO8YeYEQ` saved at 77.1 s of 769 s). M2/M8 passed (`nCOF0GPup2A` left at 60 s of the 78.5 s needed: not saved). M3/M4 passed (nothing counted). M5 passed earlier (Shorts saved with `watch?v=` URLs). M6 (pre-roll ad) passed per Habib. M7 **failed** (see above), fixed below; to be re-checked. M9 passed (`TRACKING_PAUSED`, nothing tracked). M10 passed (`EXCLUDED`, nothing tracked; tracking resumed after the exclusion was removed).
-- `contentCaptureScript.ts`: a length that grows twice outside ads marks the video live; no decision until the length has been stable for 10 watched seconds (`STABLE_LENGTH_SECONDS`, or the whole video if shorter). Side effect: videos of 10 s or longer qualify after at least 10 s of watching. Two tests added; 225 pass.
+- `contentCaptureScript.ts`: a length that grows between two readings without an ad marks the video live (the ad-to-video switch is not compared); no decision until the length has been stable for `continuationTimeSec` watched seconds (or the whole video if shorter). A first version waited 10 s; Habib asked to keep the 5 s minimum, so it uses `continuationTimeSec`. Three tests added; 226 pass.
 - `requirement.md` R-8, `plan.md` step 5, `validation.md` updated.
 
 **Backup:** Git history.

@@ -125,12 +125,24 @@ describe('ContentCaptureScript', () => {
     expect(t.captures()).toHaveLength(0);
   });
 
-  test('one length change (an ad ending) does not make a video live (R-8)', async () => {
+  test('the switch from an ad to the video is not a growing length (R-8)', async () => {
     const t = setup();
-    t.video.duration = 15; // the ad's length, seen just before the ad flag clears
+    t.state.ad = true;
+    t.video.duration = 15; // the ad's length
     await t.script.onPageChange();
+    t.playTo(15);
+    t.state.ad = false;
     t.video.duration = 100;
+    t.video.currentTime = 0;
     t.playTo(10.25);
+    expect(t.captures()).toHaveLength(1);
+  });
+
+  test('a 25 s Short still qualifies after 5 s (R-7)', async () => {
+    const t = setup();
+    t.video.duration = 25;
+    await t.script.onPageChange();
+    t.playTo(5.25);
     expect(t.captures()).toHaveLength(1);
   });
 
