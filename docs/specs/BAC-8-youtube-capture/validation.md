@@ -114,7 +114,7 @@ At least 5–10 real videos in total, as the Linear issue asks; record which vid
 
 - [x] Decisions 1–5 in `requirement.md` section 6 confirmed (Habib, 2026-11-03)
 - [x] All automated tests in section 2 written and passing
-- [x] Manual checks M1–M10 run and recorded in `CHANGELOG.md` (M7 found the live-stream gap, fixed; re-check M7 after the fix)
+- [x] Manual checks M1–M10 run and recorded in `CHANGELOG.md` (M7 found the live-stream gap; fixed and passed on re-check)
 - [x] Class diagram updated (R-19); README updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green on the PR; BAC-8 linked and moved to In Review
