@@ -58,6 +58,18 @@ async function locked<T>(fn: () => Promise<T>): Promise<T> {
   return await navigator.locks.request('topictrail-storage-write', fn);
 }
 
+/**
+ * A write for `uid`: checked against the active account inside the lock, so a
+ * sync or popup action that started for an account cannot recreate its data after
+ * a sign-out, switch or deletion (BAC-32 privacy review).
+ */
+async function write<T>(uid: string, fn: () => Promise<T>): Promise<T> {
+  return locked(async () => {
+    if ((await activeAccountItem.getValue())?.uid !== uid) throw new NotSignedInError();
+    return fn();
+  });
+}
+
 async function get<T>(uid: string, name: AccountKeyName, fallback: T): Promise<T> {
   return (await storage.getItem<T>(accountKey(uid, name))) ?? fallback;
 }
@@ -89,7 +101,7 @@ function accountStore(uid: string) {
      * settings push (BAC-32 R-17).
      */
     updateSettings(partial: Partial<UserSettings>): Promise<UserSettings> {
-      return locked(async () => {
+      return write(uid, async () => {
         const next = { ...(await readSettings()), ...partial };
         await set(uid, 'settings', next);
         if ('trackingPaused' in partial) {
@@ -104,7 +116,7 @@ function accountStore(uid: string) {
      * a local change is not pushed yet (BAC-26 decision 4).
      */
     applyServerSettings(server: UserSettings): Promise<UserSettings> {
-      return locked(async () => {
+      return write(uid, async () => {
         const [local, state] = await Promise.all([readSettings(), readSyncState()]);
         const next: UserSettings = {
           engagementThreshold: server.engagementThreshold,
@@ -120,7 +132,7 @@ function accountStore(uid: string) {
 
     /** Clears the push flag, unless the value changed again since it was sent. */
     markSettingsPushed(sent: Pick<UserSettings, 'trackingPaused'>): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         const [local, state] = await Promise.all([readSettings(), readSyncState()]);
         if (local.trackingPaused === sent.trackingPaused) {
           await set(uid, 'syncState', { ...state, settingsDirty: false });
@@ -133,12 +145,12 @@ function accountStore(uid: string) {
     },
 
     setConsent(consent: StoredConsent | null): Promise<void> {
-      return locked(() => set(uid, 'consent', consent));
+      return write(uid, () => set(uid, 'consent', consent));
     },
 
     /** Marks consent as known to the server, unless it changed while it was being sent. */
     markConsentSynced(sent: StoredConsent): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         const current = await get<StoredConsent | null>(uid, 'consent', null);
         if (current && JSON.stringify(current.record) === JSON.stringify(sent.record)) {
           await set(uid, 'consent', { ...current, synced: true });
@@ -148,7 +160,7 @@ function accountStore(uid: string) {
 
     /** Adds an item. Idempotent when `clientItemId` is already queued (BAC-26 R-16). */
     savePending(fields: CaptureFields & { clientItemId?: string }): Promise<PendingItem> {
-      return locked(async () => {
+      return write(uid, async () => {
         const queue = await readPending();
         const existing = fields.clientItemId ? queue.find((i) => i.clientItemId === fields.clientItemId) : undefined;
         if (existing) return existing;
@@ -167,7 +179,7 @@ function accountStore(uid: string) {
     loadPending: readPending,
 
     removeSent(ids: string[]): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         if (ids.length === 0) return;
         const drop = new Set(ids);
         await set(uid, 'pendingItems', (await readPending()).filter((i) => !drop.has(i.clientItemId)));
@@ -176,12 +188,12 @@ function accountStore(uid: string) {
 
     /** Empties the queue. Used by `ConsentManager.revoke()`. */
     clearPending(): Promise<void> {
-      return locked(() => set(uid, 'pendingItems', []));
+      return write(uid, () => set(uid, 'pendingItems', []));
     },
 
     /** Moves items the server keeps refusing as invalid out of the queue (BAC-32 R-15). */
     moveToFailed(ids: string[]): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         if (ids.length === 0) return;
         const move = new Set(ids);
         const queue = await readPending();
@@ -196,7 +208,7 @@ function accountStore(uid: string) {
 
     /** Deletes items from the "couldn't upload" list; no ids deletes them all. */
     deleteFailed(ids?: string[]): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         if (!ids) return set(uid, 'failedItems', []);
         const drop = new Set(ids);
         await set(uid, 'failedItems', (await readFailed()).filter((f) => !drop.has(f.item.clientItemId)));
@@ -206,7 +218,7 @@ function accountStore(uid: string) {
     getSyncState: readSyncState,
 
     updateSyncState(partial: Partial<SyncState>): Promise<SyncState> {
-      return locked(async () => {
+      return write(uid, async () => {
         const next = { ...(await readSyncState()), ...partial };
         await set(uid, 'syncState', next);
         return next;

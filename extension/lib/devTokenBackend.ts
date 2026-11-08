@@ -31,8 +31,8 @@ export function createDevTokenBackend(token: string): AuthBackend {
     async currentAccount() {
       return (await sessionItem.getValue()) ? account : null;
     },
-    async getIdToken() {
-      if (!(await sessionItem.getValue())) throw new SessionEnded();
+    async getIdToken(_forceRefresh, uid) {
+      if (uid !== account.uid || !(await sessionItem.getValue())) throw new SessionEnded();
       return token;
     },
   };

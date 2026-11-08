@@ -48,16 +48,17 @@ export default defineBackground(() => {
 
   const scheduler = createSyncScheduler({
     now: () => Date.now(),
-    createClient: (account) =>
+    createClient: (account, session) =>
       apiBaseUrl
         ? createSyncClient({
             baseUrl: apiBaseUrl,
             fetch: (input, init) => fetch(input, init),
-            getIdToken: auth.getIdToken,
+            getIdToken: session.getIdToken,
+            signal: session.signal,
             store: ExtensionStorage.forAccount(account.uid),
           })
         : null,
-    onSessionExpired: () => auth.expireSession(),
+    sessionFor: auth.sessionFor,
     setRetryAt: async (at) => {
       if (at === null) await browser.alarms.clear(RETRY_ALARM);
       else await browser.alarms.create(RETRY_ALARM, { when: at });

@@ -36,10 +36,10 @@ export interface AuthBackend {
   /** The session that survived a restart, if any (R-3). */
   currentAccount(): Promise<Account | null>;
   /**
-   * A valid ID token; `true` forces a refresh (R-4). Throws `SessionEnded` when the
+   * A valid ID token for `uid`; `true` forces a refresh (R-4). Throws `SessionEnded` when the
    * session is over; any other error (e.g. offline) is temporary.
    */
-  getIdToken(forceRefresh: boolean): Promise<string>;
+  getIdToken(forceRefresh: boolean, uid: string): Promise<string>;
 }
 
 export type SignInResult =
@@ -51,16 +51,35 @@ export type SignInResult =
 
 export type SwitchChoice = 'keep' | 'delete' | 'cancel';
 
+export interface AuthSession {
+  signal: AbortSignal;
+  getIdToken(forceRefresh: boolean): Promise<string>;
+  expire(): Promise<void>;
+}
+
+async function withAuthLock<T>(action: () => Promise<T>): Promise<T> {
+  return await navigator.locks.request('topictrail-auth', action);
+}
+
 export function createAuth(backend: AuthBackend) {
+  let activeSession: { uid: string; controller: AbortController } | null = null;
+
+  function endSession(): void {
+    activeSession?.controller.abort();
+    activeSession = null;
+  }
+
   async function activate(account: Account): Promise<SignInResult> {
     await ExtensionStorage.setPendingSwitch(null);
     await ExtensionStorage.setSignInNotice(null);
     await ExtensionStorage.setActiveAccount(account);
+    activeSession = { uid: account.uid, controller: new AbortController() };
     return { status: 'signed-in', account };
   }
 
   return {
-    async signIn(): Promise<SignInResult> {
+    signIn: (): Promise<SignInResult> => withAuthLock(async () => {
+      if (activeSession || await ExtensionStorage.getPendingSwitch()) return { status: 'error', reason: 'FAILED' };
       let account: Account;
       try {
         account = await backend.signIn();
@@ -79,10 +98,10 @@ export function createAuth(backend: AuthBackend) {
         }
       }
       return activate(account);
-    },
+    }),
 
     /** The answer to the switch warning: keep or delete the other account's items, or cancel. */
-    async confirmSwitch(choice: SwitchChoice): Promise<SignInResult> {
+    confirmSwitch: (choice: SwitchChoice): Promise<SignInResult> => withAuthLock(async () => {
       const pending = await ExtensionStorage.getPendingSwitch();
       if (!pending) return { status: 'error', reason: 'FAILED' };
       if (choice === 'cancel') {
@@ -92,43 +111,61 @@ export function createAuth(backend: AuthBackend) {
       }
       if (choice === 'delete') await ExtensionStorage.deleteAccountData(pending.previous.uid);
       return activate(pending.account);
-    },
+    }),
 
     /** R-5: ends the session and stops capturing; the account's data stays. */
-    async signOut(): Promise<void> {
+    signOut: (): Promise<void> => withAuthLock(async () => {
+      endSession();
       await ExtensionStorage.setPendingSwitch(null);
       await ExtensionStorage.setActiveAccount(null);
       await backend.signOut();
-    },
-
-    /** R-10: the server no longer accepts the session. Shown as signed out; data stays. */
-    async expireSession(): Promise<void> {
-      await ExtensionStorage.setPendingSwitch(null);
-      await ExtensionStorage.setSignInNotice('SESSION_EXPIRED');
-      await ExtensionStorage.setActiveAccount(null);
-      await backend.signOut();
-    },
+    }),
 
     /**
      * Brings the stored active account and the backend's session in line, after a
      * browser or service-worker start. A session still waiting for the switch answer
      * (R-7) is kept; any other unconfirmed session is ended.
      */
-    async restore(): Promise<Account | null> {
+    restore: (): Promise<Account | null> => withAuthLock(async () => {
+      endSession();
       const [session, active, pending] = await Promise.all([
         backend.currentAccount(),
         ExtensionStorage.getActiveAccount(),
         ExtensionStorage.getPendingSwitch(),
       ]);
-      if (session && active && session.uid === active.uid) return active;
+      if (session && active && session.uid === active.uid) {
+        activeSession = { uid: active.uid, controller: new AbortController() };
+        return active;
+      }
       if (session && !active && pending?.account.uid === session.uid) return null;
       if (pending) await ExtensionStorage.setPendingSwitch(null);
       if (active) await ExtensionStorage.setActiveAccount(null);
       if (session) await backend.signOut();
       return null;
-    },
+    }),
 
-    getIdToken: (forceRefresh: boolean) => backend.getIdToken(forceRefresh),
+    /** A sync can only get a token or expire the exact session it started with. */
+    sessionFor(uid: string): AuthSession | null {
+      if (activeSession?.uid !== uid) return null;
+      const { signal } = activeSession.controller;
+      return {
+        signal,
+        async getIdToken(forceRefresh) {
+          signal.throwIfAborted();
+          const token = await backend.getIdToken(forceRefresh, uid);
+          signal.throwIfAborted();
+          return token;
+        },
+        expire: () => withAuthLock(async () => {
+          if (signal.aborted) return;
+          endSession();
+          await ExtensionStorage.setPendingSwitch(null);
+          await ExtensionStorage.setSignInNotice('SESSION_EXPIRED');
+          await ExtensionStorage.setActiveAccount(null);
+          await backend.signOut();
+        }),
+      };
+    },
   };
 }
 

@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { ALICE, BOB, capture, signInAs } from '../test/helpers';
 import { accountKey, ExtensionStorage, NotSignedInError } from './extensionStorage';
+import { CONSENT_VERSION } from './consentVersion';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -213,8 +214,22 @@ test("watchActive fires for the active account's changes and for account switche
   await signInAs(BOB);
   await vi.waitFor(() => expect(cb).toHaveBeenCalled());
   cb.mockClear();
-  await ExtensionStorage.forAccount(ALICE.uid).savePending(capture(2));
+  await expect(ExtensionStorage.forAccount(ALICE.uid).savePending(capture(2))).rejects.toThrow(NotSignedInError);
   await new Promise((r) => setTimeout(r, 10));
   expect(cb).not.toHaveBeenCalled();
   stop();
+});
+
+test('a stale writer cannot recreate data of an account that is no longer active', async () => {
+  const alice = ExtensionStorage.forAccount(ALICE.uid);
+  const consent = { record: { consentVersion: CONSENT_VERSION, allowedTypes: ['ARTICLE' as const], givenAt: new Date().toISOString(), revokedAt: null }, synced: true };
+  await ExtensionStorage.setConsent(consent);
+  await ExtensionStorage.setActiveAccount(null);
+  await ExtensionStorage.deleteAccountData(ALICE.uid);
+  await signInAs(BOB);
+  await expect(alice.setConsent({ ...consent, synced: false })).rejects.toThrow(NotSignedInError);
+  await expect(alice.markConsentSynced(consent)).rejects.toThrow(NotSignedInError);
+  await expect(alice.updateSyncState({ failures: 1 })).rejects.toThrow(NotSignedInError);
+  expect(await alice.getConsent()).toBeNull();
+  expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(0);
 });
