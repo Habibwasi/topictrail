@@ -13,7 +13,7 @@ import os
 import re
 from pathlib import Path
 from typing import Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import tink
 from tink import aead, secret_key_access
@@ -59,18 +59,36 @@ class LocalKeyEncryptionKeys:
 
     def __init__(self, directory: Path | str) -> None:
         self._dir = Path(directory)
-        self._dir.mkdir(parents=True, exist_ok=True)
+        self._dir.mkdir(mode=0o700, parents=True, exist_ok=True)
 
     def create_key(self, user_id: UUID) -> str:
+        """Create the user's KEK, or return the name of the one that already exists.
+
+        Idempotent so a retry after a lost result (or two racing creators) ends with one
+        key; the KEK only wraps data keys, which are generated fresh by each caller. A
+        destroyed key is never recreated. Cloud KMS equivalent: create with a fixed key
+        id and treat ALREADY_EXISTS as success.
+        """
         stem = f"user-{UUID(str(user_id))}"
         key_file, tombstone = self._paths(stem)
-        if key_file.exists() or tombstone.exists():
-            raise ValueError("a key for this user already exists or was destroyed")
-        handle = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
-        data = tink.proto_keyset_format.serialize(handle, secret_key_access.TOKEN)
-        tmp = key_file.with_suffix(".tmp")
-        tmp.write_bytes(data)
-        os.replace(tmp, key_file)
+        if tombstone.exists():
+            raise KeyDestroyedError("the key for this user was destroyed")
+        if not key_file.exists():
+            handle = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
+            data = tink.proto_keyset_format.serialize(handle, secret_key_access.TOKEN)
+            tmp = self._dir / f"{stem}.{os.getpid()}.{uuid4().hex}.tmp"
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            try:
+                os.link(tmp, key_file)  # atomic and refuses to overwrite a key that won the race
+            except FileExistsError:
+                pass
+            finally:
+                tmp.unlink()
+            if tombstone.exists():  # destroyed while we were creating
+                key_file.unlink(missing_ok=True)
+                raise KeyDestroyedError("the key for this user was destroyed")
         return _LOCAL_PREFIX + stem
 
     def wrap(self, key_name: str, plaintext: bytes, associated_data: bytes) -> bytes:
@@ -89,8 +107,8 @@ class LocalKeyEncryptionKeys:
             if tombstone.exists():
                 return
             raise UnknownKeyError("no such key")
-        tombstone.touch()
-        key_file.unlink()
+        tombstone.touch(mode=0o600)
+        key_file.unlink(missing_ok=True)
 
     def _primitive(self, key_name: str) -> aead.Aead:
         key_file, tombstone = self._paths(self._stem(key_name))
