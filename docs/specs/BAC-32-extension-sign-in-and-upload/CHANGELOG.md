@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-08 — Privacy review fixes: session binding, stale writes, withdrawal, ownerless data
+
+**Who:** Samuel (with T3 / Devin).
+
+**Why:** An independent review of PR #16 (head d83a540) reproduced a token from the wrong account during a switch, a stale consent write that recreated deleted data, uploads continuing after consent withdrawal, and BAC-26 data being given to the first account that signs in.
+
+**What changed:**
+- Syncs are bound to one auth session (token and abort signal); a switch or sign-out cancels them.
+- Every per-account write checks the active account inside the storage lock and refuses with `NotSignedInError` otherwise.
+- The upload re-reads queue, consent and pause before each batch; the background schedules a sync soon after an unsynced consent change (withdrawal).
+- R-8 changed: BAC-26 data is no longer moved into the first account. It is left untouched and never read or sent. **Open decision for the team:** offer import, or delete it. Not tested with live Chrome or Firebase.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Firebase project set up; M3 passed
 
 **Who:** Habib (with Claude Code).

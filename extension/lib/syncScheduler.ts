@@ -1,7 +1,8 @@
 // When syncs run (BAC-32 R-14, R-19): at browser start, after sign-in, when the
 // popup opens, every 5 minutes, and 10 s after new items arrive. One sync at a
 // time across extension contexts; failures back off 1, 2, 4 … 30 minutes.
-import { ExtensionStorage } from './extensionStorage';
+import type { AuthSession } from './auth';
+import { ExtensionStorage, NotSignedInError } from './extensionStorage';
 import { ApiError, type SyncClient, type UploadResult } from './syncClient';
 import type { Account, SyncErrorCode } from './types';
 
@@ -29,25 +30,39 @@ export function backoffMs(failures: number, retryAfterSec: number | null = null)
 export interface SchedulerDeps {
   now(): number;
   /** A client for this account, or null when the build has no API URL. */
-  createClient(account: Account): SyncClient | null;
-  /** Called when the server no longer accepts the session (R-10). */
-  onSessionExpired(): Promise<void>;
+  createClient(account: Account, session: AuthSession): SyncClient | null;
+  sessionFor(uid: string): AuthSession | null;
   /** Schedules the next retry, or clears it with null. */
   setRetryAt(at: number | null): Promise<void>;
+}
+
+/** A write refused because the account is no longer signed in ends the run quietly. */
+function signedOutIfGone(e: unknown): SyncOutcome {
+  if (e instanceof NotSignedInError) return { status: 'signed-out' };
+  throw e;
 }
 
 export function createSyncScheduler(deps: SchedulerDeps) {
   let itemTimer: ReturnType<typeof setTimeout> | null = null;
 
-  async function runLocked(account: Account): Promise<SyncOutcome> {
-    const client = deps.createClient(account);
+  async function runLocked(reason: SyncReason): Promise<SyncOutcome> {
+    const account = await ExtensionStorage.getActiveAccount();
+    const session = account && deps.sessionFor(account.uid);
+    if (!account || !session) return { status: 'signed-out' };
     const store = ExtensionStorage.forAccount(account.uid);
+    if (WAITS_FOR_BACKOFF.has(reason)) {
+      const { nextAttemptAt } = await store.getSyncState();
+      if (session.signal.aborted) return { status: 'signed-out' };
+      if (nextAttemptAt !== null && deps.now() < nextAttemptAt) return { status: 'waiting' };
+    }
+    const client = deps.createClient(account, session);
     if (!client) {
       await store.updateSyncState({ lastError: 'NOT_CONFIGURED' });
       return { status: 'not-configured' };
     }
     try {
       const result = await client.syncAll();
+      if (session.signal.aborted) return { status: 'signed-out' };
       await store.updateSyncState({
         failures: 0,
         nextAttemptAt: null,
@@ -57,12 +72,13 @@ export function createSyncScheduler(deps: SchedulerDeps) {
       await deps.setRetryAt(null);
       return { status: 'done', result };
     } catch (e) {
+      if (session.signal.aborted) return { status: 'signed-out' };
       const error = e instanceof ApiError ? e : null;
       const code: SyncErrorCode = error?.syncCode ?? 'UNEXPECTED';
       if (code === 'SESSION_EXPIRED') {
         await store.updateSyncState({ lastError: code, nextAttemptAt: null });
         await deps.setRetryAt(null);
-        await deps.onSessionExpired();
+        await session.expire();
         return { status: 'failed', code };
       }
       const failures = (await store.getSyncState()).failures + 1;
@@ -74,15 +90,9 @@ export function createSyncScheduler(deps: SchedulerDeps) {
   }
 
   async function run(reason: SyncReason): Promise<SyncOutcome> {
-    const account = await ExtensionStorage.getActiveAccount();
-    if (!account) return { status: 'signed-out' };
-    if (WAITS_FOR_BACKOFF.has(reason)) {
-      const { nextAttemptAt } = await ExtensionStorage.forAccount(account.uid).getSyncState();
-      if (nextAttemptAt !== null && deps.now() < nextAttemptAt) return { status: 'waiting' };
-    }
-    // One sync at a time, across the popup and the service worker (R-19).
-    return navigator.locks.request('topictrail-sync', { ifAvailable: true }, async (lock) =>
-      lock ? runLocked(account) : ({ status: 'busy' } as const),
+    // A new sign-in must still sync after the previous session's run releases the lock.
+    return navigator.locks.request('topictrail-sync', { ifAvailable: reason !== 'sign-in' }, async (lock) =>
+      lock ? runLocked(reason).catch(signedOutIfGone) : ({ status: 'busy' } as const),
     );
   }
 

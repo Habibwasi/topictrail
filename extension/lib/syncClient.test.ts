@@ -138,8 +138,10 @@ test('items are sent exactly as stored', async () => {
 
 test('only the given account\'s items are sent', async () => {
   await readyToUpload();
+  await signInAs(BOB);
+  await ExtensionStorage.savePending(capture(99));
+  await signInAs(ALICE);
   await queue(1);
-  await ExtensionStorage.forAccount(BOB.uid).savePending(capture(99));
   await client().uploadPending();
   expect(sentIds(0)).toHaveLength(1);
   expect(await ExtensionStorage.waitingCountFor(BOB.uid)).toBe(1);
@@ -378,4 +380,18 @@ test('upload, consent and settings bodies validate against openapi.yaml', async 
   expect(new Set(sent.map((r) => r.path))).toEqual(new Set(Object.keys(schemaFor)));
   for (const r of sent) expect(schemaErrors(schemaFor[r.path as keyof typeof schemaFor], r.body)).toBeNull();
   expect(api.user(ALICE.uid).items.size).toBe(4);
+});
+
+test('withdrawing consent during a batch stops the remaining batches', async () => {
+  await readyToUpload();
+  await queue(150);
+  const realFetch = api.fetch;
+  api.fetch = async (input, init) => {
+    const res = await realFetch(input, init);
+    if (String(input).endsWith('/v1/sync/items')) await ConsentManager.revoke();
+    return res;
+  };
+  await client().uploadPending();
+  expect(uploads()).toHaveLength(1);
+  expect(await ExtensionStorage.loadPending()).toEqual([]);
 });
