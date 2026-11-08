@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — BAC-28 integration contract
+
+**Who:** Samuel.
+
+**Why:** Give dependent authentication and encryption work a concrete contract for review.
+
+**What changed:** Documented verified identity mapping, fresh user IDs and key lifecycle safeguards; clarified deferred service work and receipt handling. No authentication or cloud provisioning was added.
+
+**Backup:** Git history.
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.

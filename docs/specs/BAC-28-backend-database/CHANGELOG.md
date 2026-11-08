@@ -18,3 +18,7 @@
 # 2026-11-03
 
 Added the initial PostgreSQL schema, transactional migration runner, synthetic integration tests and Compose/CI configuration. Key provisioning and verified identity mapping remain integration decisions. PostgreSQL checks do not establish access isolation.
+
+## 2026-11-08 — Integration contract for review
+
+Proposed verified issuer/subject identity mapping, a fresh internal UUID per registration and safe key provisioning and deletion coordination. Clarified that receipts, authorization and cloud key management need service implementation and tests. Prior versions are in Git history.

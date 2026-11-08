@@ -8,6 +8,4 @@ Status: working draft. Build from the existing FastAPI starter and the current W
 4. Add integration tests against PostgreSQL for schema application, downgrade/reapply, ownership, consent uniqueness and defaults.
 5. Document startup and test commands; submit a focused peer-reviewed PR. Coordinate Firebase identity and key lifecycle interfaces with dependent issues.
 
-Docker and native PostgreSQL executables were not found on the current Mac on 2 November. Full runtime validation needs a working local or CI PostgreSQL environment; an embedded approximation alone is not proof of Compose integration.
-
-A transactional version-tracking runner and synthetic PostgreSQL integration tests now accompany the SQL. The key provisioning and Firebase issuer/subject contract remains unresolved. The schema requires both key fields on user insertion, following the diagram; this provisional choice does not claim that BAC-29 already works. Avoid placeholder keys outside synthetic tests.
+The schema requires key fields at insertion. The proposed verified-identity mapping and safe provisioning and deletion contract are documented in the requirements; implementing and testing those workflows belongs to dependent issues. PostgreSQL migration tests and the Compose smoke test run in CI with synthetic data.
