@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-08 — Review fixes: idempotent provisioning, private key files, race-free creation
+
+**Who:** Samuel (with T3 / Devin).
+
+**Why:** Synthetic tests on PR #19 (head e193b46) with the real Tink code showed: provisioning could not be retried after a lost result, concurrent creation could replace a used key, and key files were created with mode 0644.
+
+**What changed:** `LocalKeyEncryptionKeys.create_key` is idempotent, creates the file atomically without overwriting (`link`), uses mode 0600/0700 and refuses destroyed users; `requirement.md` R-4 and R-13 (an already-open cipher outlives key destruction until dropped, now stated); 6 new tests.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Code written (steps 1–7)
 
 **Who:** Written by Claude Code at Habib's request.

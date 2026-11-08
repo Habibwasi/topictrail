@@ -43,7 +43,7 @@ A server-side Python module in `server/` that encrypts each user's captured cont
 - **R-1** Every user has their own KEK, identified by a key name (stored as `users.kmsKeyName`). No two users share a KEK.
 - **R-2** Every user has their own data keys, created at provisioning: an AES-256-GCM key (for fields) and an HMAC-SHA256 key (for `urlHash`).
 - **R-3** The data keys are only ever stored wrapped (encrypted by the user's KEK) as one `bytes` value (`users.wrappedDataKey`). The module never writes the plaintext data keys to disk, logs or exception messages.
-- **R-4** `provision_user(user_id)` creates the KEK and the data keys and returns `(kms_key_name, wrapped_data_key)`, ready for the `users` row. It touches no database.
+- **R-4** `provision_user(user_id)` creates the KEK and the data keys and returns `(kms_key_name, wrapped_data_key)`, ready for the `users` row. It touches no database. It is safe to retry for the same user (after a lost result or from two racing requests): the KEK is created once and never replaced, each call generates fresh data keys, and the caller keeps the wrapped keys of the call whose row insert wins. A destroyed user is refused. The local stand-in writes key files with mode 0600 in a 0700 directory.
 - **R-5** Given `(kms_key_name, wrapped_data_key)`, the module unwraps the data keys and returns a per-user handle (`UserCipher`) used for all operations below.
 
 ### Fields
@@ -61,7 +61,7 @@ A server-side Python module in `server/` that encrypts each user's captured cont
 
 - **R-11** `destroy_user_key(kms_key_name)` destroys the user's KEK. Afterwards, unwrapping that user's `wrapped_data_key` fails, so none of their ciphertexts (including copies in backups) can be decrypted, while other users are unaffected.
 - **R-12** The KEK interface only uses operations Cloud KMS offers: create a key, encrypt/decrypt (wrap/unwrap), destroy. Cloud KMS destruction is scheduled, not instant, so `destroy_user_key` counts as done once the key can no longer unwrap (the real adapter disables the key version first).
-- **R-13** The module keeps no unwrapped data keys after a call returns (no cache in this issue). Any cache added later must be cleared by `destroy_user_key`; the plan records this rule.
+- **R-13** The module keeps no unwrapped data keys after a call returns (no cache in this issue). Any cache added later must be cleared by `destroy_user_key`; the plan records this rule. A `UserCipher` the caller already holds keeps working until the caller drops it, because the unwrapped data keys are in its memory: destruction guarantees that data at rest and backups can no longer be opened, not that a live request is interrupted. Callers must not keep a cipher beyond one request (decision to confirm with the team if a stricter guarantee is wanted).
 
 ### Quality
 

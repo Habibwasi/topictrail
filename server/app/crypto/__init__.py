@@ -42,6 +42,10 @@ def provision_user(kek: KeyEncryptionKeys, user_id: UUID) -> tuple[str, bytes]:
     """Create a new user's KEK and data keys (R-4).
 
     Returns `(kms_key_name, wrapped_data_key)` for the `users` row. Touches no database.
+
+    Safe to retry, but each call generates new data keys under the same KEK. When calls race,
+    only the wrapped key that the database stores is valid for the user: persist the row first
+    (`ON CONFLICT DO NOTHING`), read back the winning row and encrypt nothing before that.
     """
     key_name = kek.create_key(user_id)
     return key_name, wrap_keyring(kek, key_name, user_id, create_keyring())
