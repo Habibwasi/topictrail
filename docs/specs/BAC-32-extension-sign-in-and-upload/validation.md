@@ -24,7 +24,7 @@ All four must pass (R-23).
 | `pendingCountFor(A)` while B is active returns A's count | R-7 |
 | `deleteAccountData(A)` removes only A's keys | R-7 |
 | With no active account, `savePending` refuses and `getSettings` returns paused | R-8 |
-| BAC-26 keys are moved into the first account that signs in and then removed | R-8 |
+| Unowned BAC-26 keys stay untouched and are not assigned, read or sent on first sign-in; the user gives fresh consent | R-8 |
 | The BAC-26 storage tests still pass with an active test account | R-6 |
 
 ### `lib/syncClient.test.ts`
@@ -43,6 +43,7 @@ All four must pass (R-23).
 | 401 forces one refresh and retries once; a second 401 reports "session expired" and keeps the queue | R-10 |
 | 413 halves the batch until it fits | R-15 |
 | 422 isolates the one invalid item among 5: it moves to `failedItems`, the other 4 upload | R-15 |
+| A 200 response's explicitly rejected IDs follow R-13 and are not confused with an item isolated by 422 | R-13, R-15 |
 | Console output during all of the above contains no URL, title, description or token | R-3, R-11 |
 | Unsynced consent is sent before the first upload; upload waits until it succeeded | R-16 |
 | Revoked, unsynced consent is sent with `DELETE /v1/consent` | R-16 |

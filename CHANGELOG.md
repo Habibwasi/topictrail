@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — BAC-32: clarify account isolation
+
+**Who:** Samuel, during PR review.
+
+**Why:** Unowned legacy data and consent must not be assigned to the first person who signs in.
+
+**What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
+
+**Backup:** Git history.
+
 ## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
 
 **Who:** Habib (with Claude Code); Samuel to review in the pull request.
