@@ -2,7 +2,7 @@
 // it to the background once it qualifies. Talks only to the extension's own background
 // and stores nothing (BAC-8 R-18). The page is reached through `PageReader` so this can be
 // tested without YouTube.
-import type { CaptureCheckResponse, CaptureRequest } from './captureHandler';
+import type { CaptureCheckResponse, CaptureRequest, CaptureSaveResponse } from './captureHandler';
 import { youtubeWatchUrl } from './urlRules';
 import { buildVideoItem, type EngagementSettings, isEngaged, WatchTracker } from './engagement';
 
@@ -27,6 +27,9 @@ export const RECHECK_MS = 5000;
 interface Session {
   videoId: string;
   settings: EngagementSettings;
+  /** The account and permission state the background allowed this session in. */
+  uid: string;
+  epoch: number;
   tracker: WatchTracker;
   done: boolean;
   /** Development log: last 10-second step of watched time that was reported. */
@@ -84,6 +87,8 @@ export class ContentCaptureScript {
     this.session = {
       videoId,
       settings: { threshold: answer.threshold, continuationTimeSec: answer.continuationTimeSec },
+      uid: answer.uid,
+      epoch: answer.epoch,
       tracker: new WatchTracker(),
       done: false,
       loggedStep: 0,
@@ -154,9 +159,16 @@ export class ContentCaptureScript {
       at: this.now(),
     });
     this.log(`qualified ${s.videoId}: watched ${s.tracker.watchedSeconds.toFixed(1)} s of ${duration.toFixed(0)} s, "${title}"`);
-    this.send({ type: 'capture-video', item }).then(
-      (answer) => this.log(`background answer: ${JSON.stringify(answer)}`),
-      (error) => this.log('send failed', error),
+    this.send({ type: 'capture-video', item, uid: s.uid, epoch: s.epoch }).then(
+      (answer) => {
+        this.log(`background answer: ${JSON.stringify(answer)}`);
+        // Account or permissions changed while watching: drop the session, ask again, count from zero.
+        if ((answer as CaptureSaveResponse | null)?.stale && this.session === s) this.session = null;
+      },
+      (error) => {
+        this.log('send failed', error);
+        s.done = false; // the save did not happen: try again at the next player event
+      },
     );
   }
 }

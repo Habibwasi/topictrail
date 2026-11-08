@@ -22,16 +22,16 @@ function fakePage() {
   return { reader, video, state };
 }
 
-function setup(allowed = true) {
+function setup(allowed = true, saveAnswer: (n: number) => unknown = () => ({ saved: true })) {
   const { reader, video, state } = fakePage();
   const sent: CaptureRequest[] = [];
   const send = async (r: CaptureRequest) => {
     sent.push(r);
     return r.type === 'capture-check'
       ? allowed
-        ? { allowed: true, threshold: 0.1, continuationTimeSec: 5 }
+        ? { allowed: true, threshold: 0.1, continuationTimeSec: 5, uid: 'uid-a', epoch: sent.length }
         : { allowed: false, reason: 'TRACKING_PAUSED' }
-      : { saved: true };
+      : saveAnswer(sent.filter((x) => x.type === 'capture-video').length);
   };
   const script = new ContentCaptureScript(reader, send, () => new Date('2026-11-03T12:00:00Z'));
   /** Plays from the current position to `to` in 0.25 s steps. */
@@ -46,6 +46,36 @@ function setup(allowed = true) {
 }
 
 describe('ContentCaptureScript', () => {
+  test('sends the account and epoch it was allowed under', async () => {
+    const t = setup();
+    await t.script.onPageChange();
+    t.playTo(10.25);
+    expect(t.captures()[0]).toMatchObject({ uid: 'uid-a', epoch: 1 });
+  });
+
+  test('a stale answer drops the session: watching on does not carry the old measurement over', async () => {
+    const t = setup(true, () => ({ saved: false, stale: true }));
+    await t.script.onPageChange();
+    t.playTo(10.25);
+    await Promise.resolve();
+    t.playTo(60); // the fake clock never reaches RECHECK_MS, so no new session starts
+    expect(t.captures()).toHaveLength(1);
+  });
+
+  test('a failed send is retried at the next player event', async () => {
+    let calls = 0;
+    const t = setup(true, () => {
+      if (++calls === 1) throw new Error('worker restarting');
+      return { saved: true };
+    });
+    await t.script.onPageChange();
+    t.playTo(10.25);
+    await Promise.resolve();
+    await Promise.resolve();
+    t.playTo(10.5);
+    expect(t.captures()).toHaveLength(2);
+  });
+
   test('sends one capture when the video first qualifies (R-10)', async () => {
     const t = setup();
     await t.script.onPageChange();

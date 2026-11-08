@@ -49,16 +49,17 @@ export default defineBackground(() => {
 
   const scheduler = createSyncScheduler({
     now: () => Date.now(),
-    createClient: (account) =>
+    createClient: (account, session) =>
       apiBaseUrl
         ? createSyncClient({
             baseUrl: apiBaseUrl,
             fetch: (input, init) => fetch(input, init),
-            getIdToken: auth.getIdToken,
+            getIdToken: session.getIdToken,
+            signal: session.signal,
             store: ExtensionStorage.forAccount(account.uid),
           })
         : null,
-    onSessionExpired: () => auth.expireSession(),
+    sessionFor: auth.sessionFor,
     setRetryAt: async (at) => {
       if (at === null) await browser.alarms.clear(RETRY_ALARM);
       else await browser.alarms.create(RETRY_ALARM, { when: at });
@@ -74,6 +75,7 @@ export default defineBackground(() => {
 
   // A new item in the active account's queue triggers a sync 10 s later (R-19).
   let seen: { uid: string; count: number } | null = null;
+  let seenConsent: string | null = null;
   ExtensionStorage.watchActive(() => {
     refresh();
     void (async () => {
@@ -81,6 +83,12 @@ export default defineBackground(() => {
       const count = (await ExtensionStorage.loadPending()).length;
       if (account && seen?.uid === account.uid && count > seen.count) scheduler.noteNewItem();
       seen = account ? { uid: account.uid, count } : null;
+      // A consent change (notably a withdrawal) reaches the server soon, not at the next period.
+      // Only a new consent record (not every later write) triggers it, so a failing push cannot loop.
+      const consent = account ? await ExtensionStorage.getConsent() : null;
+      const record = consent && !consent.synced ? JSON.stringify([account!.uid, consent.record]) : null;
+      if (record && record !== seenConsent) void scheduler.run('popup');
+      seenConsent = record;
     })();
   });
 
@@ -120,7 +128,8 @@ export default defineBackground(() => {
     // Messages from a tab come from the YouTube content script and may only capture (BAC-8 R-14).
     if (sender.tab) {
       if (!isCaptureRequest(request) || !isYouTubeSender(sender, browser.runtime.id)) return false;
-      void handleCapture(request).then(sendResponse, () => sendResponse(null));
+      // Wait for the session restore: capture must not run against a not-yet-restored account.
+      void ready.then(() => handleCapture(request)).then(sendResponse, () => sendResponse(null));
       return true;
     }
     void handle(request as BackgroundRequest).then(sendResponse, () =>

@@ -77,8 +77,9 @@ test('getIdToken comes from the backend, with a forced refresh on request', asyn
   const { backend } = fakeBackend();
   const auth = createAuth(backend);
   await auth.signIn();
-  expect(await auth.getIdToken(false)).toBe('token-uid-alice');
-  expect(await auth.getIdToken(true)).toBe('token-uid-alice-fresh');
+  const session = auth.sessionFor(ALICE.uid)!;
+  expect(await session.getIdToken(false)).toBe('token-uid-alice');
+  expect(await session.getIdToken(true)).toBe('token-uid-alice-fresh');
 });
 
 test('sign-out ends the session and keeps the account data', async () => {
@@ -97,11 +98,25 @@ test('an expired session signs out, keeps data and leaves a notice for the sign-
   const auth = createAuth(backend);
   await auth.signIn();
   await ExtensionStorage.savePending(capture(1));
-  await auth.expireSession();
+  await auth.sessionFor(ALICE.uid)!.expire();
   expect(state.session).toBeNull();
   expect(await ExtensionStorage.getSignInNotice()).toBe('SESSION_EXPIRED');
   expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(1);
   await auth.signIn();
+  expect(await ExtensionStorage.getSignInNotice()).toBeNull();
+});
+
+test('an old session cannot expire a new sign-in to the same account', async () => {
+  const { backend, state } = fakeBackend();
+  const auth = createAuth(backend);
+  await auth.signIn();
+  const oldSession = auth.sessionFor(ALICE.uid)!;
+  await auth.signOut();
+  await auth.signIn();
+  await oldSession.expire();
+  await expect(oldSession.getIdToken(true)).rejects.toMatchObject({ name: 'AbortError' });
+  expect(await auth.sessionFor(ALICE.uid)!.getIdToken(false)).toBe('token-uid-alice');
+  expect(state.session).toEqual(ALICE);
   expect(await ExtensionStorage.getSignInNotice()).toBeNull();
 });
 
@@ -240,10 +255,11 @@ test('the test token gives the account from its payload and survives a restart',
   const token = jwt({ user_id: 'uid-test', email: 'test@example.com' });
   expect(accountFromToken(token)).toEqual({ uid: 'uid-test', email: 'test@example.com' });
   const backend = createDevTokenBackend(token);
-  await expect(backend.getIdToken(false)).rejects.toBeInstanceOf(SessionEnded);
+  await expect(backend.getIdToken(false, 'uid-test')).rejects.toBeInstanceOf(SessionEnded);
   await backend.signIn();
   expect(await createDevTokenBackend(token).currentAccount()).toEqual({ uid: 'uid-test', email: 'test@example.com' });
-  expect(await backend.getIdToken(true)).toBe(token);
+  expect(await backend.getIdToken(true, 'uid-test')).toBe(token);
+  await expect(backend.getIdToken(false, 'other-uid')).rejects.toBeInstanceOf(SessionEnded);
   await backend.signOut();
   expect(await backend.currentAccount()).toBeNull();
 });

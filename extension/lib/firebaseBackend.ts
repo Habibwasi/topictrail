@@ -45,11 +45,12 @@ export function createFirebaseBackend(config: FirebaseConfig, googleClientId: st
       return user ? { uid: user.uid, email: user.email ?? '' } : null;
     },
 
-    async getIdToken(forceRefresh) {
+    async getIdToken(forceRefresh, uid) {
       await auth.authStateReady();
-      if (!auth.currentUser) throw new SessionEnded();
+      const user = auth.currentUser;
+      if (user?.uid !== uid) throw new SessionEnded();
       try {
-        return await auth.currentUser.getIdToken(forceRefresh);
+        return await user.getIdToken(forceRefresh);
       } catch (e) {
         const code = (e as { code?: unknown }).code;
         throw typeof code === 'string' && SESSION_OVER.has(code) ? new SessionEnded() : e;

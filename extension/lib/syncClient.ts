@@ -80,6 +80,7 @@ export interface SyncClientDeps {
   fetch: typeof fetch;
   /** A valid Firebase ID token; `true` forces a refresh (after a 401, R-10). */
   getIdToken(forceRefresh: boolean): Promise<string>;
+  signal?: AbortSignal;
   /** The account this client syncs. */
   store: AccountStore;
 }
@@ -91,8 +92,9 @@ export interface UploadResult {
   failed: number;
 }
 
-export function createSyncClient({ baseUrl, fetch, getIdToken, store }: SyncClientDeps) {
+export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: SyncClientDeps) {
   async function send(method: string, path: string, body: unknown, token: string): Promise<Response> {
+    signal?.throwIfAborted();
     try {
       return await fetch(`${baseUrl}${path}`, {
         method,
@@ -102,6 +104,7 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, store }: SyncClie
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
     } catch {
       throw new ApiError(0, 'NETWORK');
@@ -120,12 +123,16 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, store }: SyncClie
   /** One request with the bearer token; a 401 refreshes the token and retries once (R-9, R-10). */
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let res = await send(method, path, body, await token(false));
+    signal?.throwIfAborted();
     if (res.status === 401) {
       res = await send(method, path, body, await token(true));
+      signal?.throwIfAborted();
       if (res.status === 401) throw new ApiError(401, 'SESSION_EXPIRED');
     }
     if (!res.ok) throw await toApiError(res);
-    return (await res.json()) as T;
+    const result = (await res.json()) as T;
+    signal?.throwIfAborted();
+    return result;
   }
 
   /** `GET /v1/settings` into the cache, keeping an unpushed local pause choice (R-18). */
@@ -160,6 +167,7 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, store }: SyncClie
     try {
       res = await request<UploadResponse>('POST', '/v1/sync/items', { items });
     } catch (e) {
+      signal?.throwIfAborted();
       const splittable = e instanceof ApiError && (e.kind === 'PAYLOAD_TOO_LARGE' || e.kind === 'VALIDATION_FAILED');
       if (!splittable) throw e;
       if (items.length === 1) {
@@ -189,10 +197,18 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, store }: SyncClie
     let newestGeneration = -1;
     try {
       for (let i = 0; i < queue.length; i += BATCH_SIZE) {
-        const generation = await sendBatch(queue.slice(i, i + BATCH_SIZE), result);
+        // Re-read before each batch: a withdrawal, pause or deletion during a request
+        // must stop the rest of the old snapshot from leaving the device.
+        const [current, consent, settings] = await Promise.all([store.loadPending(), store.getConsent(), store.getSettings()]);
+        if (!isActive(consent) || settings.trackingPaused) break;
+        const stillQueued = new Set(current.map((c) => c.clientItemId));
+        const batch = queue.slice(i, i + BATCH_SIZE).filter((q) => stillQueued.has(q.clientItemId));
+        if (batch.length === 0) continue;
+        const generation = await sendBatch(batch, result);
         if (generation !== null) newestGeneration = Math.max(newestGeneration, generation);
       }
     } catch (e) {
+      signal?.throwIfAborted();
       // The server says it has no consent: send ours again on the next sync (R-14).
       if (e instanceof ApiError && e.kind === 'CONSENT_REQUIRED') {
         const consent = await store.getConsent();
