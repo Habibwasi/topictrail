@@ -1,0 +1,97 @@
+# BAC-32 – validation
+
+Automated tests are the main proof. The manual checks cover what needs real Chrome and Google.
+
+## 1. Commands (in `extension/`, same as CI)
+
+```sh
+npm run lint
+npm run compile
+npm test
+npm run build
+```
+
+All four must pass (R-23).
+
+## 2. Automated tests (fake `fetch`, fake identity API, Firebase SDK replaced)
+
+### `lib/extensionStorage.test.ts` and `lib/accounts.test.ts`
+
+| Test | Requirement |
+|---|---|
+| Items saved as account A are not visible to account B, and the other way round | R-6 |
+| Consent, settings and the "couldn't upload" list are separate per account | R-6 |
+| `pendingCountFor(A)` while B is active returns A's count | R-7 |
+| `deleteAccountData(A)` removes only A's keys | R-7 |
+| With no active account, `savePending` refuses and `getSettings` returns paused | R-8 |
+| Unowned BAC-26 keys stay untouched and are not assigned, read or sent on first sign-in; the user gives fresh consent | R-8 |
+| The BAC-26 storage tests still pass with an active test account | R-6 |
+
+### `lib/syncClient.test.ts`
+
+| Test | Requirement |
+|---|---|
+| Every request has `Authorization: Bearer <token>` and no `userId` anywhere | R-9 |
+| `http://` base URL is refused except `localhost` in a development build | R-9, R-22 |
+| 250 queued items go out as batches of 100, 100, 50, oldest first | R-12 |
+| Only the active account's items are sent | R-6, R-12 |
+| After a 200, accepted **and** rejected IDs are removed; other items stay | R-13 |
+| Same items sent again are reported accepted again and the queue ends empty | R-13 |
+| Response with a newer `archiveGeneration` triggers a settings fetch | R-13, R-18 |
+| 403 `CONSENT_REQUIRED`, 409 `TRACKING_PAUSED`, 429, 500, 503 and a network error each leave the queue unchanged | R-14 |
+| Branching uses `code`, not `title` or `detail` | R-11 |
+| 401 forces one refresh and retries once; a second 401 reports "session expired" and keeps the queue | R-10 |
+| 413 halves the batch until it fits | R-15 |
+| 422 isolates the one invalid item among 5: it moves to `failedItems`, the other 4 upload | R-15 |
+| A 200 response's explicitly rejected IDs follow R-13 and are not confused with an item isolated by 422 | R-13, R-15 |
+| Console output during all of the above contains no URL, title, description or token | R-3, R-11 |
+| Unsynced consent is sent before the first upload; upload waits until it succeeded | R-16 |
+| Revoked, unsynced consent is sent with `DELETE /v1/consent` | R-16 |
+| Turning tracking on pushes `PATCH /v1/settings`; a failed push is retried and the flag stays | R-17 |
+| Fetch keeps the local `trackingPaused` while a push is pending, takes the server's otherwise | R-18 |
+| Fetch updates threshold, continuation time, excluded sites and generation | R-18 |
+| Bodies for upload, consent and settings validate against the schemas in `openapi.yaml` | R-25 |
+
+### `lib/syncScheduler.test.ts`
+
+| Test | Requirement |
+|---|---|
+| Triggers: browser start, after sign-in, 5-minute alarm, new queue item (several items within 10 s give one sync) | R-18, R-19 |
+| Two simultaneous triggers (popup and service worker) result in one sync | R-19 |
+| Delay grows 1, 2, 4 min up to 30 min on failures, respects `Retry-After`, and resets after a success | R-14 |
+| Nothing is sent while signed out | R-8 |
+
+### `lib/auth.test.ts`
+
+| Test | Requirement |
+|---|---|
+| Sign-in calls `launchWebAuthFlow`, passes the Google ID token to `signInWithCredential`, and sets the active account | R-2, R-6 |
+| A cancelled Google window leaves the user signed out without an error message containing tokens | R-2, R-3 |
+| `getIdToken()` returns the SDK's token; after a 401 it asks for a forced refresh | R-4, R-10 |
+| Sign-out ends the session, clears the active account and keeps the account's data | R-5 |
+| Signing in as a different account with items waiting reports the switch (email, count) before it becomes active | R-7 |
+| Tokens never appear in console output | R-3, R-11 |
+| Test token works in a development build; the production build output does not contain it | R-20 |
+
+### Popup and manifest
+
+| Test | Requirement |
+|---|---|
+| With no account, the popup shows only "Sign in with Google" (accessible name, text state); no consent screen or toggle | R-1, R-8 |
+| After sign-in without consent, the consent screen shows; with consent, the main screen with email and "Sign out" | R-1 |
+| The switch warning names the other account and its count, focuses **Keep them**; **Delete them** removes that account's data | R-7 |
+| The "couldn't upload" list shows count, titles and sites; items can be deleted one by one and all at once | R-15 |
+| `manifest.test.ts`: permissions are exactly `storage`, `identity`, `alarms`; host permissions are only the API origin; no `tabs`, `activeTab`, content scripts | R-21 |
+
+## 3. Manual checks (Chrome, mock or real API)
+
+| ID | Steps | Expected | Req. |
+|---|---|---|---|
+| M1 | Run the Prism mock of `openapi.yaml`, build the extension with its URL, sign in with the test token, consent, turn tracking on, queue 3 items with the dev helper. | Within a minute the queue is empty; the mock saw one consent call, one settings push, one settings fetch and one upload. | R-12 to R-19 |
+| M2 | Stop the mock, add an item, wait; start the mock. | Item stays queued, retry delays grow, then it uploads. | R-14 |
+| M3 | Sign in with real Google (once the Firebase project exists). Reload the extension, restart Chrome. | Still signed in after restart; popup shows the email. | R-2 to R-4 |
+| M4 | As account A, queue items with the mock stopped. Sign out, sign in as B. | Warning names A and the count. **Keep them**: B's popup shows an empty queue; signing back in as A uploads A's items to A. Repeat with **Delete them**: A's items are gone. | R-6, R-7 |
+| M5 | Build for production and search the files for the test-token setting. | Not found. | R-20 |
+| M6 | Open the network panel for the service worker during M1 and M3. | Only the API origin and Google's sign-in endpoints are contacted; no other hosts. | R-21 |
+
+Results of the manual checks are written into this folder's `CHANGELOG.md` with the date, as in BAC-26.
