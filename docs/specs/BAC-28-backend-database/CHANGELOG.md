@@ -1,5 +1,13 @@
 # BAC-28 change log
 
+## 2026-11-08: Upload receipts and integration decisions
+
+**Who:** Samuel, with T3 / Devin.
+
+**Why:** Review of #18 with #19: `content_items` keeps one row per URL, so one `client_item_id` on it cannot give retry safety for every capture id the API accepts; key provisioning and deletion order were undecided.
+
+**What changed:** New `upload_receipts` table (R7) with test; proposed account-creation and deletion order recorded in `requirement.md` for the team to confirm. Not run against PostgreSQL locally (none available); CI runs the tests. The top-level `CHANGELOG.md` entry is still to be added.
+
 ## 2026-11-02: Working specification
 
 **Who:** Samuel, with Codex assistance.

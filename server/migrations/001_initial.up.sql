@@ -73,3 +73,15 @@ CREATE TABLE engagement_events (
     FOREIGN KEY (user_id, content_item_id) REFERENCES content_items(user_id, id) ON DELETE CASCADE,
     CHECK (metric <> 'WATCH_RATIO' OR (watched_seconds IS NOT NULL AND video_duration_seconds IS NOT NULL AND video_duration_seconds > 0))
 );
+
+-- One row per accepted capture id. The API promises retry safety for every clientItemId, but
+-- content_items keeps one row per deduplicated URL, so it cannot remember all ids. A retry looks
+-- up the receipt and does not add another engagement event.
+CREATE TABLE upload_receipts (
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    client_item_id uuid NOT NULL,
+    content_item_id uuid NOT NULL,
+    received_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, client_item_id),
+    FOREIGN KEY (user_id, content_item_id) REFERENCES content_items(user_id, id) ON DELETE CASCADE
+);
