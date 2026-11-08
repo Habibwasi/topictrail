@@ -60,6 +60,7 @@ class LocalKeyEncryptionKeys:
     def __init__(self, directory: Path | str) -> None:
         self._dir = Path(directory)
         self._dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self._dir.chmod(0o700)
 
     def create_key(self, user_id: UUID) -> str:
         """Create the user's KEK, or return the name of the one that already exists.
@@ -77,15 +78,16 @@ class LocalKeyEncryptionKeys:
             handle = tink.new_keyset_handle(aead.aead_key_templates.AES256_GCM)
             data = tink.proto_keyset_format.serialize(handle, secret_key_access.TOKEN)
             tmp = self._dir / f"{stem}.{os.getpid()}.{uuid4().hex}.tmp"
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, "wb") as f:
-                f.write(data)
             try:
-                os.link(tmp, key_file)  # atomic and refuses to overwrite a key that won the race
-            except FileExistsError:
-                pass
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+                try:
+                    os.link(tmp, key_file)  # atomic; refuses to overwrite a key that won the race
+                except FileExistsError:
+                    pass
             finally:
-                tmp.unlink()
+                tmp.unlink(missing_ok=True)
             if tombstone.exists():  # destroyed while we were creating
                 key_file.unlink(missing_ok=True)
                 raise KeyDestroyedError("the key for this user was destroyed")
@@ -116,7 +118,11 @@ class LocalKeyEncryptionKeys:
             raise KeyDestroyedError("this key has been destroyed")
         if not key_file.exists():
             raise UnknownKeyError("no such key")
-        handle = tink.proto_keyset_format.parse(key_file.read_bytes(), secret_key_access.TOKEN)
+        try:
+            data = key_file.read_bytes()
+        except FileNotFoundError:  # destroyed between the checks and the read
+            raise KeyDestroyedError("this key has been destroyed") from None
+        handle = tink.proto_keyset_format.parse(data, secret_key_access.TOKEN)
         return handle.primitive(aead.Aead)
 
     @staticmethod

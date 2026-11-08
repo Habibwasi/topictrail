@@ -114,3 +114,28 @@ def test_provisioning_a_destroyed_user_is_refused(kek):
     destroy_user_key(kek, name)
     with pytest.raises(KeyDestroyedError):
         provision_user(kek, user)
+
+
+def test_destroy_during_create_never_leaves_a_live_key(kek, tmp_path, monkeypatch):
+    user = uuid4()
+    real_link = os.link
+
+    def tombstone_then_link(src, dst):
+        (tmp_path / "keys" / f"user-{user}.destroyed").touch()  # a destroy lands mid-create
+        real_link(src, dst)
+
+    monkeypatch.setattr(os, "link", tombstone_then_link)
+    with pytest.raises(KeyDestroyedError):
+        kek.create_key(user)
+    assert list((tmp_path / "keys").glob("*.key")) == []
+    assert list((tmp_path / "keys").glob("*.tmp")) == []
+
+
+def test_failed_write_leaves_no_temp_file(kek, tmp_path, monkeypatch):
+    def broken(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "fdopen", broken)
+    with pytest.raises(OSError):
+        kek.create_key(uuid4())
+    assert list((tmp_path / "keys").glob("*.tmp")) == []
