@@ -75,6 +75,7 @@ export default defineBackground(() => {
 
   // A new item in the active account's queue triggers a sync 10 s later (R-19).
   let seen: { uid: string; count: number } | null = null;
+  let seenConsent: string | null = null;
   ExtensionStorage.watchActive(() => {
     refresh();
     void (async () => {
@@ -83,7 +84,11 @@ export default defineBackground(() => {
       if (account && seen?.uid === account.uid && count > seen.count) scheduler.noteNewItem();
       seen = account ? { uid: account.uid, count } : null;
       // A consent change (notably a withdrawal) reaches the server soon, not at the next period.
-      if (account && (await ExtensionStorage.getConsent())?.synced === false) scheduler.noteNewItem();
+      // Only a new consent record (not every later write) triggers it, so a failing push cannot loop.
+      const consent = account ? await ExtensionStorage.getConsent() : null;
+      const record = consent && !consent.synced ? JSON.stringify([account!.uid, consent.record]) : null;
+      if (record && record !== seenConsent) void scheduler.run('popup');
+      seenConsent = record;
     })();
   });
 
