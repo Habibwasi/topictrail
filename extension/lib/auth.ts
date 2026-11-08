@@ -70,6 +70,7 @@ export function createAuth(backend: AuthBackend) {
   }
 
   async function activate(account: Account): Promise<SignInResult> {
+    endSession();
     await ExtensionStorage.setPendingSwitch(null);
     await ExtensionStorage.setSignInNotice(null);
     await ExtensionStorage.setActiveAccount(account);

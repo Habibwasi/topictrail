@@ -81,6 +81,11 @@ function accountStore(uid: string) {
     ...DEFAULT_SYNC_STATE,
     ...(await get<Partial<SyncState>>(uid, 'syncState', {})),
   });
+  /** Inside the lock: `trackingPaused` on, marked for the settings push. */
+  const pauseTracking = async () => {
+    await set(uid, 'settings', { ...(await readSettings()), trackingPaused: true });
+    await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
+  };
   const readPending = () => get<PendingItem[]>(uid, 'pendingItems', []);
   const readFailed = () => get<FailedItem[]>(uid, 'failedItems', []);
 
@@ -130,6 +135,26 @@ function accountStore(uid: string) {
         if (local.trackingPaused === sent.trackingPaused) {
           await set(uid, 'syncState', { ...state, settingsDirty: false });
         }
+      });
+    },
+
+    /** Pause, then new consent, in one locked step on this account (no switch can slip in between). */
+    giveConsent(consent: StoredConsent): Promise<void> {
+      return write(uid, async () => {
+        await pauseTracking();
+        await set(uid, 'consent', consent);
+      });
+    },
+
+    /** Pause, mark consent withdrawn and empty the queue, in one locked step on this account. */
+    withdrawConsent(): Promise<void> {
+      return write(uid, async () => {
+        await pauseTracking();
+        const stored = await get<StoredConsent | null>(uid, 'consent', null);
+        if (stored && !stored.record.revokedAt) {
+          await set(uid, 'consent', { record: { ...stored.record, revokedAt: new Date().toISOString() }, synced: false });
+        }
+        await set(uid, 'pendingItems', []);
       });
     },
 
@@ -285,6 +310,7 @@ export const ExtensionStorage = {
   /** Deletes everything stored for `uid` on this device (R-7 "Delete them"). */
   deleteAccountData(uid: string): Promise<void> {
     return locked(async () => {
+      if ((await activeAccountItem.getValue())?.uid === uid) throw new Error('Cannot delete the active account');
       await storage.removeItems(ACCOUNT_KEY_NAMES.map((n) => accountKey(uid, n)));
       const last = await lastAccountItem.getValue();
       if (last?.uid === uid) await lastAccountItem.setValue(null);
@@ -330,6 +356,14 @@ export const ExtensionStorage = {
   async getConsent(): Promise<StoredConsent | null> {
     const store = await activeStore();
     return store ? store.getConsent() : null;
+  },
+
+  async giveConsent(consent: StoredConsent): Promise<void> {
+    return (await requireActive()).giveConsent(consent);
+  },
+
+  async withdrawConsent(): Promise<void> {
+    return (await requireActive()).withdrawConsent();
   },
 
   async setConsent(consent: StoredConsent | null): Promise<void> {
