@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — Remove key aliases during local destruction
+
+**Who:** Samuel with Codex.
+
+**Why:** Interrupted local key creation could leave a temporary hard link to a key after destruction.
+
+**What changed:** Local destruction removes temporary key files, including on retry. An unwrap that loses a race with destruction reports a destroyed key. Tests cover both cases, and the server README explains the lifetime of an open cipher.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Encryption module implemented (BAC-29)
 
 **Who:** Written by Claude Code at Habib's request.

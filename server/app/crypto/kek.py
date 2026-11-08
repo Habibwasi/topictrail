@@ -81,11 +81,17 @@ class LocalKeyEncryptionKeys:
             try:
                 fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(fd, "wb") as f:
+                    if tombstone.exists():  # destruction may already have swept the directory
+                        raise KeyDestroyedError("the key for this user was destroyed")
                     f.write(data)
                 try:
                     os.link(tmp, key_file)  # atomic; refuses to overwrite a key that won the race
                 except FileExistsError:
                     pass
+                except FileNotFoundError:
+                    if tombstone.exists():  # destruction may have removed this temporary file
+                        raise KeyDestroyedError("the key for this user was destroyed") from None
+                    raise
             finally:
                 tmp.unlink(missing_ok=True)
             if tombstone.exists():  # destroyed while we were creating
@@ -104,24 +110,28 @@ class LocalKeyEncryptionKeys:
             raise DecryptionError("could not unwrap with this key") from None
 
     def destroy(self, key_name: str) -> None:
-        key_file, tombstone = self._paths(self._stem(key_name))
-        if not key_file.exists():
-            if tombstone.exists():
-                return
+        stem = self._stem(key_name)
+        key_file, tombstone = self._paths(stem)
+        if key_file.exists():
+            tombstone.touch(mode=0o600)
+        elif not tombstone.exists():
             raise UnknownKeyError("no such key")
-        tombstone.touch(mode=0o600)
+        # An interrupted creator may have left a hard link to the published key.
+        for entry in self._dir.iterdir():
+            if entry.name.startswith(f"{stem}.") and entry.suffix == ".tmp":
+                entry.unlink(missing_ok=True)
         key_file.unlink(missing_ok=True)
 
     def _primitive(self, key_name: str) -> aead.Aead:
         key_file, tombstone = self._paths(self._stem(key_name))
         if tombstone.exists():
             raise KeyDestroyedError("this key has been destroyed")
-        if not key_file.exists():
-            raise UnknownKeyError("no such key")
         try:
             data = key_file.read_bytes()
-        except FileNotFoundError:  # destroyed between the checks and the read
-            raise KeyDestroyedError("this key has been destroyed") from None
+        except FileNotFoundError:
+            if tombstone.exists():
+                raise KeyDestroyedError("this key has been destroyed") from None
+            raise UnknownKeyError("no such key") from None
         handle = tink.proto_keyset_format.parse(data, secret_key_access.TOKEN)
         return handle.primitive(aead.Aead)
 

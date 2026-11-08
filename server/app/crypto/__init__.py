@@ -2,8 +2,8 @@
 
 Each user has a key-encryption key (KEK, a Cloud KMS key in production) that wraps their
 data keys. The wrapped data keys are stored in `users.wrappedDataKey`, the KEK's name in
-`users.kmsKeyName`. Destroying the KEK makes every copy of the user's data unreadable,
-backups included (crypto-shredding, NFR-6).
+`users.kmsKeyName`. Destroying the KEK blocks future unwrapping of data keys, including
+from database backups (crypto-shredding, NFR-6). An open cipher works until its request ends.
 
 Rule for later issues: this module caches nothing. If a cache of `UserCipher` objects is
 ever added, `destroy_user_key` must clear that user's entry (R-13).
@@ -59,5 +59,5 @@ def open_user(
 
 
 def destroy_user_key(kek: KeyEncryptionKeys, kms_key_name: str) -> None:
-    """Destroy the user's KEK so none of their data can be decrypted again (R-11)."""
+    """Destroy the user's KEK to block future unwraps (R-11). Open ciphers remain usable."""
     kek.destroy(kms_key_name)

@@ -22,6 +22,9 @@ All three must pass (R-16). Tests are written **before** the code they cover (`p
 | `wrap` then `unwrap` with the same key name and associated data returns the plaintext | R-12 |
 | `unwrap` with another user's key name fails | R-1, R-9 |
 | After `destroy`, `unwrap` raises `KeyDestroyedError` and the key file is gone | R-11 |
+| Destruction and a retried destruction both remove any temporary hard link left by interrupted creation | R-11 |
+| Destruction during concurrent creation removes unpublished temporary keys and the racing caller is refused | R-4, R-11 |
+| If destruction removes the key between the first tombstone check and the read, `unwrap` raises `KeyDestroyedError` | R-12 |
 | Nothing opens a network socket (a fixture patches `socket.socket` to raise) | R-15 |
 
 ### `tests/test_crypto_cipher.py`

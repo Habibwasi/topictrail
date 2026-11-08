@@ -1,6 +1,7 @@
 import os
 import stat
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -54,6 +55,40 @@ def test_destroy_removes_key_and_blocks_unwrap(kek, tmp_path):
     with pytest.raises(KeyDestroyedError):
         kek.unwrap(name, wrapped, b"ad")
     kek.destroy(name)  # destroying twice is harmless
+
+
+@pytest.mark.parametrize("retry_destroy", [False, True])
+def test_destroy_removes_key_alias_left_by_interrupted_creation(kek, tmp_path, retry_destroy):
+    name = kek.create_key(uuid4())
+    key_dir = tmp_path / "keys"
+    (key_file,) = key_dir.glob("*.key")
+    orphan = key_dir / f"{key_file.stem}.123.{uuid4().hex}.tmp"
+    os.link(key_file, orphan)
+    if retry_destroy:
+        key_file.with_suffix(".destroyed").touch()
+        key_file.unlink()
+
+    kek.destroy(name)
+
+    assert not key_file.exists()
+    assert not orphan.exists()
+
+
+def test_unwrap_reports_destroyed_when_deletion_wins_during_read(kek, monkeypatch):
+    name = kek.create_key(uuid4())
+    wrapped = kek.wrap(name, b"secret", b"ad")
+    exists = Path.exists
+
+    def destroy_after_tombstone_check(path):
+        if path.suffix == ".destroyed":
+            monkeypatch.setattr(Path, "exists", exists)
+            kek.destroy(name)
+            return False
+        return exists(path)
+
+    monkeypatch.setattr(Path, "exists", destroy_after_tombstone_check)
+    with pytest.raises(KeyDestroyedError):
+        kek.unwrap(name, wrapped, b"ad")
 
 
 def test_destroyed_key_cannot_be_recreated(kek):
@@ -129,6 +164,21 @@ def test_destroy_during_create_never_leaves_a_live_key(kek, tmp_path, monkeypatc
         kek.create_key(user)
     assert list((tmp_path / "keys").glob("*.key")) == []
     assert list((tmp_path / "keys").glob("*.tmp")) == []
+
+
+def test_destroy_cleans_up_temporary_file_of_racing_creator(kek, tmp_path, monkeypatch):
+    user = uuid4()
+    real_link = os.link
+
+    def destroy_before_publish(source, destination):
+        monkeypatch.setattr(os, "link", real_link)
+        kek.destroy(kek.create_key(user))
+        real_link(source, destination)
+
+    monkeypatch.setattr(os, "link", destroy_before_publish)
+    with pytest.raises(KeyDestroyedError):
+        kek.create_key(user)
+    assert list((tmp_path / "keys").iterdir()) == [tmp_path / "keys" / f"user-{user}.destroyed"]
 
 
 def test_failed_write_leaves_no_temp_file(kek, tmp_path, monkeypatch):

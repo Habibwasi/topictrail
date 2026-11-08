@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-08 — Clean up interrupted local key creation
+
+**Who:** Samuel with Codex.
+
+**Why:** A process can stop after publishing a local key while its temporary hard link still exists.
+
+**What changed:** Destruction removes temporary aliases even when retried. An unwrap reports a destroyed key if deletion wins before its key read. Added regression checks and clarified the request lifetime of an open cipher.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — Review fixes: idempotent provisioning, private key files, race-free creation
 
 **Who:** Samuel (with T3 / Devin).
