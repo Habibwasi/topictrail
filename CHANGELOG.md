@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — BAC-31 Firebase token verification candidate
+
+**Who:** Samuel with Codex.
+
+**Why:** Protected server requests need a verified Firebase identity before later account or tenant work can be built safely.
+
+**What changed:** Added a reusable FastAPI dependency that verifies Firebase ID tokens through the Admin SDK, requires an explicit project ID, checks revocation and derives the principal from verified claims. This candidate does not create a database user, add protected API routes or implement account lifecycle coordination; BAC-31 remains incomplete.
+
+**Backup:** Git history.
+
 ## 2026-11-08 — BAC-28 integration contract
 
 **Who:** Samuel.

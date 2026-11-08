@@ -6,6 +6,12 @@ The proposed stack uses FastAPI, Google Cloud, Firebase Authentication and a man
 
 Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. So far it is a starter project: one `GET /health` endpoint.
 
+## Firebase token verification (BAC-31 candidate)
+
+Protected FastAPI routes can use `app.auth.require_firebase_identity` to verify a Firebase ID token with the Firebase Admin SDK. Set `FIREBASE_PROJECT_ID` to the intended Firebase project ID and provide Google Application Default Credentials through the runtime; no credential file belongs in this repository. The Admin SDK checks the token against that project and checks revocation. Missing project configuration or unavailable verification service fails closed.
+
+The dependency returns the verified Firebase `uid` and `iss`; a request body cannot select its identity. The starter app has no protected business routes, and this change does not create a `users` row or implement user/key provisioning, deletion coordination, database authorization, or tenant isolation. BAC-31 remains incomplete until the account-lifecycle contract can be implemented and verified safely. Do not use real user data.
+
 ## Encryption
 
 `app/crypto/` (BAC-29) encrypts each user's captured content with their own keys. Each user has a key-encryption key (a Cloud KMS key in production) that wraps their two data keys: AES-256-GCM for the encrypted fields and HMAC-SHA256 for `urlHash`. The wrapped data keys go in `users.wrappedDataKey` and the key name in `users.kmsKeyName`. Every ciphertext is bound to its user, table, row and field. Destroying the key-encryption key blocks future unwrapping of data keys from both the database and its backups (`tests/test_crypto_shredding.py`). A request that already holds a cipher can use it until that request ends. Callers must drop the cipher at the end of each request.
@@ -54,4 +60,4 @@ The migration command uses SQL files in the checkout (or the Docker image); a st
 
 For real PostgreSQL integration tests, set `BAC28_TEST_DATABASE_URL` to a **dedicated disposable database whose name starts with `bac28_test`**, then run `pytest` from `server/`. Each test creates and removes a temporary schema. Without this variable the database tests are skipped.
 
-These are development scaffolding: the API health endpoint does not check the database. Authentication, encryption, user-level access isolation, key provisioning and sync endpoints are not implemented by this change. Do not use real user data. CI runs the Compose startup and migration smoke test; local Docker startup was not tested.
+These are development scaffolding: the API health endpoint does not check the database. Authentication verification is available as a dependency, but no business route uses it yet; encryption, user-level access isolation, key provisioning and sync endpoints are also incomplete. Do not use real user data. CI runs the Compose startup and migration smoke test; local Docker startup was not tested.
