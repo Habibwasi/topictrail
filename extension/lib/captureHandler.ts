@@ -1,21 +1,25 @@
 // EngagementDetector.onSignal (class diagram v3): the background side of capture.
 // The content script measures; this re-checks everything before saving (BAC-8 R-14).
-import { type CaptureBlock, decideCapture, isCaptureAllowed } from './captureRules';
+import { type CaptureBlock, decideCapture } from './captureRules';
+import { isActive } from './consentManager';
+import { isUrlAllowed } from './urlRules';
 import { youtubeVideoId, youtubeWatchUrl } from './urlRules';
 import { isEngaged, ratio, WATCH_RATIO_RULE } from './engagement';
-import { ExtensionStorage } from './extensionStorage';
+import { ExtensionStorage, NotSignedInError } from './extensionStorage';
 import type { CaptureFields } from './types';
 
 export type CaptureRequest =
   | { type: 'capture-check'; url: string }
-  | { type: 'capture-video'; item: CaptureFields };
+  | { type: 'capture-video'; item: CaptureFields; uid: string; epoch: number };
 
 export type CaptureCheckResponse =
   | { allowed: false; reason: CaptureBlock | 'NOT_A_VIDEO' }
-  | { allowed: true; threshold: number; continuationTimeSec: number };
+  | { allowed: true; threshold: number; continuationTimeSec: number; uid: string; epoch: number };
 
 export interface CaptureSaveResponse {
   saved: boolean;
+  /** The account or permissions changed since the check: the content script must start over. */
+  stale?: boolean;
 }
 
 /** Only `www.youtube.com` tabs may send capture messages (R-14, R-17). */
@@ -45,46 +49,62 @@ export async function handleCapture(request: CaptureRequest): Promise<CaptureChe
     if (!youtubeVideoId(String(request.url))) return { allowed: false, reason: 'NOT_A_VIDEO' };
     const decision = await decideCapture(request.url, 'VIDEO');
     if (!decision.allowed) return decision;
-    const { settings } = decision;
-    return { allowed: true, threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec };
+    const { settings, uid, epoch } = decision;
+    return { allowed: true, threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec, uid, epoch };
   }
-  return { saved: await saveVideo(request.item) };
+  return saveVideo(request.item, request.uid, request.epoch);
 }
 
 const MAX_TITLE = 1000;
 const MAX_DESCRIPTION = 5000;
 
-async function saveVideo(item: CaptureFields): Promise<boolean> {
-  if (!isValidVideoItem(item)) return false;
-  const settings = await isCaptureAllowed(item.sourceUrl, 'VIDEO');
-  if (!settings) return false;
+async function saveVideo(item: CaptureFields, uid: unknown, epoch: unknown): Promise<CaptureSaveResponse> {
+  if (!isValidVideoItem(item) || typeof uid !== 'string' || typeof epoch !== 'number') return { saved: false };
+  const account = await ExtensionStorage.getActiveAccount();
+  if (account?.uid !== uid) return { saved: false, stale: true };
   const event = item.events[0]!;
   const watched = event.watchedSeconds!;
   const duration = event.videoDurationSeconds!;
-  const rule = { threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec };
-  if (!isEngaged(watched, duration, rule)) return false;
-  // Store values computed here, not the sender's claims.
-  await ExtensionStorage.savePending({
-    platform: 'YOUTUBE',
-    platformItemId: item.platformItemId,
-    sourceUrl: item.sourceUrl,
-    title: item.title,
-    ...(item.description ? { description: item.description } : {}),
-    contentType: 'VIDEO',
-    capturedAt: item.capturedAt,
-    events: [
-      {
-        occurredAt: event.occurredAt,
-        metric: 'WATCH_RATIO',
-        observedValue: ratio(watched, duration),
-        thresholdValue: settings.engagementThreshold,
-        ruleVersion: WATCH_RATIO_RULE,
-        watchedSeconds: watched,
-        videoDurationSeconds: duration,
-      },
-    ],
-  });
-  return true;
+  let refused = false;
+  let saved;
+  try {
+    // Permission is re-checked inside the same locked step that writes, for the account that was checked.
+    saved = await ExtensionStorage.forAccount(uid).savePendingIf(epoch, ({ consent, settings }) => {
+      const rule = { threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec };
+      refused =
+        !isActive(consent) ||
+        !consent.record.allowedTypes.includes('VIDEO') ||
+        settings.trackingPaused ||
+        !isUrlAllowed(item.sourceUrl, settings.excludedSites) ||
+        !isEngaged(watched, duration, rule);
+      if (refused) return null;
+      // Store values computed here, not the sender's claims.
+      return {
+        platform: 'YOUTUBE',
+        platformItemId: item.platformItemId,
+        sourceUrl: item.sourceUrl,
+        title: item.title,
+        ...(item.description ? { description: item.description } : {}),
+        contentType: 'VIDEO',
+        capturedAt: item.capturedAt,
+        events: [
+          {
+            occurredAt: event.occurredAt,
+            metric: 'WATCH_RATIO',
+            observedValue: ratio(watched, duration),
+            thresholdValue: settings.engagementThreshold,
+            ruleVersion: WATCH_RATIO_RULE,
+            watchedSeconds: watched,
+            videoDurationSeconds: duration,
+          },
+        ],
+      };
+    });
+  } catch (e) {
+    if (e instanceof NotSignedInError) return { saved: false, stale: true };
+    throw e;
+  }
+  return saved ? { saved: true } : { saved: false, ...(refused ? {} : { stale: true }) };
 }
 
 function isFiniteNonNegative(n: unknown): n is number {

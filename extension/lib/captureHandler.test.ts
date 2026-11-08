@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { signInAs } from '../test/helpers';
+import { ALICE, BOB, signInAs } from '../test/helpers';
 import { handleCapture, isYouTubeSender } from './captureHandler';
 import { ConsentManager } from './consentManager';
 import { buildVideoItem } from './engagement';
@@ -30,6 +30,13 @@ async function ready() {
   await ExtensionStorage.updateSettings({ trackingPaused: false });
 }
 
+/** What the content script holds after an allowed `capture-check`. */
+async function allowed() {
+  const answer = await handleCapture({ type: 'capture-check', url: TAB });
+  if (!('uid' in answer)) throw new Error('capture not allowed');
+  return { uid: answer.uid, epoch: answer.epoch };
+}
+
 beforeEach(() => {
   fakeBrowser.reset();
 });
@@ -42,6 +49,8 @@ describe('capture-check (R-3)', () => {
       allowed: true,
       threshold: 0.3,
       continuationTimeSec: 8,
+      uid: ALICE.uid,
+      epoch: expect.any(Number),
     });
   });
 
@@ -65,7 +74,7 @@ describe('capture-video (R-10, R-14)', () => {
     await ready();
     const item = video();
     item.events[0]!.observedValue = 0.99; // a sender's claim is not trusted
-    expect(await handleCapture({ type: 'capture-video', item })).toEqual({ saved: true });
+    expect(await handleCapture({ type: 'capture-video', item, ...(await allowed()) })).toEqual({ saved: true });
     const queue = await ExtensionStorage.loadPending();
     expect(queue).toHaveLength(1);
     expect(queue[0]).toMatchObject({ platform: 'YOUTUBE', platformItemId: ID, sourceUrl: WATCH, title: 'A video' });
@@ -80,8 +89,9 @@ describe('capture-video (R-10, R-14)', () => {
     ['threshold raised', () => ExtensionStorage.updateSettings({ engagementThreshold: 0.5 })],
   ])('not saved when %s at save time', async (_name, change) => {
     await ready();
+    const checked = await allowed();
     await change();
-    expect(await handleCapture({ type: 'capture-video', item: video() })).toEqual({ saved: false });
+    expect(await handleCapture({ type: 'capture-video', item: video(), ...checked })).toMatchObject({ saved: false });
     await signInAs();
     expect(await ExtensionStorage.loadPending()).toEqual([]);
   });
@@ -89,7 +99,7 @@ describe('capture-video (R-10, R-14)', () => {
   test('not saved below the 5 s gate', async () => {
     await ready();
     const item = video({ watchedSeconds: 3, durationSeconds: 20 });
-    expect(await handleCapture({ type: 'capture-video', item })).toEqual({ saved: false });
+    expect(await handleCapture({ type: 'capture-video', item, ...(await allowed()) })).toEqual({ saved: false });
   });
 
   const broken: Array<[string, (i: CaptureFields) => void]> = [
@@ -108,10 +118,38 @@ describe('capture-video (R-10, R-14)', () => {
     await ready();
     const item = video();
     breakIt(item);
-    expect(await handleCapture({ type: 'capture-video', item })).toEqual({ saved: false });
+    expect(await handleCapture({ type: 'capture-video', item, ...(await allowed()) })).toMatchObject({ saved: false });
     expect(await ExtensionStorage.loadPending()).toEqual([]);
   });
 
+  test('a check made for one account cannot save into another account', async () => {
+    await ready();
+    const checked = await allowed();
+    await signInAs(BOB); // Bob has no consent and tracking is paused
+    expect(await handleCapture({ type: 'capture-video', item: video(), ...checked })).toEqual({ saved: false, stale: true });
+    expect(await ExtensionStorage.loadPending()).toEqual([]);
+  });
+
+  test('pausing and resuming, or renewing consent, voids earlier checks', async () => {
+    await ready();
+    const checked = await allowed();
+    await ExtensionStorage.updateSettings({ trackingPaused: true });
+    await ExtensionStorage.updateSettings({ trackingPaused: false });
+    expect(await handleCapture({ type: 'capture-video', item: video(), ...checked })).toEqual({ saved: false, stale: true });
+    expect(await handleCapture({ type: 'capture-video', item: video(), ...(await allowed()) })).toEqual({ saved: true });
+  });
+
+  test('a save racing a pause never lands after the pause', async () => {
+    await ready();
+    const checked = await allowed();
+    const [answer] = await Promise.all([
+      handleCapture({ type: 'capture-video', item: video(), ...checked }),
+      ExtensionStorage.updateSettings({ trackingPaused: true }),
+    ]);
+    const queued = (await ExtensionStorage.loadPending()).length;
+    expect(queued).toBe(answer && 'saved' in answer && answer.saved ? 1 : 0);
+    expect(await ExtensionStorage.getSettings()).toMatchObject({ trackingPaused: true });
+  });
 });
 
 describe('isYouTubeSender (R-14)', () => {
