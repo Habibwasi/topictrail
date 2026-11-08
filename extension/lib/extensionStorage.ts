@@ -36,13 +36,6 @@ const pendingSwitchItem = storage.defineItem<PendingSwitch | null>('session:pend
 /** Shown on the sign-in screen after the session ended by itself (R-10). */
 const signInNoticeItem = storage.defineItem<'SESSION_EXPIRED' | null>('local:signInNotice', { fallback: null });
 
-/** Keys written by BAC-26 builds, before accounts existed. Moved on first sign-in (R-8). */
-const LEGACY_KEYS = {
-  settings: 'local:settings',
-  pending: 'local:pendingItems',
-  consent: 'local:consent',
-} as const;
-
 type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState';
 const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = ['settings', 'pendingItems', 'consent', 'failedItems', 'syncState'];
 
@@ -241,20 +234,6 @@ async function requireActive(): Promise<AccountStore> {
   return store;
 }
 
-/** Moves BAC-26 data into `uid`. Runs inside the lock. */
-async function adoptLegacyData(uid: string): Promise<void> {
-  const [settings, pending, consent] = await Promise.all([
-    storage.getItem<UserSettings>(LEGACY_KEYS.settings),
-    storage.getItem<PendingItem[]>(LEGACY_KEYS.pending),
-    storage.getItem<StoredConsent>(LEGACY_KEYS.consent),
-  ]);
-  if (settings === null && pending === null && consent === null) return;
-  if (settings && (await storage.getItem(accountKey(uid, 'settings'))) === null) await set(uid, 'settings', settings);
-  if (consent && (await storage.getItem(accountKey(uid, 'consent'))) === null) await set(uid, 'consent', consent);
-  if (pending?.length) await set(uid, 'pendingItems', [...(await get<PendingItem[]>(uid, 'pendingItems', [])), ...pending]);
-  await storage.removeItems(Object.values(LEGACY_KEYS));
-}
-
 export const ExtensionStorage = {
   /** Storage of a given account, used by the sync client so a switch mid-sync cannot mix accounts. */
   forAccount: accountStore,
@@ -274,7 +253,6 @@ export const ExtensionStorage = {
   setActiveAccount(account: Account | null): Promise<void> {
     return locked(async () => {
       if (account) {
-        await adoptLegacyData(account.uid);
         await lastAccountItem.setValue(account);
       }
       await activeAccountItem.setValue(account);

@@ -24,7 +24,7 @@ All four must pass (R-23).
 | `pendingCountFor(A)` while B is active returns A's count | R-7 |
 | `deleteAccountData(A)` removes only A's keys | R-7 |
 | With no active account, `savePending` refuses and `getSettings` returns paused | R-8 |
-| BAC-26 keys are moved into the first account that signs in and then removed | R-8 |
+| BAC-26 keys are not moved into any account, not read, and left untouched | R-8 |
 | The BAC-26 storage tests still pass with an active test account | R-6 |
 
 ### `lib/syncClient.test.ts`

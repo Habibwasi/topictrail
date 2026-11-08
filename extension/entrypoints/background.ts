@@ -81,6 +81,8 @@ export default defineBackground(() => {
       const count = (await ExtensionStorage.loadPending()).length;
       if (account && seen?.uid === account.uid && count > seen.count) scheduler.noteNewItem();
       seen = account ? { uid: account.uid, count } : null;
+      // A consent change (notably a withdrawal) reaches the server soon, not at the next period.
+      if (account && (await ExtensionStorage.getConsent())?.synced === false) scheduler.noteNewItem();
     })();
   });
 
