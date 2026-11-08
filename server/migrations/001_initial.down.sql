@@ -1,4 +1,5 @@
 -- BAC-28 draft: reverse only the objects owned by this migration.
+DROP TABLE upload_receipts;
 DROP TABLE engagement_events;
 DROP TABLE content_items;
 DROP TABLE consent_records;

@@ -183,3 +183,27 @@ def test_email_consent_history_and_watch_duration(db):
             "VALUES (%s,%s,%s,now(),'WATCH_RATIO',0.5,0.1,'v1',1,NULL)",
             (uuid.uuid4(), a, item_id),
         )
+
+
+def receipt(conn, owner, client_id, content):
+    conn.execute(
+        "INSERT INTO upload_receipts (user_id,client_item_id,content_item_id) VALUES (%s,%s,%s)",
+        (owner, client_id, content),
+    )
+
+
+def test_receipts_remember_every_capture_id_and_stay_with_the_owner(db):
+    migrate(db, "up")
+    alice, bob, content = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    user(db, alice)
+    user(db, bob)
+    item(db, content, alice)
+    first = uuid.uuid4()
+    receipt(db, alice, first, content)
+    receipt(db, alice, uuid.uuid4(), content)  # a second capture id for the same URL
+    with pytest.raises(psycopg.errors.UniqueViolation):  # a retried id is a duplicate
+        receipt(db, alice, first, content)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):  # another user's item is refused
+        receipt(db, bob, uuid.uuid4(), content)
+    db.execute("DELETE FROM users WHERE id = %s", (alice,))
+    assert db.execute("SELECT count(*) FROM upload_receipts").fetchone()[0] == 0
