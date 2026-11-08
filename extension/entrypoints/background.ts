@@ -49,16 +49,17 @@ export default defineBackground(() => {
 
   const scheduler = createSyncScheduler({
     now: () => Date.now(),
-    createClient: (account) =>
+    createClient: (account, session) =>
       apiBaseUrl
         ? createSyncClient({
             baseUrl: apiBaseUrl,
             fetch: (input, init) => fetch(input, init),
-            getIdToken: auth.getIdToken,
+            getIdToken: session.getIdToken,
+            signal: session.signal,
             store: ExtensionStorage.forAccount(account.uid),
           })
         : null,
-    onSessionExpired: () => auth.expireSession(),
+    sessionFor: auth.sessionFor,
     setRetryAt: async (at) => {
       if (at === null) await browser.alarms.clear(RETRY_ALARM);
       else await browser.alarms.create(RETRY_ALARM, { when: at });
@@ -81,6 +82,8 @@ export default defineBackground(() => {
       const count = (await ExtensionStorage.loadPending()).length;
       if (account && seen?.uid === account.uid && count > seen.count) scheduler.noteNewItem();
       seen = account ? { uid: account.uid, count } : null;
+      // A consent change (notably a withdrawal) reaches the server soon, not at the next period.
+      if (account && (await ExtensionStorage.getConsent())?.synced === false) scheduler.noteNewItem();
     })();
   });
 

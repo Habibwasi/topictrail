@@ -16,16 +16,19 @@ let sessionExpired: number;
 function scheduler(overrides: Partial<SchedulerDeps> = {}) {
   return createSyncScheduler({
     now: () => clock,
-    createClient: (account) =>
+    sessionFor: () => ({
+      signal: new AbortController().signal,
+      getIdToken: async () => 'token-alice',
+      expire: async () => { sessionExpired += 1; },
+    }),
+    createClient: (account, session) =>
       createSyncClient({
         baseUrl: BASE_URL,
         fetch: api.fetch,
-        getIdToken: async () => 'token-alice',
+        getIdToken: session.getIdToken,
+        signal: session.signal,
         store: ExtensionStorage.forAccount(account.uid),
       }),
-    onSessionExpired: async () => {
-      sessionExpired += 1;
-    },
     setRetryAt: async (at) => {
       retryAt.push(at);
     },

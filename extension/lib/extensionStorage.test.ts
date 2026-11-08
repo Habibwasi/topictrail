@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { ALICE, BOB, capture, signInAs } from '../test/helpers';
-import { accountKey, ExtensionStorage, NotSignedInError } from './extensionStorage';
+import { ExtensionStorage, NotSignedInError } from './extensionStorage';
+import { CONSENT_VERSION } from './consentVersion';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -165,22 +166,20 @@ test('signed out: savePending refuses, settings read as paused, account data is 
   expect((await ExtensionStorage.getLastAccount())?.uid).toBe(ALICE.uid);
 });
 
-test('BAC-26 data is moved into the first account that signs in, then removed', async () => {
+test('BAC-26 data with no owner is never given to an account', async () => {
   await ExtensionStorage.setActiveAccount(null);
   await fakeBrowser.storage.local.clear();
-  const legacyItem = { ...capture(9), clientItemId: 'legacy-1', archiveGeneration: 0 };
-  await fakeBrowser.storage.local.set({
-    pendingItems: [legacyItem],
+  const legacy = {
+    pendingItems: [{ ...capture(9), clientItemId: 'legacy-1', archiveGeneration: 0 }],
     settings: { trackingPaused: false },
     consent: { record: { consentVersion: 'v', allowedTypes: ['VIDEO'], givenAt: 'x' }, synced: false },
-  });
+  };
+  await fakeBrowser.storage.local.set(legacy);
   await signInAs(BOB);
-  expect((await ExtensionStorage.loadPending()).map((i) => i.clientItemId)).toEqual(['legacy-1']);
-  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(false);
-  expect(await ExtensionStorage.getConsent()).not.toBeNull();
-  const rest = await fakeBrowser.storage.local.get(['pendingItems', 'settings', 'consent']);
-  expect(rest).toEqual({});
-  expect(await fakeBrowser.storage.local.get(accountKey(BOB.uid, 'pendingItems').slice('local:'.length))).not.toEqual({});
+  expect(await ExtensionStorage.loadPending()).toEqual([]);
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  expect(await ExtensionStorage.getConsent()).toBeNull();
+  expect(await fakeBrowser.storage.local.get(['pendingItems', 'settings', 'consent'])).toEqual(legacy);
 });
 
 test('changing trackingPaused marks the settings push; server settings keep it while marked', async () => {
@@ -213,8 +212,22 @@ test("watchActive fires for the active account's changes and for account switche
   await signInAs(BOB);
   await vi.waitFor(() => expect(cb).toHaveBeenCalled());
   cb.mockClear();
-  await ExtensionStorage.forAccount(ALICE.uid).savePending(capture(2));
+  await expect(ExtensionStorage.forAccount(ALICE.uid).savePending(capture(2))).rejects.toThrow(NotSignedInError);
   await new Promise((r) => setTimeout(r, 10));
   expect(cb).not.toHaveBeenCalled();
   stop();
+});
+
+test('a stale writer cannot recreate data of an account that is no longer active', async () => {
+  const alice = ExtensionStorage.forAccount(ALICE.uid);
+  const consent = { record: { consentVersion: CONSENT_VERSION, allowedTypes: ['ARTICLE' as const], givenAt: new Date().toISOString(), revokedAt: null }, synced: true };
+  await ExtensionStorage.setConsent(consent);
+  await ExtensionStorage.setActiveAccount(null);
+  await ExtensionStorage.deleteAccountData(ALICE.uid);
+  await signInAs(BOB);
+  await expect(alice.setConsent({ ...consent, synced: false })).rejects.toThrow(NotSignedInError);
+  await expect(alice.markConsentSynced(consent)).rejects.toThrow(NotSignedInError);
+  await expect(alice.updateSyncState({ failures: 1 })).rejects.toThrow(NotSignedInError);
+  expect(await alice.getConsent()).toBeNull();
+  expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(0);
 });

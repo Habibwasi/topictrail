@@ -36,13 +36,6 @@ const pendingSwitchItem = storage.defineItem<PendingSwitch | null>('session:pend
 /** Shown on the sign-in screen after the session ended by itself (R-10). */
 const signInNoticeItem = storage.defineItem<'SESSION_EXPIRED' | null>('local:signInNotice', { fallback: null });
 
-/** Keys written by BAC-26 builds, before accounts existed. Moved on first sign-in (R-8). */
-const LEGACY_KEYS = {
-  settings: 'local:settings',
-  pending: 'local:pendingItems',
-  consent: 'local:consent',
-} as const;
-
 type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState';
 const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = ['settings', 'pendingItems', 'consent', 'failedItems', 'syncState'];
 
@@ -56,6 +49,18 @@ export function accountKey(uid: string, name: AccountKeyName): StorageItemKey {
 // web-platform locks in a content script belong to the host page's origin.
 async function locked<T>(fn: () => Promise<T>): Promise<T> {
   return await navigator.locks.request('topictrail-storage-write', fn);
+}
+
+/**
+ * A write for `uid`: checked against the active account inside the lock, so a
+ * sync or popup action that started for an account cannot recreate its data after
+ * a sign-out, switch or deletion (BAC-32 privacy review).
+ */
+async function write<T>(uid: string, fn: () => Promise<T>): Promise<T> {
+  return locked(async () => {
+    if ((await activeAccountItem.getValue())?.uid !== uid) throw new NotSignedInError();
+    return fn();
+  });
 }
 
 async function get<T>(uid: string, name: AccountKeyName, fallback: T): Promise<T> {
@@ -89,7 +94,7 @@ function accountStore(uid: string) {
      * settings push (BAC-32 R-17).
      */
     updateSettings(partial: Partial<UserSettings>): Promise<UserSettings> {
-      return locked(async () => {
+      return write(uid, async () => {
         const next = { ...(await readSettings()), ...partial };
         await set(uid, 'settings', next);
         if ('trackingPaused' in partial) {
@@ -104,7 +109,7 @@ function accountStore(uid: string) {
      * a local change is not pushed yet (BAC-26 decision 4).
      */
     applyServerSettings(server: UserSettings): Promise<UserSettings> {
-      return locked(async () => {
+      return write(uid, async () => {
         const [local, state] = await Promise.all([readSettings(), readSyncState()]);
         const next: UserSettings = {
           engagementThreshold: server.engagementThreshold,
@@ -120,7 +125,7 @@ function accountStore(uid: string) {
 
     /** Clears the push flag, unless the value changed again since it was sent. */
     markSettingsPushed(sent: Pick<UserSettings, 'trackingPaused'>): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         const [local, state] = await Promise.all([readSettings(), readSyncState()]);
         if (local.trackingPaused === sent.trackingPaused) {
           await set(uid, 'syncState', { ...state, settingsDirty: false });
@@ -133,12 +138,12 @@ function accountStore(uid: string) {
     },
 
     setConsent(consent: StoredConsent | null): Promise<void> {
-      return locked(() => set(uid, 'consent', consent));
+      return write(uid, () => set(uid, 'consent', consent));
     },
 
     /** Marks consent as known to the server, unless it changed while it was being sent. */
     markConsentSynced(sent: StoredConsent): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         const current = await get<StoredConsent | null>(uid, 'consent', null);
         if (current && JSON.stringify(current.record) === JSON.stringify(sent.record)) {
           await set(uid, 'consent', { ...current, synced: true });
@@ -148,7 +153,7 @@ function accountStore(uid: string) {
 
     /** Adds an item. Idempotent when `clientItemId` is already queued (BAC-26 R-16). */
     savePending(fields: CaptureFields & { clientItemId?: string }): Promise<PendingItem> {
-      return locked(async () => {
+      return write(uid, async () => {
         const queue = await readPending();
         const existing = fields.clientItemId ? queue.find((i) => i.clientItemId === fields.clientItemId) : undefined;
         if (existing) return existing;
@@ -167,7 +172,7 @@ function accountStore(uid: string) {
     loadPending: readPending,
 
     removeSent(ids: string[]): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         if (ids.length === 0) return;
         const drop = new Set(ids);
         await set(uid, 'pendingItems', (await readPending()).filter((i) => !drop.has(i.clientItemId)));
@@ -176,12 +181,12 @@ function accountStore(uid: string) {
 
     /** Empties the queue. Used by `ConsentManager.revoke()`. */
     clearPending(): Promise<void> {
-      return locked(() => set(uid, 'pendingItems', []));
+      return write(uid, () => set(uid, 'pendingItems', []));
     },
 
     /** Moves items the server keeps refusing as invalid out of the queue (BAC-32 R-15). */
     moveToFailed(ids: string[]): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         if (ids.length === 0) return;
         const move = new Set(ids);
         const queue = await readPending();
@@ -196,7 +201,7 @@ function accountStore(uid: string) {
 
     /** Deletes items from the "couldn't upload" list; no ids deletes them all. */
     deleteFailed(ids?: string[]): Promise<void> {
-      return locked(async () => {
+      return write(uid, async () => {
         if (!ids) return set(uid, 'failedItems', []);
         const drop = new Set(ids);
         await set(uid, 'failedItems', (await readFailed()).filter((f) => !drop.has(f.item.clientItemId)));
@@ -206,7 +211,7 @@ function accountStore(uid: string) {
     getSyncState: readSyncState,
 
     updateSyncState(partial: Partial<SyncState>): Promise<SyncState> {
-      return locked(async () => {
+      return write(uid, async () => {
         const next = { ...(await readSyncState()), ...partial };
         await set(uid, 'syncState', next);
         return next;
@@ -229,20 +234,6 @@ async function requireActive(): Promise<AccountStore> {
   return store;
 }
 
-/** Moves BAC-26 data into `uid`. Runs inside the lock. */
-async function adoptLegacyData(uid: string): Promise<void> {
-  const [settings, pending, consent] = await Promise.all([
-    storage.getItem<UserSettings>(LEGACY_KEYS.settings),
-    storage.getItem<PendingItem[]>(LEGACY_KEYS.pending),
-    storage.getItem<StoredConsent>(LEGACY_KEYS.consent),
-  ]);
-  if (settings === null && pending === null && consent === null) return;
-  if (settings && (await storage.getItem(accountKey(uid, 'settings'))) === null) await set(uid, 'settings', settings);
-  if (consent && (await storage.getItem(accountKey(uid, 'consent'))) === null) await set(uid, 'consent', consent);
-  if (pending?.length) await set(uid, 'pendingItems', [...(await get<PendingItem[]>(uid, 'pendingItems', [])), ...pending]);
-  await storage.removeItems(Object.values(LEGACY_KEYS));
-}
-
 export const ExtensionStorage = {
   /** Storage of a given account, used by the sync client so a switch mid-sync cannot mix accounts. */
   forAccount: accountStore,
@@ -262,7 +253,6 @@ export const ExtensionStorage = {
   setActiveAccount(account: Account | null): Promise<void> {
     return locked(async () => {
       if (account) {
-        await adoptLegacyData(account.uid);
         await lastAccountItem.setValue(account);
       }
       await activeAccountItem.setValue(account);
