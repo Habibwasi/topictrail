@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — Remove key aliases during local destruction
+
+**Who:** Samuel with Codex.
+
+**Why:** Interrupted local key creation could leave a temporary hard link to a key after destruction.
+
+**What changed:** Local destruction removes temporary key files, including on retry. An unwrap that loses a race with destruction reports a destroyed key. Tests cover both cases, and the server README explains the lifetime of an open cipher.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — BAC-32: clarify account isolation
 
 **Who:** Samuel, during PR review.
@@ -13,6 +25,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
 
 **Backup:** Git history.
+
+## 2026-11-03 — Encryption module implemented (BAC-29)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
+
+**What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Spec files for BAC-29 (encryption module)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-29 blocks BAC-33 (sync endpoints) and the end-of-sprint demo.
+
+**What changed:** New `docs/specs/BAC-29-encryption-module/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). Four decisions are open for review, including storing both data keys in the single `wrappedDataKey` column and how account creation calls key provisioning (PR #18). `OVERVIEW.md` lists the new spec folder.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
 
