@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — BAC-27 dashboard skeleton
+
+**Who:** Samuel with Codex.
+
+**Why:** Add the first authenticated dashboard slice with safe captured-text rendering.
+
+**What changed:** Added Google sign-in via Firebase, bearer-token item loading, plain-text title rendering, safe link protocols, restrictive Firebase Hosting headers and BAC-27 spec records. No API rewrite is configured because the base server has no item endpoint and no verified Cloud Run target; Hosting no longer has a catch-all rewrite that could return HTML for API requests.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
