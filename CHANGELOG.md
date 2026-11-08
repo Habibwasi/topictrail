@@ -4,6 +4,36 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — BAC-32: clarify account isolation
+
+**Who:** Samuel, during PR review.
+
+**Why:** Unowned legacy data and consent must not be assigned to the first person who signs in.
+
+**What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
+
+**Backup:** Git history.
+
+## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** Habib settled the four open decisions in the BAC-32 draft.
+
+**What changed:** `docs/specs/BAC-32-extension-sign-in-and-upload/` reworked. Sign-in is now required before consent and tracking. The queue, consent and settings are stored per account; switching accounts warns and offers to keep or delete the other account's waiting items, instead of clearing them. Items the server rejects as invalid move to a "couldn't upload" list that the user can see. Sign-in uses `launchWebAuthFlow` with the Firebase SDK's extension build instead of hand-written REST calls. Host permissions shrink to the API origin. Requirements renumbered (R-1 to R-26). No code, schema or API change yet.
+
+**Backup:** Git history.
+
+## 2026-10-31 — BAC-32: draft spec for extension sign-in and upload
+
+**Who:** Habib (drafted with Claude Code); Samuel to review.
+
+**Why:** Spec-driven rule: the spec comes before the code. BAC-32 is in progress.
+
+**What changed:** New `docs/specs/BAC-32-extension-sign-in-and-upload/` (requirement, plan, validation, changelog). Three points go beyond the Linear text: the extension must push `trackingPaused` to the server, because new users start paused and uploads would get `409`; the manifest needs `identity`, `alarms` and host permissions (replaces BAC-26 R-21); a different account signing in clears the pending queue. No code, schema or API change yet.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.
