@@ -19,9 +19,10 @@ This issue produces a spec, so it is validated in two steps: review of the spec 
 | 3 s video watched fully: qualified (checkpoint is min(5, duration)) | R-3 |
 | Seek from 0:10 to 0:50: the 40 s jump adds nothing | R-1 |
 | Tab hidden or ad playing: time does not count | R-1 |
+| Paused 0.2 s after the last time update: that 0.2 s counts; time while paused does not | R-1 |
 | Watched 150 s of a 100 s video: `observedValue` is 1 | R-2 |
 | Threshold set to 0.5 in settings: event `thresholdValue` is 0.5 | R-4 |
-| Live stream: never qualifies | R-5 |
+| Live stream, including one that reports a finite length: never qualifies | R-5 |
 | Page open 10 minutes in a background tab: `activeDwellSeconds` is 0 | R-6 |
 | No input for 31 s: dwell stops counting until the next input | R-6 |
 | Page shorter than the window: depth 1 | R-7 |

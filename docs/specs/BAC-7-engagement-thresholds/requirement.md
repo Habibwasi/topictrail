@@ -23,11 +23,11 @@ Fix the rule that decides when a video or a web page counts as "consumed", with 
 
 ### Video (YouTube, `metric = WATCH_RATIO`, `ruleVersion = watch-ratio-v1`)
 
-- **R-1** `watchedSeconds` counts only time when the video is playing, the tab is visible and no ad is playing. Seconds skipped by seeking do not count (the no-skip rule); a jump of more than 2 s between two time updates is a seek.
+- **R-1** `watchedSeconds` counts only time when the video is playing, the tab is visible and no ad is playing. Seconds skipped by seeking do not count (the no-skip rule); a jump of more than 2 s between two time updates is a seek. The stretch that ends in a pause or the end of the video still counts (it was played), as long as the tab is visible and no ad shows.
 - **R-2** `observedValue = min(1, watchedSeconds ÷ videoDurationSeconds)`. Replays add to `watchedSeconds` within one page visit, but the ratio is capped at 1 (the schema keeps the best ratio per item, so a replay never creates a second item).
 - **R-3** The video qualifies when `observedValue ≥ engagementThreshold` (user setting, default **0.1** *proposed*, range 0 to 1) **and** `watchedSeconds ≥ min(continuationTimeSec, videoDurationSeconds)` (default **5 s**, from Li et al. 2024). For videos under about 50 s (Shorts) the 5-second checkpoint is the binding condition; for longer videos the ratio is.
 - **R-4** One event is recorded when the video first qualifies; `thresholdValue` is the `engagementThreshold` in force at that moment.
-- **R-5** Live streams and videos with no finite duration are never captured.
+- **R-5** Live streams and videos with no finite duration are never captured. A live stream can report a finite, fixed length (found in BAC-8 check M7), so it is recognised from the player, not from the length.
 
 ### Web page (`contentType = ARTICLE`, `ruleVersion = web-dwell-scroll-v1`)
 
@@ -52,7 +52,7 @@ Fix the rule that decides when a video or a web page counts as "consumed", with 
 
 1. **The 5-second checkpoint is a gate (R-3), not only a logged signal.** BAC-7's text calls it "secondary". Making it a gate is what gives it an effect for Shorts, since 10% of a 20 s video is only 2 s.
 2. **Web values are proposed, not evidence-based.** 30 s, 25% and the 30 s idle cutoff need Samuel's review (he owns BAC-9) and testing on real pages.
-3. **Replay cap and ad exclusion (R-1, R-2).** The ad check depends on what YouTube's player exposes; BAC-8 confirms it can be done.
+3. **Replay cap and ad exclusion (R-1, R-2).** Confirmed by BAC-8: the player exposes the ad state, and a pre-roll ad does not count (check M6 passed in real Chrome).
 
 ## 5. Consistency
 
