@@ -4,6 +4,72 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-08 — Remove key aliases during local destruction
+
+**Who:** Samuel with Codex.
+
+**Why:** Interrupted local key creation could leave a temporary hard link to a key after destruction.
+
+**What changed:** Local destruction removes temporary key files, including on retry. An unwrap that loses a race with destruction reports a destroyed key. Tests cover both cases, and the server README explains the lifetime of an open cipher.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — BAC-32: clarify account isolation
+
+**Who:** Samuel, during PR review.
+
+**Why:** Unowned legacy data and consent must not be assigned to the first person who signs in.
+
+**What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
+
+**Backup:** Git history.
+
+## 2026-11-03 — Encryption module implemented (BAC-29)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
+
+**What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Spec files for BAC-29 (encryption module)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-29 blocks BAC-33 (sync endpoints) and the end-of-sprint demo.
+
+**What changed:** New `docs/specs/BAC-29-encryption-module/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). Four decisions are open for review, including storing both data keys in the single `wrappedDataKey` column and how account creation calls key provisioning (PR #18). `OVERVIEW.md` lists the new spec folder.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** Habib settled the four open decisions in the BAC-32 draft.
+
+**What changed:** `docs/specs/BAC-32-extension-sign-in-and-upload/` reworked. Sign-in is now required before consent and tracking. The queue, consent and settings are stored per account; switching accounts warns and offers to keep or delete the other account's waiting items, instead of clearing them. Items the server rejects as invalid move to a "couldn't upload" list that the user can see. Sign-in uses `launchWebAuthFlow` with the Firebase SDK's extension build instead of hand-written REST calls. Host permissions shrink to the API origin. Requirements renumbered (R-1 to R-26). No code, schema or API change yet.
+
+**Backup:** Git history.
+
+## 2026-10-31 — BAC-32: draft spec for extension sign-in and upload
+
+**Who:** Habib (drafted with Claude Code); Samuel to review.
+
+**Why:** Spec-driven rule: the spec comes before the code. BAC-32 is in progress.
+
+**What changed:** New `docs/specs/BAC-32-extension-sign-in-and-upload/` (requirement, plan, validation, changelog). Three points go beyond the Linear text: the extension must push `trackingPaused` to the server, because new users start paused and uploads would get `409`; the manifest needs `identity`, `alarms` and host permissions (replaces BAC-26 R-21); a different account signing in clears the pending queue. No code, schema or API change yet.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — BAC-39: open API defaults decided
 
 **Who:** Habib (decisions agreed in Claude Code session; Samuel to confirm in the PR review).
