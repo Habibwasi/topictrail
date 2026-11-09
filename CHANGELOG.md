@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-30 privacy notice proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare consent and privacy wording for peer review while the project confirms its data flows and research arrangements.
+
+**What changed:** Added an explicitly incomplete notice draft and review notes under `docs/proposals/bac30-privacy-notice/`. No participant-facing notice or shared requirements document was changed.
+
+**Backup:** Git history.
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
