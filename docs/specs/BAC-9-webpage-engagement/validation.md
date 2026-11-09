@@ -1,7 +1,7 @@
 # BAC-9 validation
 
-- Deterministic tests: visible-active time accumulates, hidden or idle time does not; threshold boundaries and resets are correct.
-- Scroll tests: no division by zero on short pages; progress stays bounded; document changes do not falsely establish engagement.
-- Privacy tests: no data is uploaded or persisted by the prototype; integrated capture remains disabled absent account, consent, tracking and eligibility.
-- Manual validation: 5–10 varied real articles, including visible idle and background cases, with a results table and known limitations.
-- Status: no implementation or article testing has been performed in this proposal.
+- **Passed in deterministic unit tests:** active visible dwell starts only after direct activity; hidden and idle intervals do not accrue; recent activity resumes after a hidden tab; configurable dwell/scroll boundaries and rule version are applied.
+- **Passed in deterministic unit tests:** non-scrollable range stays unknown; depth is bounded; a document shrink by itself cannot increase depth; invalid rule values are rejected.
+- **Privacy by construction:** the isolated probe reads only visibility, trusted input, scroll position and viewport/document dimensions. It has no persistence, upload or production-capture integration. No test used personal browsing data.
+- **Still required:** manually validate 5–10 varied real articles, including visible-idle and background-tab cases; document outcomes, false positives/negatives and limitations before deciding thresholds.
+- **Status:** synthetic behavior verified; real-article validation incomplete. No production integration or capture is authorized by this prototype.

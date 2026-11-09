@@ -1,6 +1,6 @@
 # BAC-9 webpage engagement proof of concept
 
-Status: proposal for review. This does not authorize collection of real user browsing data.
+Status: isolated prototype implemented; real-article validation and threshold decisions remain open. This does not authorize collection of real user browsing data.
 
 - R1: Measure elapsed dwell time only while a supported article page is visible and the user is active; stop or reset according to a documented, testable idle rule. A visible tab alone is not proof of reading.
 - R2: Measure scroll progress without retaining page contents or a detailed browsing trace. Handle short, non-scrollable and dynamically changing pages explicitly.

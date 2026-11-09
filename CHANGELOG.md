@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — Implement isolated BAC-9 engagement probe
+
+**Who:** Samuel.
+
+**Why:** Verify the provisional webpage-engagement logic without enabling collection or upload.
+
+**What changed:** Added the standalone `extension/poc/webpage-engagement/` observer, deterministic tests and usage/limitations notes. Updated the BAC-9 plan and validation status. Real-article checks remain pending.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — BAC-9 webpage engagement proposal
 
 **Who:** Samuel.
