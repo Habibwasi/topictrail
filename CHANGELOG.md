@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-9 webpage engagement proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare the webpage proof of concept while its engagement thresholds are under review.
+
+**What changed:** Added a draft requirements, plan and validation package. It does not capture, store or upload data.
+
+**Backup:** Git history.
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
