@@ -23,7 +23,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/project/` | Project proposal and research themes 1, 3 and 5. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
-| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-26-extension-skeleton/` and `BAC-32-extension-sign-in-and-upload/`. |
+| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/` and `BAC-32-extension-sign-in-and-upload/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
 | `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 .docx + PDF). |
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). |

@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-09 — Merged with main after PR #15
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #16 review: conflicts with the account-isolation wording merged to main in PR #15.
+
+**What changed:** `requirement.md` keeps R-7 with **Cancel** and the warning that survives the popup closing; R-8 keeps the merged rule (unowned BAC-26 data and consent are never assigned, read or sent). `plan.md` no longer says BAC-26 keys are moved into the first account, and step 2 lists preservation tests instead of migration. `validation.md` takes main's R-8 row and uses the real name `waitingCountFor`. No code change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — Privacy review fixes: session binding, stale writes, withdrawal, ownerless data
 
 **Who:** Samuel (with T3 / Devin).
@@ -98,3 +110,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 **What changed:** New `requirement.md`, `plan.md`, `validation.md`. Upload client first, sign-in as a 2-hour spike with a test-token fallback. Findings that go beyond the Linear text: the extension must push `trackingPaused` to the server (R-15, the server starts users paused); the permissions grow beyond `storage` (R-19, replaces BAC-26 R-21); a different account signing in clears the queue (R-5). The class diagram changes (`SyncClient.updateSettings`, `BrowserExtension.signOut`) are planned with the code, not made now.
 
 **Backup:** Git history.
+
+## 2026-11-08 — Review alignment
+
+Preserve unowned legacy data and consent without assigning them to the first account; clarify 200 rejected IDs versus 422 isolation. The requirements, plan and validation were updated together. Previous versions are in Git history.
