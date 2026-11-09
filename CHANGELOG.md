@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-35/36 activity and sequence drafts
+
+**Who:** Samuel.
+
+**Why:** Prepare current browser-extension and web-application flows for team review.
+
+**What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
+
+**Backup:** Git history.
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
