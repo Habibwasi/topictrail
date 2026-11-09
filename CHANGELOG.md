@@ -4,6 +4,42 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-32: brought up to date with main
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
+
+**What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — Remove key aliases during local destruction
+
+**Who:** Samuel with Codex.
+
+**Why:** Interrupted local key creation could leave a temporary hard link to a key after destruction.
+
+**What changed:** Local destruction removes temporary key files, including on retry. An unwrap that loses a race with destruction reports a destroyed key. Tests cover both cases, and the server README explains the lifetime of an open cipher.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — BAC-32: clarify account isolation
+
+**Who:** Samuel, during PR review.
+
+**Why:** Unowned legacy data and consent must not be assigned to the first person who signs in.
+
+**What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — YouTube capture implemented (BAC-8)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -61,6 +97,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-03 — Encryption module implemented (BAC-29)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
+
+**What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — BAC-32: extension sign-in and upload implemented
 
 **Who:** Habib (with Claude Code); Samuel to review in the pull request.
@@ -75,6 +123,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Real Google sign-in is not tried in Chrome yet: the Firebase project does not exist (validation M3).
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-03 — Spec files for BAC-29 (encryption module)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-29 blocks BAC-33 (sync endpoints) and the end-of-sprint demo.
+
+**What changed:** New `docs/specs/BAC-29-encryption-module/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). Four decisions are open for review, including storing both data keys in the single `wrappedDataKey` column and how account creation calls key provisioning (PR #18). `OVERVIEW.md` lists the new spec folder.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
 
