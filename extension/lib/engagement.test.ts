@@ -49,6 +49,34 @@ describe('WatchTracker (R-5)', () => {
     expect(t.watchedSeconds).toBe(0);
   });
 
+  test('the step that ends in a pause counts; time while paused does not', () => {
+    const t = new WatchTracker();
+    play(t, 0, 4.75);
+    t.observe({ ...on, playing: false, position: 4.95 }); // paused 0.2 s after the last timeupdate
+    t.observe({ ...on, playing: false, position: 4.95 });
+    expect(t.watchedSeconds).toBeCloseTo(4.95);
+    play(t, 4.95, 5.2); // resuming adds the next steps only
+    expect(t.watchedSeconds).toBeCloseTo(5.2);
+  });
+
+  test('the step that ends the video counts', () => {
+    const t = new WatchTracker();
+    play(t, 0, 5.8);
+    t.observe({ ...on, playing: false, position: 6 }); // `ended`: paused at the full length
+    expect(t.watchedSeconds).toBeCloseTo(6);
+  });
+
+  test.each([
+    ['a seek', { playing: false, position: 30 }],
+    ['the tab being hidden', { playing: false, visible: false, position: 5 }],
+    ['an ad', { playing: false, adShowing: true, position: 5 }],
+  ])('a pause step does not count after %s', (_name, last) => {
+    const t = new WatchTracker();
+    play(t, 0, 4.75);
+    t.observe({ ...on, ...last });
+    expect(t.watchedSeconds).toBeCloseTo(4.75);
+  });
+
   test('hidden time in the middle is left out', () => {
     const t = new WatchTracker();
     play(t, 0, 10);

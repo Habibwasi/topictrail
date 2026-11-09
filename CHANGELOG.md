@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-8: PR #20 review fixes
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #20 review: the last playback step before a pause was lost, and a refused save was dropped silently.
+
+**What changed:** `extension/lib/engagement.ts` counts the step that ends in a pause or the end of the video (visible, no ad). `extension/lib/contentCaptureScript.ts` handles `{ saved: false }` on purpose (not resent) and retries failed sends no sooner than 5 s later. BAC-8 `requirement.md` (R-5, R-10), `plan.md`, `validation.md` and `CHANGELOG.md` updated. Branch merged with the updated BAC-32 branch.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-09 — BAC-32: brought up to date with main
 
 **Who:** Habib (with Claude Code).

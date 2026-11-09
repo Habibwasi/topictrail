@@ -31,7 +31,10 @@ interface Session {
   uid: string;
   epoch: number;
   tracker: WatchTracker;
+  /** Sent, or decided not to send: nothing more happens for this visit. */
   done: boolean;
+  /** After a failed send, the next attempt waits until this time (ms). */
+  retryAt: number;
   /** Development log: last 10-second step of watched time that was reported. */
   loggedStep: number;
   loggedLive: boolean;
@@ -91,6 +94,7 @@ export class ContentCaptureScript {
       epoch: answer.epoch,
       tracker: new WatchTracker(),
       done: false,
+      retryAt: Number.NEGATIVE_INFINITY,
       loggedStep: 0,
       loggedLive: false,
     };
@@ -142,6 +146,7 @@ export class ContentCaptureScript {
     if (adShowing || live) return;
     const duration = video.duration;
     if (!isEngaged(s.tracker.watchedSeconds, duration, s.settings)) return;
+    if (this.now().getTime() < s.retryAt) return; // an earlier send failed: wait before trying again
     s.done = true; // at most once per visit (R-10)
     const title = this.page.title();
     if (!title) {
@@ -158,16 +163,30 @@ export class ContentCaptureScript {
       threshold: s.settings.threshold,
       at: this.now(),
     });
+    /** The save did not happen: try again at a player event after `RECHECK_MS`. */
+    const retryLater = () => {
+      s.done = false;
+      s.retryAt = this.now().getTime() + RECHECK_MS;
+    };
     this.log(`qualified ${s.videoId}: watched ${s.tracker.watchedSeconds.toFixed(1)} s of ${duration.toFixed(0)} s, "${title}"`);
     this.send({ type: 'capture-video', item, uid: s.uid, epoch: s.epoch }).then(
-      (answer) => {
-        this.log(`background answer: ${JSON.stringify(answer)}`);
-        // Account or permissions changed while watching: drop the session, ask again, count from zero.
-        if ((answer as CaptureSaveResponse | null)?.stale && this.session === s) this.session = null;
+      (raw) => {
+        this.log(`background answer: ${JSON.stringify(raw)}`);
+        const answer = raw as CaptureSaveResponse | null | undefined;
+        if (typeof answer?.saved !== 'boolean') {
+          retryLater(); // no usable answer: the save may not have happened
+        } else if (answer.stale) {
+          // Account or permissions changed while watching: drop the session, ask again, count from zero.
+          if (this.session === s) this.session = null;
+        } else if (!answer.saved) {
+          // The background checked the item and refused it (invalid, or its rules say no).
+          // Sending the same item again would be refused again, so this visit stays done.
+          this.log(`${s.videoId} refused by the background; not sent again on this visit`);
+        }
       },
       (error) => {
         this.log('send failed', error);
-        s.done = false; // the save did not happen: try again at the next player event
+        retryLater();
       },
     );
   }

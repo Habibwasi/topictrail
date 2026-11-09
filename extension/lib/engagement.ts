@@ -26,6 +26,8 @@ export interface EngagementSettings {
 /**
  * Adds up the seconds actually watched (BAC-8 R-5): only while playing, visible and
  * ad-free, and only steps between 0 and 2 s, so seeks and ad clocks never count.
+ * The step that ends in a pause (or the end of the video) counts too, as long as the
+ * tab is still visible and no ad shows: it was played up to that point.
  */
 export class WatchTracker {
   private last: PlaybackReading | null = null;
@@ -38,14 +40,23 @@ export class WatchTracker {
   observe(reading: PlaybackReading): void {
     const prev = this.last;
     this.last = reading;
-    if (!prev || !counts(prev) || !counts(reading)) return;
+    if (!prev || !counts(prev) || !(counts(reading) || stoppedInView(reading))) return;
     const step = reading.position - prev.position;
     if (step > 0 && step <= MAX_STEP_SECONDS) this.watched += step;
   }
 }
 
+function inView(r: PlaybackReading): boolean {
+  return r.visible && !r.adShowing && Number.isFinite(r.position);
+}
+
 function counts(r: PlaybackReading): boolean {
-  return r.playing && r.visible && !r.adShowing && Number.isFinite(r.position);
+  return r.playing && inView(r);
+}
+
+/** Paused or ended, but still visible and ad-free: the step leading here was watched. */
+function stoppedInView(r: PlaybackReading): boolean {
+  return !r.playing && inView(r);
 }
 
 function validDuration(duration: number): boolean {

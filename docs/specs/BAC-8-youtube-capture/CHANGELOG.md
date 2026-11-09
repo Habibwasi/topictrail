@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-09 — PR #20 review: final playback step, refused and failed saves
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #20 review: a pause or the end of the video threw away the last playback step (up to about 0.25 s per pause), which could keep a short video under the 5 s minimum; and a `{ saved: false }` answer left the visit done silently.
+
+**What changed:**
+- `WatchTracker` (R-5): the step that ends in a pause or `ended` counts when the tab is visible and no ad shows. Seeks, hidden tabs and ads still add nothing.
+- `ContentCaptureScript` (R-10): `{ saved: false }` is logged and not sent again on that visit; a failed send or an answer without `saved` is retried no sooner than `RECHECK_MS` (5 s) later, instead of at every `timeupdate`.
+- `requirement.md` R-5 and R-10, `plan.md` and `validation.md` updated, with new tests for each case. Branch also brought up to date with the BAC-32 branch (which now includes main).
+- Not yet re-checked in real Chrome.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-04 — Manual checks M1–M10; live-stream fix
 
 **Who:** Checks run by Habib in real Chrome (`npm run dev`, `npm run mock-api`); fix written by Claude Code at Habib's request.

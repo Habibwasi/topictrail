@@ -49,7 +49,7 @@ The Linear issue started as a throwaway proof of concept. The sprint plan made i
 
 ### Measuring (BAC-7 R-1 to R-5)
 
-- **R-5** `watchedSeconds` grows only while the video plays, the tab is visible (`document.visibilityState === 'visible'`) and no ad is showing. Each step is the difference between two readings of the playback position; a step below 0 or above 2 s is a seek and adds nothing.
+- **R-5** `watchedSeconds` grows only while the video plays, the tab is visible (`document.visibilityState === 'visible'`) and no ad is showing. Each step is the difference between two readings of the playback position; a step below 0 or above 2 s is a seek and adds nothing. The step that ends in a pause or the end of the video counts too, as long as the tab is still visible and no ad shows, so the last moments before a pause are not lost.
 - **R-6** `observedValue = min(1, watchedSeconds ÷ durationSeconds)`. Replays within one visit keep adding to `watchedSeconds`; the ratio stays capped at 1.
 - **R-7** The video qualifies when `observedValue ≥ engagementThreshold` **and** `watchedSeconds ≥ min(continuationTimeSec, durationSeconds)`.
 - **R-8** Live streams, and videos whose duration is not a finite number above 0, are never captured. YouTube gives a live stream a finite, fixed length (the part that can be rewound), so the length can't tell; a video counts as live when its length is infinite or the player's time display is marked `ytp-live` (the "Live" badge button is in every player, so it is not used). Found in manual check M7.
@@ -57,7 +57,7 @@ The Linear issue started as a throwaway proof of concept. The sprint plan made i
 
 ### What is captured
 
-- **R-10** Each video is captured at most once per visit, when it first qualifies. The item has `platform = YOUTUBE`, `platformItemId = <video id>`, `sourceUrl = https://www.youtube.com/watch?v=<id>` (Shorts too), `contentType = VIDEO`, `title`, optional `description`, `capturedAt`, and one event: `metric = WATCH_RATIO`, `observedValue`, `thresholdValue = engagementThreshold`, `ruleVersion = watch-ratio-v1`, `watchedSeconds`, `videoDurationSeconds`, `occurredAt`.
+- **R-10** Each video is captured at most once per visit, when it first qualifies. The item has `platform = YOUTUBE`, `platformItemId = <video id>`, `sourceUrl = https://www.youtube.com/watch?v=<id>` (Shorts too), `contentType = VIDEO`, `title`, optional `description`, `capturedAt`, and one event: `metric = WATCH_RATIO`, `observedValue`, `thresholdValue = engagementThreshold`, `ruleVersion = watch-ratio-v1`, `watchedSeconds`, `videoDurationSeconds`, `occurredAt`. If the background refuses the item (`{ saved: false }`), it is not sent again on that visit. If the send fails or gets no usable answer, it is tried again no sooner than 5 s later.
 - **R-11** `title` is the video title without YouTube's suffix (" - YouTube") or notification count ("(3) "), trimmed and cut to 1000 characters. If no title can be read, nothing is captured.
 - **R-12** `description` is the page's meta description, if any, cut to 5000 characters, and only when the page's `og:url` names the same video (YouTube keeps the first page's meta tags when it moves to another video without reloading). No transcript, comments or other page text is read.
 - **R-13** The video ID in the item is the ID of the video that was measured; if the page shows a different video by the time the item is built, nothing is captured.

@@ -23,6 +23,7 @@ All four must pass (R-20).
 | A jump of +60 s (seek forward) adds nothing; steps after it count again | R-5 |
 | A jump backwards (seek back) adds nothing; replaying adds again | R-5, R-6 |
 | Readings while paused, while hidden, or while an ad shows add nothing | R-5 |
+| The step that ends in a pause or the end of the video counts; not after a seek, a hidden tab or an ad | R-5 |
 | The first reading after an ad ends adds nothing even if the position jumped | R-5 |
 | `ratio` is capped at 1 after watching a 20 s video three times | R-6 |
 | 600 s video: 59 s watched → not engaged; 60 s → engaged (threshold 0.1) | R-7 |
@@ -76,6 +77,9 @@ All four must pass (R-20).
 | A different video ID seen before the navigation callback ends the session | R-13 |
 | Live stream or hidden tab → nothing sent; no title → nothing sent | R-5, R-8, R-11 |
 | A 25 s Short qualifies after 5 s | R-7 |
+| A 6 s video paused at 5 s, 0.25 s after the last `timeupdate`, qualifies | R-5, R-7 |
+| A refused save (`{ saved: false }`) is not sent again on that visit | R-10 |
+| A failed send, or no usable answer, is retried only after `RECHECK_MS`, and not again once saved | R-10 |
 | Background gone (extension reloaded) → no error | R-18 |
 
 ### `manifest.test.ts`

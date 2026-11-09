@@ -27,7 +27,7 @@ extension/
 
 ### Step 1 – Rule, test first (2 h)
 `engagement.ts`:
-- `WatchTracker` takes readings `{ position, playing, visible, adShowing }` and keeps `watchedSeconds`. A reading only adds `position - lastPosition` when the previous and current readings were both playing, visible and ad-free, and the step is between 0 and 2 s (R-5). When an ad ends, the next reading only sets `lastPosition` (the jump from the ad's clock is not counted).
+- `WatchTracker` takes readings `{ position, playing, visible, adShowing }` and keeps `watchedSeconds`. A reading only adds `position - lastPosition` when the previous reading was playing, visible and ad-free, the current one is visible and ad-free (playing, or just paused or ended), and the step is between 0 and 2 s (R-5). When an ad ends, the next reading only sets `lastPosition` (the jump from the ad's clock is not counted).
 - `ratio(watched, duration)` = min(1, watched ÷ duration) (R-6).
 - `isEngaged(watched, duration, { threshold, continuationTimeSec })` (R-7); false for non-finite or non-positive duration (R-8).
 - `buildVideoItem(...)`: the `CaptureFields` from R-10.
@@ -55,7 +55,7 @@ extension/
 `entrypoints/youtube.content.ts` (`matches: ['https://www.youtube.com/*']`, `runAt: 'document_idle'`):
 1. On start and on each navigation: stop the old tracker (R-9); if the URL is a watch or Shorts page, send `capture-check`; if allowed, start a new `WatchTracker` for that video ID. If not allowed, ask again on player events while the video plays, at most every 5 s (R-3). Development builds log each decision to the tab's console (`[TopicTrail]`).
 2. Feed the tracker a reading on each `timeupdate`, `play`, `pause`, `seeking`, `visibilitychange` and ad-state change.
-3. When `isEngaged` first turns true: check the video ID is unchanged (R-13), build the item and send `capture-video` once (R-10). After that, stop observing this video.
+3. When `isEngaged` first turns true: check the video ID is unchanged (R-13), build the item and send `capture-video` once (R-10). After that, stop observing this video. Answers: `saved` → done; `stale` → drop the session and ask again (count from zero); `{ saved: false }` → refused, done for this visit; a rejected send or no usable answer → try again at a player event at least `RECHECK_MS` (5 s) later.
 4. No `fetch`, no storage (R-18). The logic lives in `lib/contentCaptureScript.ts` with the page passed in; an ESLint rule keeps storage, consent, sync and auth modules out of the content script's imports.
 
 ### Step 6 – Manifest, diagram, docs (1 h)

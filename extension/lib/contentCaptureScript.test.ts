@@ -33,7 +33,12 @@ function setup(allowed = true, saveAnswer: (n: number) => unknown = () => ({ sav
         : { allowed: false, reason: 'TRACKING_PAUSED' }
       : saveAnswer(sent.filter((x) => x.type === 'capture-video').length);
   };
-  const script = new ContentCaptureScript(reader, send, () => new Date('2026-11-03T12:00:00Z'));
+  let nowMs = Date.parse('2026-11-03T12:00:00Z');
+  const script = new ContentCaptureScript(reader, send, () => new Date(nowMs));
+  /** Moves the fake clock forward. */
+  const advance = (ms: number) => {
+    nowMs += ms;
+  };
   /** Plays from the current position to `to` in 0.25 s steps. */
   const playTo = (to: number) => {
     for (let p = video.currentTime; p <= to + 1e-9; p += 0.25) {
@@ -42,7 +47,7 @@ function setup(allowed = true, saveAnswer: (n: number) => unknown = () => ({ sav
     }
   };
   const captures = () => sent.filter((r) => r.type === 'capture-video');
-  return { script, video, state, sent, playTo, captures };
+  return { script, video, state, sent, playTo, captures, advance };
 }
 
 describe('ContentCaptureScript', () => {
@@ -62,7 +67,7 @@ describe('ContentCaptureScript', () => {
     expect(t.captures()).toHaveLength(1);
   });
 
-  test('a failed send is retried at the next player event', async () => {
+  test('a failed send is retried after RECHECK_MS, not at every player event', async () => {
     let calls = 0;
     const t = setup(true, () => {
       if (++calls === 1) throw new Error('worker restarting');
@@ -72,8 +77,48 @@ describe('ContentCaptureScript', () => {
     t.playTo(10.25);
     await Promise.resolve();
     await Promise.resolve();
+    t.playTo(12); // still within RECHECK_MS: no new attempt
+    expect(t.captures()).toHaveLength(1);
+    t.advance(RECHECK_MS);
+    t.playTo(12.25);
+    expect(t.captures()).toHaveLength(2);
+    await Promise.resolve();
+    await Promise.resolve();
+    t.advance(RECHECK_MS);
+    t.playTo(20); // saved: nothing more
+    expect(t.captures()).toHaveLength(2);
+  });
+
+  test('no usable answer counts as a failed send and is retried later', async () => {
+    const t = setup(true, (n) => (n === 1 ? undefined : { saved: true }));
+    await t.script.onPageChange();
+    t.playTo(10.25);
+    await Promise.resolve();
+    t.advance(RECHECK_MS);
     t.playTo(10.5);
     expect(t.captures()).toHaveLength(2);
+  });
+
+  test('a refused save ({ saved: false }) is not sent again on this visit', async () => {
+    const t = setup(true, () => ({ saved: false }));
+    await t.script.onPageChange();
+    t.playTo(10.25);
+    await Promise.resolve();
+    t.advance(RECHECK_MS);
+    t.playTo(60);
+    expect(t.captures()).toHaveLength(1);
+  });
+
+  test('a short video paused just after the 5 s mark qualifies (final step counts)', async () => {
+    const t = setup();
+    t.video.duration = 6;
+    await t.script.onPageChange();
+    t.playTo(4.75);
+    expect(t.captures()).toHaveLength(0);
+    t.video.currentTime = 5;
+    t.video.paused = true; // `pause` fires before the next `timeupdate`
+    t.script.onPlayerEvent();
+    expect(t.captures()).toHaveLength(1);
   });
 
   test('sends one capture when the video first qualifies (R-10)', async () => {
