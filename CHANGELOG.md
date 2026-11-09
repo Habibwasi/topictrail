@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — Report bibliography checked against Crossref and the sources
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #14 review asked for a source and citation check before the report is treated as submission-ready.
+
+**What changed:** `docs/report/References.bib`: every DOI checked against Crossref and every author list compared. Fixed: `li2024delving` authors (Dasong Li et al., not "Dingquan Li and others") and venue (ECCV 2024 main proceedings, not the workshops); wrong DOIs for `reder1980comparison`, `xie2025using` and `chaudhry2024personal`; wrong first names in `lush2014fundamental` (Antoinette), `grusky2017modeling`, `gonzalez2023automatically` and `kolovson2020understanding`; `bendersky2025searching` year (2024); `tauscher1997how` pages; added missing DOIs for `tauscher1997how`, `cockburn2001what` and `es2024ragas`. Numerical claims in Chapters 1–4 were checked against the papers; the text corrections they need are in PR #17's paragraphs, so they are left to that PR. No chapter text changed here.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
