@@ -17,8 +17,8 @@ TopicTrail is a BSc Software Engineering bachelor project by Habib Ahmed Wasi an
 
 Code lives only in the three code folders; documents live only in `docs/`. Each code folder's README lists its commands. CI (`.github/workflows/ci.yml`) runs lint, tests and build for all three on every pull request; run the same checks locally before opening one.
 
-## Decided stack (2026-10-29)
-Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase Hosting, Python FastAPI on Cloud Run (EU region), Firebase Authentication, Cloud SQL PostgreSQL, Cloud KMS + Tink with one KMS key per user, Cloud Tasks, CPU embeddings, an open-weight LLM on a Cloud Run GPU, and BERTopic for topic grouping (k-means as baseline). NFR-6 requires self-hosted models: never send captured content to a third-party AI service.
+## Decided stack (2026-10-29; model hosting changed 2026-11-10)
+Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase Hosting, Python FastAPI on Cloud Run (EU region), Firebase Authentication, Cloud SQL PostgreSQL, Cloud KMS + Tink with one KMS key per user, Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on Google Cloud (operated under our own account; planned, not yet deployed), and BERTopic for topic grouping (k-means as baseline). NFR-6 keeps its intent: never send captured content to a third-party AI service. The model runs under our control on our cloud boundary, as a managed Hugging Face inference endpoint operated under our own account, not as a self-hosted GPU container.
 
 ## Rules
 - **Class diagram vs. data schema:** the class diagram decides which concepts exist; the schema decides how they are stored. A schema change that adds a concept also goes into the class diagram. Storage-only details (`embeddingBin`, `urlHash`, `clientItemId`, `wrappedDataKey`, `kmsKeyName`, `isStale`) stay in the schema only.
