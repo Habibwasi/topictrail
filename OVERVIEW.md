@@ -9,7 +9,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | Dashboard / UI | **Electron desktop app** the user installs | **Web app** in the browser (`WebApp` class) |
 | Where data is stored | **On the device**: `chrome.storage.local` (CSV/JSON), "data never leaves the device" | **On the server**: PostgreSQL, synced over HTTPS |
 | Extension → dashboard link | Service worker → `storage.local` → **native messaging** (local socket) → Electron | `SyncClient` → **HTTPS** → `SyncService` |
-| Search & summaries | Planned to run locally on the user's machine | Server-side background jobs with **self-hosted** AI models |
+| Search & summaries | Planned to run locally on the user's machine | Server-side background jobs; summaries use a **managed Hugging Face inference endpoint** under our own account (planned) |
 | Login | None (single local user) | **OAuth 2.0**; a token on every request |
 | Privacy approach | Data stays local | Per-user encryption, deleting the account destroys the key, data minimization, pause / exclude / delete / export |
 | GDPR role | Limited controller exposure | Team is the **data controller**; hosting provider is a processor (DPA, EU region) |
@@ -20,13 +20,13 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 
 | Folder | What it holds |
 |---|---|
-| `docs/project/` | Project proposal and research themes 1, 3 and 5. |
+| `docs/project/` | Project proposal and research themes 1–6. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
-| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-26-extension-skeleton/` and `BAC-29-encryption-module/`. |
+| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/` and `BAC-33-sync-endpoints/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
 | `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 .docx + PDF). |
-| `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). |
+| `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema and CRC cards; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
 | `docs/archive/electron-design/` | The old Electron + local-storage design. History only. |
 | `docs/archive/earlier-drafts/` | Backup copies of current documents and diagrams from before earlier edits. |
 | `extension/`, `dashboard/`, `server/` | Code: starter projects so far. Each README lists its stack and the commands to run, lint and test it. |
@@ -39,7 +39,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the PostgreSQL data schema for the server design. It replaces `archive/electron-design/diagrams/TopicTrail_Data_Schema_BAC-14.png` (Electron design).
 - `api/openapi.yaml`: **the API contract** (OpenAPI 3.1) between the extension, the dashboard and the server: every endpoint, request and response, the upload and deletion rules, and the error codes. Each endpoint names the class-diagram method it implements. CI lints it (`redocly.yaml` at the top level holds the lint rules).
 - `TopicTrail Class Diagram explainer.html`: a plain-language walkthrough of the v3 class diagram.
-- `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
+- `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29; model hosting changed to a managed Hugging Face inference endpoint on 2026-11-10), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
 
 ### `docs/proposals/`
 - `bac14-v2-samuel-2026-10-29/`: Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
@@ -52,8 +52,8 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 
 ## Still to do
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
+- Re-export `docs/design/TopicTrail Tech Stack.pdf` from the updated Tech Stack Options document; it still says the model is self-hosted on a Cloud Run GPU (changed 2026-11-10).
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
-- Decide: titles only, or also description and page text? The PRD's ToS section says titles and metadata only; the schema and the PRD's *Considerations* allow page text.
 - Ask the supervisor about Google Cloud education credits; otherwise start the $300 / 90-day trial only when deploying for user testing.
-- Try one Cloud Run L4 GPU deployment early to confirm GPU quota.
+- Create one Hugging Face Inference Endpoint on Google Cloud early to confirm GPU availability, region and cost, and confirm a data processing agreement with Hugging Face.
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.

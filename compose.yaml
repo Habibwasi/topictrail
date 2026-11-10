@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: topictrail
+      POSTGRES_USER: topictrail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for local development}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - topictrail_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U topictrail -d topictrail"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./server
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL using the local database credentials}
+volumes:
+  topictrail_pg:
