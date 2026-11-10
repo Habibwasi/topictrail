@@ -2,7 +2,7 @@
 
 The API and background jobs: receives uploads from the extension, stores them encrypted, and computes embeddings, topics and summaries.
 
-The proposed stack uses FastAPI, Google Cloud, Firebase Authentication and an open-weight LLM on a Cloud Run GPU. The model-hosting direction (self-hosted vs a managed inference endpoint) is a pending decision; NFR-6 currently requires self-hosted models.
+**Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account (planned, not yet deployed), and BERTopic (k-means as baseline). NFR-6: captured content is never sent to a third-party AI service; the model runs under our control on our cloud boundary.
 
 Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, and the sync endpoints below (BAC-33).
 

@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — Model hosting: managed Hugging Face inference endpoint on Google Cloud (was self-hosted)
+
+**Who:** Samuel, with T3/Devin.
+
+**Why:** Recorded decision: the model is a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account, replacing a self-hosted open-weight LLM on a Cloud Run GPU. NFR-6's intent is unchanged: captured content is never sent to a third-party AI service outside our project boundary, and the model runs under our control on our cloud boundary. Only the mechanism changed, from self-hosting to a managed endpoint under our account. This is a design decision only: the endpoint is planned and not yet deployed or implemented.
+
+**What changed:**
+- `docs/requirements/Non_functional_requirements_TopicTrail.docx`, `Product Requirements Document (PRD).docx`, `Functional_requirements_TopicTrail.docx`, `ToS Feasibility.odt` and `TopicTrail_FR_NFR_Requirements.xlsx`: reworded the "self-hosted models" statements (NFR-6, GDPR, metrics, embeddings and summaries). The PRD and ToS Feasibility now say the managed endpoint is meant to act only as our processor, with a data processing agreement with Hugging Face still to be confirmed.
+- `docs/design/TopicTrail Tech Stack Options.docx`: added an update note (2026-11-10), changed the Decision section (Summaries row, reasons 1, 4 and 5, drawbacks, plan) and the stack B description. The option comparison is kept as evaluated on 2026-10-29.
+- `docs/design/diagrams/` class diagram v3, CRC cards and class diagram v2, and `docs/design/TopicTrail Class Diagram explainer.html`: Summarizer and the background-work wording now name the managed endpoint.
+- `AGENTS.md` (Decided stack), `OVERVIEW.md` (comparison table and to-dos) and `server/README.md` (stack line, marked planned): same wording.
+- **Needs a manual edit, not changed:** `docs/design/TopicTrail Tech Stack.pdf` is an export that still has the old wording; re-export it from the updated .docx.
+- Left unchanged on purpose: `docs/archive/`, `docs/proposals/` and earlier `CHANGELOG.md` entries (history), and the option-by-option comparison in the Tech Stack Options document.
+- Merge with `main` (Habib, with Claude Code): kept the new BAC-31/BAC-33 sections in `server/README.md` with the new stack line, and changed the last "self-hosted AI models" note in class diagram v3 to the managed endpoint (embeddings stay on the CPU in our server).
+
+**Backup:** Git history.
+
 ## 2026-11-10 — BAC-33: sync endpoints built
 
 **Who:** Habib (with Claude Code); review by Samuel pending.
