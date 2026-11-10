@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-32: brought up to date with main
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
+
+**What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
@@ -26,6 +38,38 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-11-03 — BAC-32: Firebase project set up, real sign-in works
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-32 needed a real Firebase sign-in in the extension (check M3).
+
+**What changed:**
+- Firebase project `topictrail` created with Google sign-in, plus a Google OAuth web client for the extension's fixed ID; recorded in BAC-32 `requirement.md` section 6. Values stay out of the repo (`.env.local`).
+- `extension/wxt.config.ts`: `npm run dev` keeps its Chrome profile in `.wxt/chrome-data`, so sign-in survives a restart during development.
+- BAC-32 check M3 passed; `validation.md`, `plan.md`, the BAC-32 changelog and `extension/README.md` updated.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-32: manual checks run, test-token leak fixed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Running the BAC-32 manual checks showed that a test token in `.env.local` reached the production bundle (R-20).
+
+**What changed:**
+- `extension/lib/config.ts` reads each `WXT_*` variable by name (reading `import.meta.env` whole inlined all of them); a new test guards this.
+- `extension/test/mockServer.ts`: offline switch (`o` + Enter) for check M2; `validation.md` M2 and `.env.example` updated.
+- Results of M1, M2, M4 (test tokens), M5 and M6 are in the BAC-32 `CHANGELOG.md`. M3 waits for the Firebase project.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Encryption module implemented (BAC-29)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -33,6 +77,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
 
 **What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-32: extension sign-in and upload implemented
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** BAC-32 (sprint task 5): the extension must sign the user in and upload the pending queue, removing items only once the server confirms them.
+
+**What changed:**
+- `extension/`: sign-in first (Google via `launchWebAuthFlow` + Firebase `signInWithCredential`, run in the service worker), per-account storage with the account-switch warning, `SyncClient` (upload in batches of 100, consent, settings push and fetch, 401 refresh, 413/422 splitting with a "could not upload" list), a sync scheduler (start-up, sign-in, popup, 5-minute alarm, 10 s after new items, backoff 1 to 30 min), popup screens, `.env.example`, a dev-only test token that a post-build check keeps out of production builds, `npm run mock-api`. Manifest permissions: `storage`, `identity`, `alarms`, API origin. New dependency: `firebase`; dev: `ajv`, `ajv-formats`, `yaml`, `jiti`. 133 tests.
+- Class diagram v3: `BrowserExtension.signOut()`, `SyncClient.updateSettings(partial)`, `ExtensionStorage.failedItems` (BAC-32 R-26).
+- BAC-26 `requirement.md`: R-1, R-19 and R-21 point to what BAC-32 replaced.
+- BAC-32 spec: R-7 gains **Cancel** and the warning survives the popup closing; plan and validation list the real files and use `npm run mock-api` instead of Prism (Prism returns fixed example IDs, so the queue would never empty).
+- Real Google sign-in is not tried in Chrome yet: the Firebase project does not exist (validation M3).
 
 **Backup:** Git history.
 

@@ -44,7 +44,7 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 ### Sign-in
 
 - **R-1** Sign-in is the starting point. When no account is signed in, the popup shows only the sign-in screen ("Sign in with Google"); the consent screen and the tracking toggle are reached only after sign-in. Signed in, the popup shows the account's email and a "Sign out" button. All buttons have accessible names, and the state is written in words.
-- **R-2** Sign-in runs in the background service worker (the popup closes when Google's window takes focus). It uses `chrome.identity.launchWebAuthFlow` to get a Google ID token, then `signInWithCredential` from the Firebase SDK's extension build (`firebase/auth/web-extension`). The SDK's popup and redirect flows are not used: they load remote code, which Manifest V3 forbids. *To be proven in the spike (plan step 5).*
+- **R-2** Sign-in runs in the background service worker (the popup closes when Google's window takes focus). It uses `chrome.identity.launchWebAuthFlow` to get a Google ID token, then `signInWithCredential` from the Firebase SDK's extension build (`firebase/auth/web-extension`). The SDK's popup and redirect flows are not used: they load remote code, which Manifest V3 forbids. *Proven on 2026-11-03 (validation M3).*
 - **R-3** The Firebase SDK keeps the session (its default persistence, in the extension's own storage), so the user stays signed in across browser restarts. Tokens are never logged, shown, or sent anywhere except to Google's sign-in endpoints and, for the ID token, the TopicTrail API.
 - **R-4** `getIdToken()` returns a valid ID token through the SDK, which refreshes it before it expires. A forced refresh is used after a `401` (R-10).
 - **R-5** Sign-out ends the Firebase session and stops capturing at once. The account's queue, consent, settings and "couldn't upload" list stay on the device for when the same account signs in again.
@@ -52,8 +52,8 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 ### Accounts on one device
 
 - **R-6** The queue, consent, settings, "couldn't upload" list and sync state are stored **per account**, keyed by the Firebase user ID. Every item belongs to the account that was signed in when it was queued and is only ever uploaded to that account.
-- **R-7** Signing in with a different account than the last one shows a clear warning first: the other account's email, how many of its items have not been uploaded yet, and that they stay on this device and upload only when that account signs in again. The user picks **Keep them** (default, focused) or **Delete them** (removes that account's local data). Signing in again as the same account shows no warning, and neither does switching when the other account has nothing waiting.
-- **R-8** Without a signed-in account nothing is queued, nothing is sent, and the badge shows tracking as off. Data written by BAC-26 builds before accounts existed has no known owner: it is never moved into an account, never read and never sent, and earlier consent is not carried over. It remains untouched in local storage until the team decides how to offer import or deletion. Each signed-in user gives their own consent.
+- **R-7** Signing in with a different account than the last one shows a clear warning first: the other account's email, how many of its items have not been uploaded yet, and that they stay on this device and upload only when that account signs in again. The user picks **Keep them** (default, focused), **Delete them** (removes that account's local data) or **Cancel** (signs the new account out again). The warning survives the popup closing during Google sign-in and is answered when the popup is opened again. Signing in again as the same account shows no warning, and neither does switching when the other account has nothing waiting.
+- **R-8** Without a signed-in account nothing is queued, nothing is sent, and the badge shows tracking as off. Data written by BAC-26 builds before accounts existed has no known owner: it is never moved into an account, never read and never sent, and consent given before accounts existed is not carried over (the signed-in user gives consent themselves, R-4). It stays untouched in local storage until the team decides how to offer import or deletion.
 
 ### Requests
 
@@ -75,7 +75,7 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 ### Fallback and build
 
 - **R-20** If real sign-in is not working, a development-only setting accepts a test ID token (its user ID and email are read from the token). It is compiled out of production builds (a test checks that the built production files do not contain it).
-- **R-21** The manifest permissions grow only as needed: `identity`, `alarms`, and a host permission for the API origin. Google's sign-in endpoints are reached without host permissions (they allow cross-origin calls); if the spike shows otherwise, their exact origins are added. Still no `tabs`, `activeTab`, content scripts or remote code. This replaces BAC-26 R-21; `manifest.test.ts` is updated to the new exact list.
+- **R-21** The manifest permissions grow only as needed: `identity`, `alarms`, and a host permission for the API origin. Google's sign-in endpoints are reached without host permissions (they allow cross-origin calls); if the spike shows otherwise, their exact origins are added (M3 on 2026-11-03: none needed). Still no `tabs`, `activeTab`, content scripts or remote code. This replaces BAC-26 R-21; `manifest.test.ts` is updated to the new exact list.
 - **R-22** Everything the client needs to know about the server (API base URL, Firebase API key, auth domain and project ID, OAuth client ID) comes from environment variables with an `.env.example`; no value is hard-coded.
 
 ### Quality
@@ -91,7 +91,7 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 2. A **stable extension ID**: a `key` in the manifest, otherwise the ID (and the redirect URI) changes per machine.
 3. For the demo: the BAC-33 endpoints, or the mock server from `validation.md`.
 
-As of 2026-11-03 the Firebase project does not exist yet. Samuel and Habib decide who creates it (the stack decision names Firebase Authentication). Until then, R-20 applies for manual runs.
+Done on 2026-11-03 (Habib): Firebase project `topictrail` with Google sign-in; Google Auth Platform in *Testing*, so only accounts on its test-user list can sign in (Samuel's account must be added there); a *Web application* OAuth client whose redirect URI is `https://mhccmpmadnnjcbkoofgcedgfmjdkhndm.chromiumapp.org/`. That extension ID comes from the `WXT_EXTENSION_KEY` value, which Habib shares privately together with the other `.env.local` values; the private key is kept outside the repo. Before users outside the test list can sign in, the consent screen needs a public home page, privacy policy and terms of service.
 
 ## 7. Decisions (agreed by Habib 2026-11-03; Samuel reviews in the pull request)
 

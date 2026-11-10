@@ -4,6 +4,87 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-09 — Merged with main after PR #15
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #16 review: conflicts with the account-isolation wording merged to main in PR #15.
+
+**What changed:** `requirement.md` keeps R-7 with **Cancel** and the warning that survives the popup closing; R-8 keeps the merged rule (unowned BAC-26 data and consent are never assigned, read or sent). `plan.md` no longer says BAC-26 keys are moved into the first account, and step 2 lists preservation tests instead of migration. `validation.md` takes main's R-8 row and uses the real name `waitingCountFor`. No code change.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — Privacy review fixes: session binding, stale writes, withdrawal, ownerless data
+
+**Who:** Samuel (with T3 / Devin).
+
+**Why:** An independent review of PR #16 (head d83a540) reproduced a token from the wrong account during a switch, a stale consent write that recreated deleted data, uploads continuing after consent withdrawal, and BAC-26 data being given to the first account that signs in.
+
+**What changed:**
+- Syncs are bound to one auth session (token and abort signal); a switch or sign-out cancels them.
+- Every per-account write checks the active account inside the storage lock and refuses with `NotSignedInError` otherwise.
+- The upload re-reads queue, consent and pause before each batch; the background schedules a sync soon after an unsynced consent change (withdrawal).
+- R-8 changed: BAC-26 data is no longer moved into the first account. It is left untouched and never read or sent. **Open decision for the team:** offer import, or delete it. Not tested with live Chrome or Firebase.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Firebase project set up; M3 passed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last open check: real Google sign-in (R-2 to R-4, R-21).
+
+**Results:**
+- **M3 passed.** Signed in with a real Google account through Chrome's identity window and the Firebase SDK in the service worker; after closing Chrome and starting it again, still signed in with the email shown. The service worker survived the Google window, so the open risk from plan step 5 did not happen. Google's sign-in endpoints needed no host permission (R-21).
+- First attempt looked like a sign-out after restart, but the cause was the dev runner: `npm run dev` started Chrome with a new temporary profile each time. `wxt.config.ts` now keeps the profile in `.wxt/chrome-data` (web-ext `chromiumProfile` + `keepProfileChanges`; a `--user-data-dir` flag is overridden by web-ext's own).
+- Google's side was also checked directly: an auth request with our redirect URI reaches the sign-in page, a wrong one gets `redirect_uri_mismatch`.
+- Still open: **M4 with two real Google accounts** (done with test tokens).
+
+**What changed:** `requirement.md` R-2, R-21 and section 6 (project set up); `validation.md` M3 steps; `plan.md` risk row; `extension/wxt.config.ts`; `extension/README.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Manual checks M1, M2, M4 (test tokens), M5, M6
+
+**Who:** Habib (run by Claude Code).
+
+**Why:** `validation.md` section 3. Run in Playwright's Chromium with the development build, `npm run mock-api` and two test tokens (`test-a`, `test-b`).
+
+**Results:**
+- **M1 passed.** Sign-in screen first; after sign-in, consent, tracking on and 3 test items, the queue was empty about 10 s after the last item. Mock saw `POST /v1/consent`, `PATCH /v1/settings` and one `POST /v1/sync/items`.
+- **M2 passed.** Mock offline: item kept, popup says it cannot reach TopicTrail, delays grew 1, 2, 4, 8 min. Mock online again with the popup closed: the retry alarm fired one minute after the failure and uploaded the item. After a mock restart (forgotten consent) the `403 CONSENT_REQUIRED` path re-sent consent and the next retry uploaded.
+- **M4 passed with test tokens** (real Google still waits for M3). Switching A to B with 2 items waiting shows both emails and the count; **Cancel** signs B out and keeps A's items; the warning survives closing the popup; **Keep them** keeps A's items under A, and signing back in as A (no warning, B had nothing waiting) uploaded them with A's token; **Delete them** removed every `acct:test-a:` key. When the session's account differed from the stored one at start-up, the extension signed out instead of continuing as the stored account.
+- **M5 failed, then fixed.** With a test token in `.env.local`, `npm run build` failed the check: `loadConfig` read `import.meta.env` as a whole object, so Vite inlined every `WXT_*` value, the token included, into the production bundle. `lib/config.ts` now reads each variable by name, and a test fails if any source file uses the env object whole. The build now passes the check with the token set.
+- **M6 passed.** Only the extension's own pages and `http://127.0.0.1:4010` were contacted.
+- Not run: **M3** (needs the Firebase project).
+
+**What changed:** `lib/config.ts`, `lib/config.test.ts` (134 tests). `test/mockServer.ts`: `o` + Enter takes the mock offline and back without losing its data; M2 in `validation.md` uses it. `.env.example` names `npm run mock-api` instead of Prism.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Code
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request.
+
+**Why:** Plan steps 1 to 9.
+
+**What changed:**
+- Code as in `plan.md` (files list updated to match). `npm run lint`, `compile`, `test` (133 tests) and `build` pass.
+- Spec changes found while building: R-7 gets a **Cancel** button and the pending switch is kept in `session` storage, because the popup closes during Google sign-in and would lose the warning. A Firebase network error while refreshing the token counts as a network problem, not a sign-out (only `SessionEnded` signs out). Manual runs use `npm run mock-api` (the tests' mock as a local server) instead of Prism, whose fixed example responses never empty the queue.
+- Sign-in spike (plan step 5): code and unit tests done; the real attempt in Chrome waits for the Firebase project. Until then, manual runs use the test token (R-20).
+
+**Manual checks:** not run yet. M1, M2, M5 and M6 need only `npm run mock-api` and a test token; M3 and M4 need the Firebase project.
+
+**Backup:** Git history.
+
 ## 2026-11-03 — Decisions agreed
 
 **Who:** Habib (with Claude Code); Samuel reviews in the pull request.

@@ -1,19 +1,47 @@
-import { expect, test } from 'vitest';
-import config from './wxt.config';
+import { afterEach, expect, test } from 'vitest';
+import config, { apiHostPermission } from './wxt.config';
 
 // The config's `manifest` option is what WXT merges into the generated manifest.
 // WXT always writes manifest_version 3 for Chrome MV3 builds (default for Chrome).
-const manifest = (config as { manifest: Record<string, unknown> }).manifest;
+type Manifest = Record<string, unknown>;
+const manifestFn = (config as { manifest: () => Manifest }).manifest;
+const saved = { ...process.env };
 
-test('permissions are exactly ["storage"]', () => {
-  expect(manifest.permissions).toEqual(['storage']);
+afterEach(() => {
+  process.env = { ...saved };
 });
 
-test('no host permissions and no content scripts', () => {
-  expect(manifest.host_permissions).toBeUndefined();
-  expect(manifest.content_scripts).toBeUndefined();
+function manifestWith(env: Record<string, string>): Manifest {
+  process.env = { ...saved, ...env };
+  if (!('WXT_API_BASE_URL' in env)) delete process.env.WXT_API_BASE_URL;
+  if (!('WXT_EXTENSION_KEY' in env)) delete process.env.WXT_EXTENSION_KEY;
+  return manifestFn();
+}
+
+test('permissions are exactly storage, identity and alarms', () => {
+  expect(manifestWith({}).permissions).toEqual(['storage', 'identity', 'alarms']);
+});
+
+test('the only host permission is the API origin', () => {
+  expect(manifestWith({}).host_permissions).toBeUndefined();
+  expect(manifestWith({ WXT_API_BASE_URL: 'https://api.topictrail.eu/v0' }).host_permissions).toEqual([
+    'https://api.topictrail.eu/*',
+  ]);
+  expect(apiHostPermission('not a url')).toBeNull();
+});
+
+test('no tabs, activeTab or content scripts', () => {
+  const m = manifestWith({ WXT_API_BASE_URL: 'https://api.topictrail.eu' });
+  expect(m.permissions).not.toContain('tabs');
+  expect(m.permissions).not.toContain('activeTab');
+  expect(m.content_scripts).toBeUndefined();
+});
+
+test('a key from the environment fixes the extension ID', () => {
+  expect(manifestWith({}).key).toBeUndefined();
+  expect(manifestWith({ WXT_EXTENSION_KEY: 'MIIBIjAN' }).key).toBe('MIIBIjAN');
 });
 
 test('manifest version is not overridden to 2', () => {
-  expect(manifest.manifest_version ?? 3).toBe(3);
+  expect(manifestWith({}).manifest_version ?? 3).toBe(3);
 });
