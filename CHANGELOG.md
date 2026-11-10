@@ -4,15 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-35/36: activity and sequence drafts redrawn after review
 ## 2026-11-09 — BAC-35/36 activity and sequence drafts
 
-**Who:** Samuel.
+**Who:** Habib (with Claude Code), on Samuel's PR #30.
 
-**Why:** Prepare current browser-extension and web-application flows for team review.
+**Why:** PR #30 review: the drafts lacked UML start and end nodes and had dead-end branches; the sequence diagram had no dashboard sign-in, no replies and no self-messages. They also predated the sync contract now on `main`.
 
-**What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
+**What changed:**
+- `docs/proposals/bac35-36-diagrams/TopicTrail_Activity_Sequence_Drafts.drawio`: both pages redrawn. Activity: swimlanes (extension, API, dashboard), initial, final and flow-final nodes, merge nodes for the next-item and retry loops, separate consent and settings calls, three upload outcomes (accepted or rejected IDs removed, since rejections are final; `409`/`403`/`5xx`/network errors keep the queue). Sequence: numbered calls with dashed replies, self-messages for extension and API steps, `loop` and `alt` fragments, a Firebase sign-in for the dashboard, and "PostgreSQL" instead of "Encrypted database" (the API encrypts with Tink). Token verification stays an API → Firebase call because the server uses `check_revoked=True`.
+- `docs/proposals/bac35-36-diagrams/REVIEW.md`: status, review history and open points.
+- `OVERVIEW.md`: lists the new proposal folder.
 
-**Backup:** Git history.
+**Backup:** Git history (Samuel's first draft is commit `9bef65e`).
 
 ## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
 ## 2026-11-10 — Report: citations checked against the sources
@@ -183,6 +187,74 @@ Still open: the full source and citation check, and the open questions in the PR
 **What changed:** Documented verified identity mapping, fresh user IDs and key lifecycle safeguards; clarified deferred service work and receipt handling. No authentication or cloud provisioning was added.
 
 **Backup:** Git history.
+
+## 2026-11-09 — BAC-35/36 activity and sequence drafts
+
+**Who:** Samuel.
+
+**Why:** Prepare current browser-extension and web-application flows for team review.
+
+**What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
+
+**Backup:** Git history.
+
+## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
+
+**What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
+
+---
+
+## 2026-11-09 — BAC-8: PR #20 review fixes
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #20 review: the last playback step before a pause was lost, and a refused save was dropped silently.
+
+**What changed:** `extension/lib/engagement.ts` counts the step that ends in a pause or the end of the video (visible, no ad). `extension/lib/contentCaptureScript.ts` handles `{ saved: false }` on purpose (not resent) and retries failed sends no sooner than 5 s later. BAC-8 `requirement.md` (R-5, R-10), `plan.md`, `validation.md` and `CHANGELOG.md` updated. Branch merged with the updated BAC-32 branch.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-09 — BAC-32: brought up to date with main
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
+
+**What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — Remove key aliases during local destruction
+
+**Who:** Samuel with Codex.
+
+**Why:** Interrupted local key creation could leave a temporary hard link to a key after destruction.
+
+**What changed:** Local destruction removes temporary key files, including on retry. An unwrap that loses a race with destruction reports a destroyed key. Tests cover both cases, and the server README explains the lifetime of an open cipher.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — BAC-32: clarify account isolation
+
+**Who:** Samuel, during PR review.
+
+**Why:** Unowned legacy data and consent must not be assigned to the first person who signs in.
+
+**What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-11-03 — YouTube capture implemented (BAC-8)
 
