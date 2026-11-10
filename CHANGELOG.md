@@ -4,6 +4,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — Report: review fixes for PR #14, diagrams re-exported, schema layout fix
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of #14 asked for the branch to be brought up to date, the model-hosting and diagram alignment, and a full build. The Copilot review of #14 found six places where the report no longer matched the code or the design, each checked against the source before changing it.
+
+**What changed:**
+- Merged `main` (BAC-28/31/33 and the model-hosting decision, #38) into `habib/report-setup`.
+- `docs/report/Chapters/`:
+  - Retention rule: the watch ratio is capped at 1, and a video also needs at least the continuation checkpoint (default 5 s, or the whole video if shorter), as in `extension/lib/engagement.ts`. Changed in `Solution` (formula, examples and the "if engaged" arrow), `Introduction` and FR-2 in `Project_Background`.
+  - Only titles and descriptions are captured, never page text (BAC-39). The report now says `description` (not `text`) for `content_items`, `TITLE`/`DESCRIPTION` chunk origins and the encrypted-field list, and no longer calls this an open decision.
+  - The 24-site default exclusion list and the login/account/checkout/settings path rule are now described as current defaults, not a proposal.
+  - EU residency of captured content is described as a requirement, with the summarisation endpoint's EU region still to be verified.
+  - Same-owner integrity: summaries → topics uses separate foreign keys, so that link is kept by the server, not the database.
+  - Stale summaries are described as asynchronous invalidation; until the rebuild, a stale summary can still contain deleted material.
+  - The schema now has eleven tables, including `upload_receipts`.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: moved `upload_receipts` (added in #36) to a free spot under `topic_memberships`. It overlapped the topics → summaries line, and its text overlapped its title. No content change.
+- `docs/report/Images/`: re-exported `class-diagram-v3.pdf`, `crc-cards.pdf` and `data-schema.pdf` from the current `.drawio` files (draw.io `--export --format pdf --crop`), so they now show the managed endpoint and `description`.
+- Build: `latexmk -pdf main.tex` gives 51 pages with no undefined citations or references. Two harmless warnings remain: the font warning `T1/cmtl/b/n`, and a BibTeX warning that `wu2018beyond` has both volume and number.
+
+Still open: the full source and citation check, and the open questions in the PR description.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Report: model-hosting wording aligned with the managed Hugging Face decision
 
 **Who:** Samuel, with T3/Devin review fix for PR #14.
