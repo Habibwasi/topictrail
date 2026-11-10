@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-33: sync endpoints spec
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
+
+**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-09 — Report bibliography checked against Crossref and the sources
 
 **Who:** Habib (with Claude Code).
@@ -18,18 +30,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
 
 **What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
-## 2026-11-10 — BAC-33: sync endpoints spec
-
-**Who:** Habib (with Claude Code); review by Samuel pending.
-
-**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
-
-**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
-
-**Backup:** Git history.
-
----
-
 ## 2026-11-09 — BAC-8: PR #20 review fixes
 
 **Who:** Habib (with Claude Code).
@@ -696,3 +696,9 @@ Formatting note: in the PRD's NFR-6, the old red and yellow review highlights we
 - PRD → *Considerations*: the old Electron + `chrome.storage.local` + native-messaging idea is still there. It's a historical note, but it no longer matches the design. Decide whether to delete it or mark it "superseded".
 
 **Backups:** the originals were saved in `_backup_2026-10-28/`, now at `Old - Electron app + local storage/Documents/Before 2026-10-28 edit/` (see the entry above).
+# TopicTrail – Change Log
+
+Newest entries at the top. Each entry records **when**, **why**, **what** changed, and **where** the originals are kept.
+
+---
+
