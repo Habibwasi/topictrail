@@ -6,10 +6,12 @@ from fastapi import Body, Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from app import auth
+from app.problems import install_problem_handlers
 
 
 def _protected_client() -> TestClient:
     app = FastAPI()
+    install_problem_handlers(app)
 
     @app.post("/protected")
     def protected(
@@ -186,3 +188,25 @@ def test_verified_identity_requires_uid_and_issuer(monkeypatch):
     )
 
     assert response.status_code == 401
+
+
+def test_auth_failures_return_problem_json(monkeypatch):
+    response = _protected_client().post("/protected", json={})
+    assert response.status_code == 401
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["code"] == "UNAUTHENTICATED"
+    assert response.json()["status"] == 401
+
+
+def test_unconfigured_auth_is_problem_json(monkeypatch):
+    monkeypatch.setattr(auth, "verify_firebase_id_token", _boom_unavailable)
+    response = _protected_client().post(
+        "/protected", headers={"Authorization": "Bearer x"}, json={}
+    )
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["code"] == "UNAVAILABLE"
+
+
+def _boom_unavailable(token):
+    raise auth.FirebaseAuthUnavailable("no credentials")
