@@ -39,7 +39,7 @@ Each requirement has an ID that `validation.md` uses.
 
 ### Consent (NFR-5)
 
-- **R-1** On first run, and whenever there is no active consent, the popup shows the consent screen and nothing else. No other screen can be reached.
+- **R-1** On first run, and whenever there is no active consent, the popup shows the consent screen and nothing else. No other screen can be reached. *Since BAC-32 (R-1): the sign-in screen comes first; the consent screen follows once an account is signed in.*
 - **R-2** The consent screen lists the content types the extension can capture (`VIDEO`, `ARTICLE`, from `ContentType`) as separate choices, none pre-selected. The user must select at least one before the agree button is enabled (the API requires `allowedTypes` to have at least one entry).
 - **R-3** Agreeing saves a consent record locally with `consentVersion`, `allowedTypes` and `givenAt`, matching `ConsentInput`/`ConsentRecord`. Agreeing saves tracking as paused, including when renewing an outdated consent; turning it on requires a separate toggle choice.
 - **R-4** `ConsentManager.isAllowed(contentType)` is true only when there is an active (not revoked) consent record that lists that type.
@@ -62,13 +62,13 @@ Each requirement has an ID that `validation.md` uses.
 - **R-15** `loadPending()` returns items oldest first. `removeSent(ids)` removes exactly the items whose `clientItemId` is in `ids` and ignores unknown ids.
 - **R-16** Saving an item whose `clientItemId` is already queued replaces nothing and adds nothing (idempotent).
 - **R-17** Concurrent `savePending` and `removeSent` calls must not lose items, including calls from independently loaded extension pages and the service worker. Future content scripts route writes through the background context.
-- **R-18** `getSettings()` returns the cached `UserSettings`; on a fresh install it returns the defaults: `trackingPaused: true`, `archiveGeneration: 0`, `engagementThreshold: 0.1`, `excludedSites` empty (the server fills the real default list in BAC-33), `continuationTimeSec` 0. `updateSettings(partial)` merges and saves.
-- **R-19** Queue and settings live in `chrome.storage.local` only. Nothing is sent over the network.
+- **R-18** `getSettings()` returns the cached `UserSettings`; on a fresh install it returns the defaults: `trackingPaused: true`, `archiveGeneration: 0`, `engagementThreshold: 0.1`, `excludedSites` empty (the server fills the real default list in BAC-33), `continuationTimeSec` 5 (BAC-39). `updateSettings(partial)` merges and saves.
+- **R-19** Queue and settings live in `chrome.storage.local` only. Nothing is sent over the network. *Since BAC-32: stored per account (R-6), and uploaded by `SyncClient` (R-12 to R-19).*
 
 ### Manifest and privacy hygiene
 
 - **R-20** `manifest_version` is 3.
-- **R-21** Permissions are limited to `storage`. No `host_permissions`, no `content_scripts`, no `tabs`, no `activeTab`, no remote code.
+- **R-21** Permissions are limited to `storage`. No `host_permissions`, no `content_scripts`, no `tabs`, no `activeTab`, no remote code. *Replaced by BAC-32 R-21: `storage`, `identity`, `alarms` and the API origin as the only host permission.*
 - **R-22** The skeleton has no code path that captures anything from a page. The queue is filled only by tests or a dev helper until the capture issues land.
 
 ### Warning before pending items are deleted

@@ -15,10 +15,8 @@ export const ConsentManager = {
   async requestOptIn(allowedTypes: ContentType[]): Promise<boolean> {
     const valid = allowedTypes.length > 0 && allowedTypes.every((t) => CONTENT_TYPES.includes(t));
     if (!valid) return false;
-    // Renewed consent is also a fresh choice: never inherit an old ON toggle.
-    // Pause first so a failed consent write leaves tracking safely paused.
-    await ExtensionStorage.updateSettings({ trackingPaused: true });
-    await ExtensionStorage.setConsent({
+    // Renewed consent is also a fresh choice: never inherit an old ON toggle (paused in the same step).
+    await ExtensionStorage.giveConsent({
       record: {
         consentVersion: CONSENT_VERSION,
         allowedTypes: [...new Set(allowedTypes)],
@@ -40,19 +38,10 @@ export const ConsentManager = {
   },
 
   /**
-   * Withdraws consent, pauses tracking and deletes the pending queue (R-5).
-   * It does not ask: the popup shows the warning first (R-26).
-   * Order: pause, revoke, clear, so a crash never leaves tracking on without consent.
+   * Withdraws consent, pauses tracking and deletes the pending queue (R-5), in one locked step
+   * for the account that is signed in now. It does not ask: the popup shows the warning first (R-26).
    */
   async revoke(): Promise<void> {
-    await ExtensionStorage.updateSettings({ trackingPaused: true });
-    const stored = await ExtensionStorage.getConsent();
-    if (stored && !stored.record.revokedAt) {
-      await ExtensionStorage.setConsent({
-        record: { ...stored.record, revokedAt: new Date().toISOString() },
-        synced: false,
-      });
-    }
-    await ExtensionStorage.clearPending();
+    await ExtensionStorage.withdrawConsent();
   },
 };
