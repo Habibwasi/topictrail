@@ -1,0 +1,127 @@
+"""`content_items`, `engagement_events` and `upload_receipts`."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from uuid import UUID, uuid4
+
+import psycopg
+
+_EVENT_FIELDS = (
+    "occurred_at",
+    "metric",
+    "observed_value",
+    "threshold_value",
+    "rule_version",
+    "watched_seconds",
+    "video_duration_seconds",
+    "active_dwell_seconds",
+    "scroll_depth_ratio",
+)
+
+
+@dataclass(frozen=True)
+class NewItem:
+    id: UUID
+    client_item_id: UUID
+    platform: str
+    platform_item_id: str | None
+    url_hash: bytes
+    source_url: bytes
+    title: bytes
+    description: bytes | None
+    content_type: str
+    engagement_score: float
+    captured_at: datetime
+
+
+def existing_receipts(
+    conn: psycopg.Connection, user_id: UUID, client_item_ids: list[UUID]
+) -> set[UUID]:
+    rows = conn.execute(
+        "SELECT client_item_id FROM upload_receipts "
+        "WHERE user_id = %s AND client_item_id = ANY(%s)",
+        (user_id, client_item_ids),
+    ).fetchall()
+    return {row[0] for row in rows}
+
+
+def find_by_url_hash(conn: psycopg.Connection, user_id: UUID, url_hash: bytes) -> UUID | None:
+    row = conn.execute(
+        "SELECT id FROM content_items WHERE user_id = %s AND url_hash = %s",
+        (user_id, url_hash),
+    ).fetchone()
+    return row[0] if row else None
+
+
+def insert_item(conn: psycopg.Connection, user_id: UUID, item: NewItem) -> None:
+    conn.execute(
+        "INSERT INTO content_items (id, user_id, client_item_id, platform, platform_item_id, "
+        "url_hash, source_url, title, description, content_type, engagement_score, "
+        "captured_at, last_captured_at) "
+        "VALUES (%s, %s, %s, %s::source_platform, %s, %s, %s, %s, %s, %s::content_type, "
+        "%s, %s, %s)",
+        (
+            item.id,
+            user_id,
+            item.client_item_id,
+            item.platform,
+            item.platform_item_id,
+            item.url_hash,
+            item.source_url,
+            item.title,
+            item.description,
+            item.content_type,
+            item.engagement_score,
+            item.captured_at,
+            item.captured_at,
+        ),
+    )
+
+
+def merge_capture(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    item_id: UUID,
+    engagement_score: float,
+    captured_at: datetime,
+) -> None:
+    """Another capture of a stored URL (R-17): widen the capture times, keep the best score.
+
+    The stored URL, title and description are never overwritten.
+    """
+    conn.execute(
+        "UPDATE content_items SET "
+        "captured_at = LEAST(captured_at, %s), "
+        "last_captured_at = GREATEST(last_captured_at, %s), "
+        "engagement_score = GREATEST(engagement_score, %s) "
+        "WHERE user_id = %s AND id = %s",
+        (captured_at, captured_at, engagement_score, user_id, item_id),
+    )
+
+
+def insert_events(
+    conn: psycopg.Connection, user_id: UUID, item_id: UUID, events: Iterable[dict[str, Any]]
+) -> None:
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO engagement_events (id, user_id, content_item_id, occurred_at, metric, "
+            "observed_value, threshold_value, rule_version, watched_seconds, "
+            "video_duration_seconds, active_dwell_seconds, scroll_depth_ratio) "
+            "VALUES (%s, %s, %s, %s, %s::engagement_metric, %s, %s, %s, %s, %s, %s, %s)",
+            [
+                (uuid4(), user_id, item_id, *(event.get(name) for name in _EVENT_FIELDS))
+                for event in events
+            ],
+        )
+
+
+def insert_receipt(
+    conn: psycopg.Connection, user_id: UUID, client_item_id: UUID, item_id: UUID
+) -> None:
+    conn.execute(
+        "INSERT INTO upload_receipts (user_id, client_item_id, content_item_id) "
+        "VALUES (%s, %s, %s)",
+        (user_id, client_item_id, item_id),
+    )

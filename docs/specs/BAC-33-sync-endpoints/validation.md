@@ -46,17 +46,17 @@ TEST_DATABASE_URL=postgresql://... pytest
 | A route that raises with `MARKER-7f3a` in scope → 500 `INTERNAL`; marker not in body or logs | R-25 |
 | 5 MB + 1 byte body → 413 `PAYLOAD_TOO_LARGE`; chunked body without `Content-Length` over 5 MB → 413 | R-26 |
 
-### `tests/test_accounts_pg.py`
+### `tests/test_sync_pg.py` – accounts
 
 | Test | Requirement |
 |---|---|
 | First request creates one `users` and one `user_settings` row with threshold 0.1, continuation 5, the 24 default sites, paused, gen 0, no consent | R-1, R-3 |
 | Second request with the same identity creates nothing new | R-1 |
-| Same email, different `uid` → not matched to the existing user | R-1, R-23 |
+| Same email, different `uid` → not matched to the existing user; 401, and the new key is destroyed | R-1, R-23 |
 | 10 concurrent first requests → 1 user; the 9 extra keys are destroyed (local KEK directory holds 1 key) | R-2 |
 | Token without `email` or with `email_verified: false` → 401 | R-1 |
 
-### `tests/test_settings_pg.py`
+### `tests/test_sync_pg.py` – settings
 
 | Test | Requirement |
 |---|---|
@@ -67,7 +67,7 @@ TEST_DATABASE_URL=postgresql://... pytest
 | `PATCH {trackingPaused: false}` without consent → 403 `CONSENT_REQUIRED`; with consent → 200 | R-7 |
 | User A's PATCH doesn't change user B's settings | R-23 |
 
-### `tests/test_consent_pg.py`
+### `tests/test_sync_pg.py` – consent
 
 | Test | Requirement |
 |---|---|
@@ -77,7 +77,7 @@ TEST_DATABASE_URL=postgresql://... pytest
 | `DELETE` → active revoked, paused true, gen +1, returns settings | R-10 |
 | `DELETE` with no consent → 200, paused, gen +1 | R-10 |
 
-### `tests/test_upload_pg.py`
+### `tests/test_sync_pg.py` – upload
 
 | Test | Requirement |
 |---|---|
@@ -88,6 +88,7 @@ TEST_DATABASE_URL=postgresql://... pytest
 | Same `clientItemId`, different title, sent again → accepted; stored title unchanged | R-14, R-17 |
 | New `clientItemId`, same URL (`?t=30` added), later time, ratio 0.6 → still 1 item, 2 events, 2 receipts; `lastCapturedAt` = later; score 0.6. Then ratio 0.3 → score stays 0.6 | R-16, R-17, R-19 |
 | One request with two items for the same URL → 1 item, 2 events, both accepted | R-18 |
+| One request with the same `clientItemId` twice → reported once | R-20 |
 | Mixed request: stale, wrong type, excluded site, `/login` page, valid → 1 accepted, 4 rejected with the right reasons; every input ID appears exactly once | R-15, R-20 |
 | `DELETE /v1/consent`, give consent, unpause, upload the old item (old gen) → `STALE_GENERATION` | R-10, R-15 |
 | Upload while a concurrent `DELETE /v1/consent` raises the gen: the upload either finishes first (accepted) or sees the new gen (rejected), never a mix | R-21 |
@@ -96,17 +97,18 @@ TEST_DATABASE_URL=postgresql://... pytest
 | `url_hash` equals `UserCipher.url_hash(normalized URL)`; two users with the same URL have different hashes | R-22, R-23 |
 | User B uploading user A's `clientItemId` creates B's own item; A's rows untouched | R-23 |
 
-### `tests/test_api_contract.py` (extended)
+### Contract checks (`conforms()` in `tests/test_sync_pg.py`, `tests/test_sync_checks.py`)
 
 | Test | Requirement |
 |---|---|
-| Every response from the routes above validates against its `openapi.yaml` schema and status code | R-4 to R-24 |
+| `UserSettings`, `ConsentRecord` and `UploadResponse` bodies validate against their `openapi.yaml` schemas | R-4 to R-20 |
+| Default `excludedSites` and `continuationTimeSec` equal the contract's defaults | R-3 |
 
 ### Code checks
 
 | Check | Requirement |
 |---|---|
-| `app/sync/` imports neither `psycopg` nor `fastapi` (test that reads the imports) | R-27 |
+| `app/sync/` imports neither `psycopg` nor `fastapi` (`test_sync_checks.py` reads the imports) | R-27 |
 | CI jobs green, including PostgreSQL | R-28 |
 
 ## 3. Manual checks (local Compose, real Firebase test account, `curl`)

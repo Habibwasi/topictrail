@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-33: sync endpoints built
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** BAC-33: the extension needs to upload captures and manage settings and consent.
+
+**What changed:** The server now implements `GET`/`PATCH /v1/settings`, `GET`/`POST`/`DELETE /v1/consent` and `POST /v1/sync/items`, creates the user and key on the first verified request, and answers errors as problem+json without captured content. Migration 002 renames `content_items.text` to `description`. `openapi.yaml` gains a 403 on `PATCH /v1/settings` and clearer merge and `engagementScore` rules; the data schema and class diagram use `description`. Details and open checks: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-10 — BAC-33: sync endpoints spec
 
 **Who:** Habib (with Claude Code); review by Samuel pending.

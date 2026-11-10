@@ -11,6 +11,8 @@ from psycopg import sql
 
 from app.migrate import MIGRATIONS, migrate
 
+MIGRATION_COUNT = len(list(MIGRATIONS.glob("*.up.sql")))
+
 
 @pytest.fixture
 def db():
@@ -50,9 +52,10 @@ def item(conn, item_id, owner):
 def test_upgrade_is_repeatable_and_reversible(db):
     migrate(db, "up")
     migrate(db, "up")
-    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 1
+    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == MIGRATION_COUNT
     assert db.execute("SELECT to_regclass('users')").fetchone()[0] is not None
-    migrate(db, "down")
+    for _ in range(MIGRATION_COUNT):
+        migrate(db, "down")
     assert db.execute("SELECT to_regclass('users')").fetchone()[0] is None
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('users')").fetchone()[0] is not None
@@ -72,7 +75,7 @@ def test_simultaneous_first_upgrades_are_serialized(db):
         results = [pool.submit(upgrade) for _ in range(2)]
         for result in results:
             result.result(timeout=20)
-    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 1
+    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == MIGRATION_COUNT
 
 
 def test_migration_and_ledger_rollback_together(db, tmp_path):
@@ -98,12 +101,12 @@ def test_failed_downgrade_keeps_schema_and_ledger(db, tmp_path):
     for path in MIGRATIONS.glob("*.sql"):
         (tmp_path / path.name).write_bytes(path.read_bytes())
     migrate(db, "up", tmp_path)
-    next(tmp_path.glob("*.down.sql")).write_text(
+    sorted(tmp_path.glob("*.down.sql"))[-1].write_text(
         "CREATE TABLE downgrade_probe(id integer); SELECT * FROM missing_table;"
     )
     with pytest.raises(psycopg.Error):
         migrate(db, "down", tmp_path)
-    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 1
+    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == MIGRATION_COUNT
     assert db.execute("SELECT to_regclass('users')").fetchone()[0] is not None
     assert db.execute("SELECT to_regclass('downgrade_probe')").fetchone()[0] is None
 

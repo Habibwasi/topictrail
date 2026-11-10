@@ -43,7 +43,9 @@ info:
       or any `5xx`/network error it keeps the queue and retries later.
     - Capturing the same page again (same normalized URL, new `clientItemId`) does not
       create a second item: the server adds the new engagement events to the existing
-      item, updates `lastCapturedAt`, and keeps the higher `engagementScore`.
+      item, updates `lastCapturedAt`, keeps the earliest `capturedAt` and the higher
+      `engagementScore`. The stored URL, title and description are not changed.
+    - A `clientItemId` that appears twice in one request is handled once and reported once.
 
     ## URL normalization
     Before upload the extension strips the query string and fragment (PRD: search terms
@@ -201,6 +203,7 @@ paths:
       description: |
         `PrivacyService.updateSettings(userId, settings)`. Send only the fields to change.
         `excludedSites` replaces the whole list. `archiveGeneration` can't be set.
+        Turning tracking on (`trackingPaused: false`) needs an active consent (BAC-33).
       requestBody:
         required: true
         content:
@@ -215,6 +218,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UserSettings' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`CONSENT_REQUIRED`: `trackingPaused: false` was sent, but the user has no active consent. Nothing is changed.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /v1/consent:
@@ -819,7 +827,9 @@ components:
         contentType: { $ref: '#/components/schemas/ContentType' }
         engagementScore:
           type: number
-          description: The best watch ratio over all captures of this item.
+          description: |
+            The best watch ratio (`VIDEO`) or scroll depth (`ARTICLE`) over all captures of
+            this item; 0 if no capture measured it. The article rule is proposed until BAC-9.
         capturedAt: { type: string, format: date-time }
         lastCapturedAt: { type: string, format: date-time }
         topicIds:

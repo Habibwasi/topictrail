@@ -57,9 +57,9 @@ Must never happen: an item stored without active consent, while paused, from an 
 
 ### Account provisioning
 
-- **R-1** On the first verified request from a Firebase identity, the server creates the user: a fresh random UUID, a key from `provision_user`, the `users` row (`oauth_provider` = verified issuer, `oauth_subject` = verified UID, `email` = verified email claim) and the `user_settings` row, all in one transaction. Later requests find the user by `(oauth_provider, oauth_subject)`, never by email or by anything in the request.
+- **R-1** On the first verified request from a Firebase identity, the server creates the user: a fresh random UUID, a key from `provision_user`, the `users` row (`oauth_provider` = verified issuer, `oauth_subject` = verified UID, `email` = verified email claim) and the `user_settings` row, all in one transaction. Later requests find the user by `(oauth_provider, oauth_subject)`, never by email or by anything in the request. A token without a verified email, or whose email already belongs to another identity (`users.email` is unique), gets `401` and no account; the unused key is destroyed.
 - **R-2** Concurrent first requests from the same identity create exactly one user. If the insert loses a uniqueness race (a definite rollback), the key it provisioned is destroyed. If the outcome is unknown (the connection broke during commit), the key is kept and only its name is logged as a possible orphan (BAC-28 integration contract).
-- **R-3** New users get the API defaults: `engagementThreshold` 0.1, `continuationTimeSec` 5, `excludedSites` = the 24-site default list in `openapi.yaml`, `trackingPaused` true, `archiveGeneration` 0, no consent.
+- **R-3** New users get the API defaults: `engagementThreshold` 0.1, `continuationTimeSec` 5 (from BAC-39, PR #11, not yet in `main`'s contract), `excludedSites` = the 24-site default list in `openapi.yaml`, `trackingPaused` true, `archiveGeneration` 0, no consent.
 
 ### Settings
 
@@ -82,10 +82,10 @@ Must never happen: an item stored without active consent, while paused, from an 
 - **R-14** Each item whose `clientItemId` already has an `upload_receipts` row is reported in `acceptedIds` and nothing else happens: no new event, no change to the stored item.
 - **R-15** Every other item is checked in this order, and the first failing check gives its `rejected` reason: `archiveGeneration` lower than the server's → `STALE_GENERATION`; `contentType` not in the active consent's `allowedTypes` → `CONTENT_TYPE_NOT_ALLOWED`; host in `excludedSites` (the host itself or a subdomain) or first path segment in the never-captured list → `SITE_EXCLUDED`. An item with a *higher* generation than the server's is a 422 (the client can't know a future generation).
 - **R-16** The server normalizes `sourceUrl` again (lower-case host, no query or fragment except YouTube `v`, no trailing slash) before the exclusion check and before `urlHash`. The normalized URL is what gets stored.
-- **R-17** An accepted item with a new `urlHash` creates a `content_items` row. An accepted item whose `urlHash` already exists adds its events to that row, sets `lastCapturedAt` to the later of the two, and keeps the higher `engagementScore`. Stored `sourceUrl`, `title` and `description` are not overwritten.
+- **R-17** An accepted item with a new `urlHash` creates a `content_items` row. An accepted item whose `urlHash` already exists adds its events to that row, sets `lastCapturedAt` to the latest and `capturedAt` to the earliest capture (queued items can arrive out of order), and keeps the higher `engagementScore`. Stored `sourceUrl`, `title` and `description` are not overwritten.
 - **R-18** Every accepted item gets its events and its `upload_receipts` row in the same transaction. Two items in one request with the same URL are merged the same way.
 - **R-19** `engagementScore` (Decision 3): for `VIDEO`, the highest `WATCH_RATIO` `observedValue`; for `ARTICLE`, the highest `SCROLL_DEPTH` `observedValue`; 0 if the item has no event of that metric.
-- **R-20** The response is sent only after the commit succeeds. It lists every request item exactly once, in `acceptedIds` or in `rejected`, and includes the server's `archiveGeneration`. If the commit fails, the answer is a 5xx and nothing is reported as accepted.
+- **R-20** The response is sent only after the commit succeeds. It lists every distinct `clientItemId` of the request exactly once, in `acceptedIds` or in `rejected` (a repeated ID in one request is handled once), and includes the server's `archiveGeneration`. If the commit fails, the answer is a 5xx and nothing is reported as accepted.
 - **R-21** Uploads and generation changes for one user can't interleave: R-10 (and later deletions) take the same `user_settings` row lock, so an upload sees either the old or the new generation for its whole transaction.
 
 ### Encryption and storage
