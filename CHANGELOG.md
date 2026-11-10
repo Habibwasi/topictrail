@@ -4,15 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
+## 2026-11-10 — BAC-35/36: activity and sequence drafts redrawn after review
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib (with Claude Code), on Samuel's PR #30.
 
-**Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
+**Why:** PR #30 review: the drafts lacked UML start and end nodes and had dead-end branches; the sequence diagram had no dashboard sign-in, no replies and no self-messages. They also predated the sync contract now on `main`.
 
-**What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+**What changed:**
+- `docs/proposals/bac35-36-diagrams/TopicTrail_Activity_Sequence_Drafts.drawio`: both pages redrawn. Activity: swimlanes (extension, API, dashboard), initial, final and flow-final nodes, merge nodes for the next-item and retry loops, separate consent and settings calls, three upload outcomes (accepted or rejected IDs removed, since rejections are final; `409`/`403`/`5xx`/network errors keep the queue). Sequence: numbered calls with dashed replies, self-messages for extension and API steps, `loop` and `alt` fragments, a Firebase sign-in for the dashboard, and "PostgreSQL" instead of "Encrypted database" (the API encrypts with Tink). Token verification stays an API → Firebase call because the server uses `check_revoked=True`.
+- `docs/proposals/bac35-36-diagrams/REVIEW.md`: status, review history and open points.
+- `OVERVIEW.md`: lists the new proposal folder.
 
-**Backup:** Git history.
+**Backup:** Git history (Samuel's first draft is commit `9bef65e`).
 
 ## 2026-11-10 — Report: citations checked against the sources
 
@@ -107,13 +110,15 @@ Still open: the full source and citation check, and the open questions in the PR
 
 **Backup:** Git history.
 
-## 2026-11-09 — Report bibliography checked against Crossref and the sources
+## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
 
 **Who:** Habib (with Claude Code).
 
-**Why:** PR #14 review asked for a source and citation check before the report is treated as submission-ready.
+**Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
 
-**What changed:** `docs/report/References.bib`: every DOI checked against Crossref and every author list compared. Fixed: `li2024delving` authors (Dasong Li et al., not "Dingquan Li and others") and venue (ECCV 2024 main proceedings, not the workshops); wrong DOIs for `reder1980comparison`, `xie2025using` and `chaudhry2024personal`; wrong first names in `lush2014fundamental` (Antoinette), `grusky2017modeling`, `gonzalez2023automatically` and `kolovson2020understanding`; `bendersky2025searching` year (2024); `tauscher1997how` pages; added missing DOIs for `tauscher1997how`, `cockburn2001what` and `es2024ragas`. Numerical claims in Chapters 1–4 were checked against the papers; the text corrections they need are in PR #17's paragraphs, so they are left to that PR. No chapter text changed here.
+**What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
 
 ## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
 
@@ -122,6 +127,14 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
 
 **What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
+
+## 2026-11-09 — Report bibliography checked against Crossref and the sources
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #14 review asked for a source and citation check before the report is treated as submission-ready.
+
+**What changed:** `docs/report/References.bib`: every DOI checked against Crossref and every author list compared. Fixed: `li2024delving` authors (Dasong Li et al., not "Dingquan Li and others") and venue (ECCV 2024 main proceedings, not the workshops); wrong DOIs for `reder1980comparison`, `xie2025using` and `chaudhry2024personal`; wrong first names in `lush2014fundamental` (Antoinette), `grusky2017modeling`, `gonzalez2023automatically` and `kolovson2020understanding`; `bendersky2025searching` year (2024); `tauscher1997how` pages; added missing DOIs for `tauscher1997how`, `cockburn2001what` and `es2024ragas`. Numerical claims in Chapters 1–4 were checked against the papers; the text corrections they need are in PR #17's paragraphs, so they are left to that PR. No chapter text changed here.
 
 ## 2026-11-09 — BAC-8: PR #20 review fixes
 
@@ -140,6 +153,16 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
 
 **What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
+
+**Backup:** Git history.
+
+## 2026-11-09 — BAC-35/36 activity and sequence drafts
+
+**Who:** Samuel.
+
+**Why:** Prepare current browser-extension and web-application flows for team review.
+
+**What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
 
 **Backup:** Git history.
 
