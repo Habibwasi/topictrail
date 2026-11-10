@@ -4,6 +4,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
+
+**What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
 ## 2026-11-10 — BAC-33: sync endpoints spec
 
 **Who:** Habib (with Claude Code); review by Samuel pending.
@@ -252,6 +259,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-10-31 — BAC-7: draft spec for engagement thresholds
+
+**Who:** Habib (drafted with Claude Code); Samuel to review.
+
+**Why:** BAC-8 (YouTube) and BAC-9 (web page) detection proofs of concept need concrete "meaningful consumption" values to build and test against.
+
+**What changed:** New `docs/specs/BAC-7-engagement-thresholds/` (requirement, plan, validation, changelog). Video: watch ratio 0.1 and the 5 s checkpoint as a gate. Web page: 30 s active dwell and 25% scroll depth, with a 30 s idle cutoff. These web values and the 0.1 ratio are marked *proposed*, since the literature gives no numbers for them. No schema or API change.
+
+**Backup:** Git history.
+
 ## 2026-10-30 — API spec: "clear all data" and default excluded sites (NFR-8)
 
 **Who:** Edited by Claude Code at Habib's request.
@@ -278,6 +295,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:**
 - `AGENTS.md`, *Working together*: the fixed split is replaced by "who owns a task is its Linear assignee", with a pointer to Linear. The Agile report path now points to `docs/agile-reports/`.
+
 ## 2026-10-30 — NFR-6 and ToS Feasibility: per-user KMS keys instead of `user_keys`
 
 **Who:** Edited by Claude Code at Habib's request.
@@ -290,6 +308,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Checked and already correct: the PRD, the FR/NFR spreadsheet, and the Tech Stack Options document (which mentions a separate key store only as the option not chosen).
 
 **Backup:** Git history (previous commit).
+
 ## 2026-10-30 — API spec (BAC-16)
 
 **Who:** Written by Claude Code at Habib's request.
