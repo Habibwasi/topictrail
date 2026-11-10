@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — Report: model-hosting wording aligned with the managed Hugging Face decision
+
+**Who:** Samuel, with T3/Devin review fix for PR #14.
+
+**Why:** The report is aligned with the managed Hugging Face hosting direction recorded in the design docs (PR #38): the summarising LLM runs on a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account (planned, not yet deployed). NFR-6's intent is kept (no captured content sent to a third-party AI service outside our control); a Hugging Face data processing agreement (a second GDPR processor) is still to be confirmed. CPU embeddings stay in our own server.
+
+**What changed:** `docs/report/Chapters/` (`Abstract`, `Introduction`, `Problem`, `Project_Background`, `Solution`): replaced the "self-hosted" / "Cloud Run L4 GPU" / "own container" claims with the managed-endpoint wording, marked the endpoint as planned, replaced the "about 20 s first summary" figure with "latency and cost still to be measured", and named Hugging Face as a second processor with the DPA still to be confirmed. Comparison claims about other stacks (Stack D, Stack F) and the CPU embedding row are unchanged. `References.bib` and the encryption/consent/architecture text are untouched. **Stale diagram PDFs:** `docs/report/Images/class-diagram-v3.pdf` and `docs/report/Images/crc-cards.pdf` still show the old self-hosted wording and must be re-exported from the updated drawio files (`docs/design/diagrams/`, after PR #38 is merged); they were not regenerated here.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — Report bibliography checked against Crossref and the sources
 
 **Who:** Habib (with Claude Code).
