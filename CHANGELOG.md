@@ -15,12 +15,62 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Backup:** Git history.
 
 ## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
+## 2026-11-10 — Report: citations checked against the sources
 
 **Who:** Habib (with Claude Code).
 
-**Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
+**Why:** Samuel's review of PR #14 asked for a source and citation check. The bibliography metadata and the numbers were already checked on 2026-11-09, and the text fixes for those are in PR #17. This pass checks that the cited sources actually support the sentences that cite them (107 citations of 40 sources), using the papers' abstracts.
 
-**What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
+**What changed:**
+- `Project_Background.tex`:
+  - Chen et al. 2023: the Stroop task came after the videos, not during them.
+  - Bemmann et al. 2022: "deters users, who then use the app less", as in the paper, instead of "increases feelings of surveillance".
+  - Chaudhry & Alajmi 2024: described as an interview study with scientists, with the challenges they report.
+  - Mean Reciprocal Rank is now credited to Voorhees (TREC-8 QA, 1999), which is added to `References.bib`. Manning et al. is cited for Precision@k and Recall@k only.
+- `Problem.tex`: neither cited source supports "switching rapidly between sources during a single browsing session", so the sentence now states only what Chaudhry & Alajmi support (information fragmented across sources) and no longer cites Lin et al. there.
+- `References.bib`:
+  - `wu2018beyond` no longer has both volume and number, which removes the BibTeX warning.
+  - Added the arXiv DOI for BERTopic and the ACL Anthology link for V-measure.
+- Confirmed against the abstracts with no change needed: Nguyen et al. 2025 (71 studies, N = 98,299, r = −.38 and −.41), Biedermann et al. 2023 (565 students, eight texts, up to 70%), Zhan et al. 2022 (D2Q), and Bemmann et al.'s N = 227.
+- Every cited key is defined. `alami2019does`, `alami2022scrum` and `chrome_extensions_get_started` are in the file but not cited, so they don't appear in the bibliography.
+- Build: 51 pages, no undefined citations or references, no BibTeX warnings.
+
+**Backup:** Git history.
+
+## 2026-11-10 — Report: review fixes for PR #14, diagrams re-exported, schema layout fix
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of #14 asked for the branch to be brought up to date, the model-hosting and diagram alignment, and a full build. The Copilot review of #14 found six places where the report no longer matched the code or the design, each checked against the source before changing it.
+
+**What changed:**
+- Merged `main` (BAC-28/31/33 and the model-hosting decision, #38) into `habib/report-setup`.
+- `docs/report/Chapters/`:
+  - Retention rule: the watch ratio is capped at 1, and a video also needs at least the continuation checkpoint (default 5 s, or the whole video if shorter), as in `extension/lib/engagement.ts`. Changed in `Solution` (formula, examples and the "if engaged" arrow), `Introduction` and FR-2 in `Project_Background`.
+  - Only titles and descriptions are captured, never page text (BAC-39). The report now says `description` (not `text`) for `content_items`, `TITLE`/`DESCRIPTION` chunk origins and the encrypted-field list, and no longer calls this an open decision.
+  - The 24-site default exclusion list and the login/account/checkout/settings path rule are now described as current defaults, not a proposal.
+  - EU residency of captured content is described as a requirement, with the summarisation endpoint's EU region still to be verified.
+  - Same-owner integrity: summaries → topics uses separate foreign keys, so that link is kept by the server, not the database.
+  - Stale summaries are described as asynchronous invalidation; until the rebuild, a stale summary can still contain deleted material.
+  - The schema now has eleven tables, including `upload_receipts`.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: moved `upload_receipts` (added in #36) to a free spot under `topic_memberships`. It overlapped the topics → summaries line, and its text overlapped its title. No content change.
+- `docs/report/Images/`: re-exported `class-diagram-v3.pdf`, `crc-cards.pdf` and `data-schema.pdf` from the current `.drawio` files (draw.io `--export --format pdf --crop`), so they now show the managed endpoint and `description`.
+- Build: `latexmk -pdf main.tex` gives 51 pages with no undefined citations or references. Two harmless warnings remain: the font warning `T1/cmtl/b/n`, and a BibTeX warning that `wu2018beyond` has both volume and number.
+
+Still open: the full source and citation check, and the open questions in the PR description.
+
+**Backup:** Git history.
+
+## 2026-11-10 — Report: model-hosting wording aligned with the managed Hugging Face decision
+
+**Who:** Samuel, with T3/Devin review fix for PR #14.
+
+**Why:** The report is aligned with the managed Hugging Face hosting direction recorded in the design docs (PR #38): the summarising LLM runs on a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account (planned, not yet deployed). NFR-6's intent is kept (no captured content sent to a third-party AI service outside our control); a Hugging Face data processing agreement (a second GDPR processor) is still to be confirmed. CPU embeddings stay in our own server.
+
+**What changed:** `docs/report/Chapters/` (`Abstract`, `Introduction`, `Problem`, `Project_Background`, `Solution`): replaced the "self-hosted" / "Cloud Run L4 GPU" / "own container" claims with the managed-endpoint wording, marked the endpoint as planned, replaced the "about 20 s first summary" figure with "latency and cost still to be measured", and named Hugging Face as a second processor with the DPA still to be confirmed. Comparison claims about other stacks (Stack D, Stack F) and the CPU embedding row are unchanged. `References.bib` and the encryption/consent/architecture text are untouched. **Stale diagram PDFs:** `docs/report/Images/class-diagram-v3.pdf` and `docs/report/Images/crc-cards.pdf` still show the old self-hosted wording and must be re-exported from the updated drawio files (`docs/design/diagrams/`, after PR #38 is merged); they were not regenerated here.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — BAC-33: sync endpoints spec
 
 **Who:** Habib (with Claude Code); review by Samuel pending.
@@ -31,7 +81,48 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
+## 2026-11-10 — Model hosting: managed Hugging Face inference endpoint on Google Cloud (was self-hosted)
+
+**Who:** Samuel, with T3/Devin.
+
+**Why:** Recorded decision: the model is a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account, replacing a self-hosted open-weight LLM on a Cloud Run GPU. NFR-6's intent is unchanged: captured content is never sent to a third-party AI service outside our project boundary, and the model runs under our control on our cloud boundary. Only the mechanism changed, from self-hosting to a managed endpoint under our account. This is a design decision only: the endpoint is planned and not yet deployed or implemented.
+
+**What changed:**
+- `docs/requirements/Non_functional_requirements_TopicTrail.docx`, `Product Requirements Document (PRD).docx`, `Functional_requirements_TopicTrail.docx`, `ToS Feasibility.odt` and `TopicTrail_FR_NFR_Requirements.xlsx`: reworded the "self-hosted models" statements (NFR-6, GDPR, metrics, embeddings and summaries). The PRD and ToS Feasibility now say the managed endpoint is meant to act only as our processor, with a data processing agreement with Hugging Face still to be confirmed.
+- `docs/design/TopicTrail Tech Stack Options.docx`: added an update note (2026-11-10), changed the Decision section (Summaries row, reasons 1, 4 and 5, drawbacks, plan) and the stack B description. The option comparison is kept as evaluated on 2026-10-29.
+- `docs/design/diagrams/` class diagram v3, CRC cards and class diagram v2, and `docs/design/TopicTrail Class Diagram explainer.html`: Summarizer and the background-work wording now name the managed endpoint.
+- `AGENTS.md` (Decided stack), `OVERVIEW.md` (comparison table and to-dos) and `server/README.md` (stack line, marked planned): same wording.
+- **Needs a manual edit, not changed:** `docs/design/TopicTrail Tech Stack.pdf` is an export that still has the old wording; re-export it from the updated .docx.
+- Left unchanged on purpose: `docs/archive/`, `docs/proposals/` and earlier `CHANGELOG.md` entries (history), and the option-by-option comparison in the Tech Stack Options document.
+- Merge with `main` (Habib, with Claude Code): kept the new BAC-31/BAC-33 sections in `server/README.md` with the new stack line, and changed the last "self-hosted AI models" note in class diagram v3 to the managed endpoint (embeddings stay on the CPU in our server).
+
+**Backup:** Git history.
+
+## 2026-11-10 — BAC-33: sync endpoints built
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** BAC-33: the extension needs to upload captures and manage settings and consent.
+
+**What changed:** The server now implements `GET`/`PATCH /v1/settings`, `GET`/`POST`/`DELETE /v1/consent` and `POST /v1/sync/items`, creates the user and key on the first verified request, and answers errors as problem+json without captured content. Migration 002 renames `content_items.text` to `description`. `openapi.yaml` gains a 403 on `PATCH /v1/settings` and clearer merge and `engagementScore` rules; the data schema and class diagram use `description`. Details and open checks: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-09 — Report bibliography checked against Crossref and the sources
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #14 review asked for a source and citation check before the report is treated as submission-ready.
+
+**What changed:** `docs/report/References.bib`: every DOI checked against Crossref and every author list compared. Fixed: `li2024delving` authors (Dasong Li et al., not "Dingquan Li and others") and venue (ECCV 2024 main proceedings, not the workshops); wrong DOIs for `reder1980comparison`, `xie2025using` and `chaudhry2024personal`; wrong first names in `lush2014fundamental` (Antoinette), `grusky2017modeling`, `gonzalez2023automatically` and `kolovson2020understanding`; `bendersky2025searching` year (2024); `tauscher1997how` pages; added missing DOIs for `tauscher1997how`, `cockburn2001what` and `es2024ragas`. Numerical claims in Chapters 1–4 were checked against the papers; the text corrections they need are in PR #17's paragraphs, so they are left to that PR. No chapter text changed here.
+
+## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
+
+**What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
 
 ## 2026-11-09 — BAC-8: PR #20 review fixes
 
@@ -43,8 +134,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-09 — BAC-32: brought up to date with main
 
 **Who:** Habib (with Claude Code).
@@ -54,8 +143,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
 
 **Backup:** Git history.
-
----
 
 ## 2026-11-08 — Remove key aliases during local destruction
 
@@ -67,8 +154,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-08 — BAC-32: clarify account isolation
 
 **Who:** Samuel, during PR review.
@@ -79,7 +164,25 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
+## 2026-11-08 — BAC-31 Firebase token verification candidate
+
+**Who:** Samuel with Codex.
+
+**Why:** Protected server requests need a verified Firebase identity before later account or tenant work can be built safely.
+
+**What changed:** Added a reusable FastAPI dependency that verifies Firebase ID tokens through the Admin SDK, requires an explicit project ID, checks revocation and derives the principal from verified claims. This candidate does not create a database user, add protected API routes or implement account lifecycle coordination; BAC-31 remains incomplete.
+
+**Backup:** Git history.
+
+## 2026-11-08 — BAC-28 integration contract
+
+**Who:** Samuel.
+
+**Why:** Give dependent authentication and encryption work a concrete contract for review.
+
+**What changed:** Documented verified identity mapping, fresh user IDs and key lifecycle safeguards; clarified deferred service work and receipt handling. No authentication or cloud provisioning was added.
+
+**Backup:** Git history.
 
 ## 2026-11-03 — YouTube capture implemented (BAC-8)
 
@@ -94,8 +197,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-03 — Spec files for BAC-8 (YouTube capture)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -105,8 +206,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** New `docs/specs/BAC-8-youtube-capture/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), applying the BAC-7 watch-ratio rule to YouTube. Five decisions are open for review, including adding a content script for `https://www.youtube.com/*` (replaces BAC-32 R-21's "no content scripts"). `OVERVIEW.md` lists the new spec folder.
 
 **Backup:** Git history.
-
----
 
 ## 2026-11-03 — BAC-32: Firebase project set up, real sign-in works
 
@@ -121,8 +220,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-03 — BAC-32: manual checks run, test-token leak fixed
 
 **Who:** Habib (with Claude Code).
@@ -136,8 +233,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-03 — Encryption module implemented (BAC-29)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -147,8 +242,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
 
 **Backup:** Git history.
-
----
 
 ## 2026-11-03 — BAC-32: extension sign-in and upload implemented
 
@@ -165,8 +258,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-03 — Spec files for BAC-29 (encryption module)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -177,8 +268,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
 ## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
 
 **Who:** Habib (with Claude Code); Samuel to review in the pull request.
@@ -186,6 +275,72 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Habib settled the four open decisions in the BAC-32 draft.
 
 **What changed:** `docs/specs/BAC-32-extension-sign-in-and-upload/` reworked. Sign-in is now required before consent and tracking. The queue, consent and settings are stored per account; switching accounts warns and offers to keep or delete the other account's waiting items, instead of clearing them. Items the server rejects as invalid move to a "couldn't upload" list that the user can see. Sign-in uses `launchWebAuthFlow` with the Firebase SDK's extension build instead of hand-written REST calls. Host permissions shrink to the API origin. Requirements renumbered (R-1 to R-26). No code, schema or API change yet.
+
+**Backup:** Git history.
+
+## 2026-11-03 — BAC-28 local database foundation
+
+**Who:** Samuel, with Codex assistance and independent review.
+
+**Why:** Provide a testable local backend database foundation for the sync and authentication work.
+
+**What changed:** Added the initial schema, transactional migration runner, PostgreSQL integration tests, Compose development setup and CI smoke test. Authentication, encryption and tenant access isolation remain separate work. Key provisioning and capture defaults need alignment before finalising the schema.
+
+**Backup:** Git history. No cloud resources or real user data were used.
+
+## 2026-11-02 — BAC-28 working specification
+
+**Who:** Samuel, with Codex assistance.
+
+**Why:** Prepare the assigned backend and database foundation against the current design and its dependent tasks.
+
+**What changed:** Added a draft requirements, plan and validation package under `docs/specs/BAC-28-backend-database/`. No implementation or cloud deployment yet.
+
+**Backup:** Git history.
+
+## 2026-11-01 — Design diagrams added to the report
+
+**Who:** Habib, with Claude Code.
+
+**Why:** The report described the class diagram and data schema but showed neither; its only architecture figure was a hand-drawn TikZ sketch captioned as "Class Diagram v3", which it is not.
+
+**What changed:**
+- docs/report/Images/: added `class-diagram-v3.pdf`, `data-schema.pdf` and `crc-cards.pdf`, exported (cropped, vector) from the matching `.drawio` files in `docs/design/diagrams/` with the draw.io Desktop CLI.
+- docs/report/Chapters/Solution.tex: new Figure 4.2 (class diagram v3, full page) and Figure 4.3 (data schema, landscape page); the TikZ figure (4.1) is now captioned as a simplified overview and points to Figure 4.2; Sections 4.2 and 4.4.1 reference the new figures.
+- docs/report/Chapters/Appendix.tex and main.tex: replaced the empty template sections with Appendix A "Design Diagrams" holding the CRC cards (Figure A.1); the appendix chapter title no longer repeats "Appendix A".
+- Not included: the detailed v2 class diagram, because it predates v3 and contradicts the current design (e.g. `SyncController`, `SOCIAL_POST`, a `changesSince` pull endpoint); and the archived Electron diagrams.
+- OVERVIEW.md: notes that the report's diagram PDFs must be re-exported when a `.drawio` file changes.
+
+**Backup:** Git history.
+
+## 2026-11-01 — Report chapters 1–4 checked against the design and requirement documents
+
+**Who:** Habib, with Claude Code (review).
+
+**Why:** The drafted Abstract and Chapters 1–4 contradicted the class diagram v3, data schema, API spec, tech stack decision, PRD, ToS Feasibility, Theme 4 and `OVERVIEW.md` in several places.
+
+**What changed:**
+- docs/report/Chapters/Abstract.tex, Introduction.tex, Project_Background.tex (Table 2.1, FR-2): 0.1 is now the watch-ratio threshold; the continuation checkpoint is a separate secondary signal in seconds (matches `engagementThreshold` and `continuationTimeSec` in openapi.yaml). Web-page engagement (active dwell time, scroll depth) is now mentioned.
+- "Encrypted semantic search" reworded: embeddings are encrypted at rest and searched in memory per user after decryption (PRD, tech stack decision).
+- Project_Background.tex: removed the claim that users can delete topics (no such endpoint) and noted that ToS Feasibility recommends it; the Firebase footnote no longer claims an existing privacy notice; the MitID/borger.dk exclusion list is marked as proposed; the scope no longer settles the open "titles only vs. page text" question; Gonzalez et al. now notes the non-significant difference; Grusky et al. figures stated without the "tripling" claim; NFR-5/NFR-6 sources aligned with the FR/NFR spreadsheet; added label `sec:feasibility`.
+- Problem.tex: explains how the sub-goals differ from the proposal's.
+- Solution.tex: `EngagementEvent` no longer listed as a class-diagram concept (v3 has no such class; it exists only as the `engagement_events` table) and the step-2 text uses `EngagementDetector.onSignal()`; API table method names match openapi.yaml (`saveConsent`, `revoke`, `WebApp.showSummary`), the missing `/summary/expand` endpoint is added, search modes are upper-case with the topic filter, and export cites GDPR Art. 15 and 20 without embeddings; Plasmo is "development has slowed", not "maintenance mode"; embedding models are marked as still to be compared; Stack F described as running our own servers; added the accepted drawbacks the tech stack decision says the report must name (US CLOUD Act, Firebase account data in the US, GPU cold start); removed the uncited embedding-inversion claim; binary-quantisation recall is now something the evaluation measures, not a result; crypto-shredding mentions the KMS destruction period and that encryption does not protect the running server; chunk text added to the encrypted fields; web-page engagement noted as not yet fixed. Layout: Figure 4.1 labels no longer overlap boxes or the server zone title, and Sections 4.3–4.5 use short running-header titles so the page header no longer collides with the chapter name.
+- Fixed the entry below (tab characters in "themes 1–6", bibliography entry count, title and Why now mention the drafted chapters).
+- Not changed, pending a decision with Samuel: whether NFR-1–3 and FR-13/FR-14 are in the MVP (the NFR/FR documents and the spreadsheet disagree), and the spreadsheet-only requirements FR-H, FR-N and FR-R.
+
+**Backup:** Git history.
+
+## 2026-11-01 — Research themes 2, 4, 6 added; report cover page, BibTeX bibliography and Chapters 1–4 drafted
+
+**Who:** Habib (added Theme 2, 4, 6 documents) and Antigravity.
+
+**Why:** Complete the six literature review themes (docs/project/) and prepare the LaTeX bachelor report (docs/report/) with project metadata, all references from the proposal, themes 1–6 and ToS feasibility study, and a first draft of the Abstract and Chapters 1–4.
+
+**What changed:**
+- docs/project/: added Theme 2 - Personal Information Management and Retrieval.docx, Theme 4 - Automatic Summarisation.docx and Theme 6 - Privacy in Activity Tracking.docx. Updated OVERVIEW.md (themes 1, 3 and 5 → themes 1–6).
+- docs/report/main.tex: filled in project subtitle (*TopicTrail: A Passive System for Semantic Organisation of Online Content*), running header title, authors (Habib Ahmed Wasi and Samuel Osei Adjabeng with SDU emails), supervisor (Amir Ghomashi), matched \bibliography{References} to the file's casing, and set \usepackage[expansion=false]{microtype} so pdflatex compiles cleanly with cmbright.
+- docs/report/Chapters/: drafted Abstract.tex, Introduction.tex (Ch. 1), Project_Background.tex (Ch. 2, synthesising Themes 1–6, Table 2.1 of FR/NFRs, ToS/GDPR feasibility, and scope), Problem.tex (Ch. 3, problem formulation, SG-1 to SG-6 sub-goals, and engineering challenges), and Solution.tex (Ch. 4, Electron vs. Web App + Server transition, TikZ Class Diagram v3 architecture figure, Stack B and rejected languages justification, PostgreSQL schema, Cloud KMS + Tink crypto-shredding, two-step binary-quantised search, and OpenAPI /v1 contract).
+- docs/report/References.bib: added 43 BibTeX entries across all six themes: Theme 1 passive/implicit interaction detection (Serim & Jacucci 2019, Biedermann et al. 2023, Grusky et al. 2017, Wu et al. 2018, Zhan et al. 2022, Li et al. 2024), Theme 2 PIM and retrieval (Lush 2014, Chaudhry & Alajmi 2024, Dumais et al. 2003, Elsweiler & Ruthven 2007, Bendersky et al. 2025), Theme 3 short-form video consumption and attention (Nguyen et al. 2025, Yan et al. 2024, Chen et al. 2023, Lin et al. 2024, Park & Jung 2024, Karunakaran et al. 2022, Alruwaili 2025), Theme 4 automatic summarisation (Reder & Anderson 1980, Leopold et al. 2013, Shimada et al. 2018, Gonzalez et al. 2023, Xie et al. 2025, Candan Şimşek et al. 2025), Theme 5 IR and clustering evaluation (Järvelin & Kekäläinen 2002, Manning et al. 2008, Rosenberg & Hirschberg 2007, Amigó et al. 2009, Es et al. 2024, Tauscher & Greenberg 1997, Cockburn & McKenzie 2001), Theme 6 privacy in activity tracking (Nissenbaum 2004, Shilton et al. 2009, Almuhimedi et al. 2015, Bemmann et al. 2022, Kolovson et al. 2020, Nicholas et al. 2019), plus embeddings/clustering and platform docs (Reimers & Gurevych 2019, Grootendorst 2022, Chrome Extension docs).
 
 **Backup:** Git history.
 
@@ -225,9 +380,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
----
-
-
 ## 2026-10-31 — Extension skeleton implemented (BAC-26)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -239,8 +391,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `ConsentManager.requestOptIn(): boolean` → `requestOptIn(allowedTypes): boolean` (the screen passes the user's choice in). The CRC cards and explainer never named this method, so they are unchanged. `TopicTrail_ClassDiagram_WebApp_v2.drawio` still shows the old signature (older version, left as is).
 
 **Backup:** Git history.
-
----
 
 ## 2026-10-31 — Spec files for BAC-26 (extension skeleton)
 
@@ -255,8 +405,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `AGENTS.md`, *Rules*: the *Changelog* rule mentions the per-feature changelogs, and a new *Specs* rule describes the `docs/specs/<issue>-<name>/` folder (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`).
 - The plan notes one proposed class-diagram change (`ConsentManager.requestOptIn` takes the chosen content types); the diagram is **not** changed yet, only when the code is written.
 
----
-
 ## 2026-10-31 — Validate stored engagement events and exports
 
 **Who:** Samuel, during PR review.
@@ -266,8 +414,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** The API shares event fields between separately closed input and response schemas. Contract tests validate exported events, required IDs, unknown fields and watch-ratio duration fields. Server development dependencies include the schema validator and YAML reader used by these tests.
 
 **Backup:** Git history.
-
----
 
 ## 2026-10-31 — BAC-7: draft spec for engagement thresholds
 
@@ -294,8 +440,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `TopicTrail_CRC_Cards_WebApp.drawio` (PrivacyService) and `TopicTrail Class Diagram explainer.html`: the same, in words.
 
 **Backup:** Git history (previous commit).
-
----
 
 ## 2026-10-30 — AGENTS.md: task owners come from Linear
 
@@ -332,8 +476,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - CI: new `api-spec` job lints the spec with Redocly (rules in the new top-level `redocly.yaml`).
 - `OVERVIEW.md` and `server/README.md` point to the spec.
 
----
-
 ## 2026-10-30 — Starter projects and CI
 
 **Who:** Done by Claude Code at Habib's request (BAC-25, CI part).
@@ -346,8 +488,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `server/`: FastAPI starter with `GET /health`. Ruff (lint + format check) and pytest with one test. Dependencies in `pyproject.toml`.
 - `.github/workflows/ci.yml`: three jobs (extension, dashboard, server) on every pull request and push to `main`.
 - READMEs of the three folders list the commands. `OVERVIEW.md` and `AGENTS.md` mention CI.
-
----
 
 ## 2026-10-30 — Repository reorganised for coding
 
@@ -370,8 +510,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history (previous commit).
 
----
-
 ## 2026-10-29 — Tech stack: why not C# or C
 
 **Who:** Edited by Claude Code at Habib's request.
@@ -383,8 +521,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history (previous commit).
 
----
-
 ## 2026-10-29 — Changes now go through branches and pull requests
 
 **Who:** Edited by Claude Code at Habib's request.
@@ -392,8 +528,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** So each of us sees and checks the other's changes before they reach `main`, and nobody overwrites the shared version by accident.
 
 **What changed:** `AGENTS.md` → *Working together*: never push to `main`. Pull `main`, work on a branch named after who and what (e.g. `samuel/encryption-module`), push the branch, open a pull request, and let the other person read it before merging. The changelog entry goes in the same pull request. The first two commits went directly to `main`, before this rule existed.
-
----
 
 ## 2026-10-29 — Ideas from Samuel's BAC-14 V2 adopted; V2 kept as a proposal
 
@@ -415,8 +549,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backups:** `…_before-samuel-merge` copies of the data schema, class diagram and CRC cards are in `Diagrams/Earlier drafts/`; those of the PRD, the NFR document and the FR/NFR spreadsheet are in `Documents/Earlier drafts/`.
 
----
-
 ## 2026-10-29 — Project folder put under Git and shared on GitHub
 
 **Who:** Set up by Claude Code at Habib's request.
@@ -427,8 +559,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - The folder is now its own Git repository, pushed to a private GitHub repository.
 - `AGENTS.md` (with `CLAUDE.md` pointing to it): what to read first, the decided stack, the documentation rules (changelog, class diagram vs. schema, keeping documents consistent) and how to handle Word files, which can't be merged.
 - `.gitignore` leaves out installers (`WisprFlowInstaller.exe`) and Office lock and temp files (`~$…`, `~WRL….tmp`). `.gitattributes` marks Office files, PDFs and images as binary.
-
----
 
 ## 2026-10-29 — Tech stack decided: B, Google Cloud serverless + Python
 
@@ -459,8 +589,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 - `New - Web app + server storage/Documents/Earlier drafts/Product Requirements Document (PRD)_before-decision.docx`
 - `New - Web app + server storage/Diagrams/Earlier drafts/TopicTrail_Data_Schema_WebApp_before-kms-keys.drawio`
 
----
-
 ## 2026-10-29 — PRD, FR, NFR, and ToS documents cleaned up and aligned with the web-app + server design
 
 **Who:** Edited at Habib's request.
@@ -485,8 +613,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 - `Functional_requirements_TopicTrail_before-2026-10-29.docx`
 - `Non_functional_requirements_TopicTrail_before-2026-10-29.docx`
 - `ToS Feasibility_before-2026-10-29.odt`
-
----
 
 ## 2026-10-29 — Tech Stack Options aligned with the schema; wrapped keys moved out of backups
 
@@ -528,8 +654,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 - `New - Web app + server storage/Documents/Earlier drafts/TopicTrail Tech Stack Options_before-2026-10-29.docx`
 - `New - Web app + server storage/Diagrams/Earlier drafts/TopicTrail_Data_Schema_WebApp_before-2026-10-29.drawio`
 
----
-
 ## 2026-10-29 — Class diagram explainer updated to match v3
 
 **Who:** Edited by Claude Code at Habib's request.
@@ -542,8 +666,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 - Class list: User no longer holds consent; added ConsentRecord and ContentChunk; ContentItem and Summary attributes match v3 (`text?`, SourceLink).
 - Data-model figure and its cards: added User ◆ ConsentRecord (1 : *) and ContentItem ◆ ContentChunk (1 : *).
 - Likely questions: added "Why split items into chunks?" and "Why is consent its own class?".
-
----
 
 ## 2026-10-29 — Class diagram and CRC cards aligned with the data schema
 
@@ -562,8 +684,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 
 **Backup:** the previous v3 is at `Diagrams/Earlier drafts/TopicTrail_ClassDiagram_Simplified_WebApp_v3_before-2026-10-29.drawio`.
 
----
-
 ## 2026-10-29 — Binary-quantized embeddings for encrypted search
 
 **Who:** Edited by Claude Code at Habib's request.
@@ -573,8 +693,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 **What changed** in `New - Web app + server storage/Diagrams/TopicTrail_Data_Schema_WebApp.drawio`:
 - `content_chunks`: added `embeddingBin?: bytea 🔒` (1 bit per dimension, encrypted like `embedding`).
 - The *Search with encrypted data* note now describes the two-step search: a Hamming scan over the decrypted binary vectors (top 50), then exact cosine re-ranking with the full embeddings of those 50. The note also says encryption protects stored data and backups, not the running server. It replaces the old "trade-off to decide" line.
-
----
 
 ## 2026-10-28 — Data schema redone for the web-app design
 
@@ -590,8 +708,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 
 **Note:** Files stay where Habib placed them. The documents are at the top level, not in `New - Web app + server storage/Documents/`.
 
----
-
 ## 2026-10-28 — CRC cards for the web-app design
 
 **Who:** Created by Claude Code at Habib's request.
@@ -599,8 +715,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 **Why:** The old CRC cards (`Old - Electron app + local storage/Diagrams/TopicTrail_CRC_Cards.drawio`) describe the Electron design (RelayHost, SocketBridge, ElectronApp). The web-app class diagram had no matching CRC cards.
 
 **What happened:** Added `New - Web app + server storage/Diagrams/TopicTrail_CRC_Cards_WebApp.drawio`, with 16 cards (one per class in `TopicTrail_ClassDiagram_Simplified_WebApp_v3`), grouped and coloured the same way as the class diagram (extension, web app, services, stored data). Each card's responsibilities come from the class's attributes and methods; its collaborators come from the lines connected to it in the class diagram. It uses the same card layout as the old CRC file.
-
----
 
 ## 2026-10-28 — Files split into Old (Electron + local) and New (Web app + server)
 
@@ -617,8 +731,6 @@ Rust and Supabase were also considered. The document records why they weren't ch
 - Files were moved only. No file contents changed.
 
 **Not moved:** `TopicTrail Tech Stack Options.docx` (it was open in another program, so Windows refused the move). It belongs in `New - Web app + server storage/Documents/`.
-
----
 
 ## 2026-10-28 16:09 — Storage requirement aligned with the server-based design
 

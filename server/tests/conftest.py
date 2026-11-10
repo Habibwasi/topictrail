@@ -1,8 +1,105 @@
+import os
 import socket
+import uuid
+from dataclasses import dataclass, field
 
+import psycopg
 import pytest
+from psycopg import sql
 
 from app.crypto import LocalKeyEncryptionKeys
+
+ISSUER = "https://securetoken.google.com/topictrail-test"
+
+
+class RecordingKek(LocalKeyEncryptionKeys):
+    """Local KEK that records which keys were created and destroyed (R-2 tests)."""
+
+    def __init__(self, directory) -> None:
+        super().__init__(directory)
+        self.created: list[str] = []
+        self.destroyed: list[str] = []
+
+    def create_key(self, user_id):
+        name = super().create_key(user_id)
+        self.created.append(name)
+        return name
+
+    def destroy(self, key_name):
+        self.destroyed.append(key_name)
+        super().destroy(key_name)
+
+
+@dataclass
+class Pg:
+    url: str
+    schema: str
+    before_lookup: list = field(default_factory=list)
+
+    def connect(self) -> psycopg.Connection:
+        conn = psycopg.connect(self.url, autocommit=True)
+        conn.execute(sql.SQL("SET search_path TO {}, public").format(sql.Identifier(self.schema)))
+        return conn
+
+
+@pytest.fixture
+def pg():
+    """A fresh schema, migrated to the latest version, dropped afterwards (synthetic data)."""
+    from app.migrate import migrate
+
+    url = os.environ.get("BAC28_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set BAC28_TEST_DATABASE_URL to a dedicated PostgreSQL test database")
+    schema = "test_" + uuid.uuid4().hex
+    with psycopg.connect(url, autocommit=True) as admin:
+        if not admin.info.dbname.startswith("bac28_test"):
+            pytest.fail("Database name must start with bac28_test")
+        admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+    handle = Pg(url, schema)
+    try:
+        with handle.connect() as conn:
+            migrate(conn, "up")
+        yield handle
+    finally:
+        with psycopg.connect(url, autocommit=True) as admin:
+            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.fixture
+def api(pg, tmp_path, monkeypatch):
+    """The real app on the test schema. A bearer token `<name>` signs in as Firebase uid
+    `<name>`; `noemail-<name>` has no verified email."""
+    from fastapi.testclient import TestClient
+
+    from app import auth, config, db
+    from app.main import app
+
+    kek = RecordingKek(tmp_path / "keys")
+
+    def connection():
+        with pg.connect() as conn:
+            yield conn
+
+    def verify(token: str) -> dict:
+        for hook in pg.before_lookup:
+            hook()
+        if token.startswith("noemail-"):
+            return {"uid": token, "iss": ISSUER}
+        return {
+            "uid": token,
+            "iss": ISSUER,
+            "email": f"{token}@example.test",
+            "email_verified": True,
+        }
+
+    monkeypatch.setattr(auth, "verify_firebase_id_token", verify)
+    app.dependency_overrides[db.get_conn] = connection
+    app.dependency_overrides[config.get_kek] = lambda: kek
+    client = TestClient(app)
+    client.kek = kek
+    client.pg = pg
+    yield client
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
