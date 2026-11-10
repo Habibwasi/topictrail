@@ -137,6 +137,21 @@ test('the failed-items list is separate per account', async () => {
   expect(await ExtensionStorage.loadFailed()).toEqual([]);
 });
 
+test('withdrawing consent clears both the pending queue and the failed list', async () => {
+  const consent = {
+    record: { consentVersion: CONSENT_VERSION, allowedTypes: ['VIDEO' as const], givenAt: new Date().toISOString(), revokedAt: null },
+    synced: true,
+  };
+  await ExtensionStorage.giveConsent(consent);
+  const a = await ExtensionStorage.savePending(capture(1));
+  await ExtensionStorage.savePending(capture(2));
+  await ExtensionStorage.forAccount(ALICE.uid).moveToFailed([a.clientItemId]);
+  await ExtensionStorage.withdrawConsent();
+  expect(await ExtensionStorage.loadPending()).toEqual([]);
+  expect(await ExtensionStorage.loadFailed()).toEqual([]);
+  expect((await ExtensionStorage.getConsent())!.record.revokedAt).toBeTruthy();
+});
+
 test("waitingCountFor counts another account's queue and failed list", async () => {
   const a = await ExtensionStorage.savePending(capture(1));
   await ExtensionStorage.savePending(capture(2));
