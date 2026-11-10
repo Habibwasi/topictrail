@@ -53,7 +53,6 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 ## Still to do
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
-- Decide: titles only, or also description and page text? The PRD's ToS section says titles and metadata only; the schema and the PRD's *Considerations* allow page text.
 - Ask the supervisor about Google Cloud education credits; otherwise start the $300 / 90-day trial only when deploying for user testing.
 - Try one Cloud Run L4 GPU deployment early to confirm GPU quota.
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.

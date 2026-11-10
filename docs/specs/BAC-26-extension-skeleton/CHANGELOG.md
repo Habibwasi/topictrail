@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-10-31 — Default continuation time set to 5 (BAC-39)
+
+**Who:** Habib.
+
+**Why:** BAC-39 settled the default `continuationTimeSec` at 5 seconds.
+
+**What changed:** `requirement.md` R-18: fresh-install default 5 instead of 0. Code (`DEFAULT_SETTINGS`), the `ContentItem` field `text` renamed `description` in `lib/types.ts`, and the matching test updated. No validation row changed (the test asserts the new value).
+
+**Backup:** Git history.
+
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.

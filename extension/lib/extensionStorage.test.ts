@@ -34,7 +34,7 @@ test('fresh storage returns the default settings', async () => {
   expect(s.archiveGeneration).toBe(0);
   expect(s.engagementThreshold).toBe(0.1);
   expect(s.excludedSites).toEqual([]);
-  expect(s.continuationTimeSec).toBe(0);
+  expect(s.continuationTimeSec).toBe(5);
 });
 
 test('updateSettings merges and keeps the other fields', async () => {
