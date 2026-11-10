@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — Report: citations checked against the sources
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #14 asked for a source and citation check. The bibliography metadata and the numbers were already checked on 2026-11-09, and the text fixes for those are in PR #17. This pass checks that the cited sources actually support the sentences that cite them (107 citations of 40 sources), using the papers' abstracts.
+
+**What changed:**
+- `Project_Background.tex`:
+  - Chen et al. 2023: the Stroop task came after the videos, not during them.
+  - Bemmann et al. 2022: "deters users, who then use the app less", as in the paper, instead of "increases feelings of surveillance".
+  - Chaudhry & Alajmi 2024: described as an interview study with scientists, with the challenges they report.
+  - Mean Reciprocal Rank is now credited to Voorhees (TREC-8 QA, 1999), which is added to `References.bib`. Manning et al. is cited for Precision@k and Recall@k only.
+- `Problem.tex`: neither cited source supports "switching rapidly between sources during a single browsing session", so the sentence now states only what Chaudhry & Alajmi support (information fragmented across sources) and no longer cites Lin et al. there.
+- `References.bib`:
+  - `wu2018beyond` no longer has both volume and number, which removes the BibTeX warning.
+  - Added the arXiv DOI for BERTopic and the ACL Anthology link for V-measure.
+- Confirmed against the abstracts with no change needed: Nguyen et al. 2025 (71 studies, N = 98,299, r = −.38 and −.41), Biedermann et al. 2023 (565 students, eight texts, up to 70%), Zhan et al. 2022 (D2Q), and Bemmann et al.'s N = 227.
+- Every cited key is defined. `alami2019does`, `alami2022scrum` and `chrome_extensions_get_started` are in the file but not cited, so they don't appear in the bibliography.
+- Build: 51 pages, no undefined citations or references, no BibTeX warnings.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Report: review fixes for PR #14, diagrams re-exported, schema layout fix
 
 **Who:** Habib (with Claude Code).
