@@ -17,4 +17,36 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: ['react', 'react-dom', 'react/*', 'react-dom/*'] }],
     },
   },
+  {
+    // BAC-8 R-18: the YouTube content script stores nothing, so its code may not pull in
+    // storage or consent modules (writes go through the background).
+    files: [
+      'entrypoints/youtube.content.ts',
+      'lib/contentCaptureScript.ts',
+      'lib/engagement.ts',
+      'lib/urlRules.ts',
+      'lib/youtube/page.ts',
+    ],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            'react',
+            'react-dom',
+            'react/*',
+            'react-dom/*',
+            '**/extensionStorage',
+            '**/consentManager',
+            '**/captureRules',
+            '**/syncClient',
+            '**/auth',
+            'wxt/utils/storage',
+            'firebase/*',
+          ],
+        },
+      ],
+    },
+  },
 );

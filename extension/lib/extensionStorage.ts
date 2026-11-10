@@ -36,8 +36,8 @@ const pendingSwitchItem = storage.defineItem<PendingSwitch | null>('session:pend
 /** Shown on the sign-in screen after the session ended by itself (R-10). */
 const signInNoticeItem = storage.defineItem<'SESSION_EXPIRED' | null>('local:signInNotice', { fallback: null });
 
-type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState';
-const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = ['settings', 'pendingItems', 'consent', 'failedItems', 'syncState'];
+type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState' | 'epoch';
+const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = ['settings', 'pendingItems', 'consent', 'failedItems', 'syncState', 'epoch'];
 
 export function accountKey(uid: string, name: AccountKeyName): StorageItemKey {
   return `local:acct:${uid}:${name}`;
@@ -81,10 +81,29 @@ function accountStore(uid: string) {
     ...DEFAULT_SYNC_STATE,
     ...(await get<Partial<SyncState>>(uid, 'syncState', {})),
   });
+  const readEpoch = () => get<number>(uid, 'epoch', 0);
+  /** Capture permission changed (consent, pause, excluded sites): earlier capture checks are void. */
+  const bumpEpoch = async () => set(uid, 'epoch', (await readEpoch()) + 1);
+  const permissionsOf = (s: UserSettings) => JSON.stringify([s.trackingPaused, s.excludedSites]);
+  const append = async (fields: CaptureFields & { clientItemId?: string }): Promise<PendingItem> => {
+    const queue = await readPending();
+    const existing = fields.clientItemId ? queue.find((i) => i.clientItemId === fields.clientItemId) : undefined;
+    if (existing) return existing;
+    const { archiveGeneration } = await readSettings();
+    const item: PendingItem = {
+      ...fields,
+      clientItemId: fields.clientItemId ?? crypto.randomUUID(),
+      archiveGeneration,
+    };
+    await set(uid, 'pendingItems', [...queue, item]);
+    return item;
+  };
   /** Inside the lock: `trackingPaused` on, marked for the settings push. */
   const pauseTracking = async () => {
-    await set(uid, 'settings', { ...(await readSettings()), trackingPaused: true });
+    const before = await readSettings();
+    await set(uid, 'settings', { ...before, trackingPaused: true });
     await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
+    if (!before.trackingPaused) await bumpEpoch();
   };
   const readPending = () => get<PendingItem[]>(uid, 'pendingItems', []);
   const readFailed = () => get<FailedItem[]>(uid, 'failedItems', []);
@@ -100,8 +119,10 @@ function accountStore(uid: string) {
      */
     updateSettings(partial: Partial<UserSettings>): Promise<UserSettings> {
       return write(uid, async () => {
-        const next = { ...(await readSettings()), ...partial };
+        const before = await readSettings();
+        const next = { ...before, ...partial };
         await set(uid, 'settings', next);
+        if (permissionsOf(next) !== permissionsOf(before)) await bumpEpoch();
         if ('trackingPaused' in partial) {
           await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
         }
@@ -124,6 +145,7 @@ function accountStore(uid: string) {
           trackingPaused: state.settingsDirty ? local.trackingPaused : server.trackingPaused,
         };
         await set(uid, 'settings', next);
+        if (permissionsOf(next) !== permissionsOf(local)) await bumpEpoch();
         return next;
       });
     },
@@ -143,6 +165,7 @@ function accountStore(uid: string) {
       return write(uid, async () => {
         await pauseTracking();
         await set(uid, 'consent', consent);
+        await bumpEpoch();
       });
     },
 
@@ -153,6 +176,7 @@ function accountStore(uid: string) {
         const stored = await get<StoredConsent | null>(uid, 'consent', null);
         if (stored && !stored.record.revokedAt) {
           await set(uid, 'consent', { record: { ...stored.record, revokedAt: new Date().toISOString() }, synced: false });
+          await bumpEpoch();
         }
         await set(uid, 'pendingItems', []);
         await set(uid, 'failedItems', []);
@@ -164,7 +188,10 @@ function accountStore(uid: string) {
     },
 
     setConsent(consent: StoredConsent | null): Promise<void> {
-      return write(uid, () => set(uid, 'consent', consent));
+      return write(uid, async () => {
+        await set(uid, 'consent', consent);
+        await bumpEpoch();
+      });
     },
 
     /** Marks consent as known to the server, unless it changed while it was being sent. */
@@ -179,18 +206,24 @@ function accountStore(uid: string) {
 
     /** Adds an item. Idempotent when `clientItemId` is already queued (BAC-26 R-16). */
     savePending(fields: CaptureFields & { clientItemId?: string }): Promise<PendingItem> {
+      return write(uid, () => append(fields));
+    },
+
+    getEpoch: readEpoch,
+
+    /**
+     * Saves what `build` returns, checking the capture permission and writing in one locked
+     * step. `null` when `epoch` is stale (consent, pause or exclusions changed since the check
+     * that allowed the capture) or when `build` refuses.
+     */
+    savePendingIf(
+      epoch: number,
+      build: (now: { consent: StoredConsent | null; settings: UserSettings }) => CaptureFields | null,
+    ): Promise<PendingItem | null> {
       return write(uid, async () => {
-        const queue = await readPending();
-        const existing = fields.clientItemId ? queue.find((i) => i.clientItemId === fields.clientItemId) : undefined;
-        if (existing) return existing;
-        const { archiveGeneration } = await readSettings();
-        const item: PendingItem = {
-          ...fields,
-          clientItemId: fields.clientItemId ?? crypto.randomUUID(),
-          archiveGeneration,
-        };
-        await set(uid, 'pendingItems', [...queue, item]);
-        return item;
+        if ((await readEpoch()) !== epoch) return null;
+        const fields = build({ consent: await get<StoredConsent | null>(uid, 'consent', null), settings: await readSettings() });
+        return fields && append(fields);
       });
     },
 

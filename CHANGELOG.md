@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-09 — BAC-8: PR #20 review fixes
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #20 review: the last playback step before a pause was lost, and a refused save was dropped silently.
+
+**What changed:** `extension/lib/engagement.ts` counts the step that ends in a pause or the end of the video (visible, no ad). `extension/lib/contentCaptureScript.ts` handles `{ saved: false }` on purpose (not resent) and retries failed sends no sooner than 5 s later. BAC-8 `requirement.md` (R-5, R-10), `plan.md`, `validation.md` and `CHANGELOG.md` updated. Branch merged with the updated BAC-32 branch.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-09 — BAC-32: brought up to date with main
 
 **Who:** Habib (with Claude Code).
@@ -35,6 +47,33 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Unowned legacy data and consent must not be assigned to the first person who signs in.
 
 **What changed:** Aligned the requirements, plan and validation with preserving legacy data untouched, and clarified the different handling of HTTP 200 rejections and 422 isolation.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — YouTube capture implemented (BAC-8)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the capture described in `docs/specs/BAC-8-youtube-capture/`; needed for the end-of-sprint demo (BAC-34).
+
+**What changed:**
+- `extension/`: a content script on `https://www.youtube.com/*` measures watched time (playing, visible, no ads, no seeks) and sends a video once it meets the BAC-7 rule; the background re-checks consent, pause, excluded sites and the rule before queuing it. New `lib/` modules and tests; `README.md` updated.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `EngagementDetector` gains `-continuationTimeSec: int`, and its note mentions the 5 s gate. The CRC cards and the v2 diagram are unchanged (older version, left as is).
+- `docs/specs/BAC-32-extension-sign-in-and-upload/requirement.md`: R-21 notes that BAC-8 adds the YouTube content script.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Spec files for BAC-8 (YouTube capture)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-8 is needed for the end-of-sprint demo (BAC-34).
+
+**What changed:** New `docs/specs/BAC-8-youtube-capture/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), applying the BAC-7 watch-ratio rule to YouTube. Five decisions are open for review, including adding a content script for `https://www.youtube.com/*` (replaces BAC-32 R-21's "no content scripts"). `OVERVIEW.md` lists the new spec folder.
 
 **Backup:** Git history.
 

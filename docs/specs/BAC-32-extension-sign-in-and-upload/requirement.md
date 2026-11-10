@@ -75,7 +75,7 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 ### Fallback and build
 
 - **R-20** If real sign-in is not working, a development-only setting accepts a test ID token (its user ID and email are read from the token). It is compiled out of production builds (a test checks that the built production files do not contain it).
-- **R-21** The manifest permissions grow only as needed: `identity`, `alarms`, and a host permission for the API origin. Google's sign-in endpoints are reached without host permissions (they allow cross-origin calls); if the spike shows otherwise, their exact origins are added (M3 on 2026-11-03: none needed). Still no `tabs`, `activeTab`, content scripts or remote code. This replaces BAC-26 R-21; `manifest.test.ts` is updated to the new exact list.
+- **R-21** The manifest permissions grow only as needed: `identity`, `alarms`, and a host permission for the API origin. Google's sign-in endpoints are reached without host permissions (they allow cross-origin calls); if the spike shows otherwise, their exact origins are added (M3 on 2026-11-03: none needed). Still no `tabs`, `activeTab`, content scripts or remote code. (BAC-8 R-17 later adds one content script, for `https://www.youtube.com/*` only.) This replaces BAC-26 R-21; `manifest.test.ts` is updated to the new exact list.
 - **R-22** Everything the client needs to know about the server (API base URL, Firebase API key, auth domain and project ID, OAuth client ID) comes from environment variables with an `.env.example`; no value is hard-coded.
 
 ### Quality

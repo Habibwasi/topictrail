@@ -1,5 +1,6 @@
 import { AuthNotConfigured, createAuth, type AuthBackend } from '../lib/auth';
 import { refreshBadge } from '../lib/badge';
+import { handleCapture, isCaptureRequest, isYouTubeSender } from '../lib/captureHandler';
 import { loadConfig, type AppConfig } from '../lib/config';
 import { createDevTokenBackend } from '../lib/devTokenBackend';
 import { ExtensionStorage } from '../lib/extensionStorage';
@@ -122,9 +123,18 @@ export default defineBackground(() => {
     }
   }
 
-  browser.runtime.onMessage.addListener((request: BackgroundRequest, sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((request: unknown, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id) return false;
-    void handle(request).then(sendResponse, () => sendResponse({ status: 'error', reason: 'FAILED' }));
+    // Messages from a tab come from the YouTube content script and may only capture (BAC-8 R-14).
+    if (sender.tab) {
+      if (!isCaptureRequest(request) || !isYouTubeSender(sender, browser.runtime.id)) return false;
+      // Wait for the session restore: capture must not run against a not-yet-restored account.
+      void ready.then(() => handleCapture(request)).then(sendResponse, () => sendResponse(null));
+      return true;
+    }
+    void handle(request as BackgroundRequest).then(sendResponse, () =>
+      sendResponse({ status: 'error', reason: 'FAILED' }),
+    );
     return true; // the answer comes asynchronously
   });
 });
