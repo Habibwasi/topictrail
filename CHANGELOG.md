@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-33: sync endpoints spec
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
+
+**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — Remove key aliases during local destruction
 
 **Who:** Samuel with Codex.
