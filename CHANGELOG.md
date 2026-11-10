@@ -11,7 +11,11 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
 
 **What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
-=======
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-09 — BAC-8: PR #20 review fixes
 
 **Who:** Habib (with Claude Code).
@@ -31,7 +35,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
 
 **What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
->>>>>>> origin/main
 
 **Backup:** Git history.
 
