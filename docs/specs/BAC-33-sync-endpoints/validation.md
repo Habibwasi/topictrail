@@ -132,7 +132,7 @@ Setup: `docker compose up`, `FIREBASE_PROJECT_ID=topictrail`, an ID token for a 
 - [x] Decisions in `requirement.md` confirmed (2026-11-10)
 - [ ] Samuel has reviewed the spec PR (Decision 1 extends his `FirebaseIdentity`)
 - [ ] PR #18 and PR #28 merged; branch rebased onto `main`
-- [ ] All automated tests in section 2 written and passing
+- [x] All automated tests in section 2 written and passing (CI 2026-11-10: 164 passed)
 - [ ] Manual checks M1–M9 run and recorded in `CHANGELOG.md`
 - [ ] `openapi.yaml`, data schema, class diagram and `server/README.md` updated
 - [ ] Feature and top-level `CHANGELOG.md` entries written
