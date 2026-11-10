@@ -155,6 +155,7 @@ function accountStore(uid: string) {
           await set(uid, 'consent', { record: { ...stored.record, revokedAt: new Date().toISOString() }, synced: false });
         }
         await set(uid, 'pendingItems', []);
+        await set(uid, 'failedItems', []);
       });
     },
 
