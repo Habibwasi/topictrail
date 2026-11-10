@@ -4,6 +4,67 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — Model hosting: managed Hugging Face inference endpoint on Google Cloud (was self-hosted)
+
+**Who:** Samuel, with T3/Devin.
+
+**Why:** Recorded decision: the model is a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account, replacing a self-hosted open-weight LLM on a Cloud Run GPU. NFR-6's intent is unchanged: captured content is never sent to a third-party AI service outside our project boundary, and the model runs under our control on our cloud boundary. Only the mechanism changed, from self-hosting to a managed endpoint under our account. This is a design decision only: the endpoint is planned and not yet deployed or implemented.
+
+**What changed:**
+- `docs/requirements/Non_functional_requirements_TopicTrail.docx`, `Product Requirements Document (PRD).docx`, `Functional_requirements_TopicTrail.docx`, `ToS Feasibility.odt` and `TopicTrail_FR_NFR_Requirements.xlsx`: reworded the "self-hosted models" statements (NFR-6, GDPR, metrics, embeddings and summaries). The PRD and ToS Feasibility now say the managed endpoint is meant to act only as our processor, with a data processing agreement with Hugging Face still to be confirmed.
+- `docs/design/TopicTrail Tech Stack Options.docx`: added an update note (2026-11-10), changed the Decision section (Summaries row, reasons 1, 4 and 5, drawbacks, plan) and the stack B description. The option comparison is kept as evaluated on 2026-10-29.
+- `docs/design/diagrams/` class diagram v3, CRC cards and class diagram v2, and `docs/design/TopicTrail Class Diagram explainer.html`: Summarizer and the background-work wording now name the managed endpoint.
+- `AGENTS.md` (Decided stack), `OVERVIEW.md` (comparison table and to-dos) and `server/README.md` (stack line, marked planned): same wording.
+- **Needs a manual edit, not changed:** `docs/design/TopicTrail Tech Stack.pdf` is an export that still has the old wording; re-export it from the updated .docx.
+- Left unchanged on purpose: `docs/archive/`, `docs/proposals/` and earlier `CHANGELOG.md` entries (history), and the option-by-option comparison in the Tech Stack Options document.
+- Merge with `main` (Habib, with Claude Code): kept the new BAC-31/BAC-33 sections in `server/README.md` with the new stack line, and changed the last "self-hosted AI models" note in class diagram v3 to the managed endpoint (embeddings stay on the CPU in our server).
+
+**Backup:** Git history.
+
+## 2026-11-10 — BAC-33: sync endpoints built
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** BAC-33: the extension needs to upload captures and manage settings and consent.
+
+**What changed:** The server now implements `GET`/`PATCH /v1/settings`, `GET`/`POST`/`DELETE /v1/consent` and `POST /v1/sync/items`, creates the user and key on the first verified request, and answers errors as problem+json without captured content. Migration 002 renames `content_items.text` to `description`. `openapi.yaml` gains a 403 on `PATCH /v1/settings` and clearer merge and `engagementScore` rules; the data schema and class diagram use `description`. Details and open checks: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-10 — BAC-33: sync endpoints spec
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
+
+**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-08 — BAC-31 Firebase token verification candidate
+
+**Who:** Samuel with Codex.
+
+**Why:** Protected server requests need a verified Firebase identity before later account or tenant work can be built safely.
+
+**What changed:** Added a reusable FastAPI dependency that verifies Firebase ID tokens through the Admin SDK, requires an explicit project ID, checks revocation and derives the principal from verified claims. This candidate does not create a database user, add protected API routes or implement account lifecycle coordination; BAC-31 remains incomplete.
+
+**Backup:** Git history.
+
+## 2026-11-08 — BAC-28 integration contract
+
+**Who:** Samuel.
+
+**Why:** Give dependent authentication and encryption work a concrete contract for review.
+
+**What changed:** Documented verified identity mapping, fresh user IDs and key lifecycle safeguards; clarified deferred service work and receipt handling. No authentication or cloud provisioning was added.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — BAC-35/36 activity and sequence drafts
 
 **Who:** Samuel.
@@ -21,15 +82,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
 
 **What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
-## 2026-11-10 — BAC-33: sync endpoints spec
-
-**Who:** Habib (with Claude Code); review by Samuel pending.
-
-**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
-
-**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
-
-**Backup:** Git history.
 
 ---
 
@@ -198,6 +250,32 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** New `docs/specs/BAC-32-extension-sign-in-and-upload/` (requirement, plan, validation, changelog). Three points go beyond the Linear text: the extension must push `trackingPaused` to the server, because new users start paused and uploads would get `409`; the manifest needs `identity`, `alarms` and host permissions (replaces BAC-26 R-21); a different account signing in clears the pending queue. No code, schema or API change yet.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-28 local database foundation
+
+**Who:** Samuel, with Codex assistance and independent review.
+
+**Why:** Provide a testable local backend database foundation for the sync and authentication work.
+
+**What changed:** Added the initial schema, transactional migration runner, PostgreSQL integration tests, Compose development setup and CI smoke test. Authentication, encryption and tenant access isolation remain separate work. Key provisioning and capture defaults need alignment before finalising the schema.
+
+**Backup:** Git history. No cloud resources or real user data were used.
+
+---
+
+## 2026-11-02 — BAC-28 working specification
+
+**Who:** Samuel, with Codex assistance.
+
+**Why:** Prepare the assigned backend and database foundation against the current design and its dependent tasks.
+
+**What changed:** Added a draft requirements, plan and validation package under `docs/specs/BAC-28-backend-database/`. No implementation or cloud deployment yet.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-10-31 — BAC-39: open API defaults decided
 
