@@ -20,7 +20,7 @@ info:
     - **Times** are RFC 3339 in UTC (`2026-10-30T14:05:00Z`). **IDs** are UUIDs.
     - **Errors** use `application/problem+json` (RFC 9457) with a stable `code`;
       see `components.schemas.Problem`.
-    - **No captured content in logs.** URLs, titles and text are never written to
+    - **No captured content in logs.** URLs, titles and descriptions are never written to
       server logs or error messages (NFR-6).
 
     ## Uploading items (`POST /v1/sync/items`)
@@ -56,7 +56,7 @@ info:
     Whatever the settings, the extension never captures (and the server rejects as
     `SITE_EXCLUDED`) pages whose first path segment is `admin`, `wp-admin`, `login`, `signin`,
     `account`, `checkout` or `settings` (so `/account/billing` is skipped, `/accounting-basics`
-    is not). Such pages exist on every site, so they can't be covered by `excludedSites`. **Proposed, to be agreed** together with the default list.
+    is not). Such pages exist on every site, so they can't be covered by `excludedSites`. Recorded in BAC-39; confirmed by both students in the PR review.
 
     ## Deleting (NFR-8)
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
@@ -592,14 +592,15 @@ components:
         continuationTimeSec:
           type: integer
           minimum: 0
-          description: Continuation checkpoint in seconds, the secondary signal (FR-2).
+          default: 5
+          description: Continuation checkpoint in seconds, the secondary signal (FR-2). Default 5 (BAC-39; Li et al. 2024).
         excludedSites:
           type: array
           description: |
             Host names never captured, e.g. `mybank.com` (also excludes its subdomains).
             The server fills in the default list below when it creates a user (NFR-8:
             banking, email, health and account pages); the user can remove or add sites.
-            **Proposed default, to be agreed**; the privacy notice (BAC-30) should list it.
+            Default list recorded in BAC-39; the privacy notice (BAC-30) must list it.
             Admin and login pages on other sites are covered by the path rule in
             *Pages never captured*, since they can't be listed by host name.
           items: { type: string }
@@ -748,10 +749,10 @@ components:
           maxLength: 2048
           description: Normalized URL (see *URL normalization*). Stored encrypted.
         title: { type: string, minLength: 1, maxLength: 1000, description: Stored encrypted. }
-        text:
+        description:
           type: string
-          maxLength: 200000
-          description: Extracted text, if any (optional; some items only have a title). Stored encrypted.
+          maxLength: 5000
+          description: The page's meta description or the video description, if any (optional). Only titles and descriptions are captured, never page text (BAC-39). Stored encrypted.
         contentType: { $ref: '#/components/schemas/ContentType' }
         capturedAt: { type: string, format: date-time }
         events:
@@ -813,7 +814,7 @@ components:
         platformItemId: { type: [string, 'null'] }
         sourceUrl: { type: string, format: uri }
         title: { type: string, description: Plain text. The dashboard must never render it as HTML. }
-        text:
+        description:
           type: [string, 'null']
           description: Only in `GET /v1/items/{itemId}` and the export; left out of lists and search results.
         contentType: { $ref: '#/components/schemas/ContentType' }
@@ -848,7 +849,7 @@ components:
                       position: { type: integer, minimum: 0 }
                       textOrigin:
                         type: string
-                        enum: [TITLE, DESCRIPTION, PAGE_TEXT]
+                        enum: [TITLE, DESCRIPTION]
                       snippet: { type: string, maxLength: 300 }
         nextCursor:
           type: [string, 'null']
