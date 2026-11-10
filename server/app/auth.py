@@ -29,6 +29,10 @@ class FirebaseIdentity:
 
     uid: str
     issuer: str
+    # Verified `email` / `email_verified` claims, used only to fill `users.email` (BAC-33).
+    # Never used to look up or match an account.
+    email: str | None = None
+    email_verified: bool = False
 
 
 @lru_cache(maxsize=1)
@@ -114,4 +118,10 @@ def require_firebase_identity(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return FirebaseIdentity(uid=uid, issuer=issuer)
+    email = claims.get("email")
+    return FirebaseIdentity(
+        uid=uid,
+        issuer=issuer,
+        email=email if isinstance(email, str) and email else None,
+        email_verified=claims.get("email_verified") is True,
+    )

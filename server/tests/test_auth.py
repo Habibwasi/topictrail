@@ -5,13 +5,12 @@ import pytest
 from fastapi import Body, Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from app import auth
-from app.problems import install_problem_handlers
+from app import auth, problems
 
 
 def _protected_client() -> TestClient:
     app = FastAPI()
-    install_problem_handlers(app)
+    problems.install(app)
 
     @app.post("/protected")
     def protected(

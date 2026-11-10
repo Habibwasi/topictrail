@@ -26,25 +26,24 @@ server/
       items.py                 #   content_items, engagement_events, upload_receipts
     services/
       sync_service.py          # upload_items (R-13 to R-22)
-      privacy_service.py       # update_settings, revoke_consent (R-5 to R-7, R-10)
-      consent_service.py       # save_consent (R-9)
+      privacy_service.py       # settings and consent: R-4 to R-10
     api/
       schemas.py               # Pydantic models matching openapi.yaml (R-11, R-12)
-      settings.py, consent.py, sync.py
+      routes.py                # the six routes
   tests/
-    test_sync_urls.py, test_sync_checks.py              # unit
-    test_problems.py                                    # unit + log capture
-    test_accounts_pg.py, test_settings_pg.py,
-    test_consent_pg.py, test_upload_pg.py               # PostgreSQL integration
-    test_api_contract.py                                # extended: responses match openapi.yaml
+    test_sync_urls.py, test_sync_checks.py              # unit (rules, defaults vs contract, R-27)
+    test_problems.py                                    # errors, body limit, validation, log capture
+    test_sync_pg.py                                     # PostgreSQL integration + contract checks
+    conftest.py                                         # `pg` and `api` fixtures
+    test_migrations.py                                  # adapted: counts migrations instead of assuming one
 ```
 
-The names follow the class diagram: `SyncService.uploadItems`, `SyncService.getSettings`, `SyncService.saveConsent`, `PrivacyService.updateSettings`, `ConsentManager.revoke` (kept as a function in `privacy_service.py`).
+The names follow the class diagram: `SyncService.uploadItems`, `SyncService.getSettings`, `SyncService.saveConsent`, `PrivacyService.updateSettings`, `ConsentManager.revoke` (functions in `privacy_service.py`; consent and settings share one module because they share the settings-row lock).
 
 ## 2. Steps
 
 ### Step 0 – Branch and base (0.25 h)
-Branch `habib/bac-33-sync-endpoints` from `origin/samuel/bac-31-token-verification` (contains BAC-28). Rebase onto `main` once #18 and #28 are merged (Decision 5).
+Branch `habib/bac-33-sync-endpoints` from `origin/samuel/bac-31-token-verification` (contains BAC-28). Rebase onto `main` once #18 and #28 are merged (Decision 5). Done 2026-11-10 by merging `main` into the branch (keeps the CI history of draft PR #34).
 
 ### Step 1 – URL and check rules, test first (1.5 h)
 `normalize_url` (R-16): lower-case scheme and host, drop the port if it's the default, drop the query and fragment, keep only `v` for `youtube.com/watch` (including `m.` and no-`www` hosts, written as `https://www.youtube.com/watch?v=<id>`), strip trailing `/` except on the root. `normalize_host` (R-6). `is_excluded(url, excluded_sites)`: the host equals a site or ends with `.` + site; first path segment (case-insensitive) in `{admin, wp-admin, login, signin, account, checkout, settings}`. `item_rejection_reason(item, server_generation, allowed_types, excluded_sites)` in the R-15 order. `engagement_score(content_type, events)` (R-19).
@@ -59,7 +58,7 @@ Exception handlers for `HTTPException`, `RequestValidationError` and unhandled e
 Extend `FirebaseIdentity` with `email` (verified claim, `email_verified` true). `get_or_create_user`: look up by `(issuer, uid)`. If there's no row: `provision_user` → insert `users` + `user_settings` with defaults (R-3) using `ON CONFLICT (oauth_provider, oauth_subject) DO NOTHING`. If nothing was inserted, another request won the race, so destroy the new key and re-read (R-2). On a commit that fails with an unknown outcome, keep the key and log `kms_key_name` only. Opens the `UserCipher` lazily, only for upload (R-22).
 
 ### Step 5 – Settings and consent endpoints (1.5 h)
-`GET`/`PATCH /v1/settings` (R-4 to R-7), `GET`/`POST`/`DELETE /v1/consent` (R-8 to R-10). Writes take `SELECT … FROM user_settings WHERE user_id = %s FOR UPDATE` first (R-21). A unique-violation on `consent_one_active_per_user` (concurrent POSTs) is retried once.
+`GET`/`PATCH /v1/settings` (R-4 to R-7), `GET`/`POST`/`DELETE /v1/consent` (R-8 to R-10). Writes take `SELECT … FROM user_settings WHERE user_id = %s FOR UPDATE` first (R-21). That lock also serializes concurrent consent POSTs, so `consent_one_active_per_user` can't be violated and no retry is needed.
 
 ### Step 6 – Upload (2.5 h)
 In one transaction (R-13): lock settings `FOR UPDATE`; load the active consent; 403/409 if needed. Load receipts for all `clientItemId`s in the request (R-14). For each remaining item: rule check (R-15); normalize + `url_hash` (R-16); look up `(user_id, url_hash)`; insert new item with encrypted fields (R-22) or merge (R-17); insert events and the receipt (R-18). Items in the same request that share a URL use the row created earlier in the loop. Commit, then build the response (R-20). Locking the settings row per upload serializes one user's uploads, which is fine at extension volume (one queue per browser) and removes every duplicate race on receipts and `url_hash`.

@@ -4,6 +4,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-33: sync endpoints built
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** BAC-33: the extension needs to upload captures and manage settings and consent.
+
+**What changed:** The server now implements `GET`/`PATCH /v1/settings`, `GET`/`POST`/`DELETE /v1/consent` and `POST /v1/sync/items`, creates the user and key on the first verified request, and answers errors as problem+json without captured content. Migration 002 renames `content_items.text` to `description`. `openapi.yaml` gains a 403 on `PATCH /v1/settings` and clearer merge and `engagementScore` rules; the data schema and class diagram use `description`. Details and open checks: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-10 — BAC-33: sync endpoints spec
+
+**Who:** Habib (with Claude Code); review by Samuel pending.
+
+**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
+
+**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-08 — BAC-31 Firebase token verification candidate
 
 **Who:** Samuel with Codex.
@@ -31,15 +55,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
 
 **What changed:** BAC-7 `requirement.md` R-1 (the stretch before a pause counts), R-5 (live streams recognised from the player, not their length) and decision 3 (ad check confirmed); `validation.md` and the BAC-7 `CHANGELOG.md` updated. Merged the updated BAC-39 branch.
-## 2026-11-10 — BAC-33: sync endpoints spec
-
-**Who:** Habib (with Claude Code); review by Samuel pending.
-
-**Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
-
-**What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
-
-**Backup:** Git history.
 
 ---
 
