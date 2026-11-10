@@ -2,7 +2,7 @@
 
 The API and background jobs: receives uploads from the extension, stores them encrypted, and computes embeddings, topics and summaries.
 
-The proposed stack uses FastAPI, Google Cloud, Firebase Authentication and a managed Hugging Face inference endpoint. Hosting, model-provider data handling, region and costs still need verification.
+The proposed stack uses FastAPI, Google Cloud, Firebase Authentication and an open-weight LLM on a Cloud Run GPU. The model-hosting direction (self-hosted vs a managed inference endpoint) is a pending decision; NFR-6 currently requires self-hosted models.
 
 Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, and the sync endpoints below (BAC-33).
 
@@ -22,7 +22,7 @@ Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, and `TOPICTRAIL_LOCAL_KEK_DI
 
 Protected FastAPI routes can use `app.auth.require_firebase_identity` to verify a Firebase ID token with the Firebase Admin SDK. Set `FIREBASE_PROJECT_ID` to the intended Firebase project ID and provide Google Application Default Credentials through the runtime; no credential file belongs in this repository. The Admin SDK checks the token against that project and checks revocation. Missing project configuration or unavailable verification service fails closed.
 
-The dependency returns the verified Firebase `uid` and `iss`; a request body cannot select its identity. The starter app has no protected business routes, and this change does not create a `users` row or implement user/key provisioning, deletion coordination, database authorization, or tenant isolation. BAC-31 remains incomplete until the account-lifecycle contract can be implemented and verified safely. Do not use real user data.
+The dependency returns the verified Firebase `uid` and `iss`; a request body cannot select its identity. The BAC-33 routes use it; creating the `users` row and key on the first verified request is BAC-33's `app/accounts.py`. Deletion coordination is not built yet. Do not use real user data.
 
 ## Encryption
 

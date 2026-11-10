@@ -1,11 +1,13 @@
 import { expect, test, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import { signInAs } from "../test/helpers";
 import { CONSENT_VERSION } from "./consentVersion";
 import { ConsentManager } from "./consentManager";
 import { ExtensionStorage } from "./extensionStorage";
 
 test("review: renewing old consent must require a separate tracking choice", async () => {
  fakeBrowser.reset();
+ await signInAs();
  await ExtensionStorage.updateSettings({trackingPaused: false});
  await ExtensionStorage.setConsent({record:{consentVersion: CONSENT_VERSION+"-old",allowedTypes:["VIDEO"],givenAt:new Date().toISOString()},synced:true});
  expect(await ConsentManager.hasActiveConsent()).toBe(false);
@@ -15,6 +17,7 @@ test("review: renewing old consent must require a separate tracking choice", asy
 
 test("review: independently loaded extension contexts must preserve both queue writes", async () => {
  fakeBrowser.reset();
+ await signInAs();
  vi.resetModules();
  const a = (await import("./extensionStorage")).ExtensionStorage;
  vi.resetModules();

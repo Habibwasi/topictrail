@@ -43,7 +43,7 @@ The names follow the class diagram: `SyncService.uploadItems`, `SyncService.getS
 ## 2. Steps
 
 ### Step 0 – Branch and base (0.25 h)
-Branch `habib/bac-33-sync-endpoints` from `origin/samuel/bac-31-token-verification` (contains BAC-28). Rebase onto `main` once #18 and #28 are merged (Decision 5).
+Branch `habib/bac-33-sync-endpoints` from `origin/samuel/bac-31-token-verification` (contains BAC-28). Rebase onto `main` once #18 and #28 are merged (Decision 5). Done 2026-11-10 by merging `main` into the branch (keeps the CI history of draft PR #34).
 
 ### Step 1 – URL and check rules, test first (1.5 h)
 `normalize_url` (R-16): lower-case scheme and host, drop the port if it's the default, drop the query and fragment, keep only `v` for `youtube.com/watch` (including `m.` and no-`www` hosts, written as `https://www.youtube.com/watch?v=<id>`), strip trailing `/` except on the root. `normalize_host` (R-6). `is_excluded(url, excluded_sites)`: the host equals a site or ends with `.` + site; first path segment (case-insensitive) in `{admin, wp-admin, login, signin, account, checkout, settings}`. `item_rejection_reason(item, server_generation, allowed_types, excluded_sites)` in the R-15 order. `engagement_score(content_type, events)` (R-19).

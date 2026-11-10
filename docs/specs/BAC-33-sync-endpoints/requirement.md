@@ -1,6 +1,6 @@
 # BAC-33 – Sync endpoints (upload, settings, consent): requirements
 
-Builds on: BAC-16 (API contract), BAC-28 (schema, PR #18), BAC-31 (token check, PR #28), BAC-29 (encryption module, merged).
+Builds on: BAC-16 (API contract), BAC-28 (schema, PR #18), BAC-31 (token check, PR #28), BAC-29 (encryption module), all merged.
 Companion files: `plan.md` (how to build it), `validation.md` (how to prove it works).
 
 ## 1. Goal
@@ -29,7 +29,7 @@ Must never happen: an item stored without active consent, while paused, from an 
 4. **Score for articles.** The API defines `engagementScore` as "the best watch ratio", which says nothing about web pages (Decision 3).
 5. **No defaults where the API needs them.** `user_settings.continuation_time_sec` has no default (the API says 5), and `excluded_sites` defaults to empty (the API has a 24-site list). The server must fill them in when it creates the user (R-3).
 6. **FastAPI echoes inputs.** Its default 422 body contains the rejected values (`input`), which would put titles and URLs into responses and logs. That breaks the API's NFR-6 rule (R-24).
-7. **Both blockers are still unmerged**, with changes requested (PR #18, PR #28). The code builds on them (Decision 5).
+7. **Both blockers were still unmerged** when this spec was written, with changes requested (PR #18, PR #28). The code was built on them (Decision 5); both merged on 2026-11-10.
 
 ## 3. In scope
 
@@ -59,7 +59,7 @@ Must never happen: an item stored without active consent, while paused, from an 
 
 - **R-1** On the first verified request from a Firebase identity, the server creates the user: a fresh random UUID, a key from `provision_user`, the `users` row (`oauth_provider` = verified issuer, `oauth_subject` = verified UID, `email` = verified email claim) and the `user_settings` row, all in one transaction. Later requests find the user by `(oauth_provider, oauth_subject)`, never by email or by anything in the request. A token without a verified email, or whose email already belongs to another identity (`users.email` is unique), gets `401` and no account; the unused key is destroyed.
 - **R-2** Concurrent first requests from the same identity create exactly one user. If the insert loses a uniqueness race (a definite rollback), the key it provisioned is destroyed. If the outcome is unknown (the connection broke during commit), the key is kept and only its name is logged as a possible orphan (BAC-28 integration contract).
-- **R-3** New users get the API defaults: `engagementThreshold` 0.1, `continuationTimeSec` 5 (from BAC-39, PR #11, not yet in `main`'s contract), `excludedSites` = the 24-site default list in `openapi.yaml`, `trackingPaused` true, `archiveGeneration` 0, no consent.
+- **R-3** New users get the API defaults: `engagementThreshold` 0.1, `continuationTimeSec` 5 (BAC-39), `excludedSites` = the 24-site default list in `openapi.yaml`, `trackingPaused` true, `archiveGeneration` 0, no consent.
 
 ### Settings
 

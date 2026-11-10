@@ -56,9 +56,7 @@ def test_defaults_match_the_api_contract() -> None:
     )
     settings = api["components"]["schemas"]["UserSettings"]["properties"]
     assert list(defaults.DEFAULT_EXCLUDED_SITES) == settings["excludedSites"]["default"]
-    # The default of 5 comes from BAC-39 (PR #11); compare once the contract has it.
-    continuation = settings["continuationTimeSec"].get("default", 5)
-    assert defaults.DEFAULT_CONTINUATION_TIME_SEC == continuation
+    assert defaults.DEFAULT_CONTINUATION_TIME_SEC == settings["continuationTimeSec"]["default"]
     assert len(defaults.DEFAULT_EXCLUDED_SITES) == 24
 
 

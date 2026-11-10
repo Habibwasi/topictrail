@@ -4,8 +4,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { ConsentManager } from '../../lib/consentManager';
 import { ExtensionStorage } from '../../lib/extensionStorage';
+import { sendToBackground } from '../../lib/messages';
 import type { CaptureFields } from '../../lib/types';
+import { ALICE, BOB, signInAs } from '../../test/helpers';
 import App from './App';
+
+// The service worker is replaced: sign-in requests act on storage directly.
+vi.mock('../../lib/messages', () => ({ sendToBackground: vi.fn() }));
+const send = vi.mocked(sendToBackground);
 
 const capture: CaptureFields = {
   platform: 'WEB',
@@ -18,8 +24,17 @@ const capture: CaptureFields = {
   ],
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
+  send.mockReset();
+  send.mockImplementation(async (request) => {
+    if (request.type === 'sign-in') {
+      await ExtensionStorage.setActiveAccount(ALICE);
+      return { status: 'signed-in', account: ALICE };
+    }
+    return { ok: true } as never;
+  });
+  await signInAs(ALICE);
 });
 afterEach(cleanup);
 
@@ -105,6 +120,7 @@ test('the warning shows the pending count, or says none are waiting', async () =
   expect((await screen.findByText('3')).tagName).toBe('STRONG');
   cleanup();
   fakeBrowser.reset();
+  await signInAs(ALICE);
   await renderWithConsent();
   await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
   expect(await screen.findByText(/No items are waiting/)).toBeTruthy();
@@ -143,4 +159,119 @@ test('renders nothing before storage has loaded', async () => {
   const { container } = render(<App />);
   expect(container.innerHTML).toBe('');
   await waitFor(() => expect(container.innerHTML).not.toBe(''));
+});
+
+// ---- BAC-32: sign-in first (R-1, R-8) ----
+
+test('signed out: only "Sign in with Google", no consent screen and no toggle', async () => {
+  await ExtensionStorage.setActiveAccount(null);
+  render(<App />);
+  expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeTruthy();
+  expect(screen.getByText('You are signed out.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Agree' })).toBeNull();
+  expect(screen.queryByRole('switch')).toBeNull();
+});
+
+test('signing in leads to the consent screen with the email and Sign out', async () => {
+  const user = userEvent.setup();
+  await ExtensionStorage.setActiveAccount(null);
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+  expect(await screen.findByRole('button', { name: 'Agree' })).toBeTruthy();
+  expect(screen.getByText(ALICE.email)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+  expect(send).toHaveBeenCalledWith({ type: 'sign-in' });
+});
+
+test('a failed sign-in says so without details', async () => {
+  const user = userEvent.setup();
+  await ExtensionStorage.setActiveAccount(null);
+  send.mockResolvedValueOnce({ status: 'error', reason: 'NOT_CONFIGURED' });
+  render(<App />);
+  await user.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/not set up/);
+});
+
+test('after an expired session the sign-in screen explains it', async () => {
+  await ExtensionStorage.setSignInNotice('SESSION_EXPIRED');
+  await ExtensionStorage.setActiveAccount(null);
+  render(<App />);
+  expect((await screen.findByRole('status')).textContent).toMatch(/session has ended/);
+});
+
+test('the main screen shows the account, and Sign out asks the service worker', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  expect(screen.getByText(ALICE.email)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(send).toHaveBeenCalledWith({ type: 'sign-out' });
+});
+
+test('opening the popup signed in asks for a sync', async () => {
+  await renderWithConsent();
+  // The request is sent from an effect, which may run just after the screen appears.
+  await waitFor(() => expect(send).toHaveBeenCalledWith({ type: 'sync-now' }));
+});
+
+test('turning tracking on marks the push and asks for a sync', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  send.mockClear();
+  await user.click(screen.getByRole('switch'));
+  await waitFor(() => expect(send).toHaveBeenCalledWith({ type: 'sync-now' }));
+  expect((await ExtensionStorage.getSyncState()).settingsDirty).toBe(true);
+});
+
+// ---- Switching accounts (R-7) ----
+
+async function renderSwitchWarning() {
+  await ExtensionStorage.setActiveAccount(null);
+  await ExtensionStorage.setPendingSwitch({ account: BOB, previous: ALICE, waiting: 3 });
+  render(<App />);
+  return screen.findByRole('heading', { name: 'Switch account?' });
+}
+
+test('the switch warning names both accounts and the count, and focuses Keep them', async () => {
+  await renderSwitchWarning();
+  expect(screen.getAllByText(ALICE.email).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(BOB.email).length).toBeGreaterThan(0);
+  expect(screen.getByText('3').tagName).toBe('STRONG');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep them' }));
+});
+
+test.each([
+  ['Keep them', 'keep'],
+  ['Delete them', 'delete'],
+  ['Cancel', 'cancel'],
+] as const)('%s sends the choice "%s"', async (label, choice) => {
+  const user = userEvent.setup();
+  await renderSwitchWarning();
+  await user.click(screen.getByRole('button', { name: label }));
+  expect(send).toHaveBeenCalledWith({ type: 'confirm-switch', choice });
+});
+
+// ---- Sync status and the "could not upload" list (R-14, R-15) ----
+
+test('the sync status says how many items wait and why the last sync failed', async () => {
+  await renderWithConsent({ pending: 2 });
+  expect(screen.getByText('2 items are waiting to be uploaded.')).toBeTruthy();
+  await ExtensionStorage.forAccount(ALICE.uid).updateSyncState({ lastError: 'NETWORK' });
+  expect(await screen.findByText(/Cannot reach TopicTrail/)).toBeTruthy();
+});
+
+test('items that could not be uploaded are listed and can be deleted one by one or all', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  const store = ExtensionStorage.forAccount(ALICE.uid);
+  const a = await store.savePending({ ...capture, title: 'First', sourceUrl: 'https://one.example/a' });
+  const b = await store.savePending({ ...capture, title: 'Second' });
+  const c = await store.savePending({ ...capture, title: 'Third' });
+  await store.moveToFailed([a.clientItemId, b.clientItemId, c.clientItemId]);
+  expect(await screen.findByRole('heading', { name: 'Could not upload (3)' })).toBeTruthy();
+  expect(screen.getByText(/First \(one\.example\)/)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Delete "First"' }));
+  expect(await screen.findByRole('heading', { name: 'Could not upload (2)' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Delete all' }));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: /Could not upload/ })).toBeNull());
+  expect(await store.loadFailed()).toEqual([]);
 });

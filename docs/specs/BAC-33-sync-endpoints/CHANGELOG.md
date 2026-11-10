@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-10 — Brought up to date with `main` after #18 and #28 merged
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The blockers BAC-28 (#18) and BAC-31 (#28) are merged, so the code PR (#34) moves from Samuel's branch onto `main` (Decision 5).
+
+**What changed:** Merged `samuel/bac-31-token-verification` (its #37 problem+json fix) and then `main` into the branch. `app/problems.py`: kept this branch's version, which covers #37 and adds what BAC-33 needs; Samuel's new auth tests call `problems.install`. Spec files: kept this branch's versions (with the build-time updates); R-3 and the "what the request missed" list no longer say #11, #18 and #28 are unmerged; plan step 0 and the validation checklist record the merge. Diagrams: merged token by token, keeping both #11/#16's changes (`signOut`, `continuationTimeSec`, `updateSettings`, `failedItems`, `description` in signatures) and this branch's `description` attribute. The defaults test now compares `continuationTimeSec` with the contract directly, since #11 put the default 5 in `openapi.yaml`. `server/README.md`: the BAC-31 section no longer says no route uses the token check.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — PostgreSQL tests run in CI (draft PR #34)
 
 **Who:** Habib (with Claude Code).

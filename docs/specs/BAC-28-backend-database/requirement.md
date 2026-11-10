@@ -8,6 +8,7 @@ Status: working draft. Source: Linear BAC-28, current WebApp schema, API contrac
 - R4: Enforce same-owner links between each engagement event and its content item, with appropriate cascades. This is referential integrity, not proof of read/write access isolation.
 - R5: Verify migrations, reversal, defaults and same-owner referential constraints using synthetic data. Access isolation remains separate work. Existing API checks must remain green.
 - R6: Do not implement cloud provisioning, authentication, key management, capture or upload. These belong to separate issues.
+- R7: Record every accepted capture id in `upload_receipts` so a retry of any `client_item_id` is recognised even when several ids share one deduplicated URL (see Integration contract).
 
 ## Integration contract
 

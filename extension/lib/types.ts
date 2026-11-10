@@ -35,7 +35,7 @@ export interface CaptureFields {
   platformItemId?: string;
   sourceUrl: string;
   title: string;
-  text?: string;
+  description?: string;
   contentType: ContentType;
   capturedAt: string;
   events: EngagementEventInput[];
@@ -59,4 +59,48 @@ export interface ConsentRecord {
 export interface StoredConsent {
   record: ConsentRecord;
   synced: boolean;
+}
+
+// ---- Local-only types (BAC-32), not part of the API ----
+
+/** The signed-in Firebase user. `uid` keys the per-account storage (BAC-32 R-6). */
+export interface Account {
+  uid: string;
+  email: string;
+}
+
+/** A sign-in that waits for the user's answer to the switch warning (BAC-32 R-7). */
+export interface PendingSwitch {
+  account: Account;
+  previous: Account;
+  waiting: number;
+}
+
+/** An item the server keeps refusing as invalid, moved out of the queue (BAC-32 R-15). */
+export interface FailedItem {
+  item: PendingItem;
+  failedAt: string;
+}
+
+/** Why the last sync stopped. Shown in the popup; never contains captured content. */
+export type SyncErrorCode =
+  | 'NOT_CONFIGURED'
+  | 'SESSION_EXPIRED'
+  | 'CONSENT_REQUIRED'
+  | 'TRACKING_PAUSED'
+  | 'RATE_LIMITED'
+  | 'SERVER'
+  | 'NETWORK'
+  | 'UNEXPECTED';
+
+/** Per-account sync bookkeeping (BAC-32 R-14, R-17). */
+export interface SyncState {
+  /** A local `trackingPaused` change waits for `PATCH /v1/settings`. */
+  settingsDirty: boolean;
+  /** Failed syncs in a row; drives the growing delay. */
+  failures: number;
+  /** Epoch ms before which automatic triggers wait, or null. */
+  nextAttemptAt: number | null;
+  lastSyncAt: string | null;
+  lastError: SyncErrorCode | null;
 }
