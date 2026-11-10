@@ -23,7 +23,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/project/` | Project proposal and research themes 1–6. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
-| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-26-extension-skeleton/` and `BAC-29-encryption-module/`. |
+| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/` and `BAC-33-sync-endpoints/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
 | `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 .docx + PDF). |
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema and CRC cards; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
@@ -53,7 +53,6 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 ## Still to do
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
-- Decide: titles only, or also description and page text? The PRD's ToS section says titles and metadata only; the schema and the PRD's *Considerations* allow page text.
 - Ask the supervisor about Google Cloud education credits; otherwise start the $300 / 90-day trial only when deploying for user testing.
 - Try one Cloud Run L4 GPU deployment early to confirm GPU quota.
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.
