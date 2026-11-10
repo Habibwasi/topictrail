@@ -15,13 +15,13 @@ All four must pass (R-23).
 
 ## 2. Automated tests (fake `fetch`, fake identity API, Firebase SDK replaced)
 
-### `lib/extensionStorage.test.ts` and `lib/accounts.test.ts`
+### `lib/extensionStorage.test.ts`
 
 | Test | Requirement |
 |---|---|
 | Items saved as account A are not visible to account B, and the other way round | R-6 |
 | Consent, settings and the "couldn't upload" list are separate per account | R-6 |
-| `pendingCountFor(A)` while B is active returns A's count | R-7 |
+| `waitingCountFor(A)` while B is active returns A's count | R-7 |
 | `deleteAccountData(A)` removes only A's keys | R-7 |
 | With no active account, `savePending` refuses and `getSettings` returns paused | R-8 |
 | Unowned BAC-26 keys stay untouched and are not assigned, read or sent on first sign-in; the user gives fresh consent | R-8 |
@@ -70,8 +70,10 @@ All four must pass (R-23).
 | `getIdToken()` returns the SDK's token; after a 401 it asks for a forced refresh | R-4, R-10 |
 | Sign-out ends the session, clears the active account and keeps the account's data | R-5 |
 | Signing in as a different account with items waiting reports the switch (email, count) before it becomes active | R-7 |
+| Keep, Delete and Cancel do what R-7 says; the warning survives a service-worker restart | R-7 |
 | Tokens never appear in console output | R-3, R-11 |
-| Test token works in a development build; the production build output does not contain it | R-20 |
+| Test token gives the account from its payload and survives a restart | R-20 |
+| `npm run build` runs `scripts/check-production-build.mjs`, which fails if the output contains the test-token code or value (checked once by pointing it at a development build) | R-20 |
 
 ### Popup and manifest
 
@@ -79,7 +81,7 @@ All four must pass (R-23).
 |---|---|
 | With no account, the popup shows only "Sign in with Google" (accessible name, text state); no consent screen or toggle | R-1, R-8 |
 | After sign-in without consent, the consent screen shows; with consent, the main screen with email and "Sign out" | R-1 |
-| The switch warning names the other account and its count, focuses **Keep them**; **Delete them** removes that account's data | R-7 |
+| The switch warning names both accounts and the count, focuses **Keep them**; each button sends its choice | R-7 |
 | The "couldn't upload" list shows count, titles and sites; items can be deleted one by one and all at once | R-15 |
 | `manifest.test.ts`: permissions are exactly `storage`, `identity`, `alarms`; host permissions are only the API origin; no `tabs`, `activeTab`, content scripts | R-21 |
 
@@ -87,11 +89,11 @@ All four must pass (R-23).
 
 | ID | Steps | Expected | Req. |
 |---|---|---|---|
-| M1 | Run the Prism mock of `openapi.yaml`, build the extension with its URL, sign in with the test token, consent, turn tracking on, queue 3 items with the dev helper. | Within a minute the queue is empty; the mock saw one consent call, one settings push, one settings fetch and one upload. | R-12 to R-19 |
-| M2 | Stop the mock, add an item, wait; start the mock. | Item stays queued, retry delays grow, then it uploads. | R-14 |
-| M3 | Sign in with real Google (once the Firebase project exists). Reload the extension, restart Chrome. | Still signed in after restart; popup shows the email. | R-2 to R-4 |
+| M1 | `npm run mock-api`; `.env.local` with its URL and a test token; `npm run dev`. Sign in, consent, turn tracking on, press **Add a test item** 3 times. | Within 10 s of the last item the popup says nothing is waiting; the mock printed a consent call, a settings push and one upload. | R-12 to R-19 |
+| M2 | In the mock's terminal type `o` + Enter (offline), add an item, close the popup; after a minute type `o` + Enter again. (Stopping the mock instead would also wipe its stored consent and settings.) | Popup says it cannot reach TopicTrail; item stays queued; retry delays grow; the timed retry uploads it with the popup closed. | R-14 |
+| M3 | Sign in with real Google. Close Chrome and run `npm run dev` again (it keeps its profile in `.wxt/chrome-data`). | Still signed in after restart; popup shows the email. | R-2 to R-4 |
 | M4 | As account A, queue items with the mock stopped. Sign out, sign in as B. | Warning names A and the count. **Keep them**: B's popup shows an empty queue; signing back in as A uploads A's items to A. Repeat with **Delete them**: A's items are gone. | R-6, R-7 |
-| M5 | Build for production and search the files for the test-token setting. | Not found. | R-20 |
+| M5 | `npm run build` with a test token in `.env.local`. | The build ends with "contains no test-token code". | R-20 |
 | M6 | Open the network panel for the service worker during M1 and M3. | Only the API origin and Google's sign-in endpoints are contacted; no other hosts. | R-21 |
 
 Results of the manual checks are written into this folder's `CHANGELOG.md` with the date, as in BAC-26.

@@ -56,7 +56,7 @@ info:
     Whatever the settings, the extension never captures (and the server rejects as
     `SITE_EXCLUDED`) pages whose first path segment is `admin`, `wp-admin`, `login`, `signin`,
     `account`, `checkout` or `settings` (so `/account/billing` is skipped, `/accounting-basics`
-    is not). Such pages exist on every site, so they can't be covered by `excludedSites`. Agreed in BAC-39.
+    is not). Such pages exist on every site, so they can't be covered by `excludedSites`. Recorded in BAC-39; confirmed by both students in the PR review.
 
     ## Deleting (NFR-8)
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
@@ -600,7 +600,7 @@ components:
             Host names never captured, e.g. `mybank.com` (also excludes its subdomains).
             The server fills in the default list below when it creates a user (NFR-8:
             banking, email, health and account pages); the user can remove or add sites.
-            Default list agreed in BAC-39; the privacy notice (BAC-30) must list it.
+            Default list recorded in BAC-39; the privacy notice (BAC-30) must list it.
             Admin and login pages on other sites are covered by the path rule in
             *Pages never captured*, since they can't be listed by host name.
           items: { type: string }

@@ -1,11 +1,13 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { signInAs } from '../test/helpers';
 import { refreshBadge, updateBadge } from './badge';
 import { ConsentManager } from './consentManager';
 import { ExtensionStorage } from './extensionStorage';
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
+  await signInAs();
   vi.restoreAllMocks();
 });
 
@@ -44,4 +46,16 @@ test('badge shows on only after consent and a separate toggle choice', async () 
   await ExtensionStorage.updateSettings({ trackingPaused: false });
   await refreshBadge();
   expect(text).toHaveBeenLastCalledWith({ text: 'ON' });
+});
+
+test('badge is off while signed out, whatever the account saved', async () => {
+  const text = vi.spyOn(browser.action, 'setBadgeText').mockResolvedValue();
+  vi.spyOn(browser.action, 'setBadgeBackgroundColor').mockResolvedValue();
+  await ConsentManager.requestOptIn(['VIDEO']);
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  await refreshBadge();
+  expect(text).toHaveBeenLastCalledWith({ text: 'ON' });
+  await ExtensionStorage.setActiveAccount(null);
+  await refreshBadge();
+  expect(text).toHaveBeenLastCalledWith({ text: '' });
 });

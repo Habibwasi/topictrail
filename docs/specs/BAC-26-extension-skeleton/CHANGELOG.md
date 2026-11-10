@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-03 — Requirements replaced by BAC-32
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-32 adds sign-in, per-account storage and upload, which change three skeleton requirements.
+
+**What changed:** `requirement.md` notes on R-1 (sign-in screen comes before consent), R-19 (storage is per account and `SyncClient` uploads it) and R-21 (permissions are now `storage`, `identity`, `alarms` and the API origin). The skeleton tests now run with a signed-in test account.
+
+**Backup:** Git history.
+
 ## 2026-10-31 — Default continuation time set to 5 (BAC-39)
 
 **Who:** Habib.
