@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
+
+**Who:** Habib (with Claude Code).
+
+**Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
+
+**What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Report: citations checked against the sources
 
 **Who:** Habib (with Claude Code).

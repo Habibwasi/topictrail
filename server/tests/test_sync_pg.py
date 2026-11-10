@@ -7,6 +7,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import psycopg
 import pytest
 import yaml
 from fastapi.testclient import TestClient
@@ -167,6 +168,30 @@ def test_concurrent_first_requests_create_one_user(api) -> None:
     assert count(api, "users") == 1
     kept = set(api.kek.created) - set(api.kek.destroyed)
     assert kept == {user_row(api, "dave").kms_key_name}
+
+
+def test_race_lost_on_the_email_index_returns_the_winner(api, monkeypatch) -> None:
+    """A concurrent first request can fail on `users.email` instead of the identity index
+    (ON CONFLICT only covers the identity), seen in CI as a 401. Make that happen every
+    time: a winner with the same identity and email commits, then our INSERT fails."""
+    from app.crypto import provision_user
+
+    real_insert = users_repo.insert_user
+
+    def lose_on_email(conn, user_id, email, issuer, subject, wrapped, key_name):
+        winner_id = uuid.uuid4()
+        winner_key, winner_wrapped = provision_user(api.kek, winner_id)
+        with api.pg.connect() as other, other.transaction():
+            real_insert(other, winner_id, email, issuer, subject, winner_wrapped, winner_key)
+            users_repo.insert_default_settings(other, winner_id)
+        raise psycopg.errors.UniqueViolation('duplicate key value violates "users_email_key"')
+
+    monkeypatch.setattr(users_repo, "insert_user", lose_on_email)
+    response = api.get("/v1/settings", headers=auth("erin"))
+    assert response.status_code == 200
+    assert count(api, "users") == 1
+    kept = set(api.kek.created) - set(api.kek.destroyed)
+    assert kept == {user_row(api, "erin").kms_key_name}
 
 
 # --- Settings (R-4 to R-7) ---

@@ -42,9 +42,15 @@ def get_or_create_user(
                 users.insert_default_settings(conn, user_id)
     except psycopg.errors.UniqueViolation:
         # Raised by the INSERT itself, so the transaction certainly rolled back: the new key
-        # belongs to no account. Only `email` can clash here (identity conflicts DO NOTHING):
-        # another Firebase identity already uses this email.
+        # belongs to no account. Identity conflicts DO NOTHING, so this is the `email` index.
         destroy_user_key(kek, key_name)
+        # A concurrent first request for the same identity can also end here: ON CONFLICT
+        # only covers the identity index, and PostgreSQL may report the clash on the email
+        # index first. Then the account now exists and is ours (R-2).
+        winner = users.find_by_identity(conn, identity.issuer, identity.uid)
+        if winner is not None:
+            return winner
+        # Otherwise another Firebase identity already uses this email.
         raise ApiError(
             401, "UNAUTHENTICATED", "This email already belongs to another account"
         ) from None
