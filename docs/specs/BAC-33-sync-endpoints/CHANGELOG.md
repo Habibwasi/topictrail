@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-10 — PostgreSQL tests run in CI (draft PR #34)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** No PostgreSQL on the development machine, so the database tests ran for the first time in CI on draft PR #34 (agreed with Habib).
+
+**What changed:** First run: 163 passed, 1 failed. The failure was in the test, not the code: `test_article_score_is_best_scroll_depth` checked the `description` column of an item uploaded without a description, so `NULL` was the correct value. The test now sends a description. The concurrency, retry, merge, encryption, isolation and failed-commit tests all passed on the first run. Result of the re-run: see below once CI finishes.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Code written (PostgreSQL tests not yet run)
 
 **Who:** Habib (with Claude Code).

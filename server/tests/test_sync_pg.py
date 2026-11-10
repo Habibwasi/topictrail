@@ -343,7 +343,7 @@ def test_future_generation_is_422_and_stores_nothing(api) -> None:
 
 def test_article_score_is_best_scroll_depth(api) -> None:
     ready(api)
-    upload(api, web("https://example.com/post"))
+    upload(api, web("https://example.com/post", description="Meta description"))
     with api.pg.connect() as conn:
         score, description = conn.execute(
             "SELECT engagement_score, description FROM content_items"
