@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-10 — Fix: concurrent first sign-in could return 401
+
+**Who:** Habib (with Claude Code).
+
+**Why:** CI on PR #30 (run 42826529876) failed `test_concurrent_first_requests_create_one_user`: one of 10 concurrent first requests got 401. `insert_user` uses `ON CONFLICT (oauth_provider, oauth_subject) DO NOTHING`, but `users.email` is unique too. When two first requests for the same identity race, PostgreSQL can report the clash on the email index, which `ON CONFLICT` doesn't cover. The resulting `UniqueViolation` was answered as "this email already belongs to another account". This breaks R-2 (concurrent first requests create exactly one user, and all of them get it). The test passed in earlier runs because the race is timing-dependent.
+
+**What changed:** `app/accounts.py`: after a `UniqueViolation`, destroy the unused key as before, then look the identity up again. If the account now exists, the request lost the race, and it gets that account. Only otherwise does it return the 401. New test `test_race_lost_on_the_email_index_returns_the_winner` triggers the email-index case every time. `validation.md` has a new R-2 row. Locally: ruff clean; the PostgreSQL tests run only in CI.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Brought up to date with `main` after #18 and #28 merged
 
 **Who:** Habib (with Claude Code).

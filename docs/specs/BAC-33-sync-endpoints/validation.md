@@ -54,6 +54,7 @@ TEST_DATABASE_URL=postgresql://... pytest
 | Second request with the same identity creates nothing new | R-1 |
 | Same email, different `uid` → not matched to the existing user; 401, and the new key is destroyed | R-1, R-23 |
 | 10 concurrent first requests → 1 user; the 9 extra keys are destroyed (local KEK directory holds 1 key) | R-2 |
+| A first request whose race is lost on the `users.email` index (winner with the same identity commits first) → 200 with the winner's account; its own key destroyed | R-2 |
 | Token without `email` or with `email_verified: false` → 401 | R-1 |
 
 ### `tests/test_sync_pg.py` – settings
