@@ -42,6 +42,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29; model hosting changed to a managed Hugging Face inference endpoint on 2026-11-10), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
 
 ### `docs/proposals/`
+- `bac35-36-diagrams/`: draft activity (BAC-35) and sequence (BAC-36) diagrams for the capture-to-dashboard flow, under review in PR #30; its `REVIEW.md` has the status.
 - `bac14-v2-samuel-2026-10-29/`: Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
 
 ### `docs/archive/`

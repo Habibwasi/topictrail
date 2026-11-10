@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-35/36: activity and sequence drafts redrawn after review
+
+**Who:** Habib (with Claude Code), on Samuel's PR #30.
+
+**Why:** PR #30 review: the drafts lacked UML start and end nodes and had dead-end branches; the sequence diagram had no dashboard sign-in, no replies and no self-messages. They also predated the sync contract now on `main`.
+
+**What changed:**
+- `docs/proposals/bac35-36-diagrams/TopicTrail_Activity_Sequence_Drafts.drawio`: both pages redrawn. Activity: swimlanes (extension, API, dashboard), initial, final and flow-final nodes, merge nodes for the next-item and retry loops, separate consent and settings calls, three upload outcomes (accepted or rejected IDs removed, since rejections are final; `409`/`403`/`5xx`/network errors keep the queue). Sequence: numbered calls with dashed replies, self-messages for extension and API steps, `loop` and `alt` fragments, a Firebase sign-in for the dashboard, and "PostgreSQL" instead of "Encrypted database" (the API encrypts with Tink). Token verification stays an API → Firebase call because the server uses `check_revoked=True`.
+- `docs/proposals/bac35-36-diagrams/REVIEW.md`: status, review history and open points.
+- `OVERVIEW.md`: lists the new proposal folder.
+
+**Backup:** Git history (Samuel's first draft is commit `9bef65e`).
+
 ## 2026-11-10 — Model hosting: managed Hugging Face inference endpoint on Google Cloud (was self-hosted)
 
 **Who:** Samuel, with T3/Devin.
