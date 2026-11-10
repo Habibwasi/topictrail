@@ -2,13 +2,42 @@
 %	Problem statement
 %----------------------------------------------------------------------------------------
 
-\section{Problem Statement}
+\section{Problem Context and Relevance}
 
-\begin{itemize}
+\noindent Modern web users consume information across heterogeneous formats---ranging from long-form technical articles and documentation to short-form and long-form YouTube videos---gathered from many sources, so that what they have seen ends up fragmented across tools and platforms~\cite{chaudhry2024personal}. When a user later attempts to recover a concept, fact, or resource encountered days or weeks earlier, existing tools fail in two complementary ways:
+\begin{enumerate}
+    \item \textbf{High-Friction Manual Curation:} Bookmarking tools, read-it-later services, and personal knowledge management systems require an explicit, conscious decision to save and categorise content during consumption. Because users cannot reliably predict which encountered items will become relevant to future tasks~\cite{lush2014fundamental}, and because immersive or fast-paced browsing discourages interruption~\cite{park2024unveiling,alruwaili2025scroll}, valuable resources frequently go unsaved.
+    \item \textbf{Unfiltered, Lexically Rigid Browser History:} Conventional browser history requires no manual effort, but logs every URL visit indiscriminately---including accidental clicks, immediately abandoned tabs, and sensitive administrative or banking pages. Moreover, browser history provides only chronological listing and exact substring matching over page titles and URLs. If a user remembers the \emph{concept} discussed in a video or article rather than the exact words in its title, or wishes to view a synthesized overview of several related items consumed over time~\cite{elsweiler2007towards}, standard browser history cannot assist them.
+\end{enumerate}
 
-    \item [-] Introduce and justify the selected problem.
-    \item [-] Argue for the relevance of the problem and why you need to address it. Discuss the benefits of investigating it and the cost of not addressing it.
-  
-\end{itemize}
+Addressing this gap is highly relevant to Software Engineering because it requires integrating event-driven browser extension development, distributed client--server synchronisation, applied natural language processing (semantic embeddings, unsupervised topic discovery, and retrieval-augmented summarisation), and cryptographic privacy engineering into a cohesive, verifiable architecture. The cost of not addressing this problem is continued information fragmentation, repeated time wasted re-searching the open web for material already consumed~\cite{dumais2003stuff,chaudhry2024personal}, or, conversely, the adoption of intrusive activity trackers that harvest browsing histories into unencrypted third-party cloud services without user agency~\cite{nissenbaum2004privacy,bemmann2022influence}.
 
+\section{Problem Formulation and Objectives}\sectionmark{Problem Formulation}
 
+\noindent Based on the project proposal and literature synthesis, the core problem addressed by this bachelor thesis is formulated as follows:
+
+\begin{tcolorbox}[colback=mygrey!5!white,colframe=mygrey!75!black,title=\textbf{Problem Statement}]
+How can a software system passively detect meaningful user engagement with online content in the browser and automatically transform qualifying items into a semantically organised, searchable, and summarised personal archive, while preserving strict cryptographic privacy, user agency, and platform policy compliance?
+\end{tcolorbox}
+
+\subsection{Overall Goal and Sub-Goals}
+
+\noindent The overall goal of the project is \emph{to design, implement, and evaluate a browser-based system (TopicTrail) that passively detects meaningful consumption of online content within a defined scope (YouTube and ordinary web pages in Google Chrome) and automatically transforms that content into a searchable, semantically organised personal history}. This goal is taken from the project proposal. The sub-goals below refine the proposal's: its feasibility investigation is covered by the platform and GDPR assessment in Section~\ref{sec:feasibility}, transcription of video content was dropped after that assessment, and encrypted cloud storage (SG-3) was added when the design moved from local storage to a server. The project is structured around six concrete sub-goals:
+\begin{enumerate}
+    \item \textbf{SG-1 (Engagement Criteria):} Define measurable, duration-normalised criteria for meaningful online content consumption grounded in empirical literature (\texttt{FR-1}, \texttt{FR-2}).
+    \item \textbf{SG-2 (Privacy-First Browser Extension):} Design and implement a Chrome Manifest~V3 extension that enforces explicit opt-in consent, displays persistent tracking awareness, filters out excluded domains, and reliably queues and synchronises qualifying content (\texttt{NFR-5}, \texttt{NFR-8}, \texttt{NFR-9}).
+    \item \textbf{SG-3 (Encrypted Cloud Storage and Synchronisation):} Architect a backend synchronisation and storage layer that encrypts sensitive user fields per user via envelope encryption and supports cryptographic erasure upon account deletion (\texttt{NFR-6}).
+    \item \textbf{SG-4 (Semantic Organisation and Hybrid Retrieval):} Implement a server-side processing pipeline that segments captured items, computes dense embeddings, groups related items into topics using BERTopic, and supports keyword, two-step semantic (over per-user encrypted embeddings), and hybrid search (\texttt{FR-3}--\texttt{FR-6}).
+    \item \textbf{SG-5 (Structured Source-Linked Summarisation):} Generate concise, theme-structured overviews with expandable detail and direct source/timestamp citations using a language model on a planned managed Hugging Face Inference Endpoint under our own account (\texttt{FR-7}--\texttt{FR-9}).
+    \item \textbf{SG-6 (Web Dashboard and Multi-Layered Evaluation):} Develop a web dashboard separating raw signals, stored items, and derived topics/summaries (\texttt{NFR-7}), and evaluate retrieval, clustering, and summarisation quality using established IR and RAG metrics (\texttt{NFR-1}--\texttt{NFR-4}).
+\end{enumerate}
+
+\section{Core Technical and Engineering Challenges}\sectionmark{Engineering Challenges}
+
+\noindent Realising TopicTrail entails solving four interconnected engineering challenges:
+\begin{enumerate}
+    \item \textbf{Distinguishing Meaningful Engagement from Browsing Noise:} A passive capture system that logs every opened tab simply reproduces browser history, whereas an overly strict filter misses useful items. The extension must accurately track active playback and reading time across single-page application (SPA) navigation (such as YouTube's dynamic page transitions) and normalise engagement by content duration~\cite{wu2018beyond,zhan2022deconfounding,li2024delving}.
+    \item \textbf{Semantic Search and Clustering over Encrypted Personal Data:} Standard vector databases (such as \texttt{pgvector} HNSW indexes) require storing embedding vectors in plaintext on the database server. Because TopicTrail encrypts all user content and embeddings at rest per user (\texttt{NFR-6}), the system must perform semantic retrieval and BERTopic clustering in memory per user without sacrificing interactive query latency---motivating our two-step binary-quantised Hamming scan and exact cosine re-ranking pipeline.
+    \item \textbf{Maintaining Archive Consistency Across Deletions and Retries:} Network interruptions require idempotent batch uploads from the extension, while user deletions (of single items, date ranges, or entire archives) must neither allow stale queued items on the client to resurrect deleted history nor leave behind orphaned topics and summaries derived from deleted sources.
+    \item \textbf{Operationalising Contextual Integrity and Consent:} Passive tracking must never occur silently. The architecture must coordinate consent state and tracking pause state across independent browser contexts (popup UI, background service worker, and content scripts) and between the extension and cloud server so that user revocation or pausing takes immediate, race-free effect.
+\end{enumerate}

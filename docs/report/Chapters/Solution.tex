@@ -2,34 +2,257 @@
 % Proposed Solution
 % -------------------------------------------------------------
 
-\section{Proposed Solution}
+\section{Architectural Evolution: From Local Desktop App to Cloud-Backed Web System}\sectionmark{Architectural Evolution}
+\label{sec:arch_evolution}
 
-\begin{itemize}
+\noindent TopicTrail's architecture evolved significantly during the design phase. The initial concept explored a strictly local-first architecture combining a Chrome extension with a user-installed \textbf{Electron desktop application}. In that early design, captured items were stored in \texttt{chrome.storage.local} as JSON/CSV records and bridged to the Electron app via Chrome Native Messaging over a local socket, where embedding, clustering, and local language model inference were expected to execute on the user's laptop.
 
-    \item [-] Identify the key components of the solution, techniques, or tools chosen to address the issue.
-    \item [-] Discuss why this solution and the engineering rational for its selection.
-    \item [-] Justify why this solution is a good fit for the problem.
+Keeping all data on the user's device was attractive for privacy, but the design had two problems:
+\begin{enumerate}
+    \item \textbf{Compute and Memory Bottlenecks on Client Devices:} Computing dense sentence embeddings~\cite{reimers2019sentence}, running density-based topic clustering (UMAP + HDBSCAN in BERTopic~\cite{grootendorst2022bertopic}), and generating multi-document abstractive summaries with an open-weight large language model require substantial RAM and GPU acceleration that ordinary student or consumer laptops cannot reliably provide without degrading system responsiveness.
+    \item \textbf{Onboarding and Cross-Device Friction:} Requiring every user to install both a browser extension and a separate native desktop binary---and configuring a native messaging host manifest between them---introduces high installation friction and ties the user's archive to a single physical machine.
+\end{enumerate}
 
-\end{itemize}
-
-\subsection{How to set tables in \LaTeX?}
-
-\hl{Now lets add a table that looks good}. For the relevant data please see Table~\ref{tab:nicetable}.
+To resolve these limitations without compromising the privacy guarantees of \texttt{NFR-6}, the architecture was redesigned into a \textbf{Cloud-Backed Web Application and Server Architecture}. Table~\ref{tab:arch_comparison} contrasts the superseded Electron design with the current architecture.
 
 \begin{table}[htbp]
   \centering
-  \caption[This is the short table caption]{This is a very long table caption, with lots of information and interesting facts.}
-  \label{tab:nicetable}
-  \begin{tabular}{lcr}  \toprule   % l-left, c-centre, r-right
-      \multicolumn{2}{c}{Group text add}            \\ \cmidrule(r){1-2}
-      Property \hspace{35mm}      & Units    & Value   \\ \midrule
-      Young's modulus  & MPa      & $2.10\times 10^5$  \\ 
-      Density          & kg/m$^3$ & 7,830              \\
-      Ultimate stress  & MPa      & 235.0              \\
-      Young's modulus  & MPa      & $2.10\times 10^5$  \\
-      Density          & kg/m$^3$ & 7,830              \\
-      Ultimate stress  & MPa      & 235.0              \\
-      Colour           & $-$      & Blue               \\ \bottomrule
+  \caption[Comparison of the superseded Electron design and the current Web App + Server architecture]{Comparison of the superseded local Electron architecture and the current encrypted Web App + Cloud Server architecture.}
+  \label{tab:arch_comparison}
+  \footnotesize
+  \begin{tabular}{p{2.8cm}p{5.2cm}p{5.6cm}}
+    \toprule
+    \textbf{Architectural Dimension} & \textbf{Initial Design (Superseded Electron App)} & \textbf{Current Design (Web App + Cloud Server)} \\
+    \midrule
+    Dashboard UI & Native Electron desktop application installed locally by the user. & Browser-based React single-page application (\texttt{WebApp}) hosted statically. \\
+    Primary Storage & Device-local \texttt{chrome.storage.local} (JSON/CSV archive). & Managed Cloud SQL for PostgreSQL (EU region) with per-user encrypted fields. \\
+    Extension $\rightarrow$ App Link & Service worker $\rightarrow$ \texttt{storage.local} $\rightarrow$ Native Messaging local socket. & \texttt{SyncClient} $\rightarrow$ authenticated HTTPS REST API (\texttt{SyncService}). \\
+    Authentication & None (implicit single local OS user). & OAuth~2.0 via Firebase Authentication; verified bearer token on every request. \\
+    Search, Clustering \& Summaries & Planned to run locally on user CPU/RAM. & Asynchronous server-side background jobs: CPU embeddings in our own server; summaries from a planned managed Hugging Face Inference Endpoint on Google Cloud (not yet deployed). \\
+    Privacy \& Erasure Mechanism & Physical device confinement (``data never leaves device''). & Per-user envelope encryption (Tink + one Cloud KMS key per user), crypto-shredding on account deletion, and no captured content sent to a third-party AI service outside our control (the summarisation endpoint is planned to run under our own account; a Hugging Face data processing agreement is still to be confirmed). \\
+    \bottomrule
   \end{tabular}
 \end{table}
 
+\section{System Architecture and Class Design}\sectionmark{System Architecture}
+\label{sec:class_design}
+
+\noindent The system is organised into four logical zones that mirror its runtime deployment: the \textbf{Browser Extension} running in Google Chrome, the \textbf{Web App} dashboard running in the browser, the \textbf{Server Services} running in Python FastAPI on Cloud Run, and the \textbf{Stored Data} persisted in PostgreSQL. Figure~\ref{fig:system_architecture} gives a simplified overview of the components and the six-step path of a captured item through the system; Figure~\ref{fig:class_diagram} shows the full class diagram with each class's attributes, methods and relationships. The responsibilities and collaborators of every class are summarised as CRC cards in Appendix~\ref{app:crc}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    zone/.style={draw, rounded corners=4pt, line width=0.9pt, inner sep=8pt},
+    cls/.style={draw, rounded corners=2pt, fill=white, line width=0.7pt, minimum width=3.1cm, minimum height=0.65cm, align=center},
+    datacls/.style={draw, rounded corners=2pt, fill=white, line width=0.7pt, minimum width=1.85cm, minimum height=0.58cm, align=center, font=\sffamily\scriptsize},
+    stepbadge/.style={circle, fill=black!80, text=white, font=\sffamily\bfseries\scriptsize, inner sep=1.4pt},
+    arr/.style={->, >=stealth, line width=0.7pt},
+    dasharr/.style={->, >=stealth, line width=0.7pt, dashed},
+    httpsarr/.style={->, >=stealth, line width=1.4pt, color=orange!80!black}
+  ]
+    % Browser Extension Zone
+    \draw[zone, fill=blue!6, draw=blue!60!black] (0, 4.2) rectangle (8.8, 9.2);
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=blue!70!black] at (0.2, 9.05) {BROWSER EXTENSION (Chrome MV3)};
+
+    \node[cls, draw=blue!60!black] (ext) at (5.2, 8.2) {\texttt{BrowserExtension}};
+    \node[cls, draw=blue!60!black, minimum width=2.6cm] (consent) at (1.8, 6.9) {\texttt{ConsentManager}};
+    \node[cls, draw=blue!60!black] (capture) at (6.0, 6.9) {\texttt{ContentCaptureScript}};
+    \node[cls, draw=blue!60!black] (engage) at (6.0, 5.8) {\texttt{EngagementDetector}};
+    \node[cls, draw=blue!60!black, minimum width=2.2cm] (synccli) at (1.8, 4.8) {\texttt{SyncClient}};
+    \node[cls, draw=blue!60!black] (extstore) at (6.0, 4.8) {\texttt{ExtensionStorage}};
+
+    \draw[arr] (ext.south) -- (capture.north);
+    \draw[dasharr] (capture.west) -- node[above, font=\sffamily\tiny]{consent?} (consent.east);
+    \draw[arr] (capture.south) -- node[right, font=\sffamily\tiny]{watch signal} (engage.north);
+    \draw[arr] (engage.south) -- node[right, font=\sffamily\tiny]{if engaged} (extstore.north);
+    \draw[arr] (extstore.west) -- node[above, font=\sffamily\tiny]{pending queue} (synccli.east);
+
+    % Web App Zone
+    \draw[zone, fill=green!7, draw=green!50!black] (9.1, 4.2) rectangle (14.2, 9.2);
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=green!50!black] at (9.3, 9.05) {WEB APP (Dashboard)};
+    \node[cls, draw=green!50!black, minimum width=3.5cm] (webapp) at (11.65, 6.9) {\texttt{WebApp}};
+    \node[align=center, font=\sffamily\scriptsize, text=black!70] at (11.65, 5.6) {OAuth Login $\cdot$ Topic Browser\\Hybrid Search $\cdot$ Summaries\\Privacy \& Export Controls};
+    \draw[dasharr] (ext.east) -| (webapp.north);
+
+    % Server Zone
+    \draw[zone, fill=orange!8, draw=orange!70!black] (0, 0) rectangle (14.2, 3.6);
+    \node[anchor=west, font=\sffamily\bfseries\footnotesize, text=orange!75!black] at (0.2, 1.6) {CLOUD RUN SERVER \& POSTGRESQL DATA LAYER};
+
+    \node[cls, draw=orange!75!black, minimum width=2.9cm] (syncsrv) at (1.8, 2.5) {\texttt{SyncService}};
+    \node[cls, draw=orange!75!black, minimum width=2.9cm] (privsrv) at (5.2, 2.5) {\texttt{PrivacyService}};
+    \node[cls, draw=orange!75!black, minimum width=2.9cm] (searchsrv) at (8.6, 2.5) {\texttt{SearchService}};
+    \node[cls, draw=orange!75!black, minimum width=2.9cm] (sumsrv) at (12.1, 2.5) {\texttt{Summarizer}};
+
+    % Stored Data Row
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d1) at (1.1, 0.75) {\texttt{User}};
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d2) at (3.1, 0.75) {\texttt{UserSettings}};
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d3) at (5.1, 0.75) {\texttt{ConsentRecord}};
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d4) at (7.1, 0.75) {\texttt{ContentItem}};
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d5) at (9.1, 0.75) {\texttt{ContentChunk}};
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d6) at (11.1, 0.75) {\texttt{Topic}};
+    \node[datacls, draw=violet!70!black, fill=violet!6] (d7) at (13.1, 0.75) {\texttt{Summary}};
+
+    % HTTPS arrows
+    \draw[httpsarr] (synccli.south) -- node[pos=0.25, right, font=\sffamily\bfseries\tiny, text=orange!80!black]{HTTPS} (syncsrv.north);
+    \draw[httpsarr] (webapp.south) -- (11.65, 3.85) -| (privsrv.north);
+    \draw[httpsarr] (11.65, 3.85) -| (searchsrv.north);
+    \draw[httpsarr] (11.65, 3.85) -| node[pos=0.7, right, font=\sffamily\bfseries\tiny, text=orange!80!black]{HTTPS} (sumsrv.north);
+
+    % Step badges placed cleanly at top-right/top-left of boxes without overlapping labels
+    \node[stepbadge] at (7.75, 7.22) {1};
+    \node[stepbadge] at (7.75, 6.12) {2};
+    \node[stepbadge] at (7.75, 5.12) {3};
+    \node[stepbadge] at (1.35, 3.88) {4};
+    \node[stepbadge] at (6.95, 2.82) {5};
+    \node[stepbadge] at (9.7, 7.22) {6};
+  \end{tikzpicture}
+  \caption[Simplified overview of the TopicTrail architecture]{Simplified overview of the TopicTrail architecture across four zones, showing the six-step flow of a captured item from passive browser observation to dashboard retrieval. Attributes, methods and most relationships are omitted; the full class diagram is shown in Figure~\ref{fig:class_diagram}.}
+  \label{fig:system_architecture}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Images/class-diagram-v3.pdf}
+  \caption[Class diagram (v3) of the web app and server design]{Class diagram (v3) of the current web app and server design, exported from \nolinkurl{docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio}. Blue: browser extension; green: web app; orange: server services; purple: stored data. The diagram is vector graphics and can be zoomed in the PDF.}
+  \label{fig:class_diagram}
+\end{figure}
+
+\subsection{End-to-End Component Responsibilities}
+
+\noindent Following the numbered steps in Figure~\ref{fig:system_architecture}, the classes collaborate as follows:
+\begin{enumerate}
+    \item \textbf{Pre-Capture Consent and Exclusion Check (Step~1):} When a user opens a YouTube video or web page, \texttt{ContentCaptureScript} invokes \texttt{isCaptureAllowed(url)}, which queries \texttt{ConsentManager} and the cached \texttt{UserSettings} in \texttt{ExtensionStorage}. If the user has not granted active opt-in consent via \texttt{requestOptIn(allowedTypes)} (\texttt{NFR-5}), if the content type is not permitted, if tracking is paused, or if the URL matches the user's \texttt{excludedSites} or built-in sensitive path rules (\texttt{NFR-8}), observation stops immediately.
+    \item \textbf{Duration-Normalised Engagement Detection (Step~2):} While the user watches or reads, \texttt{ContentCaptureScript} measures active playback seconds ($t_{\text{watched}}$) and media length ($t_{\text{duration}}$) from the client-side DOM and passes them to \texttt{EngagementDetector.onSignal()}. Rather than applying a flat time cutoff, \texttt{EngagementDetector} computes the duration-normalised watch ratio (\texttt{FR-1}):
+    \begin{equation}
+        r = \min\left(1, \frac{t_{\text{watched}}}{t_{\text{duration}}}\right)
+        \label{eq:watch_ratio}
+    \end{equation}
+    An item qualifies for retention only if both $r \ge \tau$ and $t_{\text{watched}} \ge \min(c, t_{\text{duration}})$, where $\tau = 0.1$ and the continuation checkpoint $c = 5\,\text{s}$ by default (\texttt{FR-2}). For example, watching $5\,\text{s}$ of a $60\,\text{s}$ video yields $r = 0.083 < 0.1$ (discarded), watching $10\,\text{s}$ yields $r = 0.167 \ge 0.1$ and passes the $5\,\text{s}$ checkpoint (kept), and watching $20\,\text{s}$ yields $r = 0.333$ (kept and ranked higher). Watching $2\,\text{s}$ of a $20\,\text{s}$ Short reaches $r = 0.1$ but not the checkpoint, so it is discarded. For web pages the extension records active dwell time and scroll depth (the \texttt{DWELL} and \texttt{SCROLL\_DEPTH} metrics in the schema); the exact qualifying rule for pages has not yet been fixed.
+    \item \textbf{Local Queueing in Extension Storage (Step~3):} Qualifying items are written to \texttt{ExtensionStorage} alongside a generated UUID (\texttt{clientItemId}) and the current \texttt{archiveGeneration} counter from cached \texttt{UserSettings}. To prevent race conditions between the popup UI and background service worker, \texttt{ExtensionStorage} serialises queue mutations using browser-managed Web Locks.
+    \item \textbf{Authenticated Idempotent Synchronisation (Step~4):} \texttt{SyncClient} batches pending items over HTTPS to \texttt{SyncService.uploadItems(userId, items)}, attaching the user's Firebase OAuth~2.0 ID token. \texttt{SyncService} verifies consent, settings, and \texttt{archiveGeneration} within a single database transaction, persists the encrypted \texttt{ContentItem} and its \texttt{engagement\_events} rows, and returns \texttt{acceptedIds} after commit so \texttt{SyncClient} can safely remove uploaded items from the local queue.
+    \item \textbf{Asynchronous Chunking, Embedding, Clustering, and Summarisation (Step~5):} Server-side background workers invoked via Cloud Tasks split each \texttt{ContentItem} into ordered \texttt{ContentChunk} records, compute dense and binary-quantised embeddings (later used by \texttt{SearchService.semanticSearch()}), group items into \texttt{Topic} clusters using BERTopic, and generate structured \texttt{Summary} records with \texttt{SourceLink} citations via \texttt{Summarizer}.
+    \item \textbf{Re-Finding and Privacy Management in the Dashboard (Step~6):} Through \texttt{WebApp}, the authenticated user browses topics, executes keyword, semantic, or hybrid queries with date and content-type filters (\texttt{SearchService}), reads expandable summaries (\texttt{Summarizer.expand()}), and exercises granular deletion or data export controls (\texttt{PrivacyService}). To prevent stored cross-site scripting (XSS) from captured web pages, \texttt{WebApp} renders all captured titles and descriptions strictly as escaped plain text.
+\end{enumerate}
+
+\noindent \textbf{Class Diagram vs.\ Data Schema Separation Rule:} As an explicit architectural convention, the class diagram defines which domain concepts exist (\texttt{User}, \texttt{UserSettings}, \texttt{ConsentRecord}, \texttt{ContentItem}, \texttt{ContentChunk}, \texttt{Topic}, \texttt{Summary}, and \texttt{SourceLink}), whereas storage-specific mechanisms required only for database indexing, deduplication, encryption, or cache invalidation (\texttt{urlHash}, \texttt{clientItemId}, \texttt{wrappedDataKey}, \texttt{kmsKeyName}, \texttt{embeddingBin}, and \texttt{isStale}) are confined strictly to the PostgreSQL data schema.
+
+\section[Technology Stack Selection]{Technology Stack Selection and Justification}
+\label{sec:tech_stack}
+
+\noindent Six end-to-end technology stacks were systematically evaluated against TopicTrail's functional requirements, \texttt{NFR-6} (no captured content sent to a third-party AI service outside our control; per-user encryption), team expertise, operational overhead, and a student budget of approximately EUR~0:
+\begin{itemize}
+    \item \textbf{Stack A (AWS-Native)}, \textbf{Stack C (Azure Enterprise)}, and \textbf{Stack E (TypeScript on a PaaS)}: Rely on managed model APIs (Amazon Bedrock, Azure AI Foundry, or shared serverless GPU endpoints) that would process decrypted user text outside an endpoint operated under our own account, conflicting with \texttt{NFR-6}, or require complex multi-vendor Data Processing Agreements.
+    \item \textbf{Stack D (Supabase Fast Start)}: Supabase's primary advantage---direct browser-to-database queries under Row-Level Security---cannot be used when fields are encrypted server-side per user and when vector search must run in memory over decrypted binary embeddings. Moreover, Supabase's \texttt{pgsodium} column encryption is pending deprecation, and Supabase cannot host Python ML workers or GPU models.
+    \item \textbf{Stack F (EU Self-Hosted on Hetzner/Scaleway)}: Offers the strongest sovereignty (outside the US CLOUD Act), but requires operating our own servers (patching, backups, failover) and paying approximately EUR~184/month for an always-on dedicated GPU server even when idle.
+\end{itemize}
+
+\noindent Consequently, we selected \textbf{Stack B (Google Cloud Serverless + Python)}. Table~\ref{tab:tech_stack} summarises each layer of the decided stack and the engineering justification for its selection.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Decided technology stack (Stack B: Google Cloud Serverless + Python)]{Decided technology stack (Stack B: Google Cloud Serverless + Python) and justification per architectural layer.}
+  \label{tab:tech_stack}
+  \footnotesize
+  \begin{tabular}{p{2.7cm}p{4.3cm}p{6.6cm}}
+    \toprule
+    \textbf{Layer} & \textbf{Selected Technology} & \textbf{Engineering Justification} \\
+    \midrule
+    Browser Extension & WXT + React + TypeScript & Actively maintained Manifest~V3 framework built on Vite; shares React and TypeScript types with the dashboard; preferred over Plasmo, whose development has slowed. \\
+    Web Dashboard & React + Vite SPA on Firebase Hosting & Authenticated dashboard requires no server-side rendering (SSR) or SEO; hosts static assets only, keeping all user data in the EU backend. \\
+    API \& Workers & Python FastAPI on Cloud Run (\texttt{europe-west1}, Belgium) & Unifies the REST API with Python-only ML and evaluation libraries (BERTopic, HDBSCAN, RAGAS, BCubed); scales to zero when idle; auto-generates OpenAPI~3.1 schemas. \\
+    Authentication & Firebase Authentication (OAuth~2.0 / Google Sign-In) & Works across Chrome extensions (\texttt{chrome.identity}) and web apps; database stores only \texttt{(oauthProvider, oauthSubject)}, never passwords. \\
+    Database & Cloud SQL for PostgreSQL (EU region) & Managed PostgreSQL with automated backups; standard SQL keeps the system portable across hosting providers. \\
+    Encryption \& Keys & Google Cloud KMS + Google Tink (AES-GCM) & Envelope encryption with one dedicated Cloud KMS key per user; destroying a user's KMS key cryptographically shreds both live rows and historical backups. \\
+    Background Queue & Google Cloud Tasks & Managed asynchronous job dispatch with retries; task payloads carry only UUIDs, never user content. \\
+    Embeddings (CPU) & In-worker CPU model, $384$-dim (\texttt{multilingual-e5-small} to be compared with \texttt{Qwen3-Embedding-0.6B} cut to $384$ dims) & Runs inside the Python worker on CPU at zero GPU cost; $384$ dimensions yield compact $48$-byte 1-bit binary vectors and support both English and Danish content. \\
+    Topic Grouping & BERTopic (UMAP + HDBSCAN + c-TF-IDF), $k$-means baseline & Discovers topic count automatically and leaves outliers unassigned; compared against $k$-means in evaluation using V-measure and BCubed. \\
+    Summarisation & Open-weight LLM (\texttt{gpt-oss-20b} / \texttt{Qwen3}) on a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account (planned, not yet deployed) & Keeps captured content under our control (\texttt{NFR-6}) without operating GPU servers. Model, region, cost and latency remain to be verified, and a Hugging Face data processing agreement (a second processor under GDPR) is still to be confirmed. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent \textbf{Accepted Drawbacks:} Google is a US company subject to the US CLOUD Act and also operates the key service. For a student prototype this risk is limited by the EU region and per-user encryption, and an EU-owned stack (Stack~F) would be the answer for a production release. Firebase Authentication stores account data (email address and user ID, never captured content) in the US, which must be stated in the privacy notice. Summaries are planned to run on a managed endpoint that may scale to zero when idle, so the first summary after an idle period may be slow; latency and cost are still to be measured. Hugging Face would be a second processor under GDPR, with a data processing agreement still to be confirmed.
+
+\noindent \textbf{Rejected Backend Languages (Rust, C\#, C):} We also evaluated writing the backend API in Rust (Axum), C\# (ASP.NET Core), or C. Because memory consumption and latency in TopicTrail are dominated by multi-gigabyte neural embedding and language models rather than HTTP routing, systems languages provide negligible end-to-end speedup while introducing severe drawbacks: C lacks memory safety when parsing untrusted web text, and both Rust and C\# lack native implementations of BERTopic, HDBSCAN, and RAGAS, which would force a two-person team to maintain two separate backend runtimes.
+
+\section[Data Model and Encryption]{Data Model, Cryptographic Privacy, and Two-Step Search}
+\label{sec:data_model_encryption}
+
+\subsection{PostgreSQL Relational Schema and Tenant Isolation}
+
+\noindent The PostgreSQL database schema (Figure~\ref{fig:data_schema}) comprises eleven tables partitioned into three domains:
+\begin{itemize}
+    \item \textbf{Account \& Privacy:} \texttt{users} (stores \texttt{id}, \texttt{email}, \texttt{oauthProvider}, \texttt{oauthSubject}, \texttt{wrappedDataKey}, and \texttt{kmsKeyName}), \texttt{user\_settings} (1:1 with \texttt{users}; stores \texttt{engagementThreshold}, \texttt{continuationTimeSec}, \texttt{excludedSites}, \texttt{trackingPaused} defaulting to \texttt{true}, and \texttt{archiveGeneration} defaulting to $0$), and \texttt{consent\_records} (tracks \texttt{consentVersion}, \texttt{allowedTypes}, \texttt{givenAt}, and \texttt{revokedAt}, with a partial unique index \texttt{UNIQUE(userId) WHERE revokedAt IS NULL} enforcing at most one active consent per user).
+    \item \textbf{Captured Content:} \texttt{content\_items} (stores item metadata, \texttt{clientItemId}, keyed \texttt{urlHash}, encrypted \texttt{sourceUrl}, \texttt{title}, and optional \texttt{description}, plus \texttt{engagementScore}; only titles and descriptions are captured, never page text), \texttt{engagement\_events} (1:$N$ qualifying telemetry records with a \texttt{CHECK} constraint requiring positive \texttt{watchedSeconds} and \texttt{videoDurationSeconds} for \texttt{WATCH\_RATIO}), \texttt{upload\_receipts} (one row per accepted \texttt{clientItemId}, so a retried upload is recognised even when several captures of the same URL were merged into one item), and \texttt{content\_chunks} (ordered segments of an item's title or description, recorded as \texttt{textOrigin} \texttt{TITLE} or \texttt{DESCRIPTION}, with encrypted dense and binary embeddings).
+    \item \textbf{Derived Data:} \texttt{topics} (stores \texttt{name}, \texttt{algorithm}, \texttt{algorithmVersion}, and \texttt{isStale}), \texttt{topic\_memberships} (many-to-many join between \texttt{topics} and \texttt{content\_items} recording similarity \texttt{score} and \texttt{assignedBy}), \texttt{summaries} (1:1 per topic; stores encrypted \texttt{overview} and JSON \texttt{sections} plus \texttt{isStale}), and \texttt{summary\_sources} (links each summary to its cited \texttt{content\_items} and optional \texttt{sourceTimestampSec}).
+\end{itemize}
+
+\noindent \textbf{Database-Enforced Same-Owner Integrity:} Every table includes \texttt{userId}. Parent tables declare a composite unique constraint \texttt{UNIQUE(userId, id)}, and the foreign keys of chunks, engagement events, topic memberships and summary citations reference the composite pair \texttt{(userId, parentId)} rather than \texttt{parentId} alone. Consequently, PostgreSQL itself guarantees that a chunk, event, topic membership, or summary citation can never link across two different user accounts. The link from a summary to its topic is the exception: it uses separate \texttt{topicId} and \texttt{userId} foreign keys, so the server, not the database, keeps a summary and its topic with the same owner.
+
+\begin{landscape}
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{Images/data-schema.pdf}
+  \caption[PostgreSQL data schema of the web app and server design]{PostgreSQL data schema of the current web app and server design, exported from \nolinkurl{docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio}. Purple: account and privacy; blue: captured content; orange: derived data. The lock symbol marks fields encrypted with the user's key.}
+  \label{fig:data_schema}
+\end{figure}
+\end{landscape}
+
+\subsection{Per-User Envelope Encryption and Crypto-Shredding}
+
+\noindent To satisfy \texttt{NFR-6}, all user-specific content fields (\texttt{sourceUrl}, \texttt{title}, \texttt{description}, each chunk's \texttt{text}, \texttt{embedding}, \texttt{embeddingBin}, \texttt{overview}, and \texttt{sections}) are encrypted using Authenticated Encryption with Associated Data (AEAD, specifically AES-GCM via Google Tink) and stored as \texttt{bytea} columns. Each user is provisioned a unique Data Encryption Key (DEK), which is wrapped (encrypted) by a dedicated key in Google Cloud KMS (\texttt{kmsKeyName}) and stored in \texttt{users.wrappedDataKey}.
+
+Because \texttt{sourceUrl} is encrypted with randomized nonces, standard SQL equality cannot detect duplicate URLs. Instead, the server computes a deterministic keyed hash over the normalised URL using a key derived from the user's secret key:
+\begin{equation}
+    \texttt{urlHash} = \text{HMAC-SHA256}(k_{\text{user}}, \text{normalise}(\text{URL}))
+\end{equation}
+A unique constraint \texttt{UNIQUE(userId, urlHash)} enables the server to detect re-captures of the same page and merge new engagement events into the existing \texttt{ContentItem} without exposing plaintext URLs in the database index. When a user invokes account deletion (\texttt{DELETE /v1/account}), the server cascades deletion of the \texttt{users} row and schedules destruction of the user's Cloud KMS key. Once the KMS key is destroyed (after Cloud KMS's scheduled-destruction period), the \texttt{wrappedDataKey} present in historical point-in-time database backups can never be unwrapped, achieving cryptographic erasure (\emph{crypto-shredding}). Encryption protects stored data and backups; it does not protect data while the running server is processing it.
+
+\subsection{Two-Step Semantic Search over Encrypted Embeddings}
+
+\noindent Embeddings are derived from captured content, so the design keeps every vector encrypted like the text it came from (\texttt{NFR-6}); a plaintext \texttt{pgvector} column with a database vector index is therefore not used. Conversely, decrypting and computing floating-point cosine similarity over thousands of $384$-dimensional \texttt{float32} vectors ($1{,}536$~bytes each) on every query adds unnecessary memory and CPU overhead. TopicTrail resolves this via a \textbf{two-step in-memory retrieval algorithm} executed per user inside \texttt{SearchService}:
+\begin{enumerate}
+    \item \textbf{Step 1 --- Binary Quantisation and Hamming Scan:} At ingestion time, alongside the encrypted \texttt{float32} vector (\texttt{embedding}), the worker sign-quantises each dimension ($x_i > 0 \mapsto 1$, else $0$) into a $384$-bit ($48$-byte) binary vector (\texttt{embeddingBin}, $32\times$ smaller than \texttt{float32}) and encrypts it. At query time, \texttt{SearchService} embeds and binarises the query, decrypts only the user's $48$-byte \texttt{embeddingBin} vectors in memory, and ranks all chunks by Hamming distance using fast bitwise XOR and population count (\texttt{popcount}), retaining the top $K = 50$ candidates.
+    \item \textbf{Step 2 --- Exact Cosine Re-Ranking:} \texttt{SearchService} decrypts the full \texttt{float32} \texttt{embedding} vectors solely for those top $50$ candidate chunks and re-ranks them by exact cosine similarity:
+    \begin{equation}
+        \text{sim}(\mathbf{q}, \mathbf{c}) = \frac{\mathbf{q} \cdot \mathbf{c}}{\|\mathbf{q}\|_2 \, \|\mathbf{c}\|_2}
+    \end{equation}
+\end{enumerate}
+For a typical personal archive of $1{,}000$--$10{,}000$ chunks, scanning $48$--$480\,\text{KB}$ of binary vectors in memory completes in a few milliseconds, so no unencrypted database vector index is needed. Results are expected to stay close to an exhaustive floating-point search; recall after binary quantisation is measured in the evaluation. Keyword search runs over the decrypted titles and text in memory.
+
+\section[REST API Contract]{REST API Contract and Archive Consistency}
+\label{sec:api_contract}
+
+\noindent Communication between the extension, dashboard, and server is governed by a design-first OpenAPI~3.1 specification (\texttt{docs/design/api/openapi.yaml}, linted in CI by Redocly). Table~\ref{tab:api_endpoints} lists the endpoints under \texttt{/v1} and the class diagram methods they implement.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Summary of TopicTrail REST API endpoints (\texttt{/v1})]{Summary of TopicTrail OpenAPI~3.1 endpoints (\texttt{/v1}) and their corresponding class diagram methods.}
+  \label{tab:api_endpoints}
+  \footnotesize
+  \begin{tabular}{p{2.2cm}p{2.9cm}p{3.8cm}p{4.5cm}}
+    \toprule
+    \textbf{Method} & \textbf{Path} & \textbf{Class Diagram Method} & \textbf{Purpose \& Consistency Rules} \\
+    \midrule
+    \texttt{GET} & \texttt{/v1/me} & (none; called after \texttt{WebApp.login()}) & Returns authenticated user profile (creates \texttt{users} + default \texttt{user\_settings} on first login). \\
+    \texttt{DELETE} & \texttt{/v1/account} & \texttt{PrivacyService.\allowbreak deleteAccount()} & Cascades account deletion and schedules Cloud KMS key destruction (\texttt{202 Accepted}). \\
+    \texttt{POST} & \texttt{/v1/sync/items} & \texttt{SyncService.\allowbreak uploadItems()} & Idempotent batch upload of engaged items via \texttt{clientItemId}; checks \texttt{archiveGeneration}. \\
+    \texttt{GET/PATCH} & \texttt{/v1/settings} & \texttt{SyncService.\allowbreak getSettings()}, \texttt{PrivacyService.\allowbreak updateSettings()} & Reads or updates threshold, continuation time, \texttt{excludedSites}, and \texttt{trackingPaused}. \\
+    \texttt{GET/POST/\allowbreak DELETE} & \texttt{/v1/consent} & \texttt{SyncService.\allowbreak saveConsent()}, \texttt{ConsentManager.revoke()} & Retrieves, records, or revokes opt-in consent; revocation pauses tracking and increments \texttt{archiveGeneration}. \\
+    \texttt{GET} & \texttt{/v1/items} & \texttt{SearchService.search()} & Lists or searches items with \texttt{mode} $\in \{\texttt{KEYWORD}, \texttt{SEMANTIC}, \texttt{HYBRID}\}$ (default \texttt{HYBRID}), date range, content-type and topic filters. \\
+    \texttt{GET/DELETE} & \texttt{/v1/items/\{id\}} & \texttt{PrivacyService.\allowbreak deleteItems()} & Fetches a single item or deletes it (raising \texttt{archiveGeneration} and marking affected topics/summaries \texttt{isStale}). \\
+    \texttt{POST} & \texttt{/v1/items/delete} & \texttt{PrivacyService.\allowbreak deleteItems()} & Bulk deletion by item ID list, date range $[t_{\text{from}}, t_{\text{to}})$, or \texttt{\{"all": true\}}. \\
+    \texttt{GET} & \texttt{/v1/export} & \texttt{PrivacyService.\allowbreak exportData()} & Exports everything stored about the user, decrypted, as one JSON file, leaving out embeddings (GDPR Art.~15 and~20). \\
+    \texttt{GET} & \texttt{/v1/topics} & \texttt{SearchService.\allowbreak groupByTopic()} & Lists discovered topics and their member item counts. \\
+    \texttt{GET/POST} & \texttt{/v1/topics/\{id\}/\allowbreak summary} & \texttt{WebApp.\allowbreak showSummary()}, \texttt{Summarizer.\allowbreak summarize()} & Retrieves a topic's structured summary with \texttt{SourceLink} timestamps, or queues its (re)generation as a background job (\texttt{202}). \\
+    \texttt{POST} & \texttt{/v1/topics/\{id\}/\allowbreak summary/\allowbreak expand} & \texttt{Summarizer.\allowbreak expand()} & Returns a longer version of the summary without replacing the stored short one (\texttt{FR-8}). \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent Two protocol mechanisms in the API contract warrant special attention:
+\begin{itemize}
+    \item \textbf{Preventing Deleted Items from Returning via \texttt{archiveGeneration}:} Suppose a user captures an item while offline (queued in \texttt{ExtensionStorage} under \texttt{archiveGeneration = 0}), then opens the dashboard and clears their recent history or revokes consent. Every deletion or consent revocation increments \texttt{user\_settings.archiveGeneration} on the server (to $1$). When the extension later reconnects and retries uploading the old queued item carrying \texttt{archiveGeneration = 0}, \texttt{SyncService} rejects it with \texttt{STALE\_GENERATION} and returns the new generation number. The extension drops the rejected item and refreshes its cached settings, guaranteeing that delayed network retries can never resurrect deleted browsing history.
+    \item \textbf{Incremental Invalidation via \texttt{isStale}:} When an item is deleted, database foreign keys cascade-delete its chunks, engagement events, topic memberships, and summary source links, while the transaction sets \texttt{isStale = true} on any affected \texttt{Topic} or \texttt{Summary}. Background workers asynchronously re-cluster or re-summarise stale records, so deletions complete with low latency. Until that rebuild succeeds, a stale summary's stored overview and sections can still contain material from the deleted items; the API returns it with \texttt{isStale = true} so the dashboard can mark it as out of date. This is asynchronous invalidation, not immediate removal from derived artifacts.
+\end{itemize}
