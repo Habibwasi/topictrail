@@ -11,6 +11,27 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
 
 **What changed:** New `docs/specs/BAC-33-sync-endpoints/` (requirement R-1 to R-28, plan, validation, changelog). Agreed decisions: BAC-33 also creates the user, key and default settings on the first verified request; `text` becomes `description` in storage and diagrams; article `engagementScore` is the best scroll depth (proposed until BAC-9); unpausing without consent is refused. `openapi.yaml`, the data schema and the class diagram are updated with the code, not in this change.
+=======
+## 2026-11-09 — BAC-8: PR #20 review fixes
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #20 review: the last playback step before a pause was lost, and a refused save was dropped silently.
+
+**What changed:** `extension/lib/engagement.ts` counts the step that ends in a pause or the end of the video (visible, no ad). `extension/lib/contentCaptureScript.ts` handles `{ saved: false }` on purpose (not resent) and retries failed sends no sooner than 5 s later. BAC-8 `requirement.md` (R-5, R-10), `plan.md`, `validation.md` and `CHANGELOG.md` updated. Branch merged with the updated BAC-32 branch.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-09 — BAC-32: brought up to date with main
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
+
+**What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
+>>>>>>> origin/main
 
 **Backup:** Git history.
 
@@ -38,6 +59,65 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-11-03 — YouTube capture implemented (BAC-8)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the capture described in `docs/specs/BAC-8-youtube-capture/`; needed for the end-of-sprint demo (BAC-34).
+
+**What changed:**
+- `extension/`: a content script on `https://www.youtube.com/*` measures watched time (playing, visible, no ads, no seeks) and sends a video once it meets the BAC-7 rule; the background re-checks consent, pause, excluded sites and the rule before queuing it. New `lib/` modules and tests; `README.md` updated.
+- `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `EngagementDetector` gains `-continuationTimeSec: int`, and its note mentions the 5 s gate. The CRC cards and the v2 diagram are unchanged (older version, left as is).
+- `docs/specs/BAC-32-extension-sign-in-and-upload/requirement.md`: R-21 notes that BAC-8 adds the YouTube content script.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — Spec files for BAC-8 (YouTube capture)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-8 is needed for the end-of-sprint demo (BAC-34).
+
+**What changed:** New `docs/specs/BAC-8-youtube-capture/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), applying the BAC-7 watch-ratio rule to YouTube. Five decisions are open for review, including adding a content script for `https://www.youtube.com/*` (replaces BAC-32 R-21's "no content scripts"). `OVERVIEW.md` lists the new spec folder.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-32: Firebase project set up, real sign-in works
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-32 needed a real Firebase sign-in in the extension (check M3).
+
+**What changed:**
+- Firebase project `topictrail` created with Google sign-in, plus a Google OAuth web client for the extension's fixed ID; recorded in BAC-32 `requirement.md` section 6. Values stay out of the repo (`.env.local`).
+- `extension/wxt.config.ts`: `npm run dev` keeps its Chrome profile in `.wxt/chrome-data`, so sign-in survives a restart during development.
+- BAC-32 check M3 passed; `validation.md`, `plan.md`, the BAC-32 changelog and `extension/README.md` updated.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-32: manual checks run, test-token leak fixed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Running the BAC-32 manual checks showed that a test token in `.env.local` reached the production bundle (R-20).
+
+**What changed:**
+- `extension/lib/config.ts` reads each `WXT_*` variable by name (reading `import.meta.env` whole inlined all of them); a new test guards this.
+- `extension/test/mockServer.ts`: offline switch (`o` + Enter) for check M2; `validation.md` M2 and `.env.example` updated.
+- Results of M1, M2, M4 (test tokens), M5 and M6 are in the BAC-32 `CHANGELOG.md`. M3 waits for the Firebase project.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-03 — Encryption module implemented (BAC-29)
 
 **Who:** Written by Claude Code at Habib's request.
@@ -45,6 +125,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
 
 **What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-03 — BAC-32: extension sign-in and upload implemented
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** BAC-32 (sprint task 5): the extension must sign the user in and upload the pending queue, removing items only once the server confirms them.
+
+**What changed:**
+- `extension/`: sign-in first (Google via `launchWebAuthFlow` + Firebase `signInWithCredential`, run in the service worker), per-account storage with the account-switch warning, `SyncClient` (upload in batches of 100, consent, settings push and fetch, 401 refresh, 413/422 splitting with a "could not upload" list), a sync scheduler (start-up, sign-in, popup, 5-minute alarm, 10 s after new items, backoff 1 to 30 min), popup screens, `.env.example`, a dev-only test token that a post-build check keeps out of production builds, `npm run mock-api`. Manifest permissions: `storage`, `identity`, `alarms`, API origin. New dependency: `firebase`; dev: `ajv`, `ajv-formats`, `yaml`, `jiti`. 133 tests.
+- Class diagram v3: `BrowserExtension.signOut()`, `SyncClient.updateSettings(partial)`, `ExtensionStorage.failedItems` (BAC-32 R-26).
+- BAC-26 `requirement.md`: R-1, R-19 and R-21 point to what BAC-32 replaced.
+- BAC-32 spec: R-7 gains **Cancel** and the warning survives the popup closing; plan and validation list the real files and use `npm run mock-api` instead of Prism (Prism returns fixed example IDs, so the queue would never empty).
+- Real Google sign-in is not tried in Chrome yet: the Firebase project does not exist (validation M3).
 
 **Backup:** Git history.
 
@@ -79,6 +176,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Spec-driven rule: the spec comes before the code. BAC-32 is in progress.
 
 **What changed:** New `docs/specs/BAC-32-extension-sign-in-and-upload/` (requirement, plan, validation, changelog). Three points go beyond the Linear text: the extension must push `trackingPaused` to the server, because new users start paused and uploads would get `409`; the manifest needs `identity`, `alarms` and host permissions (replaces BAC-26 R-21); a different account signing in clears the pending queue. No code, schema or API change yet.
+
+**Backup:** Git history.
+
+## 2026-10-31 — BAC-39: open API defaults decided
+
+**Who:** Habib (decisions agreed in Claude Code session; Samuel to confirm in the PR review).
+
+**Why:** BAC-16 left three defaults open. Code for sync (BAC-33), the privacy text (BAC-30) and the detection proofs of concept (BAC-8, BAC-9) needs them settled.
+
+**What changed:**
+- **Excluded sites and page rule:** the proposed default list and the never-captured first-path-segment rule (`admin`, `wp-admin`, `login`, `signin`, `account`, `checkout`, `settings`) are agreed. "Proposed" removed from `openapi.yaml`. BAC-30 must list them.
+- **`continuationTimeSec` default = 5** (Li et al. 2024, see BAC-7). Set in `openapi.yaml` and the data schema (`DEFAULT 5`), and in the extension's `DEFAULT_SETTINGS`, its test and BAC-26 `requirement.md` R-18 (was 0).
+- **Titles and descriptions only, no page text:** `ContentItem.text` is now `description` (max 5000 characters, optional) in `openapi.yaml`, the data schema, class diagram v3 and `extension/lib/types.ts`. `PAGE_TEXT` removed from `textOrigin`. PRD (data-minimization requirement, edge cases, ToS section) and the NFR document say "description" instead of "extracted text". `ContentChunk.text` stays: it is the encrypted chunk of the title or description.
+- `OVERVIEW.md`: removed the titles-only to-do.
+- Not changed: the FR document, PRD continuation paragraph and spreadsheet don't state the 5-second default as a number; the spreadsheet row already says "5-second continuation checkpoint". ToS Feasibility.odt already says titles and metadata only.
+- Word files edited (PRD, NFR): only the sentences above.
 
 **Backup:** Git history.
 
