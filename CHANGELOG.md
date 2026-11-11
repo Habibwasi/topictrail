@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-30: privacy notice names Hugging Face as recipient (PR #29 review)
+
+**Who:** Samuel (Devin, on Samuel's behalf), addressing Habib's review on PR #29.
+
+**Why:** A privacy notice must name the recipient that processes captured content. Habib's review asked the draft to name Hugging Face, state exactly what is sent to it, state what stays on our own server, move deployment notes (GPU cost, EU implication) out of user-facing text, and reflect #11's merged capture scope.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: summaries attributed to Hugging Face running the model on Google Cloud under our account; sent data specified as captured items' titles and descriptions; embeddings and topic grouping stated to run on our Cloud Run service and never sent to Hugging Face; DPA and endpoint region kept as bracketed placeholders.
+- Same file: "proposed" and the descriptions bracket dropped from the capture paragraph; the default exclusion categories (webmail, banking/payments, Danish public services, digital post and health, account/password managers) and the never-captured first-path-segment rule (admin, wp-admin, login, signin, account, checkout, settings) added.
+- Same file: GPU availability/cost and the "do not imply all processing is in the EU" note moved to *Implementation and review notes*; the notes now point at `server/app/sync/defaults.py` as the source of the exact exclusion list.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-30: PR #29 review fixes (capture scope, changelog, overview)
 
 **Who:** Habib (with Claude Code), on Samuel's PR #29.

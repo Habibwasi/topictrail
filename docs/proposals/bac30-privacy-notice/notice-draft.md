@@ -24,13 +24,13 @@ TopicTrail is a university project by [responsible controller and institutional 
 
 When you sign in, Firebase Authentication processes account and technical information to authenticate you. This can include your email address, identifiers, IP address and information about your browser. TopicTrail uses your verified account identity to associate information with your account.
 
-If you opt in and enable tracking, the extension observes eligible pages and videos to identify items you engage with. The proposed initial collection includes their titles, addresses and descriptions, capture times, content type and engagement information such as viewing or interaction measurements. [Confirm final data fields, whether video descriptions are included, exact thresholds and exclusion rules before publication.] The information is intended to help you find previously viewed content and assess TopicTrail as part of the project.
+If you opt in and enable tracking, the extension observes eligible pages and videos to identify items you engage with. The collection includes their titles, addresses and descriptions, capture times, content type and engagement information such as viewing or interaction measurements; page text is not collected. [Confirm exact engagement thresholds before publication.] Certain sites are never captured: the default exclusion list covers webmail, banking and payment services, Danish public services, digital post and health sites, and account or password managers, and you can add your own. Pages whose address begins with an account or administration section (admin, wp-admin, login, signin, account, checkout or settings) are never captured on any site. The information is intended to help you find previously viewed content and assess TopicTrail as part of the project.
 
 ### Where information goes
 
 Google provides Firebase Authentication. Google states that Firebase Authentication processes data in US data centres. [Confirm the account details actually sent by the configured sign-in flow and any other Google services enabled.] The project plans to use Google Cloud for the application and database, with an EU location for the relevant resources; the actual location and services must be verified before this is stated as fact.
 
-Summaries are produced by a managed Hugging Face inference endpoint on Google Cloud, operated under the project's own account (planned, not yet deployed). Only the text to be summarised is sent there, and the endpoint runs under the project's control; a Hugging Face data processing agreement, endpoint region, GPU availability and cost are still to be confirmed. Do not imply that all TopicTrail processing occurs in the EU.
+Summaries are produced by Hugging Face, which runs the summarisation model for the project on Google Cloud under the project's own account (planned, not yet deployed). The titles and descriptions of your captured items are sent to Hugging Face so that summaries can be produced. Embeddings and topic grouping run on the project's own Cloud Run service and are not sent to Hugging Face. [Confirm the Hugging Face data processing agreement and endpoint region before use.]
 
 ### Your choices and rights
 
@@ -43,7 +43,8 @@ Tracking is intended to be off until you choose to enable it. [Explain exactly h
 ## Implementation and review notes
 
 - The consent checkbox is illustrative; align it with the actual content-type choices and accessibility behaviour. Consent, tracking and deletion claims must match tested functionality.
-- The capture scope was decided in PR #11 (merged 2026-11-10): titles and descriptions only, no page text. #11 also asks this notice to list the excluded sites and the page rule. URLs and engagement data may reveal sensitive interests even when full text is not collected.
+- The capture scope was decided in PR #11 (merged 2026-11-10): titles and descriptions only, no page text. The notice now names the exclusion categories and the never-captured first-path-segment rule agreed there; the exact default site list lives in `server/app/sync/defaults.py` and must be kept in sync with the notice wording. URLs and engagement data may reveal sensitive interests even when full text is not collected.
+- GPU availability and cost for the Hugging Face endpoint are still unconfirmed and are deployment notes, not notice text. Do not imply that all TopicTrail processing occurs in the EU until the endpoint region is confirmed.
 - Do not state that Firebase Authentication processes *only* email and user ID: Google's service documentation also lists technical data such as IP addresses and user agents. The ticket's suggested PRD sentence needs this qualification.
 - Controller identity, lawful basis, participant notices, research approvals, processor terms, transfer safeguards, locations and retention need confirmation with the responsible university/project authority.
 
