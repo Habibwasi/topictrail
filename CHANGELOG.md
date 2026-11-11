@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-30: privacy notice updated to the managed Hugging Face endpoint decision
+
+**Who:** Samuel (with T3/Devin).
+
+**Why:** PR #29 review noted the "considering a managed endpoint" paragraph contradicted the then-current self-hosted NFR-6. The design docs now record the managed Hugging Face inference endpoint decision (#38, merged), so the notice states it as decided but pending deployment.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the endpoint paragraph now says summaries go to a managed HF inference endpoint on Google Cloud under the project's own account (planned, not yet deployed), only text to be summarised is sent, and the DPA, region, GPU availability and cost remain to be confirmed. Merged `main` in; kept both changelog entry sets.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — BAC-30 privacy notice proposal
 
 **Who:** Samuel.

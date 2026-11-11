@@ -30,7 +30,7 @@ If you opt in and enable tracking, the extension observes eligible pages and vid
 
 Google provides Firebase Authentication. Google states that Firebase Authentication processes data in US data centres. [Confirm the account details actually sent by the configured sign-in flow and any other Google services enabled.] The project plans to use Google Cloud for the application and database, with an EU location for the relevant resources; the actual location and services must be verified before this is stated as fact.
 
-The team is considering a managed Hugging Face inference endpoint. [Confirm whether it will be used, what information would be sent to it, its location, applicable terms and safeguards before any participant data is sent.] Do not imply that all TopicTrail processing occurs in the EU.
+Summaries are produced by a managed Hugging Face inference endpoint on Google Cloud, operated under the project's own account (planned, not yet deployed). Only the text to be summarised is sent there, and the endpoint runs under the project's control; a Hugging Face data processing agreement, endpoint region, GPU availability and cost are still to be confirmed. Do not imply that all TopicTrail processing occurs in the EU.
 
 ### Your choices and rights
 
