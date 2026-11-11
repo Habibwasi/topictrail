@@ -47,6 +47,8 @@ export class EngagementProbe {
   private lastActivityAt: number | null = null;
   private lastScrollY: number | null = null;
   private deepestScrollRatio: number | null = null;
+  private scrollMeasured = false;
+  private maxScrollableHeight = 0;
 
   constructor(private readonly rule: EngagementRule = { ...PROVISIONAL_RULE }, startedAt = 0) {
     validateRule(rule);
@@ -67,23 +69,22 @@ export class EngagementProbe {
   }
 
   /**
-   * A zero scrollable range is unknown (null), not evidence of full reading.
-   * Only a newly reached lower position can increase the maximum depth, so a
-   * later document shrink cannot by itself make a page qualify.
+   * Depth is measured against the largest scrollable range seen, so a later
+   * document shrink cannot inflate it. A page that fits in the window counts
+   * as fully scrolled (BAC-7 R-7); an unmeasured page stays null.
    */
   recordScroll(scrollY: number, viewportHeight: number, scrollHeight: number, at: number): EngagementSnapshot {
     this.advance(at);
     if (![scrollY, viewportHeight, scrollHeight].every(Number.isFinite)) return this.snapshot();
 
+    this.scrollMeasured = true;
     const currentY = Math.max(0, scrollY);
-    if (this.lastScrollY === null || currentY > this.lastScrollY) {
-      const scrollableHeight = Math.max(0, scrollHeight - viewportHeight);
-      if (scrollableHeight > 0) {
-        const depth = Math.min(1, Math.max(0, currentY / scrollableHeight));
-        this.deepestScrollRatio = this.deepestScrollRatio === null
-          ? depth
-          : Math.max(this.deepestScrollRatio, depth);
-      }
+    this.maxScrollableHeight = Math.max(this.maxScrollableHeight, Math.max(0, scrollHeight - viewportHeight));
+    if (this.maxScrollableHeight > 0 && (this.lastScrollY === null || currentY > this.lastScrollY)) {
+      const depth = Math.min(1, Math.max(0, currentY / this.maxScrollableHeight));
+      this.deepestScrollRatio = this.deepestScrollRatio === null
+        ? depth
+        : Math.max(this.deepestScrollRatio, depth);
     }
     this.lastScrollY = currentY;
     return this.snapshot();
@@ -108,7 +109,9 @@ export class EngagementProbe {
   private snapshot(): EngagementSnapshot {
     const idle = this.lastActivityAt === null ||
       this.lastSampleAt > this.lastActivityAt + this.rule.idleAfterSeconds * 1000;
-    const scrollDepthRatio = this.deepestScrollRatio;
+    const scrollDepthRatio = !this.scrollMeasured
+      ? null
+      : this.maxScrollableHeight === 0 ? 1 : this.deepestScrollRatio;
     return {
       activeDwellSeconds: this.activeDwellMs / 1000,
       scrollDepthRatio,

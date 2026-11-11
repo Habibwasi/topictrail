@@ -33,14 +33,19 @@ describe('BAC-9 isolated engagement probe', () => {
     expect(probe.sample(2_000)).toMatchObject({ qualified: true, ruleVersion: 'test-v1', scrollDepthRatio: 0.25 });
   });
 
-  it('does not treat a non-scrollable page or a later document shrink as scroll engagement', () => {
+  it('counts a window-fitting page as fully scrolled and a document shrink cannot inflate depth', () => {
     const probe = new EngagementProbe({ ...PROVISIONAL_RULE, minimumDwellSeconds: 0 }, 0);
+    expect(probe.sample(0).scrollDepthRatio).toBeNull();
     probe.recordScroll(0, 600, 500, 0);
-    expect(probe.sample(0)).toMatchObject({ scrollDepthRatio: null, qualified: false });
-    probe.recordScroll(300, 600, 1_800, 1);
-    const beforeShrink = probe.sample(1).scrollDepthRatio;
-    probe.recordScroll(300, 600, 800, 2);
-    expect(probe.sample(2).scrollDepthRatio).toBe(beforeShrink);
+    expect(probe.sample(0)).toMatchObject({ scrollDepthRatio: 1, qualified: true });
+
+    const grown = new EngagementProbe({ ...PROVISIONAL_RULE, minimumDwellSeconds: 0 }, 0);
+    grown.recordScroll(300, 600, 1_800, 1);
+    expect(grown.sample(1).scrollDepthRatio).toBe(0.25);
+    grown.recordScroll(300, 600, 800, 2);
+    expect(grown.sample(2).scrollDepthRatio).toBe(0.25);
+    grown.recordScroll(301, 600, 800, 3);
+    expect(grown.sample(3).scrollDepthRatio).toBeLessThan(0.3);
   });
 
   it('bounds scroll depth and rejects invalid configurable thresholds', () => {
