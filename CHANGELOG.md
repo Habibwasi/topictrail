@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-10 — BAC-53: biweekly Agile report for cycle 5, with the cycle 6 plan
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Cycle 5 (28 Oct – 10 Nov) ended; the supervisor gets a biweekly report. The plan for cycle 6 comes from the backlog created in Linear on 2026-11-10 (BAC-41 to BAC-70), working back from the report hand-in on 10 December.
+
+**What changed:**
+- New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 5.docx` and its PDF export, in the same format as cycle 4.
+- Section 1: the 12 tasks planned in the cycle 4 report plus the unplanned work (BAC-7, 39, 35/36, 38/40, the model-hosting change, BAC-9). Three tasks changed owner (encryption and sync endpoints to Habib, dashboard to Samuel). **The hours column shows planned estimates, not tracked actual hours**, and says so. Habib filled in estimates for the five unplanned tasks; total 109 h.
+- Section 2: the 22 Linear Cycle 6 issues with their estimates (about 143 h; Habib added BAC-9 = 4, BAC-17 = 6, BAC-18 = 6, also set in Linear). Each task names its owner from the Linear assignee at the start of cycle 6 (2026-11-11): about 73 h for Habib, 66 h for Samuel and 4 h shared for the demo (BAC-34).
+- Section 3: why the demo moved to cycle 6, the unverified Hugging Face endpoint, and the plan being above the usual capacity.
+- `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 5.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
 **Who:** Habib (with Claude Code), on Samuel's PR #17.
