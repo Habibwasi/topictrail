@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ConsentManager } from '../../lib/consentManager';
 import { CONSENT_TEXT } from '../../lib/consentVersion';
-import { CONTENT_TYPES, type ContentType } from '../../lib/types';
+import { CONTENT_TYPES, type Account, type ContentType } from '../../lib/types';
+import AccountBar from './AccountBar';
 
 const LABELS: Record<ContentType, string> = { VIDEO: 'Videos', ARTICLE: 'Articles and web pages' };
 
-function ConsentScreen() {
+function ConsentScreen({ account }: { account: Account }) {
   const [chosen, setChosen] = useState<ContentType[]>([]);
 
   const toggle = (type: ContentType) =>
@@ -14,6 +15,7 @@ function ConsentScreen() {
   return (
     <main>
       <h1>TopicTrail</h1>
+      <AccountBar account={account} />
       <p>{CONSENT_TEXT}</p>
       <fieldset>
         <legend>Allow capturing</legend>

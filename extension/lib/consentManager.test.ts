@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { ALICE, BOB, capture, signInAs } from '../test/helpers';
 import { ConsentManager } from './consentManager';
 import { CONSENT_VERSION } from './consentVersion';
 import { ExtensionStorage } from './extensionStorage';
@@ -22,8 +23,9 @@ const item: CaptureFields = {
   ],
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeBrowser.reset();
+  await signInAs();
 });
 
 test('no stored consent: nothing is allowed', async () => {
@@ -104,4 +106,16 @@ test('a consent with a different version counts as missing', async () => {
   });
   expect(await ConsentManager.hasActiveConsent()).toBe(false);
   expect(await ConsentManager.isAllowed('VIDEO')).toBe(false);
+});
+
+test('withdrawing for one account never touches another account that became active meanwhile', async () => {
+  await signInAs(ALICE);
+  await ConsentManager.requestOptIn(['ARTICLE']);
+  await signInAs(BOB);
+  await ExtensionStorage.savePending(capture(1));
+  await signInAs(ALICE);
+  const withdrawal = ConsentManager.revoke();
+  await signInAs(BOB);
+  await withdrawal.catch(() => {});
+  expect(await ExtensionStorage.loadPending()).toHaveLength(1);
 });
