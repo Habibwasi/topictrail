@@ -11,7 +11,7 @@ export interface EngagementRule {
 }
 
 export const PROVISIONAL_RULE: Readonly<EngagementRule> = Object.freeze({
-  version: 'bac7-provisional-v1',
+  version: 'web-dwell-scroll-v1',
   minimumDwellSeconds: 30,
   minimumScrollDepth: 0.25,
   idleAfterSeconds: 30,
@@ -25,6 +25,18 @@ export interface EngagementSnapshot {
   qualified: boolean;
   ruleVersion: string;
 }
+
+/** One in-memory scroll-position sample for BAC-7 R-10. Never stored or uploaded. */
+export interface ScrollSample {
+  at: number;
+  /** Current position divided by the largest scrollable range seen, 0 to 1. */
+  positionRatio: number;
+}
+
+/** About ten minutes at one sample per second; older samples are dropped. */
+export const MAX_SCROLL_SAMPLES = 600;
+/** At most one sample per ~second, with some slack for timer drift. */
+const SCROLL_SAMPLE_INTERVAL_MS = 900;
 
 function validateRule(rule: EngagementRule): void {
   if (!rule.version.trim()) throw new Error('Rule version is required');
@@ -49,6 +61,7 @@ export class EngagementProbe {
   private deepestScrollRatio: number | null = null;
   private scrollMeasured = false;
   private maxScrollableHeight = 0;
+  private readonly scrollSamples: ScrollSample[] = [];
 
   constructor(private readonly rule: EngagementRule = { ...PROVISIONAL_RULE }, startedAt = 0) {
     validateRule(rule);
@@ -69,24 +82,49 @@ export class EngagementProbe {
   }
 
   /**
-   * Depth is measured against the largest scrollable range seen, so a later
-   * document shrink cannot inflate it. A page that fits in the window counts
-   * as fully scrolled (BAC-7 R-7); an unmeasured page stays null.
+   * A scroll the user made. Depth is measured against the largest scrollable
+   * range seen, so a later document shrink cannot inflate it. A page that fits
+   * in the window counts as fully scrolled (BAC-7 R-7); an unmeasured page
+   * stays null.
    */
   recordScroll(scrollY: number, viewportHeight: number, scrollHeight: number, at: number): EngagementSnapshot {
+    return this.measure(scrollY, viewportHeight, scrollHeight, at, true);
+  }
+
+  /**
+   * Page geometry without user input: the first measurement, the periodic
+   * re-measurement and scrolls the browser or page made by itself (scroll
+   * restoration, `scrollTo`). Updates the page height and position but never
+   * raises the deepest point reached.
+   */
+  recordGeometry(scrollY: number, viewportHeight: number, scrollHeight: number, at: number): EngagementSnapshot {
+    return this.measure(scrollY, viewportHeight, scrollHeight, at, false);
+  }
+
+  /** Copies of the in-memory R-10 samples, oldest first. */
+  scrollTrace(): ScrollSample[] {
+    return this.scrollSamples.map((sample) => ({ ...sample }));
+  }
+
+  private measure(
+    scrollY: number, viewportHeight: number, scrollHeight: number, at: number, byUser: boolean,
+  ): EngagementSnapshot {
     this.advance(at);
     if (![scrollY, viewportHeight, scrollHeight].every(Number.isFinite)) return this.snapshot();
 
     this.scrollMeasured = true;
     const currentY = Math.max(0, scrollY);
     this.maxScrollableHeight = Math.max(this.maxScrollableHeight, Math.max(0, scrollHeight - viewportHeight));
-    if (this.maxScrollableHeight > 0 && (this.lastScrollY === null || currentY > this.lastScrollY)) {
-      const depth = Math.min(1, Math.max(0, currentY / this.maxScrollableHeight));
-      this.deepestScrollRatio = this.deepestScrollRatio === null
-        ? depth
-        : Math.max(this.deepestScrollRatio, depth);
+    const position = this.maxScrollableHeight > 0 ? Math.min(1, currentY / this.maxScrollableHeight) : 1;
+    if (byUser && this.maxScrollableHeight > 0 && (this.lastScrollY === null || currentY > this.lastScrollY)) {
+      this.deepestScrollRatio = Math.max(this.deepestScrollRatio ?? 0, position);
     }
     this.lastScrollY = currentY;
+    const previous = this.scrollSamples.at(-1);
+    if (!previous || this.lastSampleAt - previous.at >= SCROLL_SAMPLE_INTERVAL_MS) {
+      this.scrollSamples.push({ at: this.lastSampleAt, positionRatio: position });
+      if (this.scrollSamples.length > MAX_SCROLL_SAMPLES) this.scrollSamples.shift();
+    }
     return this.snapshot();
   }
 
@@ -111,7 +149,7 @@ export class EngagementProbe {
       this.lastSampleAt > this.lastActivityAt + this.rule.idleAfterSeconds * 1000;
     const scrollDepthRatio = !this.scrollMeasured
       ? null
-      : this.maxScrollableHeight === 0 ? 1 : this.deepestScrollRatio;
+      : this.maxScrollableHeight === 0 ? 1 : this.deepestScrollRatio ?? 0;
     return {
       activeDwellSeconds: this.activeDwellMs / 1000,
       scrollDepthRatio,

@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-9: probe no longer qualifies pages without user input; aligned with merged BAC-7
+
+**Who:** Habib (with Claude Code), on Samuel's PR #31.
+
+**Why:** PR #31 review found two ways a page could qualify without the user reading it. Browsers mark every `scroll` event as trusted, including scroll restoration on reload, so a reload alone gave depth and 30 s of dwell. The page height was measured only on scroll, so a page that grew after load stayed "fully scrolled". BAC-7 (#12) is now merged, and the probe's rule version and missing R-10 sampling did not match it.
+
+**What changed:**
+- `extension/poc/webpage-engagement/`: a scroll counts as activity and depth only within 2 s of direct input (`pointerdown`, `keydown`, `wheel`, `touchmove`) or while a pointer is held. Other scrolls and the starting position only update geometry. The page is re-measured every second, which also keeps a capped in-memory scroll trace (R-10). Rule version is `web-dwell-scroll-v1`. `observeCurrentPage` returns `{ stop, scrollTrace }`.
+- New `browserAdapter.test.ts` (9 tests; 5 of them fail on the previous adapter) and one more probe test.
+- BAC-9 `requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md` and the PoC README updated to match; the two 2026-11-09 BAC-9 entries below moved into date order.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-9: engagement probe review fixes (activity, focus, R-7)
 
 **Who:** Samuel (with T3/Devin).
@@ -14,23 +27,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
-## 2026-11-09 — Implement isolated BAC-9 engagement probe
-
-**Who:** Samuel.
-
-**Why:** Verify the provisional webpage-engagement logic without enabling collection or upload.
-
-**What changed:** Added the standalone `extension/poc/webpage-engagement/` observer, deterministic tests and usage/limitations notes. Updated the BAC-9 plan and validation status. Real-article checks remain pending.
-
-**Backup:** Git history.
-
-## 2026-11-09 — BAC-9 webpage engagement proposal
-
-**Who:** Samuel.
-
-**Why:** Prepare the webpage proof of concept while its engagement thresholds are under review.
-
-**What changed:** Added a draft requirements, plan and validation package. It does not capture, store or upload data.
 ## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
 **Who:** Habib (with Claude Code), on Samuel's PR #17.
@@ -162,6 +158,26 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
 
 **What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-09 — Implement isolated BAC-9 engagement probe
+
+**Who:** Samuel.
+
+**Why:** Verify the provisional webpage-engagement logic without enabling collection or upload.
+
+**What changed:** Added the standalone `extension/poc/webpage-engagement/` observer, deterministic tests and usage/limitations notes. Updated the BAC-9 plan and validation status. Real-article checks remain pending.
+
+**Backup:** Git history.
+
+## 2026-11-09 — BAC-9 webpage engagement proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare the webpage proof of concept while its engagement thresholds are under review.
+
+**What changed:** Added a draft requirements, plan and validation package. It does not capture, store or upload data.
 
 **Backup:** Git history.
 

@@ -48,6 +48,18 @@ describe('BAC-9 isolated engagement probe', () => {
     expect(grown.sample(3).scrollDepthRatio).toBeLessThan(0.3);
   });
 
+  it('updates geometry without crediting depth, and uses the defaults from BAC-7', () => {
+    expect(PROVISIONAL_RULE.version).toBe('web-dwell-scroll-v1');
+    const probe = new EngagementProbe({ ...PROVISIONAL_RULE, minimumDwellSeconds: 0 }, 0);
+    probe.recordGeometry(0, 600, 500, 0);
+    expect(probe.sample(0).scrollDepthRatio).toBe(1);
+    probe.recordGeometry(2_000, 600, 4_600, 1_000);
+    expect(probe.sample(1_000)).toMatchObject({ scrollDepthRatio: 0, qualified: false });
+    probe.recordScroll(3_000, 600, 4_600, 2_000);
+    expect(probe.sample(2_000).scrollDepthRatio).toBe(0.75);
+    expect(probe.scrollTrace().map((s) => s.positionRatio)).toEqual([1, 0.5, 0.75]);
+  });
+
   it('bounds scroll depth and rejects invalid configurable thresholds', () => {
     const probe = new EngagementProbe({ ...PROVISIONAL_RULE, minimumDwellSeconds: 0 }, 0);
     probe.recordScroll(5_000, 500, 1_000, 0);
