@@ -2,6 +2,16 @@
 
 Newest entries at the top.
 
+## 2026-11-11 — Manual test harness for the real-article checks
+
+**Who:** Habib (with Claude Code), on Samuel's PR #31.
+
+**Why:** R5 needs 5–10 checks on real articles, and the probe is not part of the extension build, so there was no way to watch it on a live page.
+
+**What changed:** `extension/poc/webpage-engagement/harness.ts` runs `observeCurrentPage` on the open page and shows the live snapshot in an overlay; it is bundled with esbuild into `.output/` (ignored by Git and ESLint) and pasted into the DevTools console. The PoC README has the steps and a table of checks with expected results; `validation.md` R5 points to it.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — Scroll attribution, re-measurement, R-10 trace, BAC-7 rule version
 
 **Who:** Habib (with Claude Code), on Samuel's PR #31.

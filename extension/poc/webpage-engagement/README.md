@@ -20,3 +20,27 @@ npx vitest run poc/webpage-engagement
 ```
 
 No real-article validation has been performed. The required 5–10 article checks remain open before any threshold decision or production integration. Besides visible-idle and background-tab cases, they should check that scrollbar dragging, keyboard scrolling and touch momentum are credited, and that reloading a half-read page is not.
+
+## Manual checks on real articles
+
+`harness.ts` runs the adapter on any open page and shows the live snapshot (active dwell, scroll depth, focus, idle, qualified) in an overlay. It is not part of the extension build. Bundle it into one script:
+
+```sh
+cd extension
+npx --yes esbuild poc/webpage-engagement/harness.ts --bundle --format=iife --target=chrome120 --charset=utf8 --outfile=.output/bac9-probe.js
+```
+
+`.output/` is ignored by Git and ESLint. Open an article in Chrome, open DevTools (F12) → Console, paste the contents of `.output/bac9-probe.js` and press Enter (the first time, Chrome asks you to type `allow pasting`). Then click once on the page: while DevTools has focus the page is unfocused and no dwell accrues. Pasting again restarts the run. In the console, `__bac9.stop()` ends it and prints the event log, `__bac9.log` shows the events so far and `__bac9.trace()` the R-10 scroll samples.
+
+| Check | Expected |
+|---|---|
+| Read normally (wheel, mouse movement) | Qualifies after about 30 s once depth reaches 25 % |
+| No input for more than 30 s | `idle` becomes YES and dwell stops |
+| Switch tab or application, then return | No dwell while away |
+| Scroll halfway, reload, paste again, touch nothing | Depth 0 %, dwell 0, never qualifies |
+| Drag the scrollbar | Depth rises (if not, Chrome does not report the scrollbar click as `pointerdown`) |
+| Space, Page Down or arrow keys | Depth rises |
+| Short page that fits in the window | Depth 100 %; qualifies after 30 s of activity |
+| Page that loads more content (images, infinite scroll) | Depth does not jump to 100 % by itself |
+
+Record each article's outcome (article type and length, result, false positive or negative) without its URL or content.

@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-9: manual test harness for the real-article checks
+
+**Who:** Habib (with Claude Code), on Samuel's PR #31.
+
+**Why:** BAC-9 R5 needs 5–10 checks on real articles, and the probe is not part of the extension build.
+
+**What changed:** `extension/poc/webpage-engagement/harness.ts`: an overlay showing the probe's live dwell, depth, focus, idle and qualified state, bundled with esbuild and pasted into the DevTools console. Steps and expected results are in the PoC README; BAC-9 `validation.md` R5 points to it. Details: `docs/specs/BAC-9-webpage-engagement/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-9: probe no longer qualifies pages without user input; aligned with merged BAC-7
 
 **Who:** Habib (with Claude Code), on Samuel's PR #31.
