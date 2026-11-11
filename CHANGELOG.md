@@ -4,6 +4,54 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
+
+**Who:** Habib (with Claude Code), on Samuel's PR #29.
+
+**Why:** Last review points on PR #29. The page rule was worded as "address begins with", but it checks the first path segment. "You can add your own" excluded sites described a control that BAC-48 hasn't built yet. The notice's promise that only titles and descriptions go to Hugging Face binds the summarizer (BAC-58). BAC-30 also asks for the PRD to note that Firebase Authentication processes sign-in data in the US.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the page rule now names the path (`/admin`, `/login`, …, e.g. `example.com/login`). Adding your own excluded sites is bracketed until BAC-48 is built. The Hugging Face paragraph says addresses and engagement data are not sent and source links are added on our server. A review note says BAC-58 must keep to this. The Firebase note now points at the PRD instead of the ticket.
+- `docs/requirements/Product Requirements Document (PRD).docx`: new paragraph "Sign-in data outside the EU" in the GDPR section, after "Controller role". It says Firebase Authentication processes email, user ID, IP address and browser information in Google's US data centres, that this is the exception to the EU-region rule, that captured content never goes to Firebase, and that the notice must disclose it. `PRD (Reviewed).pdf` is re-exported later under BAC-50.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-30: privacy notice names Hugging Face as recipient (PR #29 review)
+
+**Who:** Samuel (Devin, on Samuel's behalf), addressing Habib's review on PR #29.
+
+**Why:** A privacy notice must name the recipient that processes captured content. Habib's review asked the draft to name Hugging Face, state exactly what is sent to it, state what stays on our own server, move deployment notes (GPU cost, EU implication) out of user-facing text, and reflect #11's merged capture scope.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: summaries attributed to Hugging Face running the model on Google Cloud under our account; sent data specified as captured items' titles and descriptions; embeddings and topic grouping stated to run on our Cloud Run service and never sent to Hugging Face; DPA and endpoint region kept as bracketed placeholders.
+- Same file: "proposed" and the descriptions bracket dropped from the capture paragraph; the default exclusion categories (webmail, banking/payments, Danish public services, digital post and health, account/password managers) and the never-captured first-path-segment rule (admin, wp-admin, login, signin, account, checkout, settings) added.
+- Same file: GPU availability/cost and the "do not imply all processing is in the EU" note moved to *Implementation and review notes*; the notes now point at `server/app/sync/defaults.py` as the source of the exact exclusion list.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-30: PR #29 review fixes (capture scope, changelog, overview)
+
+**Who:** Habib (with Claude Code), on Samuel's PR #29.
+
+**Why:** PR #11 was merged on 2026-11-10 and decided the capture scope, so the draft's "still under review in #11" was out of date. The merge with `main` had also left the 2026-11-09 entry without its last line.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/REVIEW.md` and `notice-draft.md` (review notes): capture scope stated as decided in #11 (titles and descriptions only, no page text); the notes add #11's request to list excluded sites and the page rule.
+- `CHANGELOG.md`: the 2026-11-09 BAC-30 entry gets its `Backup` line back.
+- `OVERVIEW.md`: `bac30-privacy-notice/` added to the `docs/proposals/` list.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-30: privacy notice updated to the managed Hugging Face endpoint decision
+
+**Who:** Samuel (with T3/Devin).
+
+**Why:** PR #29 review noted the "considering a managed endpoint" paragraph contradicted the then-current self-hosted NFR-6. The design docs now record the managed Hugging Face inference endpoint decision (#38, merged), so the notice states it as decided but pending deployment.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the endpoint paragraph now says summaries go to a managed HF inference endpoint on Google Cloud under the project's own account (planned, not yet deployed), only text to be summarised is sent, and the DPA, region, GPU availability and cost remain to be confirmed. Merged `main` in; kept both changelog entry sets.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — BAC-53: biweekly Agile report for cycle 5, with the cycle 6 plan
 
 **Who:** Habib (with Claude Code).
@@ -150,6 +198,16 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
 
 **What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-09 — BAC-30 privacy notice proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare consent and privacy wording for peer review while the project confirms its data flows and research arrangements.
+
+**What changed:** Added an explicitly incomplete notice draft and review notes under `docs/proposals/bac30-privacy-notice/`. No participant-facing notice or shared requirements document was changed.
 
 **Backup:** Git history.
 
