@@ -40,13 +40,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
-## 2026-11-09 — BAC-30 privacy notice proposal
+## 2026-11-10 — BAC-53: biweekly Agile report for cycle 5, with the cycle 6 plan
 
-**Who:** Samuel.
+**Who:** Habib (with Claude Code).
 
-**Why:** Prepare consent and privacy wording for peer review while the project confirms its data flows and research arrangements.
+**Why:** Cycle 5 (28 Oct – 10 Nov) ended; the supervisor gets a biweekly report. The plan for cycle 6 comes from the backlog created in Linear on 2026-11-10 (BAC-41 to BAC-70), working back from the report hand-in on 10 December.
 
-**What changed:** Added an explicitly incomplete notice draft and review notes under `docs/proposals/bac30-privacy-notice/`. No participant-facing notice or shared requirements document was changed.
+**What changed:**
+- New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 5.docx` and its PDF export, in the same format as cycle 4.
+- Section 1: the 12 tasks planned in the cycle 4 report plus the unplanned work (BAC-7, 39, 35/36, 38/40, the model-hosting change, BAC-9). Three tasks changed owner (encryption and sync endpoints to Habib, dashboard to Samuel). **The hours column shows planned estimates, not tracked actual hours**, and says so. Habib filled in estimates for the five unplanned tasks; total 109 h.
+- Section 2: the 22 Linear Cycle 6 issues with their estimates (about 143 h; Habib added BAC-9 = 4, BAC-17 = 6, BAC-18 = 6, also set in Linear). Each task names its owner from the Linear assignee at the start of cycle 6 (2026-11-11): about 73 h for Habib, 66 h for Samuel and 4 h shared for the demo (BAC-34).
+- Section 3: why the demo moved to cycle 6, the unverified Hugging Face endpoint, and the plan being above the usual capacity.
+- `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 5.
 
 **Backup:** Git history.
 
@@ -184,6 +189,16 @@ Still open: the full source and citation check, and the open questions in the PR
 
 **Backup:** Git history.
 
+## 2026-11-09 — BAC-30 privacy notice proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare consent and privacy wording for peer review while the project confirms its data flows and research arrangements.
+
+**What changed:** Added an explicitly incomplete notice draft and review notes under `docs/proposals/bac30-privacy-notice/`. No participant-facing notice or shared requirements document was changed.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — Report bibliography checked against Crossref and the sources
 
 **Who:** Habib (with Claude Code).
@@ -227,6 +242,16 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** Prepare current browser-extension and web-application flows for team review.
 
 **What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
+
+**Backup:** Git history.
+
+## 2026-11-08 — BAC-27 dashboard skeleton
+
+**Who:** Samuel with Codex.
+
+**Why:** Add the first authenticated dashboard slice with safe captured-text rendering.
+
+**What changed:** Added Google sign-in via Firebase, bearer-token item loading, plain-text title rendering, safe link protocols, restrictive Firebase Hosting headers and BAC-27 spec records. No API rewrite is configured because the base server has no item endpoint and no verified Cloud Run target; Hosting no longer has a catch-all rewrite that could return HTML for API requests.
 
 **Backup:** Git history.
 
