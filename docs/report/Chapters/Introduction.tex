@@ -2,34 +2,30 @@
 % INTRODUCTION
 % -------------------------------------------------------------
 
-\section{Introduction}
+\section{Motivation and Context}
 
-\subsection{What should go into this chapter?}
+\noindent In everyday digital life, users continuously encounter potentially valuable information across online videos, technical documentation, articles, and blogs. Empirical studies of web browsing behaviour have long demonstrated that a substantial share of web activity involves revisiting previously seen pages, with revisitation rates ranging between 58\% and 81\%~\cite{tauscher1997how,cockburn2001what}. Within the field of Personal Information Management (PIM), Lush~\cite{lush2014fundamental} identifies three foundational activities that govern how individuals interact with personal knowledge: \emph{keeping}, \emph{organising}, and \emph{finding} (or re-finding) information. While open-web search engines excel at discovering unfamiliar resources, personal re-finding requires recovering material that a user has already encountered but remembers only partially through fragmented contextual cues such as approximate viewing time, source platform, or conceptual theme~\cite{dumais2003stuff,bendersky2025searching}.
 
+Despite the prevalence of re-finding needs, current tools force an uncomfortable trade-off between manual effort and retrieval quality. On one end of the spectrum, dedicated bookmarking managers and personal knowledge bases (such as Notion or Obsidian) require users to interrupt their browsing flow to explicitly save, tag, and file each item. Because the future utility of an article or video is difficult to predict at the moment of consumption~\cite{lush2014fundamental}, users frequently fail to bookmark items they later wish to recover, and experience information overload and organisational anxiety as their collections grow~\cite{chaudhry2024personal}. On the other end of the spectrum, standard browser history operates passively but indiscriminately: it records every transient page load in a flat chronological list, captures no semantic representation of the content beyond the page title and URL, and fails to connect topically related items consumed across different formats or wording. This fragmentation is further exacerbated by modern short-form and recommendation-driven video feeds, where rapid content switching and scroll immersion make it particularly difficult to recall and relocate useful material after a session ends~\cite{nguyen2025feeds,park2024unveiling,alruwaili2025scroll}.
+
+\section{Overview of the Proposed Solution}
+
+\noindent To bridge the gap between high-friction manual bookmarking and noisy chronological browser history, this bachelor project introduces \textbf{TopicTrail}: a passive system for capturing, semantically organising, searching, and summarising online content that a user has meaningfully engaged with. TopicTrail is designed around three core components:
+\begin{enumerate}
+    \item \textbf{A Chrome Manifest~V3 Browser Extension}~\cite{chrome_manifest_v3} that observes interaction with YouTube videos and ordinary web pages locally in the browser. Grounded in HCI research on implicit interaction~\cite{serim2019explicating} and duration-calibrated video engagement~\cite{wu2018beyond,zhan2022deconfounding,li2024delving}, the extension computes a duration-normalised watch ratio for videos (watched seconds divided by video length, capped at $1$) and keeps only videos whose ratio reaches a configurable threshold (default $0.1$) and whose watched time reaches a continuation checkpoint (default $5\,\text{s}$, or the whole video if shorter) as a secondary signal. For web pages it records active dwell time and scroll depth. Only qualifying items are queued for synchronisation.
+    \item \textbf{A Privacy-First Cloud Backend and AI Pipeline} built with Python and FastAPI on Google Cloud Run (EU region) backed by PostgreSQL. Because passive activity tracking alters the expected flow of personal browsing data~\cite{nissenbaum2004privacy}, TopicTrail builds privacy and user control into the architecture from the start~\cite{shilton2009designing,bemmann2022influence}. No capture occurs before explicit opt-in consent; sensitive domains and paths are excluded by default; all sensitive fields (URL, title, description, embeddings, and summaries) are encrypted at rest using per-user data keys wrapped by individual keys in Google Cloud Key Management Service (KMS) so that account deletion cryptographically shreds both live records and historical backups; and embeddings and clustering run in our own server while the summarising language model is planned to run on a managed Hugging Face Inference Endpoint on Google Cloud operated under our own account (not yet deployed), so that captured content is not sent to a third-party AI service outside our control; a Hugging Face data processing agreement is still to be confirmed.
+    \item \textbf{A Web Dashboard} built with React and Vite that enables users to re-find and review their personal archive through automatic topic clusters generated via BERTopic~\cite{grootendorst2022bertopic}, hybrid retrieval combining keyword baseline matching with a two-step semantic search over embeddings that are encrypted at rest and decrypted in memory per user (a 1-bit Hamming candidate scan followed by exact cosine similarity re-ranking of the top candidates~\cite{reimers2019sentence,bendersky2025searching}), and structured, expandable summaries that link directly back to source items and video timestamps~\cite{gonzalez2023automatically,xie2025using}.
+\end{enumerate}
+
+\section{Report Structure}
+
+\noindent The remainder of this report is organised as follows:
 \begin{itemize}
-
-    \item [-] Suggested length is 1 – 1.5 pages
-    \item [-] Set the scene for the report by explaining its purpose and significance.
-    \item [-] Provide an overview of the problem tackled in the report.
-    \item [-] Briefly introduce the selected solutions and how they fit within the project context.
-    \item [-] Explain the structure of the report to guide the reader.
-
+    \item \textbf{Chapter~\ref{chap:background} (\nameref{chap:background})} reviews the six literature themes underpinning TopicTrail, summarises the system's functional and non-functional requirements, examines platform Terms of Service and GDPR constraints, and defines the project scope.
+    \item \textbf{Chapter~\ref{chap:problem} (\nameref{chap:problem})} formulates the core engineering problem, states the overall project goal and sub-goals, and analyses the four primary technical challenges addressed in this work.
+    \item \textbf{Chapter~\ref{chap:Solution} (\nameref{chap:Solution})} presents the system architecture, explains the architectural transition from an early local Electron design to the encrypted cloud-backed web application, justifies the selected technology stack, and details the class diagram, database schema, encryption model, and OpenAPI contract.
+    \item \textbf{Chapter~\ref{chap:implementation} (\nameref{chap:implementation})} describes the technical implementation of the extension, backend, and dashboard alongside the evaluation methodology and results.
+    \item \textbf{Chapter~\ref{chap:SE} (\nameref{chap:SE})} discusses the software engineering practices adopted by the team, including Agile biweekly sprints, spec-driven development, API-first contract testing, continuous integration, and peer code reviews.
+    \item \textbf{Chapter~\ref{chap:discussion} (\nameref{chap:discussion})} reflects on the effectiveness of the solution, architectural trade-offs, limitations, and lessons learned for future projects.
+    \item \textbf{Chapter~\ref{chap:conclude} (\nameref{chap:conclude})} summarises the contributions and key takeaways of the bachelor project.
 \end{itemize}
-
-\subsection{Example of text and referencing}
-
-\noindent This is an example of a citation~\cite{alami2019does,alami2022scrum} and the results can be seen in Figure~\ref{fig:puppy1}, the puppy is cute. As ingle citation would be~\cite{alami2022scrum}.
-
-\begin{figure}[h] % h-here, t-top, b-bottom, p-page, default is htbp
-    \centering
-    \includegraphics[width=0.7\textwidth,
-                     trim={15cm 0 0 0},
-                     clip, angle=2.8]{puppy.jpg}
-    \caption{A nice puppy (resized, tilted and cropped).}
-    \label{fig:puppy1}
-\end{figure}
-
-
-As seen on chapter~\ref{chap:background}, and that's it.
-
-This is how to describe the structure of your report. We structure the remainder of this report as follows: In the next chapter \ref{chap:background}, we discuss the background of our project. In chapter \ref{chap:process}, we present and discuss our process-related problem, our selected solution, how we implemented it and the results we achieved ... We reflect in our semester project work and the solutions we implemented it in chapter ...

@@ -1,0 +1,243 @@
+// SyncClient (class diagram v3): talks to the TopicTrail API for one account.
+// Plain TypeScript with `fetch` and the token passed in, so tests need neither a
+// browser nor Firebase (BAC-32 R-24). Nothing here writes to the console (R-11).
+import type { ConsentInput, Problem, ProblemCode, ServerUserSettings, UploadResponse, UserSettingsUpdate } from './apiTypes';
+import { SessionEnded } from './auth';
+import { isActive } from './consentManager';
+import type { AccountStore } from './extensionStorage';
+import type { PendingItem, StoredConsent, SyncErrorCode, UserSettings } from './types';
+
+export const BATCH_SIZE = 100;
+
+/** A failed request. `kind` is the problem `code`, or derived from the status when there is no problem body (R-11). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly kind: ProblemCode | 'NETWORK' | 'SESSION_EXPIRED' | 'UNEXPECTED',
+    readonly retryAfterSec: number | null = null,
+  ) {
+    // The message never contains the response body or anything captured.
+    super(`API request failed: ${kind}`);
+    this.name = 'ApiError';
+  }
+
+  /** What the popup and the backoff need to know. */
+  get syncCode(): SyncErrorCode {
+    switch (this.kind) {
+      case 'NETWORK':
+      case 'SESSION_EXPIRED':
+      case 'CONSENT_REQUIRED':
+      case 'TRACKING_PAUSED':
+      case 'RATE_LIMITED':
+        return this.kind;
+      case 'INTERNAL':
+      case 'UNAVAILABLE':
+        return 'SERVER';
+      default:
+        return this.status >= 500 ? 'SERVER' : 'UNEXPECTED';
+    }
+  }
+}
+
+const KNOWN_CODES: readonly ProblemCode[] = [
+  'UNAUTHENTICATED',
+  'CONSENT_REQUIRED',
+  'NOT_FOUND',
+  'TRACKING_PAUSED',
+  'PAYLOAD_TOO_LARGE',
+  'VALIDATION_FAILED',
+  'RATE_LIMITED',
+  'INTERNAL',
+  'UNAVAILABLE',
+];
+
+function kindFromStatus(status: number): ApiError['kind'] {
+  if (status === 401) return 'UNAUTHENTICATED';
+  if (status === 413) return 'PAYLOAD_TOO_LARGE';
+  if (status === 422) return 'VALIDATION_FAILED';
+  if (status === 429) return 'RATE_LIMITED';
+  if (status === 503) return 'UNAVAILABLE';
+  if (status >= 500) return 'INTERNAL';
+  return 'UNEXPECTED';
+}
+
+async function toApiError(res: Response): Promise<ApiError> {
+  let code: ProblemCode | null = null;
+  if ((res.headers.get('Content-Type') ?? '').includes('json')) {
+    try {
+      const body = (await res.json()) as Partial<Problem>;
+      if (body.code && KNOWN_CODES.includes(body.code)) code = body.code;
+    } catch {
+      // Not a problem body: fall back to the status.
+    }
+  }
+  const retryAfter = Number(res.headers.get('Retry-After'));
+  return new ApiError(res.status, code ?? kindFromStatus(res.status), Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null);
+}
+
+export interface SyncClientDeps {
+  baseUrl: string;
+  fetch: typeof fetch;
+  /** A valid Firebase ID token; `true` forces a refresh (after a 401, R-10). */
+  getIdToken(forceRefresh: boolean): Promise<string>;
+  signal?: AbortSignal;
+  /** The account this client syncs. */
+  store: AccountStore;
+}
+
+export interface UploadResult {
+  accepted: number;
+  rejected: number;
+  /** Moved to the "couldn't upload" list (R-15). */
+  failed: number;
+}
+
+export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: SyncClientDeps) {
+  async function send(method: string, path: string, body: unknown, token: string): Promise<Response> {
+    signal?.throwIfAborted();
+    try {
+      return await fetch(`${baseUrl}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+      });
+    } catch {
+      throw new ApiError(0, 'NETWORK');
+    }
+  }
+
+  /** The token, or why there is none: an ended session, or a temporary (network) problem. */
+  async function token(forceRefresh: boolean): Promise<string> {
+    try {
+      return await getIdToken(forceRefresh);
+    } catch (e) {
+      throw e instanceof SessionEnded ? new ApiError(401, 'SESSION_EXPIRED') : new ApiError(0, 'NETWORK');
+    }
+  }
+
+  /** One request with the bearer token; a 401 refreshes the token and retries once (R-9, R-10). */
+  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let res = await send(method, path, body, await token(false));
+    signal?.throwIfAborted();
+    if (res.status === 401) {
+      res = await send(method, path, body, await token(true));
+      signal?.throwIfAborted();
+      if (res.status === 401) throw new ApiError(401, 'SESSION_EXPIRED');
+    }
+    if (!res.ok) throw await toApiError(res);
+    const result = (await res.json()) as T;
+    signal?.throwIfAborted();
+    return result;
+  }
+
+  /** `GET /v1/settings` into the cache, keeping an unpushed local pause choice (R-18). */
+  async function fetchSettings(): Promise<UserSettings> {
+    const server = await request<ServerUserSettings>('GET', '/v1/settings');
+    return store.applyServerSettings(server);
+  }
+
+  /** `PATCH /v1/settings` (R-17). Clears the push flag when the sent value is still current. */
+  async function updateSettings(partial: UserSettingsUpdate): Promise<UserSettings> {
+    const server = await request<ServerUserSettings>('PATCH', '/v1/settings', partial);
+    if (partial.trackingPaused !== undefined) await store.markSettingsPushed({ trackingPaused: partial.trackingPaused });
+    return store.applyServerSettings(server);
+  }
+
+  /** Gives (`POST`) or revokes (`DELETE`) consent on the server, then marks it synced (R-16). */
+  async function sendConsent(consent: StoredConsent): Promise<void> {
+    if (consent.record.revokedAt) {
+      const server = await request<ServerUserSettings>('DELETE', '/v1/consent');
+      await store.markConsentSynced(consent);
+      await store.applyServerSettings(server);
+      return;
+    }
+    const input: ConsentInput = { consentVersion: consent.record.consentVersion, allowedTypes: consent.record.allowedTypes };
+    await request('POST', '/v1/consent', input);
+    await store.markConsentSynced(consent);
+  }
+
+  /** Sends one batch; on 413 or 422 splits it, and moves a single invalid item aside (R-15). */
+  async function sendBatch(items: PendingItem[], result: UploadResult): Promise<number | null> {
+    let res: UploadResponse;
+    try {
+      res = await request<UploadResponse>('POST', '/v1/sync/items', { items });
+    } catch (e) {
+      signal?.throwIfAborted();
+      const splittable = e instanceof ApiError && (e.kind === 'PAYLOAD_TOO_LARGE' || e.kind === 'VALIDATION_FAILED');
+      if (!splittable) throw e;
+      if (items.length === 1) {
+        await store.moveToFailed([items[0]!.clientItemId]);
+        result.failed += 1;
+        return null;
+      }
+      const mid = Math.ceil(items.length / 2);
+      const generations = [await sendBatch(items.slice(0, mid), result), await sendBatch(items.slice(mid), result)];
+      const known = generations.filter((g): g is number => g !== null);
+      return known.length > 0 ? Math.max(...known) : null;
+    }
+    // Only ids from this batch are removed (R-13).
+    const inBatch = new Set(items.map((i) => i.clientItemId));
+    const accepted = res.acceptedIds.filter((id) => inBatch.has(id));
+    const rejected = res.rejected.map((r) => r.clientItemId).filter((id) => inBatch.has(id));
+    await store.removeSent([...accepted, ...rejected]);
+    result.accepted += accepted.length;
+    result.rejected += rejected.length;
+    return res.archiveGeneration;
+  }
+
+  /** `POST /v1/sync/items` for the whole queue, oldest first, at most 100 per request (R-12 to R-15). */
+  async function uploadPending(): Promise<UploadResult> {
+    const result: UploadResult = { accepted: 0, rejected: 0, failed: 0 };
+    const queue = await store.loadPending();
+    let newestGeneration = -1;
+    try {
+      for (let i = 0; i < queue.length; i += BATCH_SIZE) {
+        // Re-read before each batch: a withdrawal, pause or deletion during a request
+        // must stop the rest of the old snapshot from leaving the device.
+        const [current, consent, settings] = await Promise.all([store.loadPending(), store.getConsent(), store.getSettings()]);
+        if (!isActive(consent) || settings.trackingPaused) break;
+        const stillQueued = new Set(current.map((c) => c.clientItemId));
+        const batch = queue.slice(i, i + BATCH_SIZE).filter((q) => stillQueued.has(q.clientItemId));
+        if (batch.length === 0) continue;
+        const generation = await sendBatch(batch, result);
+        if (generation !== null) newestGeneration = Math.max(newestGeneration, generation);
+      }
+    } catch (e) {
+      signal?.throwIfAborted();
+      // The server says it has no consent: send ours again on the next sync (R-14).
+      if (e instanceof ApiError && e.kind === 'CONSENT_REQUIRED') {
+        const consent = await store.getConsent();
+        if (consent?.synced) await store.setConsent({ ...consent, synced: false });
+      }
+      throw e;
+    }
+    if (newestGeneration > (await store.getSettings()).archiveGeneration) await fetchSettings();
+    return result;
+  }
+
+  /**
+   * One full sync: consent first, then the settings push or fetch, then the upload.
+   * Uploads only with active consent and tracking on; the server would refuse otherwise.
+   */
+  async function syncAll(): Promise<UploadResult | null> {
+    const consent = await store.getConsent();
+    if (consent && !consent.synced) await sendConsent(consent);
+
+    const [settings, state] = await Promise.all([store.getSettings(), store.getSyncState()]);
+    const current = state.settingsDirty
+      ? await updateSettings({ trackingPaused: settings.trackingPaused })
+      : await fetchSettings();
+
+    if (!isActive(consent) || current.trackingPaused) return null;
+    return uploadPending();
+  }
+
+  return { fetchSettings, updateSettings, sendConsent, uploadPending, syncAll };
+}
+
+export type SyncClient = ReturnType<typeof createSyncClient>;
