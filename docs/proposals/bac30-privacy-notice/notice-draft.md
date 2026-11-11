@@ -43,7 +43,7 @@ Tracking is intended to be off until you choose to enable it. [Explain exactly h
 ## Implementation and review notes
 
 - The consent checkbox is illustrative; align it with the actual content-type choices and accessibility behaviour. Consent, tracking and deletion claims must match tested functionality.
-- Titles and descriptions are a proposed limited capture scope in PR #11, not yet an agreed or merged final scope. Update this draft if the decision changes. URLs and engagement data may reveal sensitive interests even when full text is not collected.
+- The capture scope was decided in PR #11 (merged 2026-11-10): titles and descriptions only, no page text. #11 also asks this notice to list the excluded sites and the page rule. URLs and engagement data may reveal sensitive interests even when full text is not collected.
 - Do not state that Firebase Authentication processes *only* email and user ID: Google's service documentation also lists technical data such as IP addresses and user agents. The ticket's suggested PRD sentence needs this qualification.
 - Controller identity, lawful basis, participant notices, research approvals, processor terms, transfer safeguards, locations and retention need confirmation with the responsible university/project authority.
 

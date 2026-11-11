@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-30: PR #29 review fixes (capture scope, changelog, overview)
+
+**Who:** Habib (with Claude Code), on Samuel's PR #29.
+
+**Why:** PR #11 was merged on 2026-11-10 and decided the capture scope, so the draft's "still under review in #11" was out of date. The merge with `main` had also left the 2026-11-09 entry without its last line.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/REVIEW.md` and `notice-draft.md` (review notes): capture scope stated as decided in #11 (titles and descriptions only, no page text); the notes add #11's request to list excluded sites and the page rule.
+- `CHANGELOG.md`: the 2026-11-09 BAC-30 entry gets its `Backup` line back.
+- `OVERVIEW.md`: `bac30-privacy-notice/` added to the `docs/proposals/` list.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-30: privacy notice updated to the managed Hugging Face endpoint decision
 
 **Who:** Samuel (with T3/Devin).
@@ -21,6 +34,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Prepare consent and privacy wording for peer review while the project confirms its data flows and research arrangements.
 
 **What changed:** Added an explicitly incomplete notice draft and review notes under `docs/proposals/bac30-privacy-notice/`. No participant-facing notice or shared requirements document was changed.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
 **Who:** Habib (with Claude Code), on Samuel's PR #17.
