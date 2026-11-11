@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
+
+**Who:** Habib (with Claude Code), on Samuel's PR #29.
+
+**Why:** Last review points on PR #29. The page rule was worded as "address begins with", but it checks the first path segment. "You can add your own" excluded sites described a control that BAC-48 hasn't built yet. The notice's promise that only titles and descriptions go to Hugging Face binds the summarizer (BAC-58). BAC-30 also asks for the PRD to note that Firebase Authentication processes sign-in data in the US.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the page rule now names the path (`/admin`, `/login`, …, e.g. `example.com/login`). Adding your own excluded sites is bracketed until BAC-48 is built. The Hugging Face paragraph says addresses and engagement data are not sent and source links are added on our server. A review note says BAC-58 must keep to this. The Firebase note now points at the PRD instead of the ticket.
+- `docs/requirements/Product Requirements Document (PRD).docx`: new paragraph "Sign-in data outside the EU" in the GDPR section, after "Controller role". It says Firebase Authentication processes email, user ID, IP address and browser information in Google's US data centres, that this is the exception to the EU-region rule, that captured content never goes to Firebase, and that the notice must disclose it. `PRD (Reviewed).pdf` is re-exported later under BAC-50.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-30: privacy notice names Hugging Face as recipient (PR #29 review)
 
 **Who:** Samuel (Devin, on Samuel's behalf), addressing Habib's review on PR #29.
