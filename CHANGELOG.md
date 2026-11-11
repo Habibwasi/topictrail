@@ -4,18 +4,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-08 — BAC-27 dashboard skeleton
-
-**Who:** Samuel with Codex.
-
-**Why:** Add the first authenticated dashboard slice with safe captured-text rendering.
-
-**What changed:** Added Google sign-in via Firebase, bearer-token item loading, plain-text title rendering, safe link protocols, restrictive Firebase Hosting headers and BAC-27 spec records. No API rewrite is configured because the base server has no item endpoint and no verified Cloud Run target; Hosting no longer has a catch-all rewrite that could return HTML for API requests.
-
-**Backup:** Git history.
-
----
-## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
 ## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
 **Who:** Habib (with Claude Code), on Samuel's PR #17.
@@ -193,6 +181,16 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** Prepare current browser-extension and web-application flows for team review.
 
 **What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
+
+**Backup:** Git history.
+
+## 2026-11-08 — BAC-27 dashboard skeleton
+
+**Who:** Samuel with Codex.
+
+**Why:** Add the first authenticated dashboard slice with safe captured-text rendering.
+
+**What changed:** Added Google sign-in via Firebase, bearer-token item loading, plain-text title rendering, safe link protocols, restrictive Firebase Hosting headers and BAC-27 spec records. No API rewrite is configured because the base server has no item endpoint and no verified Cloud Run target; Hosting no longer has a catch-all rewrite that could return HTML for API requests.
 
 **Backup:** Git history.
 
