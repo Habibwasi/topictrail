@@ -16,14 +16,36 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 ## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
+## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib (with Claude Code), on Samuel's PR #17.
 
-**Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
+**Why:** #14 (the report branch #17 targeted) and #38 (model hosting) were merged, so #17 conflicted with `main` in the changelog and all five chapters. Its model-hosting wording was written before #38 decided it.
 
-**What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+**What changed:** Merged `main` into `samuel/bac-40-report-corrections`.
+- **Kept from `main`:**
+  - the agreed managed Hugging Face wording (Abstract, Introduction, SG-4/SG-5, NFR-6, stack comparison, summarisation row, accepted drawbacks),
+  - the Bemmann et al. wording checked against the paper,
+  - crypto-shredding (built in BAC-29) instead of "a proposed account-deletion mechanism".
+- **Kept from #17:** SG-5 says "source links", since only titles and descriptions are captured and a summary has no timestamps to cite.
+- **Combined:** the feasibility section keeps `main`'s specifics with #17's caution ("the design addresses these rules", "GDPR assessment", and a closing sentence that everything must be verified before participant data is processed). The stale-summary paragraph gets #17's "the implementation must define and test" this interval.
+- #17's other changes (Lin et al., binge-scrolling, RAGAS metric names, Gonzalez figures, unmeasured search latency, Theme 2/4/6 conclusions) merged without conflict.
+- `CHANGELOG.md`: every entry from both sides kept, newest first, one copy each.
 
 **Backup:** Git history.
+
+## 2026-11-10 — BAC-35/36: activity and sequence drafts redrawn after review
+
+**Who:** Habib (with Claude Code), on Samuel's PR #30.
+
+**Why:** PR #30 review: the drafts lacked UML start and end nodes and had dead-end branches; the sequence diagram had no dashboard sign-in, no replies and no self-messages. They also predated the sync contract now on `main`.
+
+**What changed:**
+- `docs/proposals/bac35-36-diagrams/TopicTrail_Activity_Sequence_Drafts.drawio`: both pages redrawn. Activity: swimlanes (extension, API, dashboard), initial, final and flow-final nodes, merge nodes for the next-item and retry loops, separate consent and settings calls, three upload outcomes (accepted or rejected IDs removed, since rejections are final; `409`/`403`/`5xx`/network errors keep the queue). Sequence: numbered calls with dashed replies, self-messages for extension and API steps, `loop` and `alt` fragments, a Firebase sign-in for the dashboard, and "PostgreSQL" instead of "Encrypted database" (the API encrypts with Tink). Token verification stays an API → Firebase call because the server uses `check_revoked=True`.
+- `docs/proposals/bac35-36-diagrams/REVIEW.md`: status, review history and open points.
+- `OVERVIEW.md`: lists the new proposal folder.
+
+**Backup:** Git history (Samuel's first draft is commit `9bef65e`).
 
 ## 2026-11-10 — Report: citations checked against the sources
 
@@ -118,6 +140,16 @@ Still open: the full source and citation check, and the open questions in the PR
 
 **Backup:** Git history.
 
+## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
+
+**Who:** Habib (with Claude Code).
+
+**Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
+
+**What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — Report bibliography checked against Crossref and the sources
 
 **Who:** Habib (with Claude Code).
@@ -151,6 +183,16 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
 
 **What changed:** Merged `main` into `habib/bac-32-code`. BAC-32 `requirement.md`, `plan.md` and `validation.md` keep the merged rule that unowned BAC-26 data and consent are never assigned to the first account (the plan no longer says they are moved), together with what the implementation added (R-7 **Cancel**, the switch warning surviving the popup closing, `npm run mock-api`). `validation.md` uses the real function name `waitingCountFor`. `OVERVIEW.md` lists the BAC-29 and BAC-32 spec folders.
+
+**Backup:** Git history.
+
+## 2026-11-09 — BAC-35/36 activity and sequence drafts
+
+**Who:** Samuel.
+
+**Why:** Prepare current browser-extension and web-application flows for team review.
+
+**What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
 
 **Backup:** Git history.
 
@@ -191,6 +233,46 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** Give dependent authentication and encryption work a concrete contract for review.
 
 **What changed:** Documented verified identity mapping, fresh user IDs and key lifecycle safeguards; clarified deferred service work and receipt handling. No authentication or cloud provisioning was added.
+
+**Backup:** Git history.
+
+## 2026-11-03 — Report review and theme conclusions
+
+**Who:** Samuel, with Codex.
+
+**Why:** The theme copies omitted the conclusions approved in the shared literature review, and selected report claims needed to reflect the evidence and the later managed-inference direction.
+
+**What changed:** Added the approved conclusions to Themes 2, 4 and 6. Corrected selected literature descriptions and qualified claims about model hosting, privacy assessment, deletion and unmeasured latency in the report chapters. The report diagrams and other project requirements still need a coordinated architecture update; this PR does not claim that implementation, compliance or the full literature audit is complete.
+
+**Backup:** Git history; the shared literature review remains unchanged.
+
+## 2026-11-03 — Encryption module implemented (BAC-29)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
+
+**What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
+
+**Backup:** Git history.
+
+## 2026-11-03 — Spec files for BAC-29 (encryption module)
+
+**Who:** Written by Claude Code at Habib's request.
+
+**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-29 blocks BAC-33 (sync endpoints) and the end-of-sprint demo.
+
+**What changed:** New `docs/specs/BAC-29-encryption-module/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). Four decisions are open for review, including storing both data keys in the single `wrappedDataKey` column and how account creation calls key provisioning (PR #18). `OVERVIEW.md` lists the new spec folder.
+
+**Backup:** Git history.
+
+## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
+
+**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+
+**Why:** Habib settled the four open decisions in the BAC-32 draft.
+
+**What changed:** `docs/specs/BAC-32-extension-sign-in-and-upload/` reworked. Sign-in is now required before consent and tracking. The queue, consent and settings are stored per account; switching accounts warns and offers to keep or delete the other account's waiting items, instead of clearing them. Items the server rejects as invalid move to a "couldn't upload" list that the user can see. Sign-in uses `launchWebAuthFlow` with the Firebase SDK's extension build instead of hand-written REST calls. Host permissions shrink to the API origin. Requirements renumbered (R-1 to R-26). No code, schema or API change yet.
 
 **Backup:** Git history.
 
@@ -243,16 +325,6 @@ Still open: the full source and citation check, and the open questions in the PR
 
 **Backup:** Git history.
 
-## 2026-11-03 — Encryption module implemented (BAC-29)
-
-**Who:** Written by Claude Code at Habib's request.
-
-**Why:** Build the per-user encryption described in `docs/specs/BAC-29-encryption-module/`; BAC-33 (sync endpoints) needs it.
-
-**What changed:** `server/app/crypto/` (per-user envelope encryption with Tink, `urlHash`, key destruction) with tests, including the crypto-shredding test for NFR-6. `server/pyproject.toml` adds `tink`; `server/.gitignore` adds `.keys/`; `server/README.md` documents the module. No diagram change: the schema already has `wrappedDataKey` and `kmsKeyName`, and these stay storage-only.
-
-**Backup:** Git history.
-
 ## 2026-11-03 — BAC-32: extension sign-in and upload implemented
 
 **Who:** Habib (with Claude Code); Samuel to review in the pull request.
@@ -265,26 +337,6 @@ Still open: the full source and citation check, and the open questions in the PR
 - BAC-26 `requirement.md`: R-1, R-19 and R-21 point to what BAC-32 replaced.
 - BAC-32 spec: R-7 gains **Cancel** and the warning survives the popup closing; plan and validation list the real files and use `npm run mock-api` instead of Prism (Prism returns fixed example IDs, so the queue would never empty).
 - Real Google sign-in is not tried in Chrome yet: the Firebase project does not exist (validation M3).
-
-**Backup:** Git history.
-
-## 2026-11-03 — Spec files for BAC-29 (encryption module)
-
-**Who:** Written by Claude Code at Habib's request.
-
-**Why:** The team works spec-driven: requirements, plan and validation before code. BAC-29 blocks BAC-33 (sync endpoints) and the end-of-sprint demo.
-
-**What changed:** New `docs/specs/BAC-29-encryption-module/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). Four decisions are open for review, including storing both data keys in the single `wrappedDataKey` column and how account creation calls key provisioning (PR #18). `OVERVIEW.md` lists the new spec folder.
-
-**Backup:** Git history.
-
-## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
-
-**Who:** Habib (with Claude Code); Samuel to review in the pull request.
-
-**Why:** Habib settled the four open decisions in the BAC-32 draft.
-
-**What changed:** `docs/specs/BAC-32-extension-sign-in-and-upload/` reworked. Sign-in is now required before consent and tracking. The queue, consent and settings are stored per account; switching accounts warns and offers to keep or delete the other account's waiting items, instead of clearing them. Items the server rejects as invalid move to a "couldn't upload" list that the user can see. Sign-in uses `launchWebAuthFlow` with the Firebase SDK's extension build instead of hand-written REST calls. Host permissions shrink to the API origin. Requirements renumbered (R-1 to R-26). No code, schema or API change yet.
 
 **Backup:** Git history.
 
@@ -364,22 +416,6 @@ Still open: the full source and citation check, and the open questions in the PR
 
 **Backup:** Git history.
 
-## 2026-10-31 — BAC-39: open API defaults decided
-
-**Who:** Habib (decisions agreed in Claude Code session; Samuel to confirm in the PR review).
-
-**Why:** BAC-16 left three defaults open. Code for sync (BAC-33), the privacy text (BAC-30) and the detection proofs of concept (BAC-8, BAC-9) needs them settled.
-
-**What changed:**
-- **Excluded sites and page rule:** the proposed default list and the never-captured first-path-segment rule (`admin`, `wp-admin`, `login`, `signin`, `account`, `checkout`, `settings`) are agreed. "Proposed" removed from `openapi.yaml`. BAC-30 must list them.
-- **`continuationTimeSec` default = 5** (Li et al. 2024, see BAC-7). Set in `openapi.yaml` and the data schema (`DEFAULT 5`), and in the extension's `DEFAULT_SETTINGS`, its test and BAC-26 `requirement.md` R-18 (was 0).
-- **Titles and descriptions only, no page text:** `ContentItem.text` is now `description` (max 5000 characters, optional) in `openapi.yaml`, the data schema, class diagram v3 and `extension/lib/types.ts`. `PAGE_TEXT` removed from `textOrigin`. PRD (data-minimization requirement, edge cases, ToS section) and the NFR document say "description" instead of "extracted text". `ContentChunk.text` stays: it is the encrypted chunk of the title or description.
-- `OVERVIEW.md`: removed the titles-only to-do.
-- Not changed: the FR document, PRD continuation paragraph and spreadsheet don't state the 5-second default as a number; the spreadsheet row already says "5-second continuation checkpoint". ToS Feasibility.odt already says titles and metadata only.
-- Word files edited (PRD, NFR): only the sentences above.
-
-**Backup:** Git history.
-
 ## 2026-10-31 — PR review: consent renewal and concurrent storage
 
 **Who:** Samuel, during PR review.
@@ -422,6 +458,22 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** The event response added a required `id` to an input schema that rejected additional fields, making valid stored events impossible to validate.
 
 **What changed:** The API shares event fields between separately closed input and response schemas. Contract tests validate exported events, required IDs, unknown fields and watch-ratio duration fields. Server development dependencies include the schema validator and YAML reader used by these tests.
+
+**Backup:** Git history.
+
+## 2026-10-31 — BAC-39: open API defaults decided
+
+**Who:** Habib (decisions agreed in Claude Code session; Samuel to confirm in the PR review).
+
+**Why:** BAC-16 left three defaults open. Code for sync (BAC-33), the privacy text (BAC-30) and the detection proofs of concept (BAC-8, BAC-9) needs them settled.
+
+**What changed:**
+- **Excluded sites and page rule:** the proposed default list and the never-captured first-path-segment rule (`admin`, `wp-admin`, `login`, `signin`, `account`, `checkout`, `settings`) are agreed. "Proposed" removed from `openapi.yaml`. BAC-30 must list them.
+- **`continuationTimeSec` default = 5** (Li et al. 2024, see BAC-7). Set in `openapi.yaml` and the data schema (`DEFAULT 5`), and in the extension's `DEFAULT_SETTINGS`, its test and BAC-26 `requirement.md` R-18 (was 0).
+- **Titles and descriptions only, no page text:** `ContentItem.text` is now `description` (max 5000 characters, optional) in `openapi.yaml`, the data schema, class diagram v3 and `extension/lib/types.ts`. `PAGE_TEXT` removed from `textOrigin`. PRD (data-minimization requirement, edge cases, ToS section) and the NFR document say "description" instead of "extracted text". `ContentChunk.text` stays: it is the encrypted chunk of the title or description.
+- `OVERVIEW.md`: removed the titles-only to-do.
+- Not changed: the FR document, PRD continuation paragraph and spreadsheet don't state the 5-second default as a number; the spreadsheet row already says "5-second continuation checkpoint". ToS Feasibility.odt already says titles and metadata only.
+- Word files edited (PRD, NFR): only the sentences above.
 
 **Backup:** Git history.
 
