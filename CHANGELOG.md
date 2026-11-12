@@ -37,6 +37,69 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
+
+**Who:** Habib (with Claude Code), on Samuel's PR #29.
+
+**Why:** Last review points on PR #29. The page rule was worded as "address begins with", but it checks the first path segment. "You can add your own" excluded sites described a control that BAC-48 hasn't built yet. The notice's promise that only titles and descriptions go to Hugging Face binds the summarizer (BAC-58). BAC-30 also asks for the PRD to note that Firebase Authentication processes sign-in data in the US.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the page rule now names the path (`/admin`, `/login`, …, e.g. `example.com/login`). Adding your own excluded sites is bracketed until BAC-48 is built. The Hugging Face paragraph says addresses and engagement data are not sent and source links are added on our server. A review note says BAC-58 must keep to this. The Firebase note now points at the PRD instead of the ticket.
+- `docs/requirements/Product Requirements Document (PRD).docx`: new paragraph "Sign-in data outside the EU" in the GDPR section, after "Controller role". It says Firebase Authentication processes email, user ID, IP address and browser information in Google's US data centres, that this is the exception to the EU-region rule, that captured content never goes to Firebase, and that the notice must disclose it. `PRD (Reviewed).pdf` is re-exported later under BAC-50.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-30: privacy notice names Hugging Face as recipient (PR #29 review)
+
+**Who:** Samuel (Devin, on Samuel's behalf), addressing Habib's review on PR #29.
+
+**Why:** A privacy notice must name the recipient that processes captured content. Habib's review asked the draft to name Hugging Face, state exactly what is sent to it, state what stays on our own server, move deployment notes (GPU cost, EU implication) out of user-facing text, and reflect #11's merged capture scope.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: summaries attributed to Hugging Face running the model on Google Cloud under our account; sent data specified as captured items' titles and descriptions; embeddings and topic grouping stated to run on our Cloud Run service and never sent to Hugging Face; DPA and endpoint region kept as bracketed placeholders.
+- Same file: "proposed" and the descriptions bracket dropped from the capture paragraph; the default exclusion categories (webmail, banking/payments, Danish public services, digital post and health, account/password managers) and the never-captured first-path-segment rule (admin, wp-admin, login, signin, account, checkout, settings) added.
+- Same file: GPU availability/cost and the "do not imply all processing is in the EU" note moved to *Implementation and review notes*; the notes now point at `server/app/sync/defaults.py` as the source of the exact exclusion list.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-30: PR #29 review fixes (capture scope, changelog, overview)
+
+**Who:** Habib (with Claude Code), on Samuel's PR #29.
+
+**Why:** PR #11 was merged on 2026-11-10 and decided the capture scope, so the draft's "still under review in #11" was out of date. The merge with `main` had also left the 2026-11-09 entry without its last line.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/REVIEW.md` and `notice-draft.md` (review notes): capture scope stated as decided in #11 (titles and descriptions only, no page text); the notes add #11's request to list excluded sites and the page rule.
+- `CHANGELOG.md`: the 2026-11-09 BAC-30 entry gets its `Backup` line back.
+- `OVERVIEW.md`: `bac30-privacy-notice/` added to the `docs/proposals/` list.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-30: privacy notice updated to the managed Hugging Face endpoint decision
+
+**Who:** Samuel (with T3/Devin).
+
+**Why:** PR #29 review noted the "considering a managed endpoint" paragraph contradicted the then-current self-hosted NFR-6. The design docs now record the managed Hugging Face inference endpoint decision (#38, merged), so the notice states it as decided but pending deployment.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the endpoint paragraph now says summaries go to a managed HF inference endpoint on Google Cloud under the project's own account (planned, not yet deployed), only text to be summarised is sent, and the DPA, region, GPU availability and cost remain to be confirmed. Merged `main` in; kept both changelog entry sets.
+
+**Backup:** Git history.
+
+## 2026-11-10 — BAC-53: biweekly Agile report for cycle 5, with the cycle 6 plan
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Cycle 5 (28 Oct – 10 Nov) ended; the supervisor gets a biweekly report. The plan for cycle 6 comes from the backlog created in Linear on 2026-11-10 (BAC-41 to BAC-70), working back from the report hand-in on 10 December.
+
+**What changed:**
+- New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 5.docx` and its PDF export, in the same format as cycle 4.
+- Section 1: the 12 tasks planned in the cycle 4 report plus the unplanned work (BAC-7, 39, 35/36, 38/40, the model-hosting change, BAC-9). Three tasks changed owner (encryption and sync endpoints to Habib, dashboard to Samuel). **The hours column shows planned estimates, not tracked actual hours**, and says so. Habib filled in estimates for the five unplanned tasks; total 109 h.
+- Section 2: the 22 Linear Cycle 6 issues with their estimates (about 143 h; Habib added BAC-9 = 4, BAC-17 = 6, BAC-18 = 6, also set in Linear). Each task names its owner from the Linear assignee at the start of cycle 6 (2026-11-11): about 73 h for Habib, 66 h for Samuel and 4 h shared for the demo (BAC-34).
+- Section 3: why the demo moved to cycle 6, the unverified Hugging Face endpoint, and the plan being above the usual capacity.
+- `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 5.
+
+**Backup:** Git history.
+
 ## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
 **Who:** Habib (with Claude Code), on Samuel's PR #17.
@@ -191,6 +254,16 @@ Still open: the full source and citation check, and the open questions in the PR
 
 **Backup:** Git history.
 
+## 2026-11-09 — BAC-30 privacy notice proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare consent and privacy wording for peer review while the project confirms its data flows and research arrangements.
+
+**What changed:** Added an explicitly incomplete notice draft and review notes under `docs/proposals/bac30-privacy-notice/`. No participant-facing notice or shared requirements document was changed.
+
+**Backup:** Git history.
+
 ## 2026-11-09 — Report bibliography checked against Crossref and the sources
 
 **Who:** Habib (with Claude Code).
@@ -234,6 +307,16 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** Prepare current browser-extension and web-application flows for team review.
 
 **What changed:** Added two editable draw.io draft pages and review notes. The diagrams describe a proposed flow, not completed implementation. No existing diagram was replaced.
+
+**Backup:** Git history.
+
+## 2026-11-08 — BAC-27 dashboard skeleton
+
+**Who:** Samuel with Codex.
+
+**Why:** Add the first authenticated dashboard slice with safe captured-text rendering.
+
+**What changed:** Added Google sign-in via Firebase, bearer-token item loading, plain-text title rendering, safe link protocols, restrictive Firebase Hosting headers and BAC-27 spec records. No API rewrite is configured because the base server has no item endpoint and no verified Cloud Run target; Hosting no longer has a catch-all rewrite that could return HTML for API requests.
 
 **Backup:** Git history.
 
