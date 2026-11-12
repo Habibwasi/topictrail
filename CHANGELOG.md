@@ -6,7 +6,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-12 — Dashboard: Firebase sign-in crash fix, dev API proxy, friendly load errors
 
-**Who:** Samuel (with Devin), dashboard fix PR.
+**Who:** Samuel, dashboard fix PR.
 
 **Why:** The dashboard rendered a blank page: `firebase@12.19.0` resolves `@firebase/app@0.16.2` while `@firebase/auth` resolves `0.16.5`, so `getAuth` threw "Component auth has not been registered yet" against a second component registry. After that, `loadItems` fetched `/v1/items` from the Vite dev server itself, got the SPA `index.html` fallback and surfaced a raw `Unexpected token '<'` JSON parse error.
 
