@@ -20,7 +20,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Test | Requirement |
 |---|---|
 | After `up`: `content_chunks` has every column from R-1 with the right types and nullability; `chunk_origin` is `{TITLE, DESCRIPTION}` | R-1 |
-| A row with `embedding` set but `embedding_model` null is refused (all-or-none check) | R-1 |
+| A row with `embedding` set but `embedding_model` null, or the reverse, is refused (all-or-none check over the six embedding columns); a row with none of them is allowed | R-1 |
 | `position = -1` is refused | R-1 |
 | A chunk with user A's `user_id` and user B's `content_item_id` is refused by the composite FK | R-2 |
 | A second chunk with the same `(user_id, content_item_id, position)` is refused | R-2 |

@@ -67,7 +67,7 @@ Must never happen:
 
 ### Schema
 
-- **R-1** Migration `003` adds `CREATE TYPE chunk_origin AS ENUM ('TITLE', 'DESCRIPTION')` and table `content_chunks` with the schema's columns: `id uuid PK`, `user_id uuid NOT NULL → users ON DELETE CASCADE`, `content_item_id uuid NOT NULL`, `position integer NOT NULL CHECK (position >= 0)`, `text_origin chunk_origin NOT NULL`, `text bytea NOT NULL`, `content_fingerprint text NOT NULL`, `embedding bytea`, `embedding_bin bytea`, `embedding_model text`, `embedding_model_version text`, `embedding_dim integer CHECK (embedding_dim > 0)`, `embedded_at timestamptz`. A check requires the five embedding columns to be either all set or all null.
+- **R-1** Migration `003` adds `CREATE TYPE chunk_origin AS ENUM ('TITLE', 'DESCRIPTION')` and table `content_chunks` with the schema's columns: `id uuid PK`, `user_id uuid NOT NULL → users ON DELETE CASCADE`, `content_item_id uuid NOT NULL`, `position integer NOT NULL CHECK (position >= 0)`, `text_origin chunk_origin NOT NULL`, `text bytea NOT NULL`, `content_fingerprint text NOT NULL`, `embedding bytea`, `embedding_bin bytea`, `embedding_model text`, `embedding_model_version text`, `embedding_dim integer CHECK (embedding_dim > 0)`, `embedded_at timestamptz`. A check requires the six embedding columns (`embedding`, `embedding_bin`, the three model columns and `embedded_at`) to be either all set or all null.
 - **R-2** `FOREIGN KEY (user_id, content_item_id) REFERENCES content_items(user_id, id) ON DELETE CASCADE`, `UNIQUE (user_id, content_item_id, position)` and `UNIQUE (user_id, id)`. The down migration drops the table and the type.
 
 ### Chunking
