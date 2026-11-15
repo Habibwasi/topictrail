@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 8: Docker, Compose, CI, design documents, README
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 8 (R-19, R-25, Decision 6).
+
+**What changed:**
+- `server/scripts/fetch_model.py` downloads `onnx/model.onnx` and `onnx/tokenizer.json` at the pinned revision. It checks each file's SHA-256 and size against the values the Hub publishes for that revision, which match the files measured in step 1, and fails the build otherwise. `tests/test_fetch_model.py` keeps its constants in step with `app/embedding/`.
+- `server/Dockerfile` runs the script before copying the code, then sets `TOPICTRAIL_MODEL_DIR` and `HF_HUB_OFFLINE=1`. The image grows by about 490 MB.
+- `compose.yaml`: `TOPICTRAIL_JOB_QUEUE=local`.
+- CI `compose-smoke` also checks that `content_chunks` exists, and embeds one text inside the built image with `--network none` (M6 in CI).
+- Class diagram v3: `ContentChunk.textOrigin` (Decision 6) and the job runner in the background-work note. Data schema: the owner-paired unique keys, the HMAC fingerprint and the centred 1-bit copy.
+- `server/README.md` has a BAC-45 section. `OVERVIEW.md` has to-dos for BAC-54 (memory, queue, scheduler) and BAC-56 (`embed_query`, the centre, recall). The top-level `CHANGELOG.md` has an entry.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 7: Cloud Tasks adapter and internal endpoints
 
 **Who:** Habib (with Claude Code).

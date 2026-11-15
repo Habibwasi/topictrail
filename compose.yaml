@@ -23,5 +23,6 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL using the local database credentials}
+      TOPICTRAIL_JOB_QUEUE: local  # BAC-45: embed jobs run on a thread in this container
 volumes:
   topictrail_pg:

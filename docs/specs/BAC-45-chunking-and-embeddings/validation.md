@@ -112,6 +112,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | ONNX output vs. sentence-transformers reference vectors (stored fixture of 10 synthetic texts): cosine ≥ 0.9999 each | R-18, Decision 2 |
 | `embed_query("rust ownership")` is closer to the passage "Rust ownership explained" than to "Banana bread recipe" | R-18 |
 | With `HF_HUB_OFFLINE=1` and the `no_network` fixture, loading and embedding work | R-19 |
+| `tests/test_fetch_model.py`: the build script pins the same model ID, revision and files as `app/embedding/`, each with a SHA-256 and size | R-19 |
 
 ## 3. Manual checks (Docker Compose, local KEK, synthetic data)
 
@@ -122,7 +123,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | M3 | Stop the API container right after an upload commits but before the job runs (`docker compose kill api` with a sleep injected via `TOPICTRAIL_DEBUG_JOB_DELAY`), start it again | Sweep on start creates the chunks | R-9 |
 | M4 | Delete the item row in `psql` | Its chunks are gone | R-2 |
 | M5 | `docker compose logs api` after M1–M4 | Only job names, outcomes and durations; no titles, URLs or numbers from embeddings | R-17 |
-| M6 | Inspect the image: `docker run --rm --network none <image> python -c "from app.embedding import model; model.load(); print(model.dim())"` | Prints 384 with networking disabled | R-19 |
+| M6 | Inspect the image: `docker run --rm --network none <image> python -c "from app.embedding.model import get_embedder; print(get_embedder().embed_passages(['x']).shape)"`. CI runs the same check in `compose-smoke` | Prints `(1, 384)` with networking disabled | R-19 |
 | M7 | `docker image ls` | Image size recorded in §4 | R-26 |
 | M8 | `python scripts/bench_embeddings.py` on a laptop | Items/min recorded in §4 | R-26 |
 

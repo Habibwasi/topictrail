@@ -94,8 +94,8 @@ Extend `test_migrations.py`: the columns, checks and constraints exist; `down` r
 - Tests with a fake `post` function and a fake verifier: the payload has exactly the two IDs; a wrong audience or email gets 403; a missing or invalid token gets 401; the routes don't exist in local mode.
 
 ### Step 8 – Docker, Compose, CI, design documents, README (1.5 h) — R-19, R-25, Decision 6
-- Dockerfile: run `scripts/fetch_model.py` at build time with the pinned revision, then set `TOPICTRAIL_MODEL_DIR` and `HF_HUB_OFFLINE=1`.
-- Compose: `TOPICTRAIL_JOB_QUEUE=local`. CI smoke test: also check that `content_chunks` exists.
+- Dockerfile: run `scripts/fetch_model.py` at build time with the pinned revision (standard library only; it checks each file's SHA-256 and size, and runs before the code is copied so the model layer stays cached), then set `TOPICTRAIL_MODEL_DIR` and `HF_HUB_OFFLINE=1`.
+- Compose: `TOPICTRAIL_JOB_QUEUE=local`. CI smoke test: also check that `content_chunks` exists, and load the model inside the image with `--network none` (M6).
 - Class diagram v3: add `textOrigin` to `ContentChunk`, and name the job runner in the background-work note. Data schema: `UNIQUE (userId, contentItemId, position)`, `UNIQUE (userId, id)`, the fingerprint is an HMAC.
 - `server/README.md`: a section on background jobs and the new environment variables. `OVERVIEW.md` to-dos.
 

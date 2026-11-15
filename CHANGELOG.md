@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
+
+**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+
+**Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - `ContentChunk` gains `textOrigin: TITLE | DESCRIPTION` (Decision 6: it is part of the API's `matchedChunk`).
+  - The background-work note says embedding jobs are queued after the upload commits, through Cloud Tasks in production and a worker thread in development.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`, `content_chunks`:
+  - The unique keys are `(userId, contentItemId, position)` and `(userId, id)`.
+  - `contentFingerprint` is marked as an HMAC under the user's key.
+  - `embeddingBin` is taken after subtracting a fixed centre vector.
+- `server/README.md`: a section on chunks, embeddings, the job queue and their environment variables.
+- `server/Dockerfile` bakes in the model at build time, with each file's SHA-256 checked.
+- `compose.yaml` sets the local queue.
+- `.github/workflows/ci.yml`: the smoke test checks for `content_chunks` and loads the model inside the image with networking switched off.
+- `OVERVIEW.md` to-dos: what BAC-54 and BAC-56 need from this work.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
 
 **Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.

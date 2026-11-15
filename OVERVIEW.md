@@ -59,3 +59,12 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - Ask the supervisor about Google Cloud education credits; otherwise start the $300 / 90-day trial only when deploying for user testing.
 - Create one Hugging Face Inference Endpoint on Google Cloud early to confirm GPU availability, region and cost, and confirm a data processing agreement with Hugging Face.
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.
+- BAC-54 (deploy), from BAC-45:
+  - Give the API service at least 1 GiB of memory; the embedding model needs about 1 GB.
+  - Create the Cloud Tasks queue and the tasks service account.
+  - Set the `TOPICTRAIL_TASKS_*` and `TOPICTRAIL_WORKER_URL` variables.
+  - Have Cloud Scheduler call `/internal/jobs/sweep-embeddings`.
+- BAC-56 (search), from BAC-45:
+  - Embed search text with `embed_query`, which adds the `query: ` prefix.
+  - Binarize queries with the same centre vector as the stored chunks.
+  - Measure recall on realistic data, probably keeping more than 50 Hamming candidates.
