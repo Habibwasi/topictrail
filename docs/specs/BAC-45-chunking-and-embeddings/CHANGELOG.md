@@ -4,6 +4,25 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 9 (part): throughput of the job's own work; M8
+
+**Who:** Habib (with Claude Code).
+
+**Why:** R-26 asks for throughput on a laptop CPU. Docker isn't installed on this laptop, so the checks that need Docker (M1–M5, M7) are still open.
+
+**What changed:**
+- `server/scripts/bench_embeddings.py` times what the job does between its read and its write: decrypt, chunk, fingerprint, embed, encrypt. Database time is not included.
+- **M8 run:** i7-10850H, 200 synthetic items, 2.06 chunks per item. All 12 threads: **931 items/min** (median 31 ms per item, p95 183 ms). 1 thread: **327 items/min** (median 76 ms, p95 540 ms). Recorded in `validation.md` §4. The items are shorter than step 1's corpus, so this is not comparable with the model-alone 417 items/min.
+- The real-model tests (`pytest -m model`) were re-run after the `version.py` move: 5 passed.
+- `validation.md` corrections:
+  - M3 no longer relies on a debug delay that was never built; it deletes the chunks and restarts the API instead.
+  - The reference fixture has 12 texts, not 10.
+  - The purity row lists `errors` and `version`.
+- **CI found:** on the step 8 commit, the image built, and both model files downloaded with their SHA-256 checks passing. The new offline-model step then failed with `docker: invalid reference format`: `docker compose config --images api` didn't give a usable image name. Fixed by naming the image `topictrail-api:local` in `compose.yaml` and running that name. The step now also prints the image size (M7).
+- Still open: M1–M5 (need Docker) and throughput including the database.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 8: Docker, Compose, CI, design documents, README
 
 **Who:** Habib (with Claude Code).

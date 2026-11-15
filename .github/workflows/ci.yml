@@ -102,7 +102,7 @@ jobs:
           test "$count" = 6
       - name: Embedding model is baked in and loads without network (BAC-45 R-19)
         run: |
-          image="$(docker compose config --images api)"
-          docker run --rm --network none "$image" python -c "from app.embedding.model import get_embedder; v = get_embedder().embed_passages(['Rust ownership explained']); assert v.shape == (1, 384), v.shape; print('model ok', v.shape)"
+          docker image ls topictrail-api:local --format 'image size: {{.Size}}'
+          docker run --rm --network none topictrail-api:local python -c "from app.embedding.model import get_embedder; v = get_embedder().embed_passages(['Rust ownership explained']); assert v.shape == (1, 384), v.shape; print('model ok', v.shape)"
       - if: always()
         run: docker compose down --volumes

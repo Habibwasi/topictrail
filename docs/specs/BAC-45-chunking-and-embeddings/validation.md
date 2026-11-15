@@ -52,7 +52,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 
 | Test | Requirement |
 |---|---|
-| `chunker`, `vectors`, `fingerprint` import none of psycopg, fastapi, onnxruntime, tokenizers, socket, urllib, httpx | R-20 |
+| `chunker`, `vectors`, `fingerprint`, `errors`, `version` import none of psycopg, fastapi, onnxruntime, tokenizers, socket, urllib, httpx | R-20 |
 | Only `app/embedding/model.py` imports `onnxruntime` or `tokenizers` (scan of `app/`) | R-18 |
 
 ### `tests/test_embed_item_pg.py` (PostgreSQL, fake embedder, local KEK)
@@ -109,7 +109,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Test | Requirement |
 |---|---|
 | `embed_passages(["…"])` gives one 384-dim vector with norm 1 ± 1e-5 | R-6 |
-| ONNX output vs. sentence-transformers reference vectors (stored fixture of 10 synthetic texts): cosine ≥ 0.9999 each | R-18, Decision 2 |
+| ONNX output vs. sentence-transformers reference vectors (stored fixture of 12 synthetic texts): cosine ≥ 0.9999 each | R-18, Decision 2 |
 | `embed_query("rust ownership")` is closer to the passage "Rust ownership explained" than to "Banana bread recipe" | R-18 |
 | With `HF_HUB_OFFLINE=1` and the `no_network` fixture, loading and embedding work | R-19 |
 | `tests/test_fetch_model.py`: the build script pins the same model ID, revision and files as `app/embedding/`, each with a SHA-256 and size | R-19 |
@@ -120,12 +120,12 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 |---|---|---|---|
 | M1 | `docker compose up --build`, migrate, upload one synthetic YouTube item via the extension or `curl` | Within a few seconds, `content_chunks` has rows for the item, all `bytea` columns unreadable, model columns filled | R-1, R-6, R-7, R-15 |
 | M2 | Upload the same capture again (same `clientItemId`) and a new capture of the same URL | No new chunks, `embedded_at` unchanged | R-7, R-11 |
-| M3 | Stop the API container right after an upload commits but before the job runs (`docker compose kill api` with a sleep injected via `TOPICTRAIL_DEBUG_JOB_DELAY`), start it again | Sweep on start creates the chunks | R-9 |
+| M3 | Make a job "lost": `DELETE FROM content_chunks` in `psql` (the item stays), then `docker compose restart api` | The sweep at start-up creates the chunks again; the log shows `job=sweep outcome=done found=1 queued=1` | R-9 |
 | M4 | Delete the item row in `psql` | Its chunks are gone | R-2 |
 | M5 | `docker compose logs api` after M1–M4 | Only job names, outcomes and durations; no titles, URLs or numbers from embeddings | R-17 |
 | M6 | Inspect the image: `docker run --rm --network none <image> python -c "from app.embedding.model import get_embedder; print(get_embedder().embed_passages(['x']).shape)"`. CI runs the same check in `compose-smoke` | Prints `(1, 384)` with networking disabled | R-19 |
 | M7 | `docker image ls` | Image size recorded in §4 | R-26 |
-| M8 | `python scripts/bench_embeddings.py` on a laptop | Items/min recorded in §4 | R-26 |
+| M8 | `TOPICTRAIL_MODEL_DIR=… python scripts/bench_embeddings.py` (and `--threads 1`) on a laptop | Items/min recorded in §4 | R-26 |
 
 ## 4. Measurements
 
@@ -169,13 +169,35 @@ Packages installed (Windows wheels): onnxruntime 55 MB + tokenizers 8 MB + numpy
 
 These figures are the model alone (tokenize, chunk, embed). Step 9 measures the full job, including decryption, encryption and database writes, in Docker.
 
+### Step 9: the job's own work (2026-11-15)
+
+`scripts/bench_embeddings.py` runs what `embed_item` does between its read and its write:
+- decrypt the title and description;
+- chunk, fingerprint and embed;
+- encrypt the text, the embedding and the 1-bit copy.
+
+The two database round trips are left out. Same laptop as step 1, Python 3.14.7, onnxruntime 1.32.0, one item per model call.
+
+The 200 items are synthetic (seed 45):
+- English and Danish titles of 4–12 words;
+- descriptions of 0, 200, 600 or 1,500 characters, evenly split.
+
+That gives 2.06 chunks per item (max 3). These items are shorter than step 1's corpus (2.48 chunks per item), so the numbers are not directly comparable with the model-alone row above.
+
+| Threads | Throughput | Per item, median | Per item, p95 |
+|---|---|---|---|
+| all (12) | 931 items/min | 31 ms | 183 ms |
+| 1 | 327 items/min | 76 ms | 540 ms |
+
+Decryption, fingerprints and encryption cost little next to the model. The database part (two connections, one locked write) still needs a measurement in Docker (M1).
+
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15; decision 6 pending review)
 - [x] Model choice justified with the §4 comparison (2026-11-15)
 - [ ] All automated tests in section 2 written and passing
 - [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
-- [ ] Throughput recorded in §4 (model alone: done; full job: step 9)
-- [ ] Class diagram v3, data schema and `server/README.md` updated
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [ ] Throughput recorded in §4 (model alone and the job's own work: done 2026-11-15; with the database: needs Docker, M1)
+- [x] Class diagram v3, data schema and `server/README.md` updated (2026-11-15)
+- [x] Feature and top-level `CHANGELOG.md` entries written (2026-11-15)
 - [ ] CI green
