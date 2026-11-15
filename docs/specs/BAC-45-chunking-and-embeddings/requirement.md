@@ -73,12 +73,12 @@ Must never happen:
 ### Chunking
 
 - **R-3** Chunk 0 is the title (`TITLE`). If the item has a non-empty description, it follows as chunks 1…n (`DESCRIPTION`). Positions are consecutive from 0. Text is cleaned of surrounding whitespace, and runs of whitespace are collapsed into one space. Empty chunks are never stored.
-- **R-4** A description longer than the chunk size is split into windows of at most **256 model tokens with a 32-token overlap**, measured with the model's own tokenizer (*proposed*; BAC-56's recall measurement may revise it). Windows end at a sentence or word boundary where there is one. The title is one chunk, truncated to the model's maximum input of 512 tokens.
+- **R-4** A description longer than the chunk size is split into windows of at most **256 model tokens with a 32-token overlap**, measured with the model's own tokenizer (*proposed*; BAC-56's recall measurement may revise it). A window that isn't the last ends after the last sentence end (`.`, `!`, `?`) in its second half; if there is none, at a word boundary. The title is one chunk, cut to 500 tokens, so that with the `passage: ` prefix and the special tokens it fits the model's 512-token input.
 - **R-5** Chunking is deterministic: the same title, description, tokenizer and `CHUNKER_VERSION` always give the same chunks.
 
 ### Embeddings
 
-- **R-6** Every chunk gets an L2-normalised float32 embedding of exactly `EMBEDDING_DIM` (384) values from the chosen model (Decision 1), run on the CPU in our own process. `embedding_model`, `embedding_model_version` (the model's pinned revision together with `CHUNKER_VERSION`), `embedding_dim` and `embedded_at` are stored with it.
+- **R-6** Every chunk gets an L2-normalised float32 embedding of exactly `EMBEDDING_DIM` (384) values from the chosen model (Decision 1), run on the CPU in our own process. `embedding_model`, `embedding_model_version` (the model's pinned revision, the centre vector's version and `CHUNKER_VERSION`), `embedding_dim` and `embedded_at` are stored with it.
 
 ### Queueing and the job
 
@@ -93,7 +93,8 @@ Must never happen:
 
 ### Encryption and privacy
 
-- **R-15** `text`, `embedding` (384 × float32, little-endian, 1536 B) and `embedding_bin` (1 bit per dimension, set when the value is > 0, packed most significant bit first, 48 B) are encrypted with the user's `UserCipher`. The associated data is `(user_id, "content_chunks", chunk id, field)`, where field is `text`, `embedding` or `embedding_bin`.
+- **R-15** `text`, `embedding` (384 × float32, little-endian, 1536 B) and `embedding_bin` (1 bit per dimension, set when the value minus the model's fixed **centre vector** is > 0, packed most significant bit first, 48 B) are encrypted with the user's `UserCipher`. The associated data is `(user_id, "content_chunks", chunk id, field)`, where field is `text`, `embedding` or `embedding_bin`.
+- **R-15a** The centre vector is the mean e5 passage embedding of a fixed, deterministic set of synthetic texts (no captured data). It is committed with the code as 384 float32 values, and its version is part of `embedding_model_version`. BAC-56 must binarize query vectors with the same centre. Why: in step 1, e5 vectors shared one dominant direction (mean-vector norm 0.92; 77% of dimensions had the same sign in over 90% of passages). With plain sign bits, the Hamming top-50 missed the float top-10 completely for one query.
 - **R-16** `content_fingerprint` is the hex HMAC-SHA256, under the user's MAC key, of `"chunk|" + CHUNKER_VERSION + "|" + origin + "|" + text`. It is never an unkeyed hash of the text.
 - **R-17** No chunk text, title, description, URL or embedding appears in any log line, error body or task payload. Logs name the job, its outcome and its duration only. A test checks the captured logs of a run with recognisable text.
 
