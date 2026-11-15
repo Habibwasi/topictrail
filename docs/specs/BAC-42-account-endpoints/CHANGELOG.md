@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — CI run on PR #52
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The PostgreSQL tests could not run locally; CI is their first run.
+
+**What changed:** Nothing in the code. Results of CI run 43729683052 (postgres:14): server job `ruff check`, `ruff format --check` clean; `pytest` 191 passed, 0 skipped, 0 failed, including the 19 tests in `test_account_pg.py` and the new migration test. The api-spec, extension, dashboard and compose-smoke jobs also passed.
+
+**Open:** manual checks M1–M6; the privacy notice wording (BAC-30).
+
 ## 2026-11-15 — Code written (PostgreSQL tests not yet run)
 
 **Who:** Habib (with Claude Code).
