@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 1 (model spike) results and step 4 (model wrapper)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The decisions on model and runtime had to be checked with measurements before the job is built on them (plan step 1). Step 4 wraps the chosen model.
+
+**What changed:**
+- `validation.md` §4 is filled in. On an i7-10850H laptop, e5-small fp32 on ONNX Runtime does 417 items/min with all threads and 210 with 1 thread, and needs about 750 MB of memory after loading. Qwen3-Embedding-0.6B (int8) does 39 items/min and peaks at about 2.9 GB. Decisions 1 and 2 are confirmed. e5-small int8 was rejected for now: a quarter of each query's top-10 results changed.
+- **Found: e5's 1-bit copy is weak without centring.** Plain sign bits put 0.69 of the float top-10 into the Hamming top-50, with a worst query at 0.0. With a fixed centre vector it was 0.82, worst 0.5. New R-15a: `embedding_bin` is taken after subtracting a committed centre (`app/embedding/e5_centre.f32`, built by `scripts/compute_centre.py` from synthetic texts). Its version is part of `embedding_model_version`, and BAC-56 must use the same centre for queries. BAC-56 should also measure recall on realistic data and probably keep more than 50 candidates.
+- **Found: the ONNX repo's tokenizer turns trailing whitespace into an extra token**, so one reference text came out at cosine 0.99935. `embed_passages` and `embed_query` now strip their input. After that the ONNX output matches the sentence-transformers reference (min cosine 0.9999999, max difference 1.5e-7).
+- **Found: memory.** About 1 GB per process with the model loaded, so the API service (decision 4) needs at least 1 GiB on Cloud Run. Noted for BAC-54.
+- `app/embedding/model.py` (`E5Embedder`, lazy `get_embedder`, `ModelUnavailableError`) and `app/embedding/fake.py`. Model tests are marked `model`: 5 pass locally with `TOPICTRAIL_MODEL_DIR` set, including loading with the network blocked. CI skips them. `tests/fixtures/e5_reference.json` holds 12 synthetic reference vectors. `pyproject.toml` gains `numpy`, `onnxruntime`, `tokenizers`, the `model` marker and the centre file as package data.
+- Local run: ruff clean; pytest 162 passed, 40 skipped, and the same 2 Windows-only failures in `test_crypto_kek.py`.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Steps 2–3: migration, pure functions, chunker fixes from the real tokenizer
 
 **Who:** Habib (with Claude Code).

@@ -122,36 +122,55 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | M7 | `docker image ls` | Image size recorded in §4 | R-26 |
 | M8 | `python scripts/bench_embeddings.py` on a laptop | Items/min recorded in §4 | R-26 |
 
-## 4. Measurements (filled in during step 1 and step 9)
+## 4. Measurements
 
-### Model comparison
+### Step 1: model comparison (2026-11-15)
 
-| | multilingual-e5-small | Qwen3-Embedding-0.6B (→ 384) |
-|---|---|---|
-| Licence | | |
-| Parameters | | |
-| Native / stored dimension | | |
-| Max input tokens | | |
-| Languages (incl. Danish?) | | |
-| Files on disk | | |
-| Image size increase | | |
-| CPU latency per chunk, batch 1 / 16 | | |
-| Resident memory after load | | |
-| ONNX vs. reference cosine (min) | | |
+Setup: Windows 11 laptop, Intel Core i7-10850H (6 cores, 12 threads, no AVX-512), 32 GB RAM. Python 3.14.7, onnxruntime 1.32.0, tokenizers 0.23.3. Reference: sentence-transformers 6.3.0 on torch 2.15.0+cpu. Corpus: 200 synthetic items (`corpus.py` in the spike, seed 45; half English, half Danish). 20% have no description, 30% have about 200 characters, 30% about 1000 and 20% about 4500. That gives 495 e5 chunks (2.48 per item, mean 120 tokens, max 261). No captured data. Spike scripts were kept outside the repo; the reusable parts became `scripts/compute_centre.py` and `tests/fixtures/e5_reference.json`.
+
+| | multilingual-e5-small, fp32 ONNX (chosen) | e5-small, int8 (our dynamic quantization) | Qwen3-Embedding-0.6B, int8 ONNX (→ 384) |
+|---|---|---|---|
+| Licence | MIT | MIT | Apache-2.0 (the ONNX export is by onnx-community, a third party) |
+| Parameters | ~118 M | ~118 M | ~600 M |
+| Native / stored dimension | 384 / 384 | 384 / 384 | 1024 / 384 (Matryoshka cut) |
+| Languages | ~100 (XLM-R base, incl. Danish; per model card) | same | 100+ (per model card) |
+| Model file | 470 MB (official `onnx/model.onnx` at `614241f622f5`) | 118 MB | 614 MB (fp32 export is 2.4 GB) |
+| Load time | 1.7 s | 0.9 s | 2.3 s |
+| Resident memory after load / after the run | 749 MB / 990 MB | 400 MB / 650 MB | 676 MB / 2867 MB |
+| CPU latency per chunk, batch 1 / 16 (all threads) | 31 ms / 72 ms | 31 ms / 62 ms | 540 ms / 781 ms |
+| Throughput, all threads | **417 items/min** | 500 items/min | 39 items/min |
+| Same, 2 threads / 1 thread | 285 / 210 items/min | – / 238 items/min | not run (stopped; about 10× slower already) |
+| vs. sentence-transformers reference (12 synthetic texts) | min cosine 0.9999999, max abs diff 1.5e-7 | cosine vs fp32: min 0.976, mean 0.990 (300 texts) | not checked |
+| Top-10 overlap with fp32 (8 queries) | – | 0.76 mean | – |
+
+Packages installed (Windows wheels): onnxruntime 55 MB + tokenizers 8 MB + numpy 35 MB, about 100 MB. torch 560 MB + transformers 129 MB + scipy 116 MB + scikit-learn 45 MB + numpy, about 900 MB. The whole virtual environments were 196 MB and 1.2 GB. Model weights are about 470 MB either way. The Docker image size is measured in M7.
+
+**Findings**
+1. **Model: e5-small (decision 1 confirmed).** Qwen3-0.6B is about 10× slower on this CPU and peaks near 2.9 GB of memory, even in int8. Its quality advantage can't pay for that on Cloud Run CPUs.
+2. **Runtime: ONNX fp32 (decision 2 confirmed).** It matches the reference exactly, and its packages are about 800 MB smaller than PyTorch's. int8 saves about 350 MB of memory but changed a quarter of each query's top-10 results, so it isn't used now. It stays an option if BAC-54 has to cut memory. The Hub's `model_qint8_avx512_vnni.onnx` was not tried: this laptop has no AVX-512, and Cloud Run doesn't guarantee it.
+3. **Padding costs more than batching saves.** A batch of 16 mixed-length chunks is slower *per chunk* than batch 1, because every chunk is padded to the longest one. The job embeds one item's chunks per call, which is what the throughput row measures.
+4. **Memory: about 1 GB per process with the model loaded.** Since the worker runs in the API service (decision 4), BAC-54 must give that service at least 1 GiB, probably 2 GiB. Cloud Run's 512 MiB default is too small.
+5. **The 1-bit copy needs centring (new R-15a).** e5 vectors share one dominant direction: the mean vector's norm is 0.92, and 77% of dimensions have the same sign in over 90% of passages. On 358 synthetic texts and 12 queries, the share of the float top-10 found in the Hamming top-50 was 0.69 on average (worst query 0.0) with plain sign bits. With the committed centre (`e5_centre.f32`, norm 0.916, from 368 separate synthetic texts) it was 0.82 (worst 0.5). The synthetic corpus is template-heavy, so its float top-10 contains near-ties, and these numbers are pessimistic. Even so, **BAC-56 should measure recall on realistic data and probably keep more than 50 candidates** (the scan is cheap).
+6. **Tokenizer quirk.** The ONNX repo's `tokenizer.json` turns trailing whitespace into an extra `▁` token, which the reference tokenizer drops. That made one reference text differ (cosine 0.99935). The wrapper strips input. Chunks are already clean (R-3).
+7. **SentencePiece offsets.** The space belongs to the next token, so the chunker's first word-boundary rule never fired. It was fixed in step 3 (see `CHANGELOG.md`).
 
 ### Throughput (laptop CPU)
 
-| Machine | Batch | Items | Avg chunks/item | Items/min |
-|---|---|---|---|---|
-| | | | | |
+| Machine | Threads | Batch | Items | Avg chunks/item | Items/min |
+|---|---|---|---|---|---|
+| i7-10850H, Windows 11, fp32 ONNX | all (12) | one item's chunks | 200 | 2.48 | 417 |
+| same | 2 | one item's chunks | 200 | 2.48 | 285 |
+| same | 1 | one item's chunks | 200 | 2.48 | 210 |
+
+These figures are the model alone (tokenize, chunk, embed). Step 9 measures the full job, including decryption, encryption and database writes, in Docker.
 
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15; decision 6 pending review)
-- [ ] Model choice justified with the §4 comparison
+- [x] Model choice justified with the §4 comparison (2026-11-15)
 - [ ] All automated tests in section 2 written and passing
 - [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
-- [ ] Throughput recorded in §4
+- [ ] Throughput recorded in §4 (model alone: done; full job: step 9)
 - [ ] Class diagram v3, data schema and `server/README.md` updated
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green
