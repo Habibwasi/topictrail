@@ -47,6 +47,28 @@ def existing_receipts(
     return {row[0] for row in rows}
 
 
+def find_text(
+    conn: psycopg.Connection, user_id: UUID, item_id: UUID
+) -> tuple[bytes, bytes | None] | None:
+    """The encrypted title and description of one item, or None if it doesn't exist."""
+    row = conn.execute(
+        "SELECT title, description FROM content_items WHERE user_id = %s AND id = %s",
+        (user_id, item_id),
+    ).fetchone()
+    if row is None:
+        return None
+    return bytes(row[0]), None if row[1] is None else bytes(row[1])
+
+
+def lock_item(conn: psycopg.Connection, user_id: UUID, item_id: UUID) -> bool:
+    """Lock the item row until the transaction ends. False if the item no longer exists."""
+    row = conn.execute(
+        "SELECT 1 FROM content_items WHERE user_id = %s AND id = %s FOR UPDATE",
+        (user_id, item_id),
+    ).fetchone()
+    return row is not None
+
+
 def find_by_url_hash(conn: psycopg.Connection, user_id: UUID, url_hash: bytes) -> UUID | None:
     row = conn.execute(
         "SELECT id FROM content_items WHERE user_id = %s AND url_hash = %s",

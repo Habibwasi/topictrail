@@ -16,6 +16,7 @@ import onnxruntime as ort
 from tokenizers import Tokenizer
 
 from . import vectors
+from .errors import ModelUnavailableError
 
 MODEL_ID = "intfloat/multilingual-e5-small"
 MODEL_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
@@ -26,8 +27,7 @@ MAX_TOKENS = 512
 _PAD_ID = 1  # XLM-R <pad>
 
 
-class ModelUnavailableError(RuntimeError):
-    """The model files are missing or can't be loaded. Jobs retry later."""
+__all__ = ["E5Embedder", "ModelUnavailableError", "get_embedder", "load_centre"]
 
 
 def load_centre() -> np.ndarray:

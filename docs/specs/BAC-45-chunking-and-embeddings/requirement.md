@@ -100,7 +100,7 @@ Must never happen:
 
 ### Code
 
-- **R-18** All model-specific code lives in one module (`app/embedding/model.py`): loading, tokenizer, the `passage: `/`query: ` prefixes, pooling and normalisation. It exposes `embed_passages(texts) -> list[vector]`, `embed_query(text) -> vector` (for BAC-56), `count_tokens`, `model_id`, `model_version` and `dim`. Nothing else imports the model library.
+- **R-18** All model-specific code lives in one module (`app/embedding/model.py`): loading, tokenizer, the `passage: `/`query: ` prefixes, pooling and normalisation. It exposes `embed_passages(texts) -> list[vector]`, `embed_query(text) -> vector` (for BAC-56), `token_spans(text)` (the character span of each token, for the chunker), `model_id`, `model_version`, `dim` and the `centre` vector. Nothing else imports the model library.
 - **R-19** The model is loaded from local files whose revision is pinned and baked into the Docker image at build time. At run time it is loaded with outside access switched off (`HF_HUB_OFFLINE=1`). The service never downloads a model while running.
 - **R-20** The chunker, quantization and fingerprint live in `app/embedding/` as plain functions with no database, network or model imports. A test checks the imports, as in BAC-33's `app/sync/`.
 - **R-21** The queue is an interface (`JobQueue.enqueue_embed(user_id, item_id)`). `LocalJobQueue` runs jobs on one background worker thread in the same process. `CloudTasksJobQueue` creates an HTTP task for the internal endpoint. The implementation is chosen by configuration (`TOPICTRAIL_JOB_QUEUE=local|cloudtasks`).

@@ -70,7 +70,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Item does not exist / user's KEK destroyed / ciphertext tampered: DONE, nothing stored | R-12 |
 | Connection factory raises `OperationalError`: RETRY | R-12 |
 | Embedder records whether a transaction was open when called: never | R-14 |
-| Captured logs (`caplog`, all levels) of every test above never contain the synthetic title, description, URL or any embedding value | R-17 |
+| Captured logs (`caplog`, all levels) of every test above never contain the synthetic title, description or URL (an autouse fixture); a run whose embedder fails with the text in its error message logs neither the text nor the user or item ID | R-17 |
 
 ### `tests/test_sync_pg.py` (additions)
 

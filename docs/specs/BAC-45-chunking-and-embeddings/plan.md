@@ -58,21 +58,21 @@ In a scratch environment (not CI), load `intfloat/multilingual-e5-small` and `Qw
 Extend `test_migrations.py`: the columns, checks and constraints exist; `down` removes them; a chunk pointing at another user's item is refused; deleting the item deletes its chunks.
 
 ### Step 3 – Pure functions, test first (2.5 h) — R-3, R-4, R-5, R-15, R-16, R-20
-- `chunker.chunk(title, description, count_tokens, encode_window) -> list[Chunk(position, origin, text)]`. Windows and overlap are measured in tokens through functions passed in, so tests use a whitespace tokenizer.
+- `chunker.chunk_item(title, description, token_spans) -> list[Chunk(position, origin, text)]`. Windows and overlap are measured in tokens through the function passed in, so tests use a whitespace tokenizer.
 - `vectors.to_bytes`/`from_bytes` (float32 little-endian) and `vectors.binarize` (sign bit, most significant bit first).
 - `fingerprint.compute(mac, origin, text)`.
 - Purity test: `app/embedding/*` except `model.py` imports no psycopg, fastapi, onnxruntime, tokenizers or socket.
 
 ### Step 4 – Model wrapper and fake (2 h) — R-18, R-19, R-23, R-24
-`model.py`: load from `TOPICTRAIL_MODEL_DIR` once (lazily, behind a lock); add the `passage: `/`query: ` prefixes; mean-pool and L2-normalise. `fake.py`: a hash-seeded, deterministic, normalised 384-dimensional vector per text, plus the same `count_tokens`. Add `onnxruntime` and `tokenizers` to `pyproject.toml`, and register the `model` pytest marker.
+`model.py`: load from `TOPICTRAIL_MODEL_DIR` once (lazily, behind a lock); add the `passage: `/`query: ` prefixes; mean-pool and L2-normalise. `fake.py`: a hash-seeded, deterministic, normalised 384-dimensional vector per text, plus a whitespace `token_spans`. Add `onnxruntime` and `tokenizers` to `pyproject.toml`, and register the `model` pytest marker.
 
 ### Step 5 – Chunk repository and the job, test first against PostgreSQL (3 h) — R-11 … R-17
-- `repo/chunks.py`: `current(conn, user_id, item_id)`, `lock_item(conn, user_id, item_id) -> row | None` (`SELECT … FOR UPDATE`), `replace(conn, user_id, item_id, rows)`.
-- `jobs/embed_item.run(conn_factory, kek, embedder, user_id, item_id) -> Outcome`:
+- `repo/chunks.py`: `current(conn, user_id, item_id)` and `replace(conn, user_id, item_id, rows)`. `repo/items.py` gains `find_text` and `lock_item(conn, user_id, item_id) -> bool` (`SELECT … FOR UPDATE`); `repo/users.py` gains `find_by_id`.
+- `jobs/embed_item.run(connect, kek, get_embedder, user_id, item_id) -> Outcome`. `get_embedder` is called inside the job, so a model that fails to load is a RETRY. `ModelUnavailableError` moves to `app/embedding/errors.py`, so the job can catch it without importing the model libraries (R-23).
   1. Read the user and item (no lock) and open the cipher. A missing row, a destroyed key or a failed decryption gives DONE.
   2. Chunk and fingerprint. If the chunks match the stored ones, give DONE.
   3. Embed outside any transaction.
-  4. In one transaction, lock the item (gone gives DONE) and replace the chunks.
+  4. In one transaction, lock the item (gone gives DONE), check again whether the stored chunks already match (another copy of the job may have written them), and otherwise replace the chunks.
 - Tests: first run stores the expected chunks; a second run changes nothing (same `id`s and `embedded_at`); two concurrent runs leave one set; the item is deleted between steps 3 and 4 and nothing is stored; a destroyed key gives DONE; a database error gives RETRY; captured logs never contain the synthetic title.
 
 ### Step 6 – Queue, sweep, upload hook (2.5 h) — R-7 … R-10, R-21

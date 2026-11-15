@@ -4,6 +4,23 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 5: chunk repository and the `embed_item` job
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 5: the job that turns a stored item into encrypted chunks with embeddings (R-11 to R-17).
+
+**What changed:**
+- `app/repo/chunks.py` (`current`, `replace`). `items.find_text`, `items.lock_item` and `users.find_by_id` are added next to the existing queries.
+- `app/jobs/embed_item.py`. `run` returns DONE or RETRY: a missing user or item, a destroyed key or an undecryptable item gives DONE; a database or model failure, or anything unexpected, gives RETRY. It logs the job name, the outcome, a fixed reason and the duration, never IDs or text. After locking the item, the write repeats the "already current?" check, so two copies of the job running at once write one set of chunks and the loser changes nothing.
+- `ModelUnavailableError` moves to `app/embedding/errors.py`, so the job can catch it without importing ONNX Runtime (R-23).
+- The job takes a `get_embedder` function instead of an embedder, so a model that fails to load becomes a RETRY outcome.
+- `tests/test_embed_item_pg.py` (16 tests): what is stored and how it is encrypted, associated-data binding, the per-user fingerprint, no transaction open while the model runs, idempotency, a new model version, concurrent runs, deletion during embedding, DONE and RETRY cases, and logs.
+- Spec: R-18 and the plan named `count_tokens`, but the code has used `token_spans` since step 3, so they were corrected. Plan step 5 now matches the code's names.
+- The PostgreSQL tests run only in CI (no local PostgreSQL; `pgserver` has no Python 3.14 build).
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 1 (model spike) results and step 4 (model wrapper)
 
 **Who:** Habib (with Claude Code).
