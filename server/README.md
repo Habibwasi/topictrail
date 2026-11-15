@@ -72,7 +72,7 @@ gcloud kms keyrings create topictrail-test  --location $REGION --project $PROJEC
 # Exactly what the server needs, nothing more: no restore, update, setIamPolicy or ring rights.
 gcloud iam roles create topictrailKeyUser --project $PROJECT \
   --title "TopicTrail per-user key user" --stage GA \
-  --permissions cloudkms.cryptoKeys.create,cloudkms.cryptoKeys.get,cloudkms.cryptoKeyVersions.list,cloudkms.cryptoKeyVersions.destroy,cloudkms.cryptoKeyVersions.useToEncrypt,cloudkms.cryptoKeyVersions.useToDecrypt
+  --permissions cloudkms.cryptoKeys.create,cloudkms.cryptoKeyVersions.list,cloudkms.cryptoKeyVersions.destroy,cloudkms.cryptoKeyVersions.useToEncrypt,cloudkms.cryptoKeyVersions.useToDecrypt
 
 # Granted on the ring only, never on the project.
 gcloud kms keyrings add-iam-policy-binding topictrail-users --location $REGION --project $PROJECT \

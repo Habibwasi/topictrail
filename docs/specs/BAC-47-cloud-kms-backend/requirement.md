@@ -86,7 +86,7 @@ What must never happen:
 
 ### Permissions
 
-- **R-11** The Cloud Run service account gets one custom role, bound on the key ring only, never the project. The role has exactly `cloudkms.cryptoKeys.create`, `cloudkms.cryptoKeys.get`, `cloudkms.cryptoKeyVersions.list`, `cloudkms.cryptoKeyVersions.destroy`, `cloudkms.cryptoKeyVersions.useToEncrypt` and `cloudkms.cryptoKeyVersions.useToDecrypt`. It never has `restore`, `update`, `setIamPolicy` or key-ring permissions. The service account is a dedicated one with no project-level roles: project roles are inherited by the ring, and the default Compute Engine service account often has Editor.
+- **R-11** The Cloud Run service account gets one custom role, bound on the key ring only, never the project. The role has exactly `cloudkms.cryptoKeys.create`, `cloudkms.cryptoKeyVersions.list`, `cloudkms.cryptoKeyVersions.destroy`, `cloudkms.cryptoKeyVersions.useToEncrypt` and `cloudkms.cryptoKeyVersions.useToDecrypt`. It never has `restore`, `update`, `setIamPolicy` or key-ring permissions. The service account is a dedicated one with no project-level roles: project roles are inherited by the ring, and the default Compute Engine service account often has Editor.
 
 ### Privacy and cost
 

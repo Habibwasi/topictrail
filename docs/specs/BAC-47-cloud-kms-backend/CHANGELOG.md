@@ -4,6 +4,26 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 5: opt-in live test; `create_key` no longer needs `cryptoKeys.get`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 5 (R-16). Writing the live test raised a doubt about `create_key`. For an existing key, it chose between "same user, return it" and "destroyed" from the key's `primary` version. Whether real KMS still reports a primary once that version is scheduled for destruction is not something we have verified. If it doesn't, a destroyed user would get a 503 instead of `KeyDestroyedError`.
+
+**What changed:**
+- `app/crypto/gcp_kms.py`: `create_key` now decides from the listed versions. Any enabled version → return the key. All versions scheduled for destruction or destroyed → `KeyDestroyedError`. Anything else → unavailable. `destroy` shares the same `_versions` helper.
+- The server no longer calls `get_crypto_key`, so `cloudkms.cryptoKeys.get` is gone from the role. It now has five permissions: R-11, README and plan updated, and M1 says five.
+- 2 new unit tests (no `get_crypto_key` call; a disabled-only key counts as unavailable).
+- New `tests/test_crypto_gcp_kms_live.py`:
+  - 3 guard tests that always run and refuse rings whose id lacks `test`.
+  - 3 live tests, skipped unless `TOPICTRAIL_KMS_TEST_KEY_RING` is set: the full flow and shredding (including the version settings and a `destroy_time` 24 h ahead), wrong associated data, and an unknown key.
+  - Every key a test creates is destroyed afterwards.
+
+**Checks:**
+- `ruff check .` and `ruff format --check .` are clean.
+- KMS unit tests: 77 passed. Live test file: 3 passed, 3 skipped (no test ring configured).
+- **The live tests have not been run against real KMS yet.** They need a GCP project, the test ring and credentials (M2).
+
 ## 2026-11-15 — Step 4: setup and IAM documented
 
 **Who:** Habib (with Claude Code).

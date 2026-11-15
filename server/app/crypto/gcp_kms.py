@@ -156,16 +156,14 @@ class CloudKmsKeyEncryptionKeys:
         except gexc.GoogleAPICallError as exc:
             raise self._unavailable("create_crypto_key", type(exc).__name__) from None
 
-        try:
-            existing = self._call("get_crypto_key", {"name": name})
-        except gexc.GoogleAPICallError as exc:
-            raise self._unavailable("get_crypto_key", type(exc).__name__) from None
-        state = existing.primary.state if existing.primary else None
-        if state == _State.ENABLED:
+        # The key exists. Decide from its versions, not from `primary`, so the answer doesn't
+        # depend on whether KMS still reports a primary once it is scheduled for destruction.
+        states = {v.state for v in self._versions(name, "create_crypto_key")}
+        if _State.ENABLED in states:
             return name
-        if state in (_State.DESTROY_SCHEDULED, _State.DESTROYED):
+        if states and states <= {_State.DESTROY_SCHEDULED, _State.DESTROYED}:
             raise KeyDestroyedError("the key for this user was destroyed")
-        raise self._unavailable("get_crypto_key", "key exists but is not usable")
+        raise self._unavailable("list_crypto_key_versions", "key exists but is not usable")
 
     def wrap(self, key_name: str, plaintext: bytes, associated_data: bytes) -> bytes:
         check_user_key_name(self._ring, key_name)
@@ -213,13 +211,7 @@ class CloudKmsKeyEncryptionKeys:
     def destroy(self, key_name: str) -> None:
         """Schedule destruction of every usable version; repeat calls succeed (R-9)."""
         check_user_key_name(self._ring, key_name)
-        try:
-            versions = list(self._call("list_crypto_key_versions", {"parent": key_name}))
-        except gexc.NotFound:
-            raise UnknownKeyError("no such key") from None
-        except gexc.GoogleAPICallError as exc:
-            raise self._unavailable("list_crypto_key_versions", type(exc).__name__) from None
-        for version in versions:
+        for version in self._versions(key_name, "destroy"):
             if version.state not in (_State.ENABLED, _State.DISABLED):
                 continue
             try:
@@ -230,6 +222,17 @@ class CloudKmsKeyEncryptionKeys:
                 raise self._unavailable("destroy_crypto_key_version", type(exc).__name__) from None
 
     # --- internals ---
+
+    def _versions(self, key_name: str, purpose: str) -> list:
+        """All versions of a key; `UnknownKeyError` if it doesn't exist."""
+        try:
+            return list(self._call("list_crypto_key_versions", {"parent": key_name}))
+        except gexc.NotFound:
+            if purpose == "create_crypto_key":  # it existed a moment ago: treat as a fault
+                raise self._unavailable("list_crypto_key_versions", "NotFound") from None
+            raise UnknownKeyError("no such key") from None
+        except gexc.GoogleAPICallError as exc:
+            raise self._unavailable("list_crypto_key_versions", type(exc).__name__) from None
 
     def _call(self, method: str, request: dict, verify: Callable[[Any], None] | None = None):
         """Call KMS, retrying transient errors and bad checksums until the deadline."""

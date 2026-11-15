@@ -48,7 +48,8 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 | Name contains no email or Firebase UID (only the UUID passed in) | R-3 |
 | `wrap` with a key in another ring, a different project or `cryptoKeys/admin` → `UnknownKeyError`, and the fake got no call | R-4 |
 | `create_key(u)` twice → same name, one key in the fake | R-5 |
-| `create_key(u)` after `destroy` → `KeyDestroyedError`, no new key | R-5 |
+| `create_key(u)` after `destroy` → `KeyDestroyedError`, no new key, decided by listing versions (no `get_crypto_key` call) | R-5, R-11 |
+| `create_key(u)` when the existing key's only version is disabled → `KeyServiceUnavailableError`, not `KeyDestroyedError` | R-5 |
 | `create_key` when the ring is missing (`NotFound` on create) → `KeyServiceUnavailableError` | R-7 |
 | `wrap` then `unwrap` with the same AD → plaintext; the request carried AAD and CRC32C values | R-6 |
 | Fake returns a wrong `ciphertext_crc32c`, `verified_plaintext_crc32c=False`, `verified_additional_authenticated_data_crc32c=False`, a version name of another key, or a wrong `plaintext_crc32c` on decrypt → retried, then `KeyServiceUnavailableError`, never a result | R-6, R-8 |
@@ -87,14 +88,17 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 
 | Test | Requirement |
 |---|---|
-| Skipped when `TOPICTRAIL_KMS_TEST_KEY_RING` is unset; refuses a ring whose id lacks `test` | R-16 |
-| Real ring: provision → `open_user` → field round trip → `destroy_user_key` → `open_user` raises `KeyDestroyedError`; `destroy` again succeeds; `create_key` again raises `KeyDestroyedError` | R-3, R-5, R-6, R-9, R-10 |
+| Always run: the guard refuses `topictrail-users` (also in a project called `p-test`) and accepts `topictrail-test` | R-16 |
+| Skipped when `TOPICTRAIL_KMS_TEST_KEY_RING` is unset; every key a test creates is destroyed when the test ends | R-16 |
+| Real ring: provision → the key has one `ENABLED`, `SOFTWARE`, `GOOGLE_SYMMETRIC_ENCRYPTION` version → `open_user` → field round trip → `destroy_user_key` → `open_user` raises `KeyDestroyedError`; `destroy` again succeeds; `create_key` again raises `KeyDestroyedError`; the version is `DESTROY_SCHEDULED` with `destroy_time` 24 h ahead (± 10 min) | R-3, R-5, R-6, R-9, R-10, R-12 |
+| Real ring: wrong associated data → `DecryptionError` (real `INVALID_ARGUMENT`) | R-7 |
+| Real ring: `destroy` on a well-formed key name that doesn't exist → `UnknownKeyError` (real `NOT_FOUND` with the role bound on the ring only) | R-7, R-9 |
 
 ## 3. Manual checks (our Google Cloud project, test key ring, `europe-west1`)
 
 | # | Do this | Expected | Requirement |
 |---|---|---|---|
-| M1 | Run the setup commands from `server/README.md` for the test ring and the custom role; `gcloud iam roles describe topictrailKeyUser` | Exactly the six permissions in R-11, no `restore`, `update` or `setIamPolicy`; `gcloud projects get-iam-policy` shows no project-level role for the service account | R-11 |
+| M1 | Run the setup commands from `server/README.md` for the test ring and the custom role; `gcloud iam roles describe topictrailKeyUser` | Exactly the five permissions in R-11, no `restore`, `update` or `setIamPolicy`; `gcloud projects get-iam-policy` shows no project-level role for the service account | R-11 |
 | M2 | Run the live test with a service account that has only the custom role on the test ring | Passes | R-3–R-10, R-16 |
 | M3 | `gcloud kms keys versions list` for a key the live test destroyed | State `DESTROY_SCHEDULED`; destroy time ≈ 24 h after the test | R-9, R-12 |
 | M4 | As that service account, try `gcloud kms keys versions restore` on the M3 version | `PERMISSION_DENIED` (the app can't undo a deletion) | R-11 |

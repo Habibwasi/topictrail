@@ -240,6 +240,23 @@ def test_create_key_missing_ring_is_unavailable(kms_kek, fake):
         kms_kek.create_key(uuid4())
 
 
+def test_create_key_decides_from_versions_not_get(kms_kek, fake):
+    user_id = uuid4()
+    name = kms_kek.create_key(user_id)
+    kms_kek.destroy(name)
+    with pytest.raises(KeyDestroyedError):
+        kms_kek.create_key(user_id)
+    assert fake.calls("get_crypto_key") == []  # the role has no cryptoKeys.get (R-11)
+
+
+def test_create_key_existing_but_disabled_is_unavailable_not_destroyed(kms_kek, fake):
+    user_id = uuid4()
+    name = kms_kek.create_key(user_id)
+    fake.set_state(name, 1, State.DISABLED)
+    with pytest.raises(KeyServiceUnavailableError):
+        kms_kek.create_key(user_id)
+
+
 def test_wrap_unwrap_round_trip_with_checksums(kms_kek, fake):
     name = kms_kek.create_key(uuid4())
     ct = kms_kek.wrap(name, b"data keys", b"ad")

@@ -54,7 +54,7 @@ In `server/README.md`, under *Encryption*:
 gcloud kms keyrings create topictrail-users --location europe-west1
 gcloud kms keyrings create topictrail-test  --location europe-west1   # integration tests only
 gcloud iam roles create topictrailKeyUser --project $PROJECT \
-  --permissions cloudkms.cryptoKeys.create,cloudkms.cryptoKeys.get,cloudkms.cryptoKeyVersions.list,cloudkms.cryptoKeyVersions.destroy,cloudkms.cryptoKeyVersions.useToEncrypt,cloudkms.cryptoKeyVersions.useToDecrypt
+  --permissions cloudkms.cryptoKeys.create,cloudkms.cryptoKeyVersions.list,cloudkms.cryptoKeyVersions.destroy,cloudkms.cryptoKeyVersions.useToEncrypt,cloudkms.cryptoKeyVersions.useToDecrypt
 gcloud kms keyrings add-iam-policy-binding topictrail-users --location europe-west1 \
   --member serviceAccount:$RUN_SA --role projects/$PROJECT/roles/topictrailKeyUser
 ```
