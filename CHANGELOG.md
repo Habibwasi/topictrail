@@ -4,6 +4,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-15 — BAC-47: Cloud KMS backend for per-user keys
+
+**Who:** Habib (with Claude Code). Decisions 1–2 agreed by Habib; Decisions 3–6 await Samuel's review.
+
+**Why:** Until now only the BAC-29 local stand-in existed, which keeps every user's key unencrypted on disk. Deployment (BAC-54) and real crypto-shredding on account deletion (BAC-42, NFR-6) need the decided stack's one Cloud KMS key per user.
+
+**What changed:**
+- **New spec** `docs/specs/BAC-47-cloud-kms-backend/` (R-1 to R-17, plan, validation, changelog). Agreed: call `google-cloud-kms` directly, and a **24-hour scheduled-destruction period** (the KMS minimum).
+- **Server code:**
+  - `server/app/crypto/gcp_kms.py`: `CloudKmsKeyEncryptionKeys`. Software keys in one EU key ring, one per user, with no rotation. Wrap and unwrap are CRC32C-checked.
+  - KMS outages, quota and permission faults become the new `KeyServiceUnavailableError` and a `503 UNAVAILABLE`, never "key destroyed". Only names under the configured ring are accepted.
+  - `app/config.py` chooses the backend with `TOPICTRAIL_KEK_BACKEND` (`local` by default, or `gcp-kms` with `TOPICTRAIL_KMS_KEY_RING`). A bad configuration stops startup.
+  - `app/accounts.py` logs an unused key it couldn't destroy because KMS was down.
+  - New dependencies: `google-cloud-kms`, `google-crc32c`.
+- **Tests:** unit tests against an in-memory KMS fake, plus an opt-in live test (`TOPICTRAIL_KMS_TEST_KEY_RING`).
+- **`server/README.md`:** the key backends, the one-time `gcloud` setup, a custom role `topictrailKeyUser` with five permissions (no restore) bound on the key ring only, a dedicated service account, and a cost estimate of about $5 a month for 25 test users.
+- **`docs/proposals/bac30-privacy-notice/notice-draft.md`:** a bracketed, proposed deletion sentence ("unreadable immediately … permanently erased within 24 hours") and a review note. It stays bracketed until BAC-42 is built and the live checks pass.
+- **BAC-29 spec:** R-12's "the real adapter disables the key version first" is marked as superseded, with the reason.
+- **`OVERVIEW.md`:** BAC-47 is in the specs list, and there is a to-do to run the KMS setup and the live checks.
+- **Not done yet:** the live test and manual checks M1–M9 have not been run against real KMS (no project setup or `gcloud` on the build machine).
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 
 **Who:** Habib (with Claude Code), on Samuel's PR #29.

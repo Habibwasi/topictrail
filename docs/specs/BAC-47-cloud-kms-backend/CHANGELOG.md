@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 6: documents
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 6: every place that states the KMS design should agree with what was built.
+
+**What changed:**
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the Decision 6 sentence goes into the deletion bracket, marked as proposed until BAC-42 is built and tested. A review note explains the 24 h period, says the server can't restore, and says the extension's queued data and Firebase sign-in data still need their own wording.
+- **Found:** BAC-29 R-12 and its plan said the real adapter would disable the key version before scheduling destruction. Not needed (KMS refuses scheduled versions at once) and not allowed (no `update` permission in the role). BAC-29's spec now has a dated note and a changelog entry.
+- `server/app/crypto/kek.py`: the module docstring names `CloudKmsKeyEncryptionKeys` instead of a future adapter.
+- `OVERVIEW.md`: BAC-47 is in the specs list, plus a to-do for the KMS setup and the live checks. A top-level `CHANGELOG.md` entry was added.
+- Left as they are: the BAC-29 and BAC-33 specs' "only a local KEK exists" lines, which describe the state when they were written. `openapi.yaml` (it names no period) and the report's `Solution.tex` (it says the key is destroyed after "Cloud KMS's scheduled-destruction period") are still correct.
+- No class-diagram or schema change (R-17).
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 5: opt-in live test; `create_key` no longer needs `cryptoKeys.get`
 
 **Who:** Habib (with Claude Code).
