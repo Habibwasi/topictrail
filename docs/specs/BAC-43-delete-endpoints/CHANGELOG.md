@@ -1,5 +1,15 @@
 # BAC-43 – Delete endpoints: change log
 
+## 2026-11-15 — NFR-8 wording (plan step 6 finished)
+
+**Who:** Habib (with Claude Code). Samuel is told in PR #50, since these are Word/Excel files that can't be merged.
+
+**Why:** Decision 1 changes what clearing a date range means, so NFR-8 has to say the same as `openapi.yaml`.
+
+**What changed:** In the PRD, the NFR document and the FR/NFR spreadsheet, NFR-8 now says that clearing `[from, to)` deletes every item with any capture in it (first capture, last capture or an engagement event), so an item watched again inside the range goes too, and that an item is always deleted whole. It replaces "the items whose capture time falls in it … it does not delete all activity from that period". Only the text of that one sentence changed, inside its existing text run, so the formatting stayed the same. Checked: the old sentence occurred exactly once in each file, the new one reads back, and no other current document used the old wording.
+
+**Still open:** manual checks M1 to M5.
+
 ## 2026-11-15 — CI results (PR #50)
 
 **Who:** Habib (with Claude Code).

@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-15 — BAC-43: NFR-8 date-range wording
+
+**Who:** Habib (with Claude Code); Samuel reviews in pull request #50.
+
+**Why:** BAC-43 Decision 1 (agreed 2026-11-15): a date range deletes every item with any capture in it, not only items whose first capture is in it. The requirement documents still had the older rule from the 2026-10-29 review of Samuel's proposal.
+
+**What changed:** NFR-8 in `docs/requirements/Product Requirements Document (PRD).docx`, `Non_functional_requirements_TopicTrail.docx` and `TopicTrail_FR_NFR_Requirements.xlsx`. The sentence "Clearing a date range [from, to) deletes the items whose capture time falls in it, with their events, chunks and topic links; it does not delete all activity from that period." now reads "Clearing a date range [from, to) deletes every item with any capture in it (its first capture, its last capture or one of its engagement events), with all its events, chunks and topic links, so an item watched again inside the range goes too. An item is always deleted whole, never in part." This matches `openapi.yaml`. Only that sentence changed; the formatting is the same. No other current document had the old wording (searched the Functional requirements, User stories, ToS Feasibility and Tech Stack documents).
+
+**Backup:** Git history (previous versions of the three files in commit `7ed6f45`).
+
 ## 2026-11-15 — BAC-43: delete endpoints (code)
 
 **Who:** Habib (with Claude Code); Samuel reviews in the pull request (stacked on the spec PR #49).
@@ -15,7 +25,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `docs/design/api/openapi.yaml`: a date range deletes every item with any capture in it (first capture, last capture or an engagement event); `deleteItem` raises `archiveGeneration` only when it deletes.
 - `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the *Deleting data* note uses the same range wording.
 - `server/README.md`: the new endpoints.
-- Not yet changed: NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet (Word/Excel; see the feature changelog).
+- NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet: see the entry above.
 
 **Backup:** Git history.
 
