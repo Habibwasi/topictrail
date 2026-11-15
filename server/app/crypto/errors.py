@@ -20,5 +20,13 @@ class UnknownKeyError(CryptoError):
     """No key-encryption key exists under this name."""
 
 
+class KeyServiceUnavailableError(CryptoError):
+    """The key service could not be used right now (outage, quota, permissions, integrity).
+
+    Never means the key is destroyed or unknown: the API answers 503 and the caller may
+    retry later (BAC-47 R-8).
+    """
+
+
 class InvalidWrappedKeyError(CryptoError):
     """A wrapped data-key value is malformed (unknown version or bad framing)."""

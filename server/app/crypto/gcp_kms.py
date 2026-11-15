@@ -5,11 +5,36 @@ The only module in `app/` that talks to Cloud KMS (R-14). Each user's KEK is the
 and appear in audit logs, so they hold the internal user UUID and nothing else (R-3).
 """
 
+import logging
 import re
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
 from uuid import UUID
 
-from .errors import UnknownKeyError
+import google_crc32c
+from google.api_core import exceptions as gexc
+from google.cloud import kms
+
+from .errors import DecryptionError, KeyDestroyedError, KeyServiceUnavailableError, UnknownKeyError
+
+log = logging.getLogger("topictrail.crypto.kms")
+
+# Decision 2 (agreed 2026-11-15). Fixed per key at creation; KMS allows 24 h to 120 days.
+DESTROY_SCHEDULED_DURATION = timedelta(hours=24)
+
+_State = kms.CryptoKeyVersion.CryptoKeyVersionState
+# Retried within the deadline; after that the service counts as unavailable (R-8).
+_TRANSIENT = (
+    gexc.ServiceUnavailable,
+    gexc.DeadlineExceeded,
+    gexc.ResourceExhausted,
+    gexc.InternalServerError,
+)
+# Configuration faults: retrying won't help, and they must never look like a deleted key.
+_DENIED = (gexc.PermissionDenied, gexc.Unauthenticated)
 
 _ENV = "TOPICTRAIL_KMS_KEY_RING"
 _KEY_RING = re.compile(
@@ -63,3 +88,178 @@ def check_user_key_name(ring: KeyRing, key_name: str) -> UUID:
     if match is None:
         raise UnknownKeyError("not a user key name")
     return UUID(match.group(1))
+
+
+class _IntegrityError(Exception):
+    """A KMS response failed its checksum or name check; retried like a transient error."""
+
+
+def _crc32c(data: bytes) -> int:
+    return google_crc32c.value(data)
+
+
+class CloudKmsKeyEncryptionKeys:
+    """`KeyEncryptionKeys` backed by Cloud KMS: one software key per user in one EU key ring.
+
+    `client` is a `kms.KeyManagementServiceClient` (or a fake with the same methods). The
+    client's own retries are switched off; this class retries transient errors within
+    `deadline` seconds so that the outcome is always one of the module's errors (R-8).
+    """
+
+    def __init__(
+        self,
+        client: Any,
+        ring: KeyRing,
+        *,
+        deadline: float = 10.0,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._client = client
+        self._ring = ring
+        self._deadline = deadline
+        self._clock = clock
+        self._sleep = sleep
+
+    # --- KeyEncryptionKeys ---
+
+    def create_key(self, user_id: UUID) -> str:
+        """Create the user's key, or return the existing one; refuse a destroyed user (R-3, R-5)."""
+        name = user_key_name(self._ring, user_id)
+        request = {
+            "parent": self._ring.name,
+            "crypto_key_id": name.rpartition("/")[2],
+            "crypto_key": {
+                "purpose": kms.CryptoKey.CryptoKeyPurpose.ENCRYPT_DECRYPT,
+                "version_template": {
+                    "algorithm": (
+                        kms.CryptoKeyVersion.CryptoKeyVersionAlgorithm.GOOGLE_SYMMETRIC_ENCRYPTION
+                    ),
+                    "protection_level": kms.ProtectionLevel.SOFTWARE,
+                },
+                "destroy_scheduled_duration": DESTROY_SCHEDULED_DURATION,
+            },
+        }
+        try:
+            self._call("create_crypto_key", request)
+            return name
+        except gexc.AlreadyExists:
+            pass
+        except gexc.NotFound:
+            # The key ring itself is missing: a setup fault, not an unknown user key.
+            raise self._unavailable("create_crypto_key", "key ring not found") from None
+        except gexc.GoogleAPICallError as exc:
+            raise self._unavailable("create_crypto_key", type(exc).__name__) from None
+
+        try:
+            existing = self._call("get_crypto_key", {"name": name})
+        except gexc.GoogleAPICallError as exc:
+            raise self._unavailable("get_crypto_key", type(exc).__name__) from None
+        state = existing.primary.state if existing.primary else None
+        if state == _State.ENABLED:
+            return name
+        if state in (_State.DESTROY_SCHEDULED, _State.DESTROYED):
+            raise KeyDestroyedError("the key for this user was destroyed")
+        raise self._unavailable("get_crypto_key", "key exists but is not usable")
+
+    def wrap(self, key_name: str, plaintext: bytes, associated_data: bytes) -> bytes:
+        check_user_key_name(self._ring, key_name)
+        request = {
+            "name": key_name,
+            "plaintext": plaintext,
+            "plaintext_crc32c": _crc32c(plaintext),
+            "additional_authenticated_data": associated_data,
+            "additional_authenticated_data_crc32c": _crc32c(associated_data),
+        }
+
+        def verify(resp: Any) -> None:
+            if not (
+                resp.verified_plaintext_crc32c
+                and resp.verified_additional_authenticated_data_crc32c
+                and resp.name.startswith(f"{key_name}/cryptoKeyVersions/")
+                and resp.ciphertext_crc32c == _crc32c(resp.ciphertext)
+            ):
+                raise _IntegrityError
+
+        try:
+            return self._call("encrypt", request, verify).ciphertext
+        except gexc.GoogleAPICallError as exc:
+            raise self._map_use_error("encrypt", exc) from None
+
+    def unwrap(self, key_name: str, ciphertext: bytes, associated_data: bytes) -> bytes:
+        check_user_key_name(self._ring, key_name)
+        request = {
+            "name": key_name,
+            "ciphertext": ciphertext,
+            "ciphertext_crc32c": _crc32c(ciphertext),
+            "additional_authenticated_data": associated_data,
+            "additional_authenticated_data_crc32c": _crc32c(associated_data),
+        }
+
+        def verify(resp: Any) -> None:
+            if resp.plaintext_crc32c != _crc32c(resp.plaintext):
+                raise _IntegrityError
+
+        try:
+            return self._call("decrypt", request, verify).plaintext
+        except gexc.GoogleAPICallError as exc:
+            raise self._map_use_error("decrypt", exc) from None
+
+    def destroy(self, key_name: str) -> None:
+        """Schedule destruction of every usable version; repeat calls succeed (R-9)."""
+        check_user_key_name(self._ring, key_name)
+        try:
+            versions = list(self._call("list_crypto_key_versions", {"parent": key_name}))
+        except gexc.NotFound:
+            raise UnknownKeyError("no such key") from None
+        except gexc.GoogleAPICallError as exc:
+            raise self._unavailable("list_crypto_key_versions", type(exc).__name__) from None
+        for version in versions:
+            if version.state not in (_State.ENABLED, _State.DISABLED):
+                continue
+            try:
+                self._call("destroy_crypto_key_version", {"name": version.name})
+            except gexc.FailedPrecondition:
+                pass  # scheduled by a concurrent call in the meantime
+            except gexc.GoogleAPICallError as exc:
+                raise self._unavailable("destroy_crypto_key_version", type(exc).__name__) from None
+
+    # --- internals ---
+
+    def _call(self, method: str, request: dict, verify: Callable[[Any], None] | None = None):
+        """Call KMS, retrying transient errors and bad checksums until the deadline."""
+        end = self._clock() + self._deadline
+        delay = 0.1
+        while True:
+            try:
+                resp = getattr(self._client, method)(
+                    request=request, retry=None, timeout=max(end - self._clock(), 1.0)
+                )
+                if verify is not None:
+                    verify(resp)
+                return resp
+            except _DENIED as exc:
+                raise self._unavailable(method, type(exc).__name__) from None
+            except (*_TRANSIENT, _IntegrityError) as exc:
+                if self._clock() + delay > end:
+                    raise self._unavailable(method, type(exc).__name__) from None
+                self._sleep(delay)
+                delay = min(delay * 2, 2.0)
+
+    def _map_use_error(self, method: str, exc: gexc.GoogleAPICallError) -> Exception:
+        """Map encrypt/decrypt errors to the `KeyEncryptionKeys` contract (R-7)."""
+        if isinstance(exc, gexc.FailedPrecondition):
+            return KeyDestroyedError("this key has been destroyed")
+        if isinstance(exc, gexc.NotFound):
+            return UnknownKeyError("no such key")
+        if isinstance(exc, gexc.InvalidArgument) and method == "decrypt":
+            # Wrong ciphertext or associated data. On encrypt it can only mean our request
+            # checksums didn't match in transit, which falls through to "unavailable".
+            return DecryptionError("could not unwrap with this key")
+        return self._unavailable(method, type(exc).__name__)
+
+    @staticmethod
+    def _unavailable(method: str, reason: str) -> KeyServiceUnavailableError:
+        # Method and error type only: no key name, data or KMS message (R-15).
+        log.warning("Cloud KMS %s failed: %s", method, reason)
+        return KeyServiceUnavailableError("the key service is unavailable")

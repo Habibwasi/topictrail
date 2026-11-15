@@ -49,15 +49,18 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 | `wrap` with a key in another ring, a different project or `cryptoKeys/admin` → `UnknownKeyError`, and the fake got no call | R-4 |
 | `create_key(u)` twice → same name, one key in the fake | R-5 |
 | `create_key(u)` after `destroy` → `KeyDestroyedError`, no new key | R-5 |
+| `create_key` when the ring is missing (`NotFound` on create) → `KeyServiceUnavailableError` | R-7 |
 | `wrap` then `unwrap` with the same AD → plaintext; the request carried AAD and CRC32C values | R-6 |
-| Fake returns a wrong `ciphertext_crc32c` / `verified_plaintext_crc32c=False` → error, never a result | R-6 |
+| Fake returns a wrong `ciphertext_crc32c`, `verified_plaintext_crc32c=False`, `verified_additional_authenticated_data_crc32c=False`, a version name of another key, or a wrong `plaintext_crc32c` on decrypt → retried, then `KeyServiceUnavailableError`, never a result | R-6, R-8 |
 | `unwrap` with different AD → `DecryptionError` (fake raises `InvalidArgument`) | R-7 |
 | `unwrap` after `destroy` → `KeyDestroyedError` (fake raises `FailedPrecondition`) | R-7, R-10 |
 | `unwrap` with a well-formed name that doesn't exist → `UnknownKeyError` (`NotFound`) | R-7 |
 | `ServiceUnavailable` twice then success → result (retried) | R-8 |
 | `ServiceUnavailable` until the deadline → `KeyServiceUnavailableError`, not `KeyDestroyedError` | R-8 |
 | `DeadlineExceeded`, `ResourceExhausted`, `InternalServerError` → `KeyServiceUnavailableError` | R-8 |
-| `PermissionDenied` → `KeyServiceUnavailableError`; the log line has no key name | R-8, R-15 |
+| `PermissionDenied` or `Unauthenticated` → `KeyServiceUnavailableError` after one call (not retried); neither the log line nor the message has a key name | R-8, R-15 |
+| A KMS outage (`PermissionDenied` on decrypt) during `open_user` → `KeyServiceUnavailableError` propagates through Tink's keyset parsing, not `InvalidWrappedKeyError` | R-8 |
+| `destroy` when another call schedules the version first (`FailedPrecondition`) → succeeds | R-9 |
 | `destroy` on a key with versions 1 (enabled) and 2 (disabled) → both scheduled for destruction | R-9 |
 | `destroy` twice → second call succeeds, no error | R-9 |
 | `destroy` on an unknown key → `UnknownKeyError` | R-9 |

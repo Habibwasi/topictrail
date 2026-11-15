@@ -45,6 +45,7 @@ Confirm Decisions 1–6 in `requirement.md` with Samuel and record them with the
 ### Step 3 – Config and API errors, test first (1.5 h)
 - `app/config.py` (R-1, R-2): `TOPICTRAIL_KEK_BACKEND` = `local` (default) | `gcp-kms`. For `gcp-kms`, `TOPICTRAIL_KMS_KEY_RING` is required, and the client is built once (`lru_cache`). A bad value raises at first use with a message that names the variable.
 - `app/problems.py` (R-8): handler for `KeyServiceUnavailableError` → `503 UNAVAILABLE`. It logs the error type only.
+- `app/accounts.py`: if destroying a race-loser key raises `KeyServiceUnavailableError`, log it as a possible orphaned key (same line as today's unknown-commit case) before the 503 (found in step 2).
 - Check the `get_kek` docstring and `accounts.py` comments still match.
 
 ### Step 4 – One-time setup and IAM, documented (1.5 h)

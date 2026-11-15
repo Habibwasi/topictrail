@@ -4,6 +4,36 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 2: `CloudKmsKeyEncryptionKeys`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 2: the Cloud KMS backend itself (R-3 to R-10, R-14, R-15).
+
+**What changed:**
+- `server/app/crypto/gcp_kms.py`: `CloudKmsKeyEncryptionKeys` with `create_key`, `wrap`, `unwrap` and `destroy`.
+  - Keys are software keys with no rotation and the fixed 24 h period (`DESTROY_SCHEDULED_DURATION`).
+  - Wrap and unwrap send and check CRC32C checksums; a wrap also checks that the response came from this key.
+  - It has its own retry loop, injectable clock and sleep, and the client's retries are off. Errors are mapped to the module's errors.
+  - Failure logs carry only the method and error type.
+- `app/crypto/errors.py`: new `KeyServiceUnavailableError`.
+- `app/crypto/__init__.py`: exports the new class and error.
+- `tests/test_crypto_gcp_kms.py`: 29 new tests (66 in the file).
+
+**Found while building** (spec updated):
+- KMS answers `FAILED_PRECONDITION` for a disabled version as well as a destroyed one. We never disable keys, so both count as destroyed (R-7).
+- `INVALID_ARGUMENT` on encrypt can only be a request-checksum failure, so it counts as unavailable, not `DecryptionError` (R-7).
+- A missing key ring at `create_key` is a setup fault, so it counts as unavailable, not "unknown key" (R-7).
+- Responses that fail the integrity checks are retried like transient errors (R-6, R-8).
+- `KeyDestroyedError` and `KeyServiceUnavailableError` raised inside Tink's `parse_encrypted` reach the caller unchanged; they aren't turned into `InvalidWrappedKeyError` (proven by `test_bac29_flow_and_shredding` and `test_outage_during_open_user_is_unavailable`).
+- **Open for step 3:** in `accounts.py`, if destroying a race-loser key fails with `KeyServiceUnavailableError`, the request answers 503 but the unused key is not logged as orphaned. Step 3 adds that log line.
+
+**Checks:**
+- `ruff check .` and `ruff format --check .` are clean.
+- `pytest`: 200 passed, 31 skipped, 2 failed. The 2 failures are the Windows-only `test_crypto_kek.py` ones from step 1.
+- Mutation check: changing the destroyed-key mapping to `DecryptionError` and dropping `ServiceUnavailable` from the transient errors made 4 tests fail, as they should. The original was restored afterwards.
+- Run locally on Windows 11, Python 3.14.7.
+
 ## 2026-11-15 — Step 1: fake KMS client and name checks
 
 **Who:** Habib (with Claude Code).
