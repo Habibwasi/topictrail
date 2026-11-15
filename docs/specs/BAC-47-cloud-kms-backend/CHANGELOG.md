@@ -4,6 +4,25 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 3: backend choice, 503 answer, orphaned-key log
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 3 (R-1, R-2, R-8), plus the gap found in step 2.
+
+**What changed:**
+- `server/app/config.py`: `TOPICTRAIL_KEK_BACKEND` = `local` (the default) or `gcp-kms`. With `gcp-kms`, `TOPICTRAIL_KMS_KEY_RING` is parsed and checked for the EU, and one backend and client are built per process. Any other value raises the new `ConfigError`; nothing falls back to local. New `clear_kek_cache()` for tests.
+- `app/main.py`: `lifespan` calls `get_kek()`, so a bad configuration stops startup instead of failing the first request.
+- `app/crypto/gcp_kms.py`: `new_client()`, the one place a real `KeyManagementServiceClient` is built (Application Default Credentials). Tests replace it.
+- `app/problems.py`: `KeyServiceUnavailableError` → `503 UNAVAILABLE` problem+json. It logs the method and route only.
+- `app/accounts.py`: both "unused key after a lost race" paths go through `_destroy_unused_key`. If KMS is down there, it logs "possible orphaned key <name>" (the same kind of line as the existing unknown-commit case) and answers 503.
+- New `tests/test_config_kek.py`: 9 tests.
+
+**Checks:**
+- `ruff check .` and `ruff format --check .` are clean.
+- `pytest`: 209 passed, 31 skipped, 2 failed. The 2 failures are the Windows-only `test_crypto_kek.py` ones from step 1.
+- The PostgreSQL tests (`test_sync_pg.py`, which cover the real race paths) were skipped locally and run in CI.
+
 ## 2026-11-15 — Step 2: `CloudKmsKeyEncryptionKeys`
 
 **Who:** Habib (with Claude Code).

@@ -68,11 +68,14 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 | Error messages and `caplog` text from every failing test above contain no plaintext, ciphertext or AD bytes | R-15 |
 | No module in `app/` other than `app/crypto/gcp_kms.py` imports `google.cloud.kms` (AST scan) | R-14 |
 
-### `tests/test_problems.py` (extended)
+### `tests/test_config_kek.py`, API answer and account creation (step 3)
 
 | Test | Requirement |
 |---|---|
-| A route that raises `KeyServiceUnavailableError` → `503`, `application/problem+json`, `code: UNAVAILABLE`, no key name in the body | R-8 |
+| `gcp-kms` with a valid ring → `CloudKmsKeyEncryptionKeys`, the same object on every call (one client per process) | R-1 |
+| App startup (`lifespan`) with `gcp-kms` and no ring → `ConfigError`, so the server doesn't start | R-1 |
+| A route whose user dependency raises `KeyServiceUnavailableError` → `503`, `application/problem+json`, `code: UNAVAILABLE`, no key name in the body or the log | R-8, R-15 |
+| First sign-in loses the race and KMS is down while the unused key is destroyed → `KeyServiceUnavailableError` (503), and one "possible orphaned key" log line naming the key | R-8 |
 
 ### Existing tests
 

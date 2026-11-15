@@ -64,7 +64,7 @@ What must never happen:
 
 ### Backend choice
 
-- **R-1** `get_kek()` returns the local stand-in unless `TOPICTRAIL_KEK_BACKEND=gcp-kms`. Docker, CI and the tests keep working with no Google Cloud configuration or credentials. An unknown backend value or a missing key ring makes startup fail with a clear message. It never falls back to local without a sign.
+- **R-1** `get_kek()` returns the local stand-in unless `TOPICTRAIL_KEK_BACKEND=gcp-kms`. Docker, CI and the tests keep working with no Google Cloud configuration or credentials. An unknown backend value, a missing or malformed key ring, or a ring outside the EU makes startup fail (`ConfigError` from the app's `lifespan`) with a message that names the variable. With `gcp-kms`, the KMS client is also created at startup, so missing credentials stop startup too. It never falls back to local without a sign.
 - **R-2** The KMS backend reads its key ring from `TOPICTRAIL_KMS_KEY_RING` (`projects/<p>/locations/<l>/keyRings/<r>`) and refuses a location outside the EU. The Cloud KMS EU locations are the `europe` multi-region, the `europe-<region>` regions and the `eur<n>` dual-regions; there is no `eu` location. It uses Application Default Credentials. No credential file goes in the repository.
 
 ### Keys

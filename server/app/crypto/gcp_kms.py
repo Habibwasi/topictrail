@@ -90,6 +90,11 @@ def check_user_key_name(ring: KeyRing, key_name: str) -> UUID:
     return UUID(match.group(1))
 
 
+def new_client() -> Any:
+    """A Cloud KMS client using Application Default Credentials (R-2). Replaced in tests."""
+    return kms.KeyManagementServiceClient()
+
+
 class _IntegrityError(Exception):
     """A KMS response failed its checksum or name check; retried like a transient error."""
 

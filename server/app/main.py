@@ -3,12 +3,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from . import db, problems
+from . import config, db, problems
 from .api.routes import router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    config.get_kek()  # a bad key backend configuration stops startup (BAC-47 R-1)
     yield
     db.close_pool()
 
