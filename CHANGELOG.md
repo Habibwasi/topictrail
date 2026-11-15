@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-15 — BAC-43: spec for the delete endpoints
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request.
+
+**Why:** NFR-8 requires delete controls as real API endpoints (one item, a date range, all data), and the dashboard privacy page (BAC-59) is blocked on them. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-43-delete-endpoints/` with `requirement.md` (R-1 to R-17), `plan.md` (7 steps), `validation.md` and `CHANGELOG.md`.
+- Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
+- `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 
 **Who:** Habib (with Claude Code), on Samuel's PR #29.
