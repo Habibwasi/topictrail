@@ -189,15 +189,17 @@ That gives 2.06 chunks per item (max 3). These items are shorter than step 1's c
 | all (12) | 931 items/min | 31 ms | 183 ms |
 | 1 | 327 items/min | 76 ms | 540 ms |
 
+Image size (M7, CI 2026-11-15): `topictrail-api:local` is **1.41 GB**, of which about 490 MB is the model.
+
 Decryption, fingerprints and encryption cost little next to the model. The database part (two connections, one locked write) still needs a measurement in Docker (M1).
 
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15; decision 6 pending review)
 - [x] Model choice justified with the §4 comparison (2026-11-15)
-- [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
+- [x] All automated tests in section 2 written and passing (CI run 43730904012: 258 passed; `-m model`: 5 passed locally)
+- [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md` (M6, M7, M8 done 2026-11-15; M1–M5 need Docker)
 - [ ] Throughput recorded in §4 (model alone and the job's own work: done 2026-11-15; with the database: needs Docker, M1)
 - [x] Class diagram v3, data schema and `server/README.md` updated (2026-11-15)
 - [x] Feature and top-level `CHANGELOG.md` entries written (2026-11-15)
-- [ ] CI green
+- [x] CI green (2026-11-15, all five jobs)

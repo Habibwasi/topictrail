@@ -19,6 +19,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
   - The reference fixture has 12 texts, not 10.
   - The purity row lists `errors` and `version`.
 - **CI found:** on the step 8 commit, the image built, and both model files downloaded with their SHA-256 checks passing. The new offline-model step then failed with `docker: invalid reference format`: `docker compose config --images api` didn't give a usable image name. Fixed by naming the image `topictrail-api:local` in `compose.yaml` and running that name. The step now also prints the image size (M7).
+- **M6 and M7 in CI** (run 43730904012, all jobs green): the image loads the model and embeds a text with `--network none` (`model ok (1, 384)`); image size 1.41 GB.
 - Still open: M1–M5 (need Docker) and throughput including the database.
 
 **Backup:** Git history.
