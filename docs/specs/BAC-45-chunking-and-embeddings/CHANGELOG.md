@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 7: Cloud Tasks adapter and internal endpoints
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 7 and Decision 5: the production queue and the endpoints Cloud Tasks calls, built now and tested with fakes (R-10, R-21, R-22).
+
+**What changed:**
+- `app/jobs/cloud_tasks.py`: `CloudTasksJobQueue` and `CloudTasksSettings` (`TOPICTRAIL_TASKS_QUEUE`, `TOPICTRAIL_WORKER_URL`, `TOPICTRAIL_TASKS_SERVICE_ACCOUNT`, optional `TOPICTRAIL_TASKS_AUDIENCE`). **Changed from the plan:** it calls the Cloud Tasks REST API through google-auth instead of using the `google-cloud-tasks` client, which would bring a gRPC stack for one call. `google-auth[requests]` is now a direct dependency; it was already installed through firebase-admin.
+- `app/jobs/oidc.py`: a missing or invalid token gets 401; a Google token for another audience or account gets 403.
+- `app/jobs/routes.py`: `POST /internal/jobs/embed-item` (204 for DONE, 503 for RETRY) and `POST /internal/jobs/sweep-embeddings` (`{"queued": n}`). They are left out of the OpenAPI schema. `app/main.py` now has `create_app()`, which mounts them only in `cloudtasks` mode. `problems.py` gains an internal-only `FORBIDDEN` code.
+- `app/jobs/runtime.py`: `run_embed` and `run_sweep` are shared by the local runner and the endpoints.
+- `tests/test_jobs_oidc.py` (27 tests, no network).
+- Known limit, for BAC-54: in `cloudtasks` mode the upload creates one task per new item during the request, which is one HTTPS call each. That's fine for a few items per upload; a large first sync may need batching or the local thread to send them.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 6: queue, sweep and upload hook
 
 **Who:** Habib (with Claude Code).

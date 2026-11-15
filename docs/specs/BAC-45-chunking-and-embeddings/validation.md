@@ -89,17 +89,20 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 |---|---|
 | `LocalJobQueue`: enqueue then `drain()` runs the job; a RETRY outcome is retried at most 3 times and stops at DONE; a task that raises doesn't stop the worker and its message isn't logged | R-17, R-21 |
 | No database at start-up: the app starts, `/health` answers, uploads would go to `NoJobQueue`, which logs a warning without IDs | R-8, R-21 |
-| `CloudTasksJobQueue` with a fake client: one HTTP task, POST to `…/internal/jobs/embed-item`, OIDC token with the configured service account, body exactly `{"userId", "contentItemId"}` | R-10, R-21 |
-| `TOPICTRAIL_JOB_QUEUE` unset → local; an unknown value → start-up error; `cloudtasks` without worker URL or service account → start-up error (step 7) | R-21 |
+| `TOPICTRAIL_JOB_QUEUE` unset → local; an unknown value → start-up error | R-21 |
 | Starting `app.main` and calling `/health` does not load the model (a counting stand-in for the loader stays at 0) | R-23 |
 
 ### `tests/test_jobs_oidc.py`
 
 | Test | Requirement |
 |---|---|
-| Local mode: `POST /internal/jobs/embed-item` is 404 | R-22 |
-| Cloud Tasks mode: no `Authorization` → 401; token with wrong audience or wrong email → 403; valid (fake verifier) → job runs, DONE → 204, RETRY → 503 | R-12, R-22 |
-| Body with extra fields or a non-UUID → 422 without echoing the value | R-10, R-17 |
+| `oidc.check`: no or non-bearer header, a bad signature or a non-Google issuer → 401; wrong audience, wrong email or unverified email → 403; our tasks account → accepted | R-22 |
+| Local mode: both internal endpoints are 404 | R-22 |
+| Cloud Tasks mode: no `Authorization` or an invalid token → 401; token with wrong audience or wrong email → 403, and no job runs; valid (fake verifier) → job runs, DONE → 204, RETRY → 503; sweep → 200 `{"queued": n}` | R-12, R-22 |
+| Body with extra fields, a non-UUID or a missing ID → 422 without echoing the value | R-10, R-17 |
+| The internal routes are not in the app's OpenAPI schema | R-22 |
+| `CloudTasksJobQueue` with a fake `post`: one task, POST to `…/internal/jobs/embed-item`, OIDC token for the configured account and audience, no task name, body exactly `{"userId", "contentItemId"}`; a refused task raises without IDs in the message | R-10, R-21 |
+| `cloudtasks` without queue, worker URL or service account, or with an `http://` worker URL → start-up error | R-21 |
 
 ### `tests/test_embedding_model.py` (marked `model`, needs `TOPICTRAIL_MODEL_DIR`)
 

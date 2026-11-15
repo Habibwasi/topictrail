@@ -21,6 +21,7 @@ server/
     jobs/
       __init__.py
       queue.py                        # R-21: JobQueue, LocalJobQueue, NoJobQueue
+      cloud_tasks.py                  # R-10, R-21: CloudTasksJobQueue and its settings
       runtime.py                      # R-21: start/stop from the lifespan, get_queue() for the route
       embed_item.py                   # R-11 … R-14: the job; returns DONE | RETRY
       sweep.py                        # R-9
@@ -87,10 +88,10 @@ Extend `test_migrations.py`: the columns, checks and constraints exist; `down` r
 - Tests: an upload with one new item, one retry, one merge and one excluded site queues exactly one job, and only after commit (the recording queue checks from a second connection that the item is visible). A failed commit queues nothing. A queue error still returns 200. The sweep finds items without chunks and items with an old model version, and skips current ones. The local runner behind the real route stores chunks.
 
 ### Step 7 – Cloud Tasks adapter and internal endpoints (2 h) — R-10, R-21, R-22, Decisions 4 and 5
-- `CloudTasksJobQueue` (`google-cloud-tasks`): an HTTP POST task to `${TOPICTRAIL_WORKER_URL}/internal/jobs/embed-item` with an OIDC token for `TOPICTRAIL_TASKS_SERVICE_ACCOUNT`. The body is `{userId, contentItemId}`. The task name is not set, so a retry of the same item is allowed.
-- `oidc.verify(token)` with `google.oauth2.id_token.verify_oauth2_token`, checking the audience and the service-account email.
-- Routes return 204 for DONE and 503 for RETRY, and are mounted only when `TOPICTRAIL_JOB_QUEUE=cloudtasks`.
-- Tests with a fake Tasks client and a fake verifier: the payload has exactly the two IDs; a wrong audience or email gets 403; a missing token gets 401; the routes don't exist in local mode.
+- `jobs/cloud_tasks.py`: `CloudTasksJobQueue` creates an HTTP POST task to `${TOPICTRAIL_WORKER_URL}/internal/jobs/embed-item` in `TOPICTRAIL_TASKS_QUEUE`, with an OIDC token for `TOPICTRAIL_TASKS_SERVICE_ACCOUNT` and audience `TOPICTRAIL_TASKS_AUDIENCE` (default: the worker URL). The body is `{userId, contentItemId}`. The task name is not set, so a retry of the same item is allowed. It calls the Cloud Tasks REST API through google-auth's `AuthorizedSession` rather than the `google-cloud-tasks` client, which would add a gRPC stack for one call. Missing or non-https settings stop start-up.
+- `jobs/oidc.py`: `check(authorization, audience, service_account)`. Google's signature and expiry are checked with `google.oauth2.id_token.verify_token` without an audience, so a bad token (401) can be told apart from a valid token for another audience or account (403).
+- `jobs/routes.py`: 204 for DONE, 503 for RETRY, `{"queued": n}` for the sweep. `main.create_app()` mounts them only when `TOPICTRAIL_JOB_QUEUE=cloudtasks`, and they are left out of the OpenAPI schema. The error body for 403 uses a new internal-only code, `FORBIDDEN`.
+- Tests with a fake `post` function and a fake verifier: the payload has exactly the two IDs; a wrong audience or email gets 403; a missing or invalid token gets 401; the routes don't exist in local mode.
 
 ### Step 8 – Docker, Compose, CI, design documents, README (1.5 h) — R-19, R-25, Decision 6
 - Dockerfile: run `scripts/fetch_model.py` at build time with the pinned revision, then set `TOPICTRAIL_MODEL_DIR` and `HF_HUB_OFFLINE=1`.
