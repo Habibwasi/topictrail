@@ -4,6 +4,20 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 4: setup and IAM documented
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 4 (R-11, R-12, R-13). BAC-54 needs the exact commands, and the done-when list in BAC-47 asks for the config and the IAM roles in `server/README.md`.
+
+**What changed:**
+- `server/README.md`, *Encryption*: a new *Key backends* subsection (the two backends, the variables, EU locations, credentials, key names, the 24 h deletion period and what it means, the 503 on failure); a *One-time Cloud KMS setup* subsection (enable the API, a production and a test ring, the custom role `topictrailKeyUser` with the six permissions, the binding on the ring only, the Cloud Run variables, how to run the integration test); and a *Cost* subsection.
+- The *Environment* line lists the new variables. Stale "Cloud KMS adapter comes with deployment" and "not built yet" wording is removed.
+- **Found while writing:** project-level roles are inherited by the ring. If Cloud Run used the default Compute Engine service account, which often has Editor, that would undo the least-privilege role. R-11 now requires a dedicated service account with no project roles, and M1 checks it.
+- The setup commands have not been run yet; they are checked in M1–M5.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 3: backend choice, 503 answer, orphaned-key log
 
 **Who:** Habib (with Claude Code).

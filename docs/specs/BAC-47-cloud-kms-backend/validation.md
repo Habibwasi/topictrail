@@ -94,7 +94,7 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 
 | # | Do this | Expected | Requirement |
 |---|---|---|---|
-| M1 | Run the setup commands from `server/README.md` for the test ring and the custom role; `gcloud iam roles describe topictrailKeyUser` | Exactly the six permissions in R-11, no `restore`, `update` or `setIamPolicy` | R-11 |
+| M1 | Run the setup commands from `server/README.md` for the test ring and the custom role; `gcloud iam roles describe topictrailKeyUser` | Exactly the six permissions in R-11, no `restore`, `update` or `setIamPolicy`; `gcloud projects get-iam-policy` shows no project-level role for the service account | R-11 |
 | M2 | Run the live test with a service account that has only the custom role on the test ring | Passes | R-3–R-10, R-16 |
 | M3 | `gcloud kms keys versions list` for a key the live test destroyed | State `DESTROY_SCHEDULED`; destroy time ≈ 24 h after the test | R-9, R-12 |
 | M4 | As that service account, try `gcloud kms keys versions restore` on the M3 version | `PERMISSION_DENIED` (the app can't undo a deletion) | R-11 |
