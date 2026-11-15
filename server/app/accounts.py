@@ -2,6 +2,9 @@
 
 Identity comes only from `require_firebase_identity` (verified token claims). The email is
 stored but never used to find or match an account.
+
+BAC-42: an account marked for deletion is refused everywhere except `DELETE /v1/account`
+(R-7), and an identity deleted in the last 24 h is never recreated (R-9).
 """
 
 import logging
@@ -12,33 +15,44 @@ import psycopg
 from fastapi import Depends
 
 from .auth import FirebaseIdentity, require_firebase_identity
-from .config import get_kek
+from .config import get_kek, identity_pepper
 from .crypto import KeyEncryptionKeys, UserCipher, destroy_user_key, open_user, provision_user
 from .db import get_conn
 from .problems import ApiError
-from .repo import users
-from .repo.users import UserRow
+from .repo import deleted_identities, users
+from .repo.users import UserRow, account_gone
 
 log = logging.getLogger("topictrail.accounts")
 
 
 def get_or_create_user(
-    conn: psycopg.Connection, kek: KeyEncryptionKeys, identity: FirebaseIdentity
+    conn: psycopg.Connection,
+    kek: KeyEncryptionKeys,
+    identity: FirebaseIdentity,
+    *,
+    allow_marked: bool = False,
 ) -> UserRow:
     existing = users.find_by_identity(conn, identity.issuer, identity.uid)
     if existing is not None:
+        if existing.deletion_requested_at is not None and not allow_marked:
+            raise account_gone()  # BAC-42 R-7
         return existing
     if not identity.email or not identity.email_verified:
         raise ApiError(401, "UNAUTHENTICATED", "Sign in with an account that has a verified email")
+    # BAC-42 R-9: the tombstone is written in the transaction that deletes the row, so a
+    # request that no longer finds the row always sees the tombstone here.
+    digest = deleted_identities.identity_hash(identity_pepper(), identity.issuer, identity.uid)
+    if deleted_identities.exists(conn, digest):
+        raise account_gone()
 
     user_id = uuid4()
     key_name, wrapped = provision_user(kek, user_id)
     try:
         with conn.transaction():
-            inserted = users.insert_user(
+            created_at = users.insert_user(
                 conn, user_id, identity.email, identity.issuer, identity.uid, wrapped, key_name
             )
-            if inserted:
+            if created_at is not None:
                 users.insert_default_settings(conn, user_id)
     except psycopg.errors.UniqueViolation:
         # Raised by the INSERT itself, so the transaction certainly rolled back: the new key
@@ -49,7 +63,7 @@ def get_or_create_user(
         # index first. Then the account now exists and is ours (R-2).
         winner = users.find_by_identity(conn, identity.issuer, identity.uid)
         if winner is not None:
-            return winner
+            return _usable(winner, allow_marked)
         # Otherwise another Firebase identity already uses this email.
         raise ApiError(
             401, "UNAUTHENTICATED", "This email already belongs to another account"
@@ -60,15 +74,22 @@ def get_or_create_user(
         log.error("user creation failed; possible orphaned key %s", key_name)
         raise
 
-    if not inserted:
+    if created_at is None:
         # A concurrent first request created the user. Our transaction committed without
         # using the key, so it is certainly unused (R-2).
         destroy_user_key(kek, key_name)
         winner = users.find_by_identity(conn, identity.issuer, identity.uid)
         if winner is None:
-            raise ApiError(503, "UNAVAILABLE", "Account creation raced with deletion")
-        return winner
-    return UserRow(user_id, key_name, wrapped)
+            # The winner's account was deleted in between (BAC-42 R-10).
+            raise account_gone()
+        return _usable(winner, allow_marked)
+    return UserRow(user_id, key_name, wrapped, identity.email, created_at)
+
+
+def _usable(user: UserRow, allow_marked: bool) -> UserRow:
+    if user.deletion_requested_at is not None and not allow_marked:
+        raise account_gone()
+    return user
 
 
 def current_user(
@@ -78,6 +99,16 @@ def current_user(
 ) -> UserRow:
     """FastAPI dependency for every `/v1` route: the caller's own `users` row."""
     return get_or_create_user(conn, kek, identity)
+
+
+def current_user_for_deletion(
+    identity: Annotated[FirebaseIdentity, Depends(require_firebase_identity)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+    kek: Annotated[KeyEncryptionKeys, Depends(get_kek)],
+) -> UserRow:
+    """`DELETE /v1/account` only: also accepts an account already marked, so a retried
+    delete can finish (BAC-42 R-7)."""
+    return get_or_create_user(conn, kek, identity, allow_marked=True)
 
 
 def open_cipher(kek: KeyEncryptionKeys, user: UserRow) -> UserCipher:

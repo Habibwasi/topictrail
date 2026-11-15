@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-15 — BAC-42: account endpoints (`GET /v1/me`, `DELETE /v1/account`)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** NFR-6 promises that deleting the account destroys the user's key, so neither live data nor backups can be read afterwards. This wasn't built, and `GET /v1/me` was in the contract but not implemented. BAC-59 (the dashboard privacy page) needs both.
+
+**What changed:**
+- `docs/specs/BAC-42-account-endpoints/`: new spec (R-1 to R-16, decisions agreed 2026-11-15) and its change log.
+- `server/`: the two endpoints, a deletion in steps that can each be repeated (mark → Firebase account → key → rows with a tombstone), checks so nothing is written for a marked account, the `python -m app.reconcile` command, migration `003_account_deletion`, and tests.
+- `docs/design/api/openapi.yaml`: `getMe` and `deleteAccount` describe the mark, the retry and what happens on a later sign-up.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the new `deleted_identities` table. It is storage-only, so the class diagram is unchanged.
+- `server/README.md`: a section on the account endpoints and the new `TOPICTRAIL_IDENTITY_PEPPER` variable.
+
+**Backup:** Git history.
+
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 
 **Who:** Habib (with Claude Code), on Samuel's PR #29.

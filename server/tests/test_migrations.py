@@ -210,3 +210,14 @@ def test_receipts_remember_every_capture_id_and_stay_with_the_owner(db):
         receipt(db, bob, uuid.uuid4(), content)
     db.execute("DELETE FROM users WHERE id = %s", (alice,))
     assert db.execute("SELECT count(*) FROM upload_receipts").fetchone()[0] == 0
+
+
+def test_account_deletion_migration_adds_and_removes_tombstones(db):
+    """BAC-42 R-9: `003` adds `deleted_identities`; its down migration removes it."""
+    migrate(db, "up")
+    assert db.execute("SELECT to_regclass('deleted_identities')").fetchone()[0] is not None
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("INSERT INTO deleted_identities (identity_hash) VALUES (%s)", (b"short",))
+    migrate(db, "down")
+    assert db.execute("SELECT to_regclass('deleted_identities')").fetchone()[0] is None
+    assert db.execute("SELECT to_regclass('users')").fetchone()[0] is not None

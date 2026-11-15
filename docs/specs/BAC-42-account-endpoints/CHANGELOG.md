@@ -1,0 +1,41 @@
+# BAC-42 – Account endpoints: change log
+
+Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) and, later, to its code. Newest first. Repo-wide changes go in the top-level `CHANGELOG.md`.
+
+---
+
+## 2026-11-15 — Code written (PostgreSQL tests not yet run)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Build the agreed spec (plan steps 1 to 6).
+
+**What changed:**
+- `server/migrations/003_account_deletion`: the `deleted_identities` table (32-byte HMAC, `deleted_at`) and a partial index on marked `users` rows.
+- `app/repo/users.py`: `UserRow` gains `email`, `created_at` and `deletion_requested_at`. `lock_settings` refuses a marked or deleted account with `401` (R-4, R-10). That check is a separate statement after the lock is granted: a join would be re-checked against the old `users` row under READ COMMITTED and could miss the mark. New: `mark_for_deletion`, `claim_marked` (`SKIP LOCKED`), `marked_ids`, `delete_user`. `insert_user` returns `created_at`.
+- `app/repo/deleted_identities.py`, `app/firebase_accounts.py`, `app/reconcile.py`: new, as in the plan.
+- `app/accounts.py`: marked accounts get `401`, except through `current_user_for_deletion` (R-7); a tombstoned identity isn't recreated (R-9). The race where an account was deleted between the insert and the read-back now answers `401` instead of `503`.
+- `app/services/privacy_service.py`: `delete_account` and `finish_deletion`. A missing key (`UnknownKeyError`) is logged and counts as done.
+- `app/api/routes.py`: `GET /v1/me`, `DELETE /v1/account`.
+- Tests: `tests/test_account_pg.py` (19 PostgreSQL tests), `tests/test_firebase_accounts.py` (4), one migration test; the `api` fixture gets a fake Firebase.
+- Docs: `openapi.yaml` (the mark, the retry and re-sign-up behaviour), the data schema (`deleted_identities`, storage-only), `server/README.md`. `plan.md` and `validation.md` now list the CI commands: ruff and pytest, with no mypy, since CI doesn't run it.
+
+**Checks run:** `ruff check` and `ruff format --check` are clean. `pytest` on Windows, without PostgreSQL: 138 passed, 51 skipped (the PostgreSQL tests, which CI runs), 2 failed. The 2 failures are existing BAC-29 tests in `test_crypto_kek.py` (Unix file modes, and removing a temporary file while it is open), which fail on Windows only; this change doesn't touch them. The PostgreSQL tests and the manual checks M1–M6 have **not** been run yet.
+
+**Open:** the CI run; manual checks M1–M6; when BAC-30 fills in the privacy notice, it must say that a hashed identifier is kept for 24 h after account deletion.
+
+## 2026-11-15 — Decisions agreed
+
+**Who:** Habib.
+
+**Why:** The spec is agreed before code (AGENTS.md).
+
+**What changed:** All five proposals in `requirement.md` section 6 were accepted as written: synchronous steps that still answer `202`; the order Firebase account, key, rows; a hashed 24 h identity tombstone; orphaned creation keys left to BAC-47; the reconciler run as a command only. The section is retitled "Decisions (agreed 2026-11-15)".
+
+## 2026-11-15 — Spec first written
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-42 needs an agreed spec before code (AGENTS.md, spec-driven). The account deletion is the core NFR-6 guarantee, and the BAC-28 rules for it (serialise creation and deletion, never destroy a committed account's key, reconcile after crashes) were never turned into requirements.
+
+**What changed:** New `requirement.md` (R-1 to R-16, 5 decisions to confirm), `plan.md` (7 steps, 12 h), `validation.md` (automated tests, manual checks M1–M6). Found while reading the code: an in-flight request could recreate a deleted account (R-9, identity tombstone); the marked `users` row must stay as the to-do record until the last step (R-5); a retried delete would get `401` (R-7).
