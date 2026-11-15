@@ -1,0 +1,113 @@
+# BAC-45 – Chunking and CPU embeddings background job: plan
+
+Requirements: `requirement.md` (R-1 … R-26). Proof: `validation.md`.
+Estimate: about 17 h. Each step ends with `ruff check`, `ruff format --check` and `pytest` green.
+
+## 1. Target layout
+
+```
+server/
+  migrations/
+    003_content_chunks.up.sql        # R-1, R-2
+    003_content_chunks.down.sql      # R-2
+  app/
+    embedding/
+      __init__.py
+      chunker.py                      # R-3, R-4, R-5 (pure; takes a token counter)
+      vectors.py                      # R-15 packing: float32 bytes, 1-bit copy (pure)
+      fingerprint.py                  # R-16 (pure; takes a MAC function)
+      model.py                        # R-18, R-19, R-23: the only module that imports onnxruntime/tokenizers
+      fake.py                         # R-24: deterministic fake with the model's interface
+    jobs/
+      __init__.py
+      queue.py                        # R-21: JobQueue, LocalJobQueue, CloudTasksJobQueue, get_queue()
+      embed_item.py                   # R-11 … R-14: the job; returns DONE | RETRY
+      sweep.py                        # R-9
+      oidc.py                         # R-22: Cloud Tasks token check
+      routes.py                       # R-22: /internal/jobs/* (mounted only for cloudtasks)
+    repo/chunks.py                    # chunk reads and writes, item lock
+    services/sync_service.py          # R-7: UploadResult gains new_item_ids
+    api/routes.py                     # R-7, R-8: queue after commit
+    config.py                         # queue and model settings
+    main.py                           # start the local runner and its sweep; mount internal routes
+  scripts/
+    fetch_model.py                    # R-19: download the pinned revision at image build time
+    bench_embeddings.py               # R-26: throughput and latency
+  Dockerfile                          # R-19: bake the model in; HF_HUB_OFFLINE=1
+  tests/
+    test_embedding_chunker.py
+    test_embedding_vectors.py
+    test_embedding_purity.py
+    test_jobs_queue.py
+    test_jobs_oidc.py
+    test_embed_item_pg.py
+    test_embedding_model.py           # marked `model`, R-24
+docs/design/diagrams/…v3.drawio, …Data_Schema….drawio  # R-1, Decision 6
+compose.yaml, .github/workflows/ci.yml                 # R-25
+```
+
+## 2. Steps
+
+### Step 0 – Agree the spec (0.5 h)
+Settle the decisions in `requirement.md` section 6. Record the answers there and in `CHANGELOG.md`.
+
+### Step 1 – Model spike and comparison (3 h) — R-6, R-18, R-19, R-26, Decisions 1 and 2
+In a scratch environment (not CI), load `intfloat/multilingual-e5-small` and `Qwen/Qwen3-Embedding-0.6B` (truncated to 384 dims and renormalised). For each, measure CPU latency per chunk at batch sizes 1 and 16, disk size, and the difference in image size. Use 200 synthetic titles and descriptions (English and Danish), not captured data. Check that the ONNX output of e5-small matches sentence-transformers within 1e-4 cosine. Pin the chosen model's Hub revision, record the table in `validation.md` §4, and adjust Decision 1 or 2 if the numbers disagree with them.
+
+### Step 2 – Migration 003, test first (1 h) — R-1, R-2
+Extend `test_migrations.py`: the columns, checks and constraints exist; `down` removes them; a chunk pointing at another user's item is refused; deleting the item deletes its chunks.
+
+### Step 3 – Pure functions, test first (2.5 h) — R-3, R-4, R-5, R-15, R-16, R-20
+- `chunker.chunk(title, description, count_tokens, encode_window) -> list[Chunk(position, origin, text)]`. Windows and overlap are measured in tokens through functions passed in, so tests use a whitespace tokenizer.
+- `vectors.to_bytes`/`from_bytes` (float32 little-endian) and `vectors.binarize` (sign bit, most significant bit first).
+- `fingerprint.compute(mac, origin, text)`.
+- Purity test: `app/embedding/*` except `model.py` imports no psycopg, fastapi, onnxruntime, tokenizers or socket.
+
+### Step 4 – Model wrapper and fake (2 h) — R-18, R-19, R-23, R-24
+`model.py`: load from `TOPICTRAIL_MODEL_DIR` once (lazily, behind a lock); add the `passage: `/`query: ` prefixes; mean-pool and L2-normalise. `fake.py`: a hash-seeded, deterministic, normalised 384-dimensional vector per text, plus the same `count_tokens`. Add `onnxruntime` and `tokenizers` to `pyproject.toml`, and register the `model` pytest marker.
+
+### Step 5 – Chunk repository and the job, test first against PostgreSQL (3 h) — R-11 … R-17
+- `repo/chunks.py`: `current(conn, user_id, item_id)`, `lock_item(conn, user_id, item_id) -> row | None` (`SELECT … FOR UPDATE`), `replace(conn, user_id, item_id, rows)`.
+- `jobs/embed_item.run(conn_factory, kek, embedder, user_id, item_id) -> Outcome`:
+  1. Read the user and item (no lock) and open the cipher. A missing row, a destroyed key or a failed decryption gives DONE.
+  2. Chunk and fingerprint. If the chunks match the stored ones, give DONE.
+  3. Embed outside any transaction.
+  4. In one transaction, lock the item (gone gives DONE) and replace the chunks.
+- Tests: first run stores the expected chunks; a second run changes nothing (same `id`s and `embedded_at`); two concurrent runs leave one set; the item is deleted between steps 3 and 4 and nothing is stored; a destroyed key gives DONE; a database error gives RETRY; captured logs never contain the synthetic title.
+
+### Step 6 – Queue, sweep, upload hook (2.5 h) — R-7 … R-10, R-21
+- `UploadResult.new_item_ids`. `_store` returns whether it inserted a row.
+- Route: call `queue.enqueue_embed` for each new item after `upload_items` returns. Catch and log queue errors (R-8).
+- `LocalJobQueue`: a `queue.Queue` and one daemon thread with its own pooled connection. It retries RETRY outcomes up to 3 times with a back-off. `drain()` for tests.
+- `sweep.find_items(conn, current_version, limit)`, which runs across all users (internal only), and `sweep.run(queue)`.
+- Tests: an upload with one new item, one retry and one merge queues exactly one job, and only after commit (a fake queue records whether a transaction was open). A failed commit queues nothing. A queue error still returns 200. The sweep finds items without chunks and items with an old model version, and skips current ones.
+
+### Step 7 – Cloud Tasks adapter and internal endpoints (2 h) — R-10, R-21, R-22, Decisions 4 and 5
+- `CloudTasksJobQueue` (`google-cloud-tasks`): an HTTP POST task to `${TOPICTRAIL_WORKER_URL}/internal/jobs/embed-item` with an OIDC token for `TOPICTRAIL_TASKS_SERVICE_ACCOUNT`. The body is `{userId, contentItemId}`. The task name is not set, so a retry of the same item is allowed.
+- `oidc.verify(token)` with `google.oauth2.id_token.verify_oauth2_token`, checking the audience and the service-account email.
+- Routes return 204 for DONE and 503 for RETRY, and are mounted only when `TOPICTRAIL_JOB_QUEUE=cloudtasks`.
+- Tests with a fake Tasks client and a fake verifier: the payload has exactly the two IDs; a wrong audience or email gets 403; a missing token gets 401; the routes don't exist in local mode.
+
+### Step 8 – Docker, Compose, CI, design documents, README (1.5 h) — R-19, R-25, Decision 6
+- Dockerfile: run `scripts/fetch_model.py` at build time with the pinned revision, then set `TOPICTRAIL_MODEL_DIR` and `HF_HUB_OFFLINE=1`.
+- Compose: `TOPICTRAIL_JOB_QUEUE=local`. CI smoke test: also check that `content_chunks` exists.
+- Class diagram v3: add `textOrigin` to `ContentChunk`, and name the job runner in the background-work note. Data schema: `UNIQUE (userId, contentItemId, position)`, `UNIQUE (userId, id)`, the fingerprint is an HMAC.
+- `server/README.md`: a section on background jobs and the new environment variables. `OVERVIEW.md` to-dos.
+
+### Step 9 – Manual checks and throughput (1 h) — R-26
+Run `validation.md` §3 on the Docker setup and `scripts/bench_embeddings.py` on a laptop CPU. Record the results in `CHANGELOG.md` and `validation.md` §4.
+
+## 3. Risks
+
+| Risk | Handling |
+|---|---|
+| The ONNX export differs from the reference model, or the e5 ONNX files aren't on the Hub at a usable revision | Step 1 compares the outputs. If it fails, export the model ourselves with `optimum` at build time, or fall back to sentence-transformers (Decision 2 alternative) |
+| The model makes the image too big or Cloud Run cold starts too slow | Step 1 measures both. Lazy loading (R-23) keeps API-only requests fast. Decision 4's alternative (a separate worker service) stays open for BAC-54 |
+| The local runner loses jobs when the process stops | The sweep on start (R-9) re-queues them, and the job is idempotent |
+| Memory: the model plus API in one 512 MB Cloud Run instance | Measure resident memory in step 1. BAC-54 sizes the instance |
+| The sweep scans all users' items | Only IDs and version columns are read, with a limit. There are a few thousand rows for our self-test |
+| Dimension or chunk size chosen here hurts BAC-56's recall | Both are versioned (`embedding_model_version` includes `CHUNKER_VERSION`), so a change re-embeds through the sweep |
+
+## 4. Done means
+
+All requirements pass the checks in `validation.md`, CI is green, the throughput is recorded, and the diagrams, README and changelogs agree with the code.
