@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-15 — BAC-43: delete endpoints (code)
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request (stacked on the spec PR #49).
+
+**Why:** NFR-8 delete controls, built to the agreed BAC-43 spec.
+
+**What changed:**
+- `server/`: `DELETE /v1/items/{itemId}` and `POST /v1/items/delete` (`app/api/privacy_routes.py`, `privacy_service.delete_items`/`delete_item`, repo functions, the stale hook `app/services/derived.py`). Tests in `tests/test_delete_schemas.py`, `tests/test_delete_pg.py`, plus a catalogue test that every foreign key to `content_items` cascades.
+- `docs/design/api/openapi.yaml`: a date range deletes every item with any capture in it (first capture, last capture or an engagement event); `deleteItem` raises `archiveGeneration` only when it deletes.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the *Deleting data* note uses the same range wording.
+- `server/README.md`: the new endpoints.
+- Not yet changed: NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet (Word/Excel; see the feature changelog).
+
+**Backup:** Git history.
+
 ## 2026-11-15 — BAC-43: spec for the delete endpoints
 
 **Who:** Habib (with Claude Code); Samuel reviews in the pull request.

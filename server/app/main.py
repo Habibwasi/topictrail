@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from . import db, problems
+from .api import privacy_routes
 from .api.routes import router
 
 
@@ -16,6 +17,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="TopicTrail API", lifespan=lifespan)
 problems.install(app)
 app.include_router(router)
+app.include_router(privacy_routes.router)
 
 
 @app.get("/health")

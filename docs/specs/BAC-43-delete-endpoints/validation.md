@@ -45,7 +45,7 @@ BAC28_TEST_DATABASE_URL=postgresql://... pytest   # what the CI server job runs
 | The stale hook is called once per call with the deleted IDs (or `ALL`) inside the transaction (monkeypatched spy) | R-10 |
 | If the stale hook raises, nothing is deleted and the generation is unchanged (one transaction) | R-9, R-12 |
 | A delete and an upload started together for Alice (threads, as in BAC-33): either the upload commits first and its item is deleted, or it is rejected `STALE_GENERATION`; never an item left with the old generation | R-13 |
-| The delete endpoints work with the KEK dependency overridden to raise: no key is opened | R-12 |
+| The delete endpoints work with `accounts.open_user` patched to raise: no key is opened. (Not the KEK dependency: `current_user` resolves it for every route, to create first-time users.) | R-12 |
 | Responses conform to `openapi.yaml`: `200` body against the inline schema, `422` and `404` against `Problem` | R-12, R-15 |
 | With `caplog` at DEBUG over upload + all three delete kinds, no log record contains the test title, description or URL | R-15 |
 | No token → `401 UNAUTHENTICATED` on both endpoints | R-15 |
