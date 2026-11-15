@@ -1,5 +1,13 @@
 # BAC-43 – Delete endpoints: change log
 
+## 2026-11-15 — CI results (PR #50)
+
+**Who:** Habib (with Claude Code).
+
+**What was observed:** CI run 43714619928, `server` job (Ubuntu, PostgreSQL 14): `ruff check` clean, `pytest` 215 passed, 0 skipped. That includes the 23 tests in `test_delete_pg.py`, the 24 in `test_delete_schemas.py` and the FK-cascade catalogue test. 5 000 items with 2 events each: the range delete removed 2 495 items in 0.99 s, then `all: true` removed the other 2 505 in 0.38 s. That is fast enough, so `engagement_events` needs no `(user_id, occurred_at)` index (plan risk closed). The other jobs (api-spec, extension, dashboard, compose-smoke) also passed.
+
+**Still open:** NFR-8 wording in the Word/Excel documents; manual checks M1 to M5.
+
 ## 2026-11-15 — Code written (plan steps 1 to 6)
 
 **Who:** Habib (with Claude Code). Stacked on the spec PR #49.
