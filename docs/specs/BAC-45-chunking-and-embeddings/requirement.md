@@ -73,7 +73,7 @@ Must never happen:
 ### Chunking
 
 - **R-3** Chunk 0 is the title (`TITLE`). If the item has a non-empty description, it follows as chunks 1…n (`DESCRIPTION`). Positions are consecutive from 0. Text is cleaned of surrounding whitespace, and runs of whitespace are collapsed into one space. Empty chunks are never stored.
-- **R-4** A description longer than the chunk size is split into windows of at most **256 model tokens with a 32-token overlap**, measured with the model's own tokenizer (*proposed*; BAC-56's recall measurement may revise it). A window that isn't the last ends after the last sentence end (`.`, `!`, `?`) in its second half; if there is none, at a word boundary. The title is one chunk, cut to 500 tokens, so that with the `passage: ` prefix and the special tokens it fits the model's 512-token input.
+- **R-4** A description longer than the chunk size is split into windows of at most **256 model tokens with a 32-token overlap**, measured with the model's own tokenizer (*proposed*; BAC-56's recall measurement may revise it). A window that isn't the last ends after the last sentence end (`.`, `!`, `?`) in its second half; if there is none, at a word boundary. The next window starts at most 32 tokens earlier, at the first word start there, so no window begins or ends inside a word. (The e5 tokenizer attaches the space to the following token, so a word boundary is a token whose successor starts with a space.) The title is one chunk, cut to 500 tokens, so that with the `passage: ` prefix and the special tokens it fits the model's 512-token input.
 - **R-5** Chunking is deterministic: the same title, description, tokenizer and `CHUNKER_VERSION` always give the same chunks.
 
 ### Embeddings

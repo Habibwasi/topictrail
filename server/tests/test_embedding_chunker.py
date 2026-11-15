@@ -83,3 +83,21 @@ def test_overlap_must_be_smaller_than_the_window():
 def test_empty_title_is_refused():
     with pytest.raises(ValueError):
         chunks("   ", "text")
+
+
+def sentencepiece_spans(text: str) -> list[tuple[int, int]]:
+    """Like e5's tokenizer: each word is two pieces, and the space belongs to the next one."""
+    out = []
+    for m in re.finditer(r"\s?\S+", text):
+        s, e = m.span()
+        mid = (s + e + 1) // 2
+        out += [(s, mid), (mid, e)] if e - s > 2 else [(s, e)]
+    return out
+
+
+def test_word_boundary_with_sentencepiece_style_spans():
+    text = " ".join(["abcdef"] * 300)  # 600 pieces, no sentence ends
+    result = chunk_item("T", text, sentencepiece_spans, size=255, overlap=31)[1:]
+    for chunk in result:
+        assert chunk.text == chunk.text.strip()
+        assert all(word == "abcdef" for word in chunk.text.split()), "a word was cut"

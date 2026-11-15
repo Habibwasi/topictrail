@@ -46,7 +46,7 @@ def chunk_item(
         raise ValueError("an item always has a title")
     title_spans = token_spans(title_text)
     if len(title_spans) > title_max:
-        title_text = title_text[: title_spans[title_max - 1][1]]
+        title_text = title_text[: title_spans[title_max - 1][1]].strip()
     result = [Chunk(0, "TITLE", title_text)]
     for window in split(clean(description), token_spans, size, overlap):
         result.append(Chunk(len(result), "DESCRIPTION", window))
@@ -54,7 +54,8 @@ def chunk_item(
 
 
 def split(text: str, token_spans: TokenSpans, size: int, overlap: int) -> list[str]:
-    """Windows of at most `size` tokens; each starts `overlap` tokens before the last ended.
+    """Windows of at most `size` tokens; each starts at most `overlap` tokens before the last
+    ended, at the first word start there.
 
     A window that isn't the last ends after the last sentence end (., !, ?) in its second
     half when there is one, otherwise at the last token followed by a space (a word
@@ -69,10 +70,13 @@ def split(text: str, token_spans: TokenSpans, size: int, overlap: int) -> list[s
         end = min(start + size, len(spans))  # exclusive token index
         if end < len(spans):
             end = _boundary(text, spans, start, end)
-        windows.append(text[spans[start][0] : spans[end - 1][1]])
+        windows.append(text[spans[start][0] : spans[end - 1][1]].strip())
         if end >= len(spans):
             break
-        start = max(end - overlap, start + 1)
+        nxt = max(end - overlap, start + 1)
+        while nxt < end - 1 and not _space_after(text, spans, nxt - 1):
+            nxt += 1  # start the overlap at a word, not inside one
+        start = nxt
     return windows
 
 
@@ -82,6 +86,13 @@ def _boundary(text: str, spans: list[tuple[int, int]], start: int, end: int) -> 
         if text[spans[i][1] - 1] in ".!?":
             return i + 1
     for i in range(end - 1, half - 1, -1):
-        if spans[i + 1][0] > spans[i][1]:  # a space follows this token
+        if _space_after(text, spans, i):
             return i + 1
     return end
+
+
+def _space_after(text: str, spans: list[tuple[int, int]], i: int) -> bool:
+    # Whitespace tokenizers leave a gap between tokens; SentencePiece (e5) instead puts the
+    # space at the start of the next token ("▁owner" spans " owner").
+    next_start = spans[i + 1][0]
+    return next_start > spans[i][1] or text[next_start].isspace()

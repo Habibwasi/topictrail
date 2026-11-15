@@ -36,7 +36,8 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Title and a 100-token description give positions 0 (`TITLE`) and 1 (`DESCRIPTION`) | R-3 |
 | A 600-token description with size 256 and overlap 32 gives 3 windows, each ≤ 256 tokens; window k+1 starts with the last 32 tokens of window k | R-4 |
 | A window ends at the last sentence end (". ") inside the limit when there is one, otherwise at a word boundary | R-4 |
-| A 700-token title is cut to 512 tokens | R-4 |
+| A 700-token title is cut to `title_max` tokens (default 500) | R-4 |
+| SentencePiece-style spans (space belongs to the next piece, words split in two): no window starts or ends inside a word | R-4 |
 | The same input twice gives identical lists; changing `CHUNKER_VERSION` changes the version string | R-5 |
 
 ### `tests/test_embedding_vectors.py`

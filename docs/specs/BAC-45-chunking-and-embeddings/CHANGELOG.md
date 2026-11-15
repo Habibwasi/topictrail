@@ -4,6 +4,21 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Steps 2–3: migration, pure functions, chunker fixes from the real tokenizer
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Build steps 2 and 3. The e5 tokenizer behaves differently from the whitespace tokenizer the first tests used.
+
+**What changed:**
+- Migration `003_content_chunks` with tests (columns, the all-or-none check over the **six** embedding columns, owner-paired FK, cascade, downgrade). R-1 said "five" columns; corrected. The PostgreSQL tests run only in CI (no local PostgreSQL or Docker on this laptop).
+- `app/embedding/chunker.py`, `vectors.py`, `fingerprint.py` and their tests; `UserCipher.mac` for the keyed fingerprint.
+- **Found:** e5's tokenizer (SentencePiece) puts the space at the start of the next token (`▁owner` spans " owner"), so token spans have no gaps. The first word-boundary rule looked for gaps and would never have found one, and the overlap could start a window inside a word. Fixed: a boundary is a token whose successor starts with a space, and the overlap starts at the next word start (so it is at most 32 tokens). A new test uses SentencePiece-style spans. R-4 and `validation.md` updated.
+- The title limit is 500 tokens, not 512, to leave room for the `passage: ` prefix and special tokens (R-4).
+- Local run: ruff clean; pytest 161 passed, 35 skipped (PostgreSQL), and 2 failed in `test_crypto_kek.py`. Those 2 check POSIX file modes, which Windows doesn't have; they pass in CI on Linux and aren't touched here.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Decisions agreed
 
 **Who:** Habib (decided), with Claude Code.
