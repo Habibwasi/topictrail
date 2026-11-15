@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / "app"
-PURE = ["chunker.py", "vectors.py", "fingerprint.py", "errors.py"]
+PURE = ["chunker.py", "vectors.py", "fingerprint.py", "errors.py", "version.py"]
 FORBIDDEN = {
     "psycopg",
     "psycopg_pool",

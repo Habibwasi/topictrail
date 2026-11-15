@@ -59,7 +59,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 
 | Test | Requirement |
 |---|---|
-| Item with title and a 600-token description: job stores 4 chunks, positions 0–3, origins `TITLE, DESCRIPTION×3`, all five embedding columns set, `embedding_dim = 384` | R-3, R-4, R-6 |
+| Item with title and a 600-token description: job stores 4 chunks, positions 0–3, origins `TITLE, DESCRIPTION×3`, all six embedding columns set, `embedding_dim = 384` | R-3, R-4, R-6 |
 | Stored `text`, `embedding`, `embedding_bin` decrypt with AD `(user, "content_chunks", chunk id, field)` and fail with any other field or row id; raw bytes don't contain the title | R-15 |
 | `embedding_bin` decrypts to `binarize(embedding)` | R-15 |
 | `content_fingerprint` equals HMAC under the user's MAC key and differs from `sha256(text)`; differs between two users with the same title | R-16 |
@@ -72,25 +72,26 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Embedder records whether a transaction was open when called: never | R-14 |
 | Captured logs (`caplog`, all levels) of every test above never contain the synthetic title, description or URL (an autouse fixture); a run whose embedder fails with the text in its error message logs neither the text nor the user or item ID | R-17 |
 
-### `tests/test_sync_pg.py` (additions)
+### `tests/test_jobs_pg.py` (PostgreSQL, recording queue from `conftest.py`)
 
 | Test | Requirement |
 |---|---|
-| Upload of 3 items (1 new URL, 1 retry of an accepted id, 1 known URL with a new id): fake queue gets exactly one `enqueue_embed`, for the new item | R-7 |
-| Fake queue records `conn.info.transaction_status` at the call: idle (committed) | R-7 |
+| Upload of 4 items (1 new URL, 1 retry of an accepted id, 1 known URL with a new id, 1 excluded site): the queue gets exactly one `enqueue_embed`, for the new item | R-7 |
+| At each `enqueue_embed` call, a separate connection already sees the item (it was committed) | R-7 |
 | Commit forced to fail: 5xx, queue got nothing | R-7 |
 | Queue raises: response still 200 with the same `acceptedIds`; log record has no ids or content | R-8 |
-| Rejected item (excluded site): nothing queued | R-7 |
+| Sweep: of item A (no chunks), B (old model version), C (current), it queues A and B, not C, oldest first; respects the limit | R-9 |
+| `LocalJobQueue` behind the real upload route, with the fake embedder: after `drain()` the uploaded item has its chunks | R-7, R-21 |
 
 ### `tests/test_jobs_queue.py`
 
 | Test | Requirement |
 |---|---|
-| Sweep: of item A (no chunks), B (old model version), C (current), it queues A and B, not C; respects the limit | R-9 |
-| `LocalJobQueue`: enqueue then `drain()` runs the job; a RETRY outcome is retried at most 3 times | R-21 |
+| `LocalJobQueue`: enqueue then `drain()` runs the job; a RETRY outcome is retried at most 3 times and stops at DONE; a task that raises doesn't stop the worker and its message isn't logged | R-17, R-21 |
+| No database at start-up: the app starts, `/health` answers, uploads would go to `NoJobQueue`, which logs a warning without IDs | R-8, R-21 |
 | `CloudTasksJobQueue` with a fake client: one HTTP task, POST to `…/internal/jobs/embed-item`, OIDC token with the configured service account, body exactly `{"userId", "contentItemId"}` | R-10, R-21 |
-| `TOPICTRAIL_JOB_QUEUE` unset → local; `cloudtasks` without worker URL or service account → startup error | R-21 |
-| Importing `app.main` and calling `/health` does not load the model (fake loader counts loads) | R-23 |
+| `TOPICTRAIL_JOB_QUEUE` unset → local; an unknown value → start-up error; `cloudtasks` without worker URL or service account → start-up error (step 7) | R-21 |
+| Starting `app.main` and calling `/health` does not load the model (a counting stand-in for the loader stays at 0) | R-23 |
 
 ### `tests/test_jobs_oidc.py`
 

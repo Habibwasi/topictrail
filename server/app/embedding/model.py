@@ -17,17 +17,23 @@ from tokenizers import Tokenizer
 
 from . import vectors
 from .errors import ModelUnavailableError
+from .version import CENTRE_VERSION, MODEL_ID, MODEL_REVISION, MODEL_VERSION
 
-MODEL_ID = "intfloat/multilingual-e5-small"
-MODEL_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 MODEL_FILES = ("onnx/model.onnx", "onnx/tokenizer.json")
-CENTRE_VERSION = "centre-1"
 DIM = 384
 MAX_TOKENS = 512
 _PAD_ID = 1  # XLM-R <pad>
 
 
-__all__ = ["E5Embedder", "ModelUnavailableError", "get_embedder", "load_centre"]
+__all__ = [
+    "CENTRE_VERSION",
+    "MODEL_ID",
+    "MODEL_REVISION",
+    "E5Embedder",
+    "ModelUnavailableError",
+    "get_embedder",
+    "load_centre",
+]
 
 
 def load_centre() -> np.ndarray:
@@ -60,11 +66,7 @@ class E5Embedder:
         # `scripts/compute_centre.py` builds the centre itself, so it can skip loading it.
         self.centre = load_centre() if with_centre else None
 
-    @property
-    def model_version(self) -> str:
-        from .chunker import CHUNKER_VERSION
-
-        return f"{MODEL_REVISION[:12]}|{CENTRE_VERSION}|{CHUNKER_VERSION}"
+    model_version = MODEL_VERSION
 
     def token_spans(self, text: str) -> list[tuple[int, int]]:
         encoding = self._tokenizer.encode(text, add_special_tokens=False)

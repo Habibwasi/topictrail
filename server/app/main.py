@@ -5,11 +5,14 @@ from fastapi import FastAPI
 
 from . import db, problems
 from .api.routes import router
+from .jobs import runtime as jobs
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    jobs.start()
     yield
+    jobs.stop()
     db.close_pool()
 
 

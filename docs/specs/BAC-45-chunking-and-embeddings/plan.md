@@ -20,7 +20,8 @@ server/
       fake.py                         # R-24: deterministic fake with the model's interface
     jobs/
       __init__.py
-      queue.py                        # R-21: JobQueue, LocalJobQueue, CloudTasksJobQueue, get_queue()
+      queue.py                        # R-21: JobQueue, LocalJobQueue, NoJobQueue
+      runtime.py                      # R-21: start/stop from the lifespan, get_queue() for the route
       embed_item.py                   # R-11 … R-14: the job; returns DONE | RETRY
       sweep.py                        # R-9
       oidc.py                         # R-22: Cloud Tasks token check
@@ -39,6 +40,7 @@ server/
     test_embedding_vectors.py
     test_embedding_purity.py
     test_jobs_queue.py
+    test_jobs_pg.py
     test_jobs_oidc.py
     test_embed_item_pg.py
     test_embedding_model.py           # marked `model`, R-24
@@ -76,11 +78,13 @@ Extend `test_migrations.py`: the columns, checks and constraints exist; `down` r
 - Tests: first run stores the expected chunks; a second run changes nothing (same `id`s and `embedded_at`); two concurrent runs leave one set; the item is deleted between steps 3 and 4 and nothing is stored; a destroyed key gives DONE; a database error gives RETRY; captured logs never contain the synthetic title.
 
 ### Step 6 – Queue, sweep, upload hook (2.5 h) — R-7 … R-10, R-21
-- `UploadResult.new_item_ids`. `_store` returns whether it inserted a row.
+- `UploadResult.new_item_ids`. `_store` returns the item's id when it inserted a row.
 - Route: call `queue.enqueue_embed` for each new item after `upload_items` returns. Catch and log queue errors (R-8).
-- `LocalJobQueue`: a `queue.Queue` and one daemon thread with its own pooled connection. It retries RETRY outcomes up to 3 times with a back-off. `drain()` for tests.
-- `sweep.find_items(conn, current_version, limit)`, which runs across all users (internal only), and `sweep.run(queue)`.
-- Tests: an upload with one new item, one retry and one merge queues exactly one job, and only after commit (a fake queue records whether a transaction was open). A failed commit queues nothing. A queue error still returns 200. The sweep finds items without chunks and items with an old model version, and skips current ones.
+- `LocalJobQueue`: a `queue.Queue` and one daemon thread that takes connections from the pool. It retries RETRY outcomes up to 3 times with a back-off. `drain()` for tests. `NoJobQueue` drops jobs with a warning when there is no database at start-up.
+- `jobs/runtime.py`: `start()`/`stop()` from the app's lifespan, and `get_queue()` as the route's dependency. In local mode, `start()` queues the sweep on the worker thread.
+- `embedding/version.py` holds `MODEL_VERSION`, so the sweep knows the current version without importing ONNX Runtime (R-23).
+- `sweep.find_items(conn, current_version, limit)`, which runs across all users (internal only), and `sweep.run(connect, queue, version)`.
+- Tests: an upload with one new item, one retry, one merge and one excluded site queues exactly one job, and only after commit (the recording queue checks from a second connection that the item is visible). A failed commit queues nothing. A queue error still returns 200. The sweep finds items without chunks and items with an old model version, and skips current ones. The local runner behind the real route stores chunks.
 
 ### Step 7 – Cloud Tasks adapter and internal endpoints (2 h) — R-10, R-21, R-22, Decisions 4 and 5
 - `CloudTasksJobQueue` (`google-cloud-tasks`): an HTTP POST task to `${TOPICTRAIL_WORKER_URL}/internal/jobs/embed-item` with an OIDC token for `TOPICTRAIL_TASKS_SERVICE_ACCOUNT`. The body is `{userId, contentItemId}`. The task name is not set, so a retry of the same item is allowed.

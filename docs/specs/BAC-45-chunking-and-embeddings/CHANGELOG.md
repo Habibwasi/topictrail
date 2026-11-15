@@ -4,6 +4,22 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — Step 6: queue, sweep and upload hook
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Plan step 6: new items must reach the job after their upload commits, and items whose job was lost must be found again (R-7 to R-10, R-21).
+
+**What changed:**
+- `UploadResult.new_item_ids`. The upload route queues one `embed_item` job per newly inserted item after `upload_items` has returned, which is after the commit. A queue error is logged by type only and the upload still answers 200 (R-8).
+- `app/jobs/queue.py`: the `JobQueue` protocol, `LocalJobQueue` (one daemon thread, up to 3 retries with a back-off) and `NoJobQueue` (used when there is no database at start-up; it drops jobs with a warning). `app/jobs/runtime.py` starts and stops the queue from the app's lifespan and queues the sweep once at start-up. `TOPICTRAIL_JOB_QUEUE` must be `local` (the default) or `cloudtasks`; the Cloud Tasks side comes in step 7.
+- `app/jobs/sweep.py`: `find_items` returns items without chunks of the current `embedding_model_version`, oldest first, up to 500, across all users.
+- `app/embedding/version.py` holds `MODEL_VERSION`, so the sweep needs no ONNX Runtime import (R-23).
+- Tests: `test_jobs_pg.py` (upload hook, committed-before-queued check from a second connection, failed commit, queue failure, sweep, the local runner end to end) and `test_jobs_queue.py` (retries, a crashing task, configuration, start-up without a database and without loading the model). The `api` fixture now uses a recording queue.
+- Step 5 in CI: 15 of 16 job tests passed against PostgreSQL on the first run. The failure was in the test itself: the 600th synthetic word ends with a full stop, so the last chunk ends in `zq599.`. The test now also checks the exact count of 4 chunks, as `validation.md` predicted. Validation still said "five" embedding columns in one row; corrected to six.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 5: chunk repository and the `embed_item` job
 
 **Who:** Habib (with Claude Code).

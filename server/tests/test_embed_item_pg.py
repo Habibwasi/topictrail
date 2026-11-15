@@ -115,7 +115,7 @@ def test_first_run_stores_encrypted_chunks_with_embeddings(api) -> None:
     rows = chunk_rows(api, item_id)
     assert [r[1] for r in rows] == list(range(len(rows)))
     assert [r[2] for r in rows] == ["TITLE"] + ["DESCRIPTION"] * (len(rows) - 1)
-    assert len(rows) >= 3  # 600 whitespace tokens in 256-token windows
+    assert len(rows) == 4  # 600 whitespace tokens: windows end at sentence ends 239, 439, 599
 
     cipher = cipher_for(api, user_id)
     texts = [
@@ -123,7 +123,7 @@ def test_first_run_stores_encrypted_chunks_with_embeddings(api) -> None:
         for r in rows
     ]
     assert texts[0] == TITLE
-    assert texts[1].startswith("zq0 ") and texts[-1].endswith("zq599")
+    assert texts[1].startswith("zq0 ") and texts[-1].endswith("zq599.")
     expected = fake.embed_passages(texts)
     for row, text, vector in zip(rows, texts, expected, strict=True):
         chunk_id, origin = row[0], row[2]
