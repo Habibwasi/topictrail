@@ -4,6 +4,32 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-16 — Step 9 (part): job log lines reach the container log
+
+**Who:** Habib (with Claude Code).
+
+**Why:** While preparing M1–M5 in Docker, `docker compose logs api` showed only warnings and errors. Nothing configured the app's `topictrail.*` loggers, and uvicorn configures only its own, so INFO lines such as `job=sweep outcome=done …` were dropped. M3 expects that line, and Cloud Run would have lost it too.
+
+**What changed:**
+- `server/logging.json`: uvicorn's log config, which keeps uvicorn's own output and adds `topictrail` at INFO, printed as `INFO topictrail.jobs job=… outcome=…`.
+- `server/Dockerfile` copies it and starts uvicorn with `--log-config logging.json`. Logging under pytest is unchanged, so the R-17 `caplog` checks still see every level.
+- `server/tests/test_logging_config.py` applies the config in a subprocess: the sweep's INFO line is printed, DEBUG is not, and the image uses the file.
+- Checked in Compose: after a rebuild, start-up logs `INFO topictrail.jobs job=sweep outcome=done found=0 queued=0`.
+- **M1–M5 run and passed**, in Docker Compose with real Firebase sign-in from the extension's dev build. Details are in `validation.md` §4. In short:
+  - M1: one encrypted `TITLE` chunk with the model columns filled.
+  - M2: a re-capture of the same URL stored nothing new.
+  - M3: the start-up sweep logged `found=1 queued=1` and rebuilt the chunk.
+  - M4: deleting the item cascaded to its chunk.
+  - M5: no content or IDs in the logs.
+  The `clientItemId`-resend part of M2 is covered by `test_jobs_pg.py`, not by hand.
+- The data was one public YouTube video, not synthetic, deleted in M4. The extension captured no description for it, which is a capture-side finding, not BAC-45.
+- Throughput with the database is still open: both job times measured (4.5 s and 1.9 s) include loading the model.
+- Setup notes for anyone repeating this:
+  - The api needs `FIREBASE_PROJECT_ID` and Application Default Credentials. We used `gcloud auth application-default login` plus `set-quota-project topictrail`, mounted read-only through a local Compose override that is not in the repo.
+  - The extension must be the dev build (`.output/chrome-mv3-dev`) with `WXT_API_BASE_URL=http://127.0.0.1:8000`. An older unpacked `chrome-mv3` build has the same extension ID but still uploads to the mock on port 4010.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 9 (part): throughput of the job's own work; M8
 
 **Who:** Habib (with Claude Code).

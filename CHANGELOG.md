@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-16 — BAC-45: the API container logs job lines
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The app's INFO logs (job names, outcomes, counts) never reached the container log, because only uvicorn's loggers were configured. Manual check M3 relies on them.
+
+**What changed:** `server/logging.json` (new) and `server/Dockerfile` start uvicorn with that log config. New test `server/tests/test_logging_config.py`. BAC-45 manual checks M1–M5 were then run in Docker with real sign-in from the extension, and all passed (`docs/specs/BAC-45-chunking-and-embeddings/validation.md` §4). Detail in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
 
 **Who:** Habib (with Claude Code). Samuel reviews it in PR #48.

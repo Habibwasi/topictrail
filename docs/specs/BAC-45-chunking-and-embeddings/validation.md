@@ -193,13 +193,27 @@ Image size (M7, CI 2026-11-15): `topictrail-api:local` is **1.41 GB**, of which 
 
 Decryption, fingerprints and encryption cost little next to the model. The database part (two connections, one locked write) still needs a measurement in Docker (M1).
 
+### Manual checks M1–M5 (2026-11-16)
+
+Docker Compose on the step 1 laptop (Docker 29.9.2, Compose 5.6.1), local KEK, a fresh database. Real sign-in: a Compose override gave the api container `FIREBASE_PROJECT_ID=topictrail` and gcloud Application Default Credentials (read-only). The extension's dev build (`npm run dev`) uploaded to `http://127.0.0.1:8000`. Captured data: one public YouTube video watched for the check, which is not synthetic. Its title and description are stored encrypted, and the item was deleted in M4.
+
+| # | Result |
+|---|---|
+| M1 | **Pass.** The extension's upload returned 200, then `job=embed_item outcome=done reason=stored duration_ms=4548`; that duration includes loading the model, since it was the process's first job. One chunk: position 0, `TITLE`, `intfloat/multilingual-e5-small`, `614241f622f5\|centre-1\|chunker-1`, dim 384. The extension sent no description for this video, so there is no `DESCRIPTION` chunk (R-3). `text`, `embedding` and `embedding_bin` are 65, 1569 and 81 bytes: Tink ciphertext with a shared 5-byte key prefix, not valid UTF-8. `embedding` is 1536 + 33 bytes and `embedding_bin` is 48 + 33 bytes. Captured 16:53:06.7, embedded 16:53:17.0; most of the gap is the extension's 10 s sync delay. |
+| M2 | **Pass** (new capture of the same URL). Watching the same video again gave an upload with 200 and no job. The same item was updated (`last_captured_at` 16:55:36, 2 events). The chunk `id` and `embedded_at` (16:53:17.048107) were unchanged. Sending the same `clientItemId` again can't be triggered from the extension UI; `test_jobs_pg.py` covers it. |
+| M3 | **Pass.** `DELETE FROM content_chunks` (the item stayed), then `docker compose restart api`. The log showed `job=sweep outcome=done found=1 queued=1` and `job=embed_item outcome=done reason=stored duration_ms=1928` (that duration includes loading the model). The chunk was rebuilt about 4 s after the restart, with a new `id` and the same position, origin and model version. Before the logging fix of 2026-11-16, this INFO line did not reach the container log. |
+| M4 | **Pass.** Deleting the `content_items` row removed its chunk and events (0 / 0 / 0). |
+| M5 | **Pass.** The full api log (28 lines) has only uvicorn request lines (method, path, status) and `job=… outcome=… reason=… duration_ms=… found=… queued=…`. A search for the video ID, `youtube`, `watch?`, the item and chunk IDs, the account email and vector-like numbers found nothing. |
+
+Side finding for the extension (not BAC-45): for this video the YouTube content script captured no description (`readDescription`).
+
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15; decision 6 pending review)
 - [x] Model choice justified with the §4 comparison (2026-11-15)
 - [x] All automated tests in section 2 written and passing (CI run 43730904012: 258 passed; `-m model`: 5 passed locally)
-- [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md` (M6, M7, M8 done 2026-11-15; M1–M5 need Docker)
-- [ ] Throughput recorded in §4 (model alone and the job's own work: done 2026-11-15; with the database: needs Docker, M1)
+- [x] Manual checks M1–M8 run and recorded in `CHANGELOG.md` (M6, M7, M8 done 2026-11-15; M1–M5 done 2026-11-16, see §4)
+- [ ] Throughput recorded in §4 (model alone and the job's own work: done 2026-11-15; with the database: still open. The two M1/M3 job times include loading the model, so they are not a throughput figure)
 - [x] Class diagram v3, data schema and `server/README.md` updated (2026-11-15)
 - [x] Feature and top-level `CHANGELOG.md` entries written (2026-11-15)
 - [x] CI green (2026-11-15, all five jobs)

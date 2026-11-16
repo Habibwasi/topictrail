@@ -12,6 +12,9 @@ ENV HF_HUB_OFFLINE=1
 COPY pyproject.toml ./
 COPY app ./app
 COPY migrations ./migrations
+# The app's own loggers (`topictrail.*`) at INFO; without this only warnings reach the
+# container log (BAC-45 M3/M5). Only job names, outcomes and counts are logged (R-17).
+COPY logging.json ./
 RUN pip install --no-cache-dir .
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--log-config", "logging.json"]

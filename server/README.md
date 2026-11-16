@@ -26,6 +26,7 @@ After an upload commits, each newly inserted item gets one `embed_item` job. The
 - **The job** (`app/jobs/embed_item.py`) is idempotent: if the stored chunks already match, it changes nothing. Otherwise it replaces them in one transaction that locks the item. Missing rows, a destroyed key or an undecryptable item end the job without a retry; database or model trouble ends it with a retry. Logs carry the job name, the outcome, a fixed reason and the duration only.
 - **The queue** (`TOPICTRAIL_JOB_QUEUE`):
   - `local` (the default, used by Compose) runs jobs on one background thread and runs the sweep once at start-up.
+- **Logs:** the image starts uvicorn with `logging.json`, which prints the app's `topictrail.*` loggers at INFO (for example `INFO topictrail.jobs job=sweep outcome=done found=1 queued=1`). Job logs hold only job names, outcomes, counts and durations, never content or IDs (R-17).
   - `cloudtasks` creates Cloud Tasks HTTP tasks, and mounts `POST /internal/jobs/embed-item` and `POST /internal/jobs/sweep-embeddings`. Both accept only a Google OIDC token for the tasks service account.
 - **The sweep** (`app/jobs/sweep.py`) queues items that have no chunks of the current model version. That covers lost jobs, items stored before BAC-45, and model changes.
 - **Pure rules** (`app/embedding/chunker.py`, `vectors.py`, `fingerprint.py`, `version.py`) import no database, network or model library; a test checks this. CI tests use `FakeEmbedder`.
