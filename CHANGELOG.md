@@ -4,6 +4,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-16 — Merge main into the dashboard fix
+
+**Who:** Copilot, on the dashboard fix PR.
+
+**Why:** The PR conflicted with the BAC-9 changes merged into `main`.
+
+**What changed:** Kept both sets of changelog entries when merging `main`.
+
+**Backup:** Git history.
+
+## 2026-11-12 — Dashboard: Firebase sign-in crash fix, dev API proxy, friendly load errors
+
+**Who:** Samuel, dashboard fix PR.
+
+**Why:** The dashboard rendered a blank page: `firebase@12.19.0` resolves `@firebase/app@0.16.2` while `@firebase/auth` resolves `0.16.5`, so `getAuth` threw "Component auth has not been registered yet" against a second component registry. After that, `loadItems` fetched `/v1/items` from the Vite dev server itself, got the SPA `index.html` fallback and surfaced a raw `Unexpected token '<'` JSON parse error.
+
+**What changed:**
+- `dashboard/package.json` / `package-lock.json`: pins `@firebase/app@0.16.2` as a direct dependency so `firebase/app` and `firebase/auth` share one component registry. If a later `firebase` upgrade splits the versions again, npm errors loudly instead of silently breaking auth.
+- `dashboard/vite.config.ts`: dev proxy sends `/v1` to the local FastAPI server on `localhost:8000`.
+- `dashboard/src/items.ts`: unreachable API and non-JSON responses now show friendly messages instead of raw parse/network errors.
+- `dashboard/src/items.test.ts`: covers the HTML-response, unreachable-server and happy paths.
+
+---
+
 ## 2026-11-11 — BAC-9: manual test harness for the real-article checks
 
 **Who:** Habib (with Claude Code), on Samuel's PR #31.
