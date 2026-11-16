@@ -207,13 +207,31 @@ Docker Compose on the step 1 laptop (Docker 29.9.2, Compose 5.6.1), local KEK, a
 
 Side finding for the extension (not BAC-45): for this video the YouTube content script captured no description (`readDescription`).
 
+### Throughput with the database (2026-11-16)
+
+`scripts/bench_embeddings.py --database` runs the real `embed_item.run` once per item against the Compose PostgreSQL 14. That includes both connections from the pool, the item lock and the chunk write. It creates one synthetic user with throw-away local keys and inserts the same 200 synthetic items as step 9 (seed 45, 2.06 chunks per item). It deletes the user at the end, and with it the items and chunks; afterwards no bench rows were left. Every job ended `DONE` with its chunks stored.
+
+The setup was the api container, not the Windows venv of step 9: Python 3.12.16, onnxruntime 1.32.0, Docker Desktop with 12 CPUs and 16 GB, on the same i7-10850H laptop. To compare like with like, the no-database mode was run in the same container.
+
+| Mode (same container) | Threads | Throughput | Per item, median | Per item, p95 |
+|---|---|---|---|---|
+| Job's own work, no database | all (12) | 1013 items/min | 26 ms | 165 ms |
+| Full job with database | all (12) | 848 / 950 items/min (two runs) | 35 / 34 ms | 182 / 171 ms |
+| Job's own work, no database | 1 | 414 items/min | 52 ms | 419 ms |
+| Full job with database | 1 | 393 items/min | 58 ms | 443 ms |
+
+**Findings**
+1. **The database adds about 6–9 ms per item** (median), or 5–15% of throughput. The model still dominates. Run-to-run variation is about ±6%, as the two all-thread runs show.
+2. **The container is faster than the Windows venv** (414 vs 327 items/min with 1 thread, without the database). That's Linux with Python 3.12 against Windows with Python 3.14, so step 9's Windows figures are a conservative bound.
+3. **For BAC-54:** one Cloud Run instance on 1 vCPU should manage roughly 350–400 items/min, if its CPU is comparable. That is far more than one user's capture rate. This is a laptop figure; Cloud Run CPUs and the network round trip to Cloud SQL still need measuring there.
+
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15; decision 6 pending review)
 - [x] Model choice justified with the §4 comparison (2026-11-15)
 - [x] All automated tests in section 2 written and passing (CI run 43730904012: 258 passed; `-m model`: 5 passed locally)
 - [x] Manual checks M1–M8 run and recorded in `CHANGELOG.md` (M6, M7, M8 done 2026-11-15; M1–M5 done 2026-11-16, see §4)
-- [ ] Throughput recorded in §4 (model alone and the job's own work: done 2026-11-15; with the database: still open. The two M1/M3 job times include loading the model, so they are not a throughput figure)
+- [x] Throughput recorded in §4 (model alone and the job's own work: done 2026-11-15; with the database: done 2026-11-16, 848–950 items/min on all threads and 393 on 1 thread, in Docker)
 - [x] Class diagram v3, data schema and `server/README.md` updated (2026-11-15)
 - [x] Feature and top-level `CHANGELOG.md` entries written (2026-11-15)
 - [x] CI green (2026-11-15, all five jobs)

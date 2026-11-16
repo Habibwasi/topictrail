@@ -4,6 +4,23 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-16 — Step 9: throughput with the database
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last open item in the definition of done. The M1/M3 job times included loading the model, so they could not serve as a throughput figure.
+
+**What changed:**
+- `server/scripts/bench_embeddings.py` gains `--database`. It runs the real `embed_item.run` per item against PostgreSQL: both round trips, the item lock and the write. It uses one synthetic user with throw-away keys, deleted at the end. The no-database mode is unchanged; both modes now share one report function.
+- Run inside the api container against the Compose database, 200 synthetic items, 2.06 chunks per item:
+  - All threads: **848 / 950 items/min** with the database (two runs), against 1013 without.
+  - 1 thread: **393 items/min** with the database, against 414 without.
+  - The database adds about 6–9 ms per item at the median.
+- The container measures faster than step 9's Windows venv (414 vs 327 items/min, 1 thread, no database), so the Windows figures are conservative.
+- Recorded in `validation.md` §4, and the definition of done is now fully ticked.
+
+**Backup:** Git history.
+
 ## 2026-11-16 — Step 9 (part): job log lines reach the container log
 
 **Who:** Habib (with Claude Code).

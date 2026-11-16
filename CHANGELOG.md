@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-16 — BAC-45: throughput with the database
+
+**Who:** Habib (with Claude Code).
+
+**Why:** It was the last unticked item in BAC-45's definition of done.
+
+**What changed:** `server/scripts/bench_embeddings.py --database` times the real job, database included, with one synthetic user that is deleted afterwards. In Docker on the laptop: 848–950 items/min on all threads and 393 items/min on 1 thread. The database adds about 6–9 ms per item. Recorded in `docs/specs/BAC-45-chunking-and-embeddings/validation.md` §4, with detail in that feature's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-16 — BAC-45: the API container logs job lines
 
 **Who:** Habib (with Claude Code).
