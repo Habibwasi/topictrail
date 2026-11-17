@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-16 — Merge main into the dashboard fix
+
+**Who:** Copilot, on the dashboard fix PR.
+
+**Why:** The PR conflicted with the BAC-9 changes merged into `main`.
+
+**What changed:** Kept both sets of changelog entries when merging `main`.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — BAC-47: Cloud KMS backend for per-user keys
 
 **Who:** Habib (with Claude Code). Decisions 1–2 agreed by Habib; Decisions 3–6 await Samuel's review.
@@ -24,6 +34,53 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - **BAC-29 spec:** R-12's "the real adapter disables the key version first" is marked as superseded, with the reason.
 - **`OVERVIEW.md`:** BAC-47 is in the specs list, and there is a to-do to run the KMS setup and the live checks.
 - **Not done yet:** the live test and manual checks M1–M9 have not been run against real KMS (no project setup or `gcloud` on the build machine).
+
+**Backup:** Git history.
+
+## 2026-11-12 — Dashboard: Firebase sign-in crash fix, dev API proxy, friendly load errors
+
+**Who:** Samuel, dashboard fix PR.
+
+**Why:** The dashboard rendered a blank page: `firebase@12.19.0` resolves `@firebase/app@0.16.2` while `@firebase/auth` resolves `0.16.5`, so `getAuth` threw "Component auth has not been registered yet" against a second component registry. After that, `loadItems` fetched `/v1/items` from the Vite dev server itself, got the SPA `index.html` fallback and surfaced a raw `Unexpected token '<'` JSON parse error.
+
+**What changed:**
+- `dashboard/package.json` / `package-lock.json`: pins `@firebase/app@0.16.2` as a direct dependency so `firebase/app` and `firebase/auth` share one component registry. If a later `firebase` upgrade splits the versions again, npm errors loudly instead of silently breaking auth.
+- `dashboard/vite.config.ts`: dev proxy sends `/v1` to the local FastAPI server on `localhost:8000`.
+- `dashboard/src/items.ts`: unreachable API and non-JSON responses now show friendly messages instead of raw parse/network errors.
+- `dashboard/src/items.test.ts`: covers the HTML-response, unreachable-server and happy paths.
+
+---
+
+## 2026-11-11 — BAC-9: manual test harness for the real-article checks
+
+**Who:** Habib (with Claude Code), on Samuel's PR #31.
+
+**Why:** BAC-9 R5 needs 5–10 checks on real articles, and the probe is not part of the extension build.
+
+**What changed:** `extension/poc/webpage-engagement/harness.ts`: an overlay showing the probe's live dwell, depth, focus, idle and qualified state, bundled with esbuild and pasted into the DevTools console. Steps and expected results are in the PoC README; BAC-9 `validation.md` R5 points to it. Details: `docs/specs/BAC-9-webpage-engagement/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-9: probe no longer qualifies pages without user input; aligned with merged BAC-7
+
+**Who:** Habib (with Claude Code), on Samuel's PR #31.
+
+**Why:** PR #31 review found two ways a page could qualify without the user reading it. Browsers mark every `scroll` event as trusted, including scroll restoration on reload, so a reload alone gave depth and 30 s of dwell. The page height was measured only on scroll, so a page that grew after load stayed "fully scrolled". BAC-7 (#12) is now merged, and the probe's rule version and missing R-10 sampling did not match it.
+
+**What changed:**
+- `extension/poc/webpage-engagement/`: a scroll counts as activity and depth only within 2 s of direct input (`pointerdown`, `keydown`, `wheel`, `touchmove`) or while a pointer is held. Other scrolls and the starting position only update geometry. The page is re-measured every second, which also keeps a capped in-memory scroll trace (R-10). Rule version is `web-dwell-scroll-v1`. `observeCurrentPage` returns `{ stop, scrollTrace }`.
+- New `browserAdapter.test.ts` (9 tests; 5 of them fail on the previous adapter) and one more probe test.
+- BAC-9 `requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md` and the PoC README updated to match; the two 2026-11-09 BAC-9 entries below moved into date order.
+
+**Backup:** Git history.
+
+## 2026-11-11 — BAC-9: engagement probe review fixes (activity, focus, R-7)
+
+**Who:** Samuel (with T3/Devin).
+
+**Why:** PR #31 review against the merged BAC-7 spec: R-6 counts scroll, mouse move, key and touch as activity and needs a focused window; R-7 counts a window-fitting page as scrolled; a document shrink plus a small scroll could inflate depth to 1.
+
+**What changed:** `extension/poc/webpage-engagement/`: trusted scroll and a 1-second-throttled `pointermove` now count as activity; dwell requires `visible` **and** `hasFocus()`; scroll depth is measured against the largest scrollable range seen, reports `1` for window-fitting pages and `null` only before any measurement. Tests and README updated (5/5 pass).
 
 **Backup:** Git history.
 
@@ -221,6 +278,26 @@ Still open: the full source and citation check, and the open questions in the PR
 **Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
 
 **What changed:** `server/app/accounts.py` looks the identity up again after that error and returns the account if it now exists. A new test triggers the case every time, and the BAC-33 `validation.md` has a new row for it. Details: `docs/specs/BAC-33-sync-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-09 — Implement isolated BAC-9 engagement probe
+
+**Who:** Samuel.
+
+**Why:** Verify the provisional webpage-engagement logic without enabling collection or upload.
+
+**What changed:** Added the standalone `extension/poc/webpage-engagement/` observer, deterministic tests and usage/limitations notes. Updated the BAC-9 plan and validation status. Real-article checks remain pending.
+
+**Backup:** Git history.
+
+## 2026-11-09 — BAC-9 webpage engagement proposal
+
+**Who:** Samuel.
+
+**Why:** Prepare the webpage proof of concept while its engagement thresholds are under review.
+
+**What changed:** Added a draft requirements, plan and validation package. It does not capture, store or upload data.
 
 **Backup:** Git history.
 
