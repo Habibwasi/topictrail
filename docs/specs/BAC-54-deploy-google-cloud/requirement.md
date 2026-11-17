@@ -40,6 +40,8 @@ Must never happen:
 5. **Port.** The image listens on 8000; Cloud Run defaults to 8080. Deploy with `--port 8000`.
 6. **Hosting has a 60 s limit for requests to Cloud Run.** This is fine for the current endpoints. Jobs don't pass through Hosting.
 7. **Linking billing moves Firebase to the Blaze plan.** Free quotas still apply; usage above them is charged to the same trial credit and is covered by the budget alert (R-21).
+8. **The sweep needs a scheduler.** BAC-45 runs the embedding sweep at start-up locally. In production it expects BAC-54 to call `/internal/jobs/sweep-embeddings` from Cloud Scheduler (R-12a).
+9. **Cloud Build stages the uploaded source in a US bucket by default.** It holds our source code only, with no captured content, so R-1 isn't affected. The build itself runs in `europe-west1`.
 
 ## 3. In scope
 
@@ -75,7 +77,7 @@ Must never happen:
 
 - **R-3** The API image is built from `server/Dockerfile` (the model baked in) and stored in Artifact Registry, tagged with the git commit SHA. The deploy refuses a dirty working tree, so every running image matches a commit.
 - **R-4** The Cloud Run service runs as a dedicated service account `topictrail-api` with only: Cloud SQL Client, Secret Manager accessor on its own secrets, the BAC-47 `topictrailKeyUser` role on the `topictrail-users` ring only, Cloud Tasks enqueuer on the queue, permission to act as the tasks service account (to sign task OIDC tokens), and Firebase Authentication Viewer (token revocation check, BAC-31). It has no Editor or Owner role.
-- **R-5** The service is configured with `TOPICTRAIL_KEK_BACKEND=gcp-kms` and the production ring, `TOPICTRAIL_JOB_QUEUE=cloudtasks`, `FIREBASE_PROJECT_ID=topictrail`, `TOPICTRAIL_TASKS_AUDIENCE` set to the service URL, and `DATABASE_URL` from Secret Manager. The local KEK directory is never set.
+- **R-5** The service is configured with `TOPICTRAIL_KEK_BACKEND=gcp-kms` and `TOPICTRAIL_KMS_KEY_RING` (the production ring), `TOPICTRAIL_JOB_QUEUE=cloudtasks`, `TOPICTRAIL_TASKS_QUEUE` (full queue name), `TOPICTRAIL_WORKER_URL` (the service's own `https://<service>-<project number>.<region>.run.app` URL, which is also the token audience), `TOPICTRAIL_TASKS_SERVICE_ACCOUNT`, `FIREBASE_PROJECT_ID=topictrail`, and `DATABASE_URL` from Secret Manager. The local KEK directory is never set.
 - **R-6** Container port 8000; size *proposed* 1 vCPU, 2 GiB, min instances 0, max instances 2, concurrency 20. Revised from the BAC-45 throughput numbers and the cold-start check (M9).
 
 ### Database
@@ -89,6 +91,7 @@ Must never happen:
 
 - **R-11** One Cloud Tasks queue `topictrail-jobs` in the region, with a bounded retry policy (*proposed* max 5 attempts, back-off 10 s to 5 min).
 - **R-12** Tasks call the service with an OIDC token for a separate service account `topictrail-tasks`, the only identity allowed by the BAC-45 OIDC check. A request to `/internal/jobs/*` without that token gets 401 in production.
+- **R-12a** A Cloud Scheduler job `topictrail-sweep` in the region calls `POST /internal/jobs/sweep-embeddings` with an OIDC token for `topictrail-tasks`, *proposed* hourly. BAC-45 left this wiring to BAC-54 (`app/jobs/sweep.py`); without it, jobs lost between a commit and the queue call are never retried.
 
 ### Dashboard and API route
 
@@ -110,7 +113,7 @@ Must never happen:
 ### Secrets and spending
 
 - **R-20** No secret appears in the repository, the image, the scripts' output, or Cloud Run's plain environment variables. Secrets come from Secret Manager references.
-- **R-21** A budget on the billing account warns both of us by email at 50 %, 90 % and 100 % of €25 per month.
+- **R-21** A budget filtered to project `topictrail` sends an email at 50 %, 90 % and 100 % of 25 a month, in the billing account's currency (€25 if the account is in euros). Budget emails go to the billing account's admins, i.e. Habib's billing account. Samuel isn't on it, so Habib forwards any alert to him.
 
 ### Guide and scripts
 

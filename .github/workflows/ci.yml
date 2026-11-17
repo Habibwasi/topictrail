@@ -81,6 +81,9 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - name: shellcheck deploy scripts (BAC-54 R-24)
+        working-directory: server/deploy
+        run: shellcheck --shell=bash -x setup.sh deploy.sh lib.sh env
 
   compose-smoke:
     runs-on: ubuntu-latest

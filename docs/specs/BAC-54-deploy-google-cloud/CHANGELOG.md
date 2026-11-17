@@ -1,5 +1,27 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 5: deploy scripts (written, not yet run)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Every resource has to be created the same way for both of us, and safe to re-run (R-22).
+
+**What changed:**
+- New `server/deploy/env` (names and sizes only), `lib.sh` (helpers; every `gcloud` call is pinned to the project and runs `--quiet`), `setup.sh` (8 one-time sections, each creating its resource only if missing) and `deploy.sh` (clean-tree check → Cloud Build in `europe-west1` → migrate job with `--wait` → service → Scheduler sweep → `/health`). New `server/.gcloudignore`. New CI step: `shellcheck` on the scripts.
+- `setup.sh` generates the database password with `openssl rand -hex 24`, passes it once to `gcloud sql users create`, and pipes the full `DATABASE_URL` into Secret Manager. It never prints it. If the user exists but the secret doesn't, it stops instead of making a second password.
+- The IAM grants follow R-4. Only `cloudsql.client` and `firebaseauth.viewer` are at project level, because they can't be scoped further. The KMS role is on the ring, the enqueuer role on the queue, the secret accessor on the secret, and "act as" on the tasks account.
+
+**Found while writing:**
+- PostgreSQL 16 on Cloud SQL defaults to the Enterprise Plus edition, which has no shared-core tiers, so the script passes `--edition=ENTERPRISE`. Without it, `db-f1-micro` would be refused.
+- The app reads `TOPICTRAIL_WORKER_URL`, `TOPICTRAIL_TASKS_QUEUE` and `TOPICTRAIL_TASKS_SERVICE_ACCOUNT` (BAC-45 `cloud_tasks.py`), and the audience defaults to the worker URL. The spec had named only `TOPICTRAIL_TASKS_AUDIENCE`, so R-5 is corrected.
+- Cloud Run URLs are deterministic (`https://<service>-<project number>.<region>.run.app`). The worker URL is computed before the first deploy, so no second pass is needed, and `deploy.sh` stops if the service doesn't report that URL.
+- The production sweep needs a caller: BAC-45 left Cloud Scheduler to BAC-54. New R-12a and check M17.
+- Budget emails go only to the billing account's admins, so R-21 now says Habib forwards alerts to Samuel. The amount is in the billing account's currency.
+- `gcloud artifacts repositories set-cleanup-policies` has no `--no-dry-run` (found by checking every flag against `--help` on Cloud SDK 593.0.0). Leaving out `--dry-run` means the policy really deletes.
+- Cloud Build stages the uploaded source in a US bucket by default. That's source code only, so it doesn't affect R-1; noted in requirement section 2.
+
+**Results:** `shellcheck` clean (koalaman/shellcheck:stable). `bash -n` OK on both scripts. All 52 gcloud flags used were found in `--help`. `gcloud meta list-files-for-upload server` lists only the app, migrations, scripts, Dockerfile, `logging.json`, `pyproject.toml` and the README. **Nothing has been run against Google Cloud yet;** that is step 6.
+
 ## 2026-11-17 — Steps 3 and 4: Hosting rewrite; PostgreSQL 16
 
 **Who:** Habib (with Claude Code).

@@ -1,0 +1,52 @@
+# BAC-54: names and sizes for the Google Cloud deployment. Sourced by setup.sh and deploy.sh.
+# Resource names and sizes only: no passwords or keys. The database URL lives only in Secret Manager.
+# shellcheck shell=bash disable=SC2034
+
+PROJECT=topictrail                 # the Firebase project (Decision 1)
+REGION=europe-west1                # every regional resource (R-1)
+
+# Cloud Run
+SERVICE=topictrail-api             # also named in dashboard/firebase.json
+MIGRATE_JOB=topictrail-migrate
+CPU=1                              # proposed (R-6)
+MEMORY=2Gi
+MIN_INSTANCES=0
+MAX_INSTANCES=2
+CONCURRENCY=20
+REQUEST_TIMEOUT=300s
+
+# Images
+REPO=topictrail                    # Artifact Registry repository
+KEEP_IMAGES=5                      # older images are deleted by a cleanup policy
+
+# Service accounts (R-4, R-12)
+API_SA_NAME=topictrail-api
+TASKS_SA_NAME=topictrail-tasks
+
+# Cloud SQL (R-7 to R-10)
+SQL_INSTANCE=topictrail-db
+SQL_VERSION=POSTGRES_16
+SQL_TIER=db-f1-micro               # proposed
+DB_NAME=topictrail
+DB_USER=topictrail_app
+DB_URL_SECRET_NAME=topictrail-database-url
+
+# Cloud KMS (BAC-47)
+KEY_RING=topictrail-users
+KEY_ROLE=topictrailKeyUser
+
+# Cloud Tasks and Cloud Scheduler (R-11, R-12a)
+QUEUE=topictrail-jobs
+MAX_ATTEMPTS=5
+MIN_BACKOFF=10s
+MAX_BACKOFF=300s
+SWEEP_JOB=topictrail-sweep
+SWEEP_SCHEDULE="0 * * * *"         # hourly; proposed
+TIME_ZONE=Europe/Copenhagen
+
+# Spending (R-21): in the billing account's currency
+BUDGET_NAME=topictrail
+BUDGET_AMOUNT=25
+
+# Logs (R-16)
+LOG_EXCLUSION=run-requests-with-query

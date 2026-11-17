@@ -51,8 +51,10 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 
 | Check | Requirement |
 |---|---|
-| `shellcheck` passes on `server/deploy/*.sh` | R-22, R-24 |
-| `server/deploy/env` contains no key named `*PASSWORD*`, `*SECRET*` or `*KEY` with a value (grep in CI) | R-20 |
+| `shellcheck --shell=bash -x setup.sh deploy.sh lib.sh env` passes (a CI step in the `server` job; run locally with the `koalaman/shellcheck:stable` image): **passed 2026-11-17** | R-22, R-24 |
+| Every gcloud flag the scripts use exists in this gcloud version (`--help` of each command; Cloud SDK 593.0.0): **passed 2026-11-17** after removing `--no-dry-run` | R-22 |
+| `gcloud meta list-files-for-upload server` lists only `app/`, `migrations/`, `scripts/`, `Dockerfile`, `logging.json`, `pyproject.toml`, `README.md`; no `.venv`, `tests`, `.keys`, `deploy`: **passed 2026-11-17** | R-3, R-20 |
+| `server/deploy/env` holds only resource names and sizes; the database password is generated in `setup.sh`, never printed, and written only to Secret Manager (review) | R-8, R-20 |
 
 ## 3. Manual checks (deployed project; `gcloud` signed in with project access)
 
@@ -71,7 +73,8 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 | M11 | `gcloud projects get-iam-policy topictrail`, filtered to `topictrail-api` | Only the roles in R-4; no Editor or Owner. `kms keyrings create` as that account is denied | R-4 |
 | M12 | Samuel, on his laptop, follows the README: deploys a trivial change, then rolls back | Both succeed without help; anything unclear is fixed in the guide | R-23 |
 | M13 | Break a migration on a throwaway branch and run `deploy.sh` | The migrate job fails, and the service keeps the previous revision | R-9 |
-| M14 | Billing → Budgets | The budget exists with 50/90/100 % thresholds and both of us as recipients | R-21 |
+| M14 | Billing → Budgets | The budget exists, filtered to `topictrail`, with 50/90/100 % thresholds | R-21 |
+| M17 | Cloud Scheduler → `topictrail-sweep` → Force run | Logs show `job=sweep outcome=done` and the run status is success (no 401/403) | R-12a |
 | M15 | `docker history` on the deployed image; Cloud Run service YAML | No password or `.env` values in layers or plain env vars; `DATABASE_URL` is a secret reference | R-8, R-20 |
 | M16 | Firebase console → Authentication → Settings | Hosting domains in authorised domains; consent screen still Testing with two test users | R-19 |
 
@@ -80,7 +83,7 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 - [x] Decisions in `requirement.md` confirmed (2026-11-17)
 - [ ] Service redeployed from a `main` commit after #48 and #53 merge (Decision 6)
 - [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks M1 to M16 run and recorded in `CHANGELOG.md`
+- [ ] Manual checks M1 to M17 run and recorded in `CHANGELOG.md`
 - [ ] Deploy guide in `server/README.md` and `dashboard/README.md`; `extension/README.md` and `OVERVIEW.md` updated
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

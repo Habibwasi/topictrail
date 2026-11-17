@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-54 step 5: deploy scripts
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Both of us must create and update the Google Cloud resources the same way, safely and repeatably.
+
+**What changed:** New `server/deploy/` (`env`, `lib.sh`, `setup.sh`, `deploy.sh`), `server/.gcloudignore`, and a `shellcheck` step in CI. The BAC-54 spec gains R-12a (Cloud Scheduler calls the embedding sweep), and R-5 and R-21 are corrected. Details are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`. The scripts have not been run yet.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-54 steps 2–4: no-store on /v1, Hosting rewrite, PostgreSQL 16
 
 **Who:** Habib (with Claude Code).
