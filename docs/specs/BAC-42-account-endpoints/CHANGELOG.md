@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-17 — Privacy notice: the 24 h identity tombstone
+
+**Who:** Habib (with Claude Code).
+
+**Why:** R-9 keeps a hashed identity for 24 h after deletion, and the BAC-30 notice (merged in #29) did not say so.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`, "Your choices and rights": one paragraph on the hashed identifier, why it is kept and for how long, with a bracketed note to confirm the removal schedule once BAC-54 runs the reconciler. `main` merged into the branch; only the top-level `CHANGELOG.md` conflicted, and both sets of entries are kept.
+
+**Open:** manual checks M1–M6.
+
 ## 2026-11-15 — CI run on PR #52
 
 **Who:** Habib (with Claude Code).

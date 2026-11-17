@@ -34,7 +34,7 @@ Summaries are produced by Hugging Face, which runs the summarisation model for t
 
 ### Your choices and rights
 
-Tracking is intended to be off until you choose to enable it. [Explain exactly how to pause tracking, exclude sites, withdraw consent, export information and request or complete deletion once those functions are implemented and tested. State what happens to queued, stored and backup data, and any delays or limitations.] You may also contact [contact address] about access, correction or deletion requests and other rights that apply to your data. [Add the applicable supervisory authority and complaint route.]
+Tracking is intended to be off until you choose to enable it. [Explain exactly how to pause tracking, exclude sites, withdraw consent, export information and request or complete deletion once those functions are implemented and tested. State what happens to queued, stored and backup data, and any delays or limitations.] When you delete your account, we keep a hashed form of your account identifier for 24 hours so that a request already on its way cannot recreate the account. It does not contain your email address, your sign-in identifier in readable form or any captured content, and it is removed after the 24 hours. [Confirm the removal schedule once the clean-up job (BAC-54) runs automatically.] You may also contact [contact address] about access, correction or deletion requests and other rights that apply to your data. [Add the applicable supervisory authority and complaint route.]
 
 ### Retention and legal basis
 

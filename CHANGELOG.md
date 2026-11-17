@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-30 privacy notice: deleted-account identifier kept for 24 h
+
+**Who:** Habib (with Claude Code), on PR #52 (BAC-42).
+
+**Why:** BAC-42 keeps a keyed hash of a deleted account's identity for 24 h so that a request already in flight can't recreate the account (BAC-42 R-9). The privacy notice draft must say so.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`, "Your choices and rights": a paragraph on the hashed identifier, why it is kept and that it is removed after 24 h, with a bracketed note to confirm the removal schedule once BAC-54 runs the clean-up automatically.
+
+**Backup:** Git history.
+
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
