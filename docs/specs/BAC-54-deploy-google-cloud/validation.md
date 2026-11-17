@@ -23,12 +23,14 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 | Formatter on a record with 2 arguments, one containing `?q=leak` → the fixed line `access line in an unexpected format (not logged)` | R-15 |
 | After formatting, the original record's arguments are unchanged (other handlers unaffected) | R-15 |
 
-### `server/tests/test_no_store.py`
+### `server/tests/test_no_store.py` (written, passing: step 2)
 
 | Test | Requirement |
 |---|---|
-| `GET /v1/me` without a token (401) and with a valid fake token (200) → both carry `Cache-Control: private, no-store` | R-14a |
-| `GET /health` → no `no-store` header added | R-14a |
+| `GET /v1/settings` without a token (refused) → `Cache-Control: private, no-store` | R-14a |
+| `POST /v1/sync/items` with `{"items": "not a list"}` (signed-in user faked) → 422 with `private, no-store` | R-14a |
+| `GET /v1/does-not-exist` → 404 with `private, no-store` | R-14a |
+| `GET /health` and `GET /v1x` → no `Cache-Control` header | R-14a |
 
 ### Dashboard test (reads `firebase.json`)
 

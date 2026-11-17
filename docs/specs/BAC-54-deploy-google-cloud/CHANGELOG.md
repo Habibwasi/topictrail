@@ -1,5 +1,18 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 2: `no-store` on `/v1`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The dashboard will reach the API through the Firebase Hosting rewrite, and Hosting's CDN can cache Cloud Run responses that allow it. API responses hold one user's data (R-14a).
+
+**What changed:**
+- New `server/app/no_store.py`: a plain ASGI middleware, so it also covers error responses from exception handlers. It sets `Cache-Control: private, no-store` on `/v1` and `/v1/…` only, replacing any existing value. It's registered in `app/main.py`.
+- New `server/tests/test_no_store.py` (4 tests): refused request, 422, unknown `/v1` path, and `/health` and `/v1x` left alone.
+- Known gap: an unhandled 500 is built by Starlette's outermost layer, so it has no header. Hosting doesn't cache a response without `Cache-Control`, so no change is needed. This is noted in the module docstring.
+
+**Results:** `pytest` 210 passed, 61 skipped (Postgres), 2 failed (the same Windows-only `test_crypto_kek.py` failures as in step 1). `ruff check` and `ruff format --check` are clean.
+
 ## 2026-11-17 — Step 1: access log without query strings
 
 **Who:** Habib (with Claude Code).
