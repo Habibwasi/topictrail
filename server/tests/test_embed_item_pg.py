@@ -17,6 +17,7 @@ from psycopg.pq import TransactionStatus
 
 from app.crypto import DecryptionError, open_user
 from app.embedding import fingerprint, vectors
+from app.embedding.chunker import CHUNKER_VERSION
 from app.embedding.errors import ModelUnavailableError
 from app.embedding.fake import FakeEmbedder
 from app.jobs.embed_item import Outcome, run
@@ -161,7 +162,7 @@ def test_fingerprint_is_keyed_per_user(api) -> None:
     alice_title = chunk_rows(api, alice_item)[0][4]
     bob_title = chunk_rows(api, bob_item)[0][4]
     assert alice_title != bob_title  # same title, different users
-    for plain in (TITLE, f"chunk|chunker-1|TITLE|{TITLE}"):
+    for plain in (TITLE, f"chunk|{CHUNKER_VERSION}|TITLE|{TITLE}"):
         assert alice_title != hashlib.sha256(plain.encode()).hexdigest()
 
 
@@ -275,6 +276,41 @@ def test_undecryptable_item_is_done(api) -> None:
         conn.execute("UPDATE content_items SET title = description WHERE id = %s", (item_id,))
     assert job(api, FakeEmbedder(), user_id, item_id) is Outcome.DONE
     assert chunk_rows(api, item_id) == []
+
+
+def skipped_version(api, item_id):
+    with api.pg.connect() as conn:
+        return conn.execute(
+            "SELECT embedding_skipped_version FROM content_items WHERE id = %s", (item_id,)
+        ).fetchone()[0]
+
+
+def test_impossible_items_are_marked_for_the_sweep(api) -> None:
+    """PR #48 review: a destroyed key or an undecryptable item marks the item with the model
+    version, so the sweep stops queuing it; a successful item stays unmarked."""
+    fake = FakeEmbedder()
+    ok_user, ok_item = store_item(api, "alice")
+    assert job(api, fake, ok_user, ok_item) is Outcome.DONE
+    assert skipped_version(api, ok_item) is None
+
+    bad_user, bad_item = store_item(api, "bob")
+    with api.pg.connect() as conn:
+        conn.execute("UPDATE content_items SET title = description WHERE id = %s", (bad_item,))
+    assert job(api, fake, bad_user, bad_item) is Outcome.DONE
+    assert skipped_version(api, bad_item) == fake.model_version
+
+
+def test_stored_blank_title_is_done_not_retried(api) -> None:
+    """PR #48 review: rows stored before the upload refused blank titles end as DONE."""
+    user_id, item_id = store_item(api)
+    cipher = cipher_for(api, user_id)
+    blank = cipher.encrypt_str("   ", table="content_items", row_id=item_id, field="title")
+    with api.pg.connect() as conn:
+        conn.execute("UPDATE content_items SET title = %s WHERE id = %s", (blank, item_id))
+    fake = FakeEmbedder()
+    assert job(api, fake, user_id, item_id) is Outcome.DONE
+    assert fake.calls == [] and chunk_rows(api, item_id) == []
+    assert skipped_version(api, item_id) == fake.model_version
 
 
 def test_database_unavailable_is_retry(api) -> None:

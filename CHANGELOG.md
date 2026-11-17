@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-45: PR #48 review fixes and merge of `main`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #48 conflicted with `main` (BAC-9 and the dashboard fix), and Copilot's review found four bugs in the embeddings job.
+
+**What changed:** Merged `main` (this changelog kept both entry sets). Fixed: long descriptions are chunked to their end, the overlap never starts inside a long word (`chunker-2`, so stored chunks are rebuilt), the upload refuses blank titles (`docs/design/api/openapi.yaml`), and items the job can never embed are marked so the sweep skips them (migration `004`, `content_items.embeddingSkippedVersion`, added to the data schema diagram as storage-only). Details in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
 ## 2026-11-16 — BAC-45: throughput with the database
 
 **Who:** Habib (with Claude Code).

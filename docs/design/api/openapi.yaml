@@ -756,7 +756,12 @@ components:
           format: uri
           maxLength: 2048
           description: Normalized URL (see *URL normalization*). Stored encrypted.
-        title: { type: string, minLength: 1, maxLength: 1000, description: Stored encrypted. }
+        title:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+          description: Stored encrypted. Must contain a non-space character.
         description:
           type: string
           maxLength: 5000

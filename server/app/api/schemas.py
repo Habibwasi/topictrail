@@ -66,7 +66,8 @@ class UploadItem(_Model):
     platform: Platform
     platform_item_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")] | None = None
     source_url: Annotated[str, Field(min_length=1, max_length=2048)]
-    title: Annotated[str, Field(min_length=1, max_length=1000)]
+    # At least one non-space character: the chunker needs a title (BAC-45, PR #48 review).
+    title: Annotated[str, Field(min_length=1, max_length=1000, pattern=r"\S")]
     description: Annotated[str, Field(max_length=5000)] | None = None
     content_type: ContentType
     captured_at: AwareDatetime

@@ -24,17 +24,20 @@ def find_items(
 ) -> list[tuple[UUID, UUID]]:
     """(user id, item id) of items without chunks of `model_version`, oldest first.
 
-    Chunks are replaced as a whole, so an item has either all chunks current or none.
+    Chunks are replaced as a whole, so an item has either all chunks current or none. Items
+    the job marked as impossible with this version are left out, so they can't fill every
+    batch and block newer items (PR #48 review).
     """
     return [
         (row[0], row[1])
         for row in conn.execute(
             "SELECT i.user_id, i.id FROM content_items i "
-            "WHERE NOT EXISTS (SELECT 1 FROM content_chunks c "
+            "WHERE i.embedding_skipped_version IS DISTINCT FROM %s "
+            "AND NOT EXISTS (SELECT 1 FROM content_chunks c "
             "  WHERE c.user_id = i.user_id AND c.content_item_id = i.id "
             "  AND c.embedding_model_version = %s) "
             "ORDER BY i.captured_at, i.id LIMIT %s",
-            (model_version, limit),
+            (model_version, model_version, limit),
         ).fetchall()
     ]
 

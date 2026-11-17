@@ -305,9 +305,29 @@ def test_content_chunks_stay_with_the_owner_and_cascade(db):
     assert db.execute("SELECT count(*) FROM content_chunks").fetchone()[0] == 0
 
 
+def skipped_column(db) -> bool:
+    return (
+        db.execute(
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_name = 'content_items' AND column_name = 'embedding_skipped_version' "
+            "AND table_schema = current_schema()"
+        ).fetchone()
+        is not None
+    )
+
+
+def test_embedding_skipped_version_downgrade(db):
+    migrate(db, "up")
+    assert skipped_column(db)
+    migrate(db, "down")
+    assert not skipped_column(db)
+    assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
+
+
 def test_content_chunks_downgrade(db):
     migrate(db, "up")
-    migrate(db, "down")
+    migrate(db, "down")  # 004
+    migrate(db, "down")  # 003
     assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is None
     assert db.execute("SELECT to_regtype('chunk_origin')").fetchone()[0] is None
     assert db.execute("SELECT to_regclass('content_items')").fetchone()[0] is not None

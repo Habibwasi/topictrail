@@ -69,6 +69,16 @@ def lock_item(conn: psycopg.Connection, user_id: UUID, item_id: UUID) -> bool:
     return row is not None
 
 
+def mark_embedding_skipped(
+    conn: psycopg.Connection, user_id: UUID, item_id: UUID, model_version: str
+) -> None:
+    """The embedding job can never process this item with `model_version` (BAC-45 R-12)."""
+    conn.execute(
+        "UPDATE content_items SET embedding_skipped_version = %s WHERE user_id = %s AND id = %s",
+        (model_version, user_id, item_id),
+    )
+
+
 def find_by_url_hash(conn: psycopg.Connection, user_id: UUID, url_hash: bytes) -> UUID | None:
     row = conn.execute(
         "SELECT id FROM content_items WHERE user_id = %s AND url_hash = %s",

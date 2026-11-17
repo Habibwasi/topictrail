@@ -10,6 +10,7 @@ from app.embedding.fake import FakeEmbedder
 from app.jobs import embed_item, sweep
 from app.jobs.queue import LocalJobQueue
 from app.jobs.runtime import get_queue
+from app.repo import items as items_repo
 
 
 def all_items(api) -> list[tuple]:
@@ -109,6 +110,22 @@ def test_sweep_finds_missing_and_outdated_chunks_only(api) -> None:
     queue = ListQueue()
     assert sweep.run(api.pg.connect, queue, fake.model_version) == 2
     assert queue.calls == [missing, outdated]
+
+
+def test_sweep_skips_items_marked_impossible_for_this_version_only(api) -> None:
+    """PR #48 review: marked items can't fill the batch and block newer ones."""
+    ready(api)
+    pages = [
+        web(f"https://example.org/{name}", capturedAt=f"2026-10-30T14:0{i}:00Z")
+        for i, name in enumerate(["old-broken", "new"])
+    ]
+    assert upload(api, *pages).status_code == 200
+    with api.pg.connect() as conn:
+        rows = conn.execute("SELECT user_id, id FROM content_items ORDER BY captured_at").fetchall()
+        broken, new = rows
+        items_repo.mark_embedding_skipped(conn, *broken, "v1")
+        assert sweep.find_items(conn, "v1", limit=1) == [new]
+        assert sweep.find_items(conn, "v2") == [broken, new]  # a new version tries again
 
 
 # --- The local runner end to end (R-7, R-21) ---

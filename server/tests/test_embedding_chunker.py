@@ -72,7 +72,7 @@ def test_whitespace_runs_are_collapsed_in_descriptions():
 def test_chunking_is_deterministic():
     text = words(900)
     assert chunks("Title", text) == chunks("Title", text)
-    assert CHUNKER_VERSION == "chunker-1"
+    assert CHUNKER_VERSION == "chunker-2"
 
 
 def test_overlap_must_be_smaller_than_the_window():
@@ -101,3 +101,14 @@ def test_word_boundary_with_sentencepiece_style_spans():
     for chunk in result:
         assert chunk.text == chunk.text.strip()
         assert all(word == "abcdef" for word in chunk.text.split()), "a word was cut"
+
+
+def test_overlap_never_starts_inside_a_word_longer_than_the_overlap():
+    """PR #48 review: one token per character, the space belongs to the next token."""
+
+    def char_spans(text: str) -> list[tuple[int, int]]:
+        return [m.span() for m in re.finditer(r"\s?\S", text)]
+
+    text = "ab " + "x" * 60 + " cdefghij"  # 70 tokens; the 60-letter word fills the overlap
+    result = chunk_item("T", text, char_spans, size=64, overlap=32)[1:]
+    assert [c.text for c in result] == ["ab " + "x" * 60, "cdefghij"]

@@ -26,6 +26,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | A second chunk with the same `(user_id, content_item_id, position)` is refused | R-2 |
 | Deleting the `content_items` row deletes its chunks; deleting the user deletes them too | R-2 |
 | `down` removes the table and type; `up` again works | R-2 |
+| `down` of `004` removes only `content_items.embedding_skipped_version`; `content_chunks` stays | R-2a |
 
 ### `tests/test_embedding_chunker.py`
 
@@ -38,6 +39,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | A window ends at the last sentence end (". ") inside the limit when there is one, otherwise at a word boundary | R-4 |
 | A 700-token title is cut to `title_max` tokens (default 500) | R-4 |
 | SentencePiece-style spans (space belongs to the next piece, words split in two): no window starts or ends inside a word | R-4 |
+| One token per character, a 60-letter word filling the 32-token overlap: the next window starts after the word, not inside it (PR #48 review) | R-4 |
 | The same input twice gives identical lists; changing `CHUNKER_VERSION` changes the version string | R-5 |
 
 ### `tests/test_embedding_vectors.py`
@@ -69,6 +71,9 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Item deleted after embedding, before the write: DONE, no chunks, no FK error | R-13 |
 | Item does not exist / user's KEK destroyed / ciphertext tampered: DONE, nothing stored | R-12 |
 | Connection factory raises `OperationalError`: RETRY | R-12 |
+| Undecryptable item: `embedding_skipped_version` set to the model version; a stored item stays unmarked | R-2a, R-12 |
+| Stored blank title (`"   "`, encrypted): DONE, embedder never called, no chunks, item marked | R-12 |
+| Upload `title` of only whitespace is refused by `UploadItem` and by the OpenAPI schema; " Rust " is accepted (`tests/test_api_contract.py`) | R-12 |
 | Embedder records whether a transaction was open when called: never | R-14 |
 | Captured logs (`caplog`, all levels) of every test above never contain the synthetic title, description or URL (an autouse fixture); a run whose embedder fails with the text in its error message logs neither the text nor the user or item ID | R-17 |
 
@@ -81,6 +86,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | Commit forced to fail: 5xx, queue got nothing | R-7 |
 | Queue raises: response still 200 with the same `acceptedIds`; log record has no ids or content | R-8 |
 | Sweep: of item A (no chunks), B (old model version), C (current), it queues A and B, not C, oldest first; respects the limit | R-9 |
+| Sweep: an older item marked impossible with version v1 doesn't take the only slot (`limit=1`) from a newer item; with v2 both are found | R-9 |
 | `LocalJobQueue` behind the real upload route, with the fake embedder: after `drain()` the uploaded item has its chunks | R-7, R-21 |
 
 ### `tests/test_jobs_queue.py`
@@ -112,6 +118,7 @@ docker compose up --build -d && docker compose run --rm api python -m app.migrat
 | ONNX output vs. sentence-transformers reference vectors (stored fixture of 12 synthetic texts): cosine ≥ 0.9999 each | R-18, Decision 2 |
 | `embed_query("rust ownership")` is closer to the passage "Rust ownership explained" than to "Banana bread recipe" | R-18 |
 | With `HF_HUB_OFFLINE=1` and the `no_network` fixture, loading and embedding work | R-19 |
+| A 1500-sentence text: `token_spans` gives more than 1024 spans and reaches the last character; the last chunk ends with the last sentence (PR #48 review) | R-4 |
 | `tests/test_fetch_model.py`: the build script pins the same model ID, revision and files as `app/embedding/`, each with a SHA-256 and size | R-19 |
 
 ## 3. Manual checks (Docker Compose, local KEK, synthetic data)
