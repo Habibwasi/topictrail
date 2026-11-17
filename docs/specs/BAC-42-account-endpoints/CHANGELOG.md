@@ -4,6 +4,26 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-17 — Manual checks M1–M6: all passed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last open item in `validation.md` section 4. The automated tests replace Firebase with a fake; these checks use the real project `topictrail`.
+
+**Setup:** Docker PostgreSQL 14 (migrations 001–003), the API run locally with Application Default Credentials, the dashboard and a dev build of the extension. Account A (deleted) and account B (bystander) were two real Google accounts.
+
+**Results:**
+- **M1:** A's first `GET /v1/me` → `200` with A's email; the row and key were created on that request.
+- **M2:** A consented, resumed tracking and uploaded one YouTube item (1 item, 1 event, 1 consent). `DELETE /v1/account` → `202 {deletionRequestedAt}`. Afterwards: no rows for A in any table, 1 tombstone, A's key file replaced by `.destroyed`, A not found in Firebase, B still there.
+- **M3:** A's token from before M2 → `401` on `GET /v1/me` and `GET /v1/settings`; no account or key was recreated.
+- **M4:** A signed in again with the same Google account: new Firebase UID, new `id`, new key; the old key stayed destroyed.
+- **M5:** With the mark set by hand on A's new account, `GET /v1/me` → `401` "This account has been deleted". `python -m app.reconcile`: "1 deletions finished, 0 failed", exit 0; row, key and Firebase account gone, tombstone written. A second run: "0 deletions finished". M5 in `validation.md` now describes this method in place of a breakpoint: setting the mark by hand leaves the same state as a crash after step 1 and is easier to repeat.
+- **M6:** B's `GET /v1/me` and `GET /v1/settings` responses were identical to those saved before M2; B's key file is untouched.
+
+**Found on the way:** locally, the Firebase revocation check (`check_revoked=True`) fails with `503` when ADC comes from `gcloud auth application-default login`, because the Identity Toolkit API needs a quota project. Setting `GOOGLE_CLOUD_QUOTA_PROJECT=topictrail` for the API and the reconcile command fixes it; `server/README.md` now says so. Cloud Run's service account doesn't need it.
+
+**Open:** nothing in the spec; the PR needs review.
+
 ## 2026-11-17 — Privacy notice: the 24 h identity tombstone
 
 **Who:** Habib (with Claude Code).

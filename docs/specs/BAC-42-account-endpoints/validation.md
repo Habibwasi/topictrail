@@ -64,14 +64,14 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | M2 | Upload one item from the extension, then `DELETE /v1/account` | `202 {deletionRequestedAt}`; the user is gone in the Firebase console; no rows in the database; the key file is replaced by `.destroyed` | R-2, R-5 |
 | M3 | Reuse the same ID token from before M2 on `GET /v1/me` and `GET /v1/settings` | `401` both times | R-13 |
 | M4 | Sign in again with the same Google account | New Firebase UID; `GET /v1/me` returns a new `id` | R-11 |
-| M5 | Stop the database between the mark and step (c) (breakpoint), then run `python -m app.reconcile` | The deletion completes | R-8 |
+| M5 | Leave a deletion unfinished right after the mark: set `users.deletion_requested_at` by hand in SQL, the state a crash after step 1 leaves. Call `GET /v1/me`, then run `python -m app.reconcile` twice | `401` while marked; the first run finishes the deletion (row, key, Firebase account, tombstone); the second run finishes 0 | R-8 |
 | M6 | Second test account signed in during M2 | Its settings and items are unaffected | R-14 |
 
 ## 4. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15)
 - [x] All automated tests in section 2 written and passing (CI, 2026-11-15 and 2026-11-17)
-- [ ] Manual checks M1–M6 run and recorded in `CHANGELOG.md`
+- [x] Manual checks M1–M6 run and recorded in `CHANGELOG.md` (2026-11-17, all passed)
 - [x] `openapi.yaml`, the data schema and `server/README.md` updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [x] CI green (PR #52, run 44039777434, 2026-11-17)

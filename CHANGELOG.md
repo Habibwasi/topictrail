@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-42: manual checks M1–M6 passed
+
+**Who:** Habib (with Claude Code), on PR #52.
+
+**Why:** The last open item in BAC-42's definition of done: account deletion checked against the real Firebase project, not only the test fake.
+
+**What changed:**
+- `docs/specs/BAC-42-account-endpoints/CHANGELOG.md`: the results of M1–M6 (all passed). `validation.md`: the last box ticked, and M5 now leaves the deletion unfinished by setting the mark in SQL in place of a breakpoint.
+- `server/README.md`: running locally with `gcloud` Application Default Credentials needs `GOOGLE_CLOUD_QUOTA_PROJECT=topictrail`, or every authenticated request gets `503`.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-30 privacy notice: deleted-account identifier kept for 24 h
 
 **Who:** Habib (with Claude Code), on PR #52 (BAC-42).
