@@ -4,6 +4,35 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-17 — Live test and manual checks M1–M8 run against real Cloud KMS (all passed)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** `validation.md` §3: only the live test and the manual checks prove behaviour against the real service.
+
+**Where:** Google Cloud project `nomadic-raceway-515009-n8` (billing on), `europe-west1`. This is a separate project from the Firebase project `topictrail`, whose billing is off. Key rings `topictrail-test` and `topictrail-users`, the custom role `topictrailKeyUser`, and a test service account `topictrail-kms-test` that has the role on `topictrail-test` only. The IAM Credentials API is on so the live test can run as that account through ADC impersonation.
+
+**Results:**
+
+| # | Result |
+|---|---|
+| M1 | ✅ The role has exactly the five permissions (no `restore`, `update` or `setIamPolicy`). The service account has no project-level role. `topictrail-users` has no bindings. |
+| M2 | ✅ `tests/test_crypto_gcp_kms_live.py`, run as the service account: 6 passed, 0 skipped, 12.5 s. |
+| M3 | ✅ Both keys the test created are `DESTROY_SCHEDULED`, with `destroyTime` 2026-11-18 10:00:42Z and 10:00:46Z, 24 h after the test. |
+| M4 | ✅ `gcloud kms keys versions restore` as the service account → `IAM_PERMISSION_DENIED` (`cloudkms.cryptoKeyVersions.restore`). |
+| M5 | ✅ `gcloud kms keys create` in `topictrail-users` as the service account → `PERMISSION_DENIED` (`cloudkms.cryptoKeys.create`). The ring stays empty. |
+| M6 | ✅ API run locally with `gcp-kms` and the test ring, plus a real Firebase sign-in: consent `201`, unpause `200`, upload `200`. `users.kms_key_name` is `…/keyRings/topictrail-test/cryptoKeys/user-<uuid>`, and the key is `ENABLED`, `SOFTWARE`, `GOOGLE_SYMMETRIC_ENCRYPTION`. In the database the title is only ciphertext (41 bytes). Through KMS, the title and the URL decrypt back to the uploaded values. |
+| M7 | ✅ KMS made unreachable by starting the API with `grpc_proxy` pointing at a closed port. This breaks only the KMS gRPC client; Firebase uses HTTPS and kept working. It needs no admin rights, so we used it instead of the hosts-file edit. Upload → `503`, `code: UNAVAILABLE`, after 11.4 s (the 10 s retry window). The `users` row hash, item count and receipt count were unchanged. The log has two lines, `Cloud KMS decrypt failed: ServiceUnavailable` and `key service unavailable on POST /v1/sync/items`, and no key name and no mention of deletion. |
+| M8 | ✅ `docker compose up --build` with no KMS variables: the container has no `TOPICTRAIL_*` variables, `get_kek()` returns `LocalKeyEncryptionKeys`, and migrations and `/health` work. |
+| M9 | Due after 2026-11-18 10:01Z: `gcloud kms keys versions list` on the two M3 keys should show `DESTROYED`. |
+
+**Notes:**
+- For M6 the API ran on the project-owner account's ADC, billed to `nomadic-raceway-515009-n8`. It needed one extra grant: **Firebase Authentication Viewer** on `topictrail`, because token verification checks revocation. Remove that grant after the checks; deployment (BAC-54) gives the Cloud Run service account its own access.
+- Because KMS and Firebase now sit in different projects, BAC-54 must decide where the production ring lives. If it stays in `nomadic-raceway-515009-n8`, the Cloud Run service account needs the role there and Firebase access on `topictrail`.
+- Test data only: the M6 user and item were synthetic and the local database was removed afterwards. The M6 user's key in `topictrail-test` is still active (about $0.06 a month).
+
+**Backup:** Git history.
+
 ## 2026-11-15 — Step 6: documents
 
 **Who:** Habib (with Claude Code).
