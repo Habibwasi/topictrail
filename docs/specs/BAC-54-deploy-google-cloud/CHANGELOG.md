@@ -1,5 +1,21 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 7: deploy guides
+
+**Who:** Habib (with Claude Code).
+
+**Why:** R-23: the other person must be able to deploy, check and roll back without help.
+
+**What changed:**
+- `server/README.md` gains "Deploying (BAC-54)": resources and URLs, tools, the IAM roles a deployer needs, setup, deploy, how to check it worked, rollback (including that a later deploy gets no traffic while traffic is pinned), logs, costs and pausing, and "Database password". `setup.sh` already pointed to these sections.
+- `dashboard/README.md`: the outdated "Hosting has no API rewrite" paragraph is replaced, and it gains build, `firebase deploy`, a headers check and a rollback.
+- `extension/README.md`: production build with `.env.production.local`.
+- `dashboard/.gitignore`: `.firebase` (the Firebase CLI's deploy cache).
+- `OVERVIEW.md`: the trial-credit to-do is removed (billing is linked); the BAC-54 to-dos are replaced by the deployed state and what is still open.
+- `plan.md`: steps 6 and 7 are marked done.
+
+**Not yet proven:** the IAM role list is checked when Samuel deploys from the guide (M12).
+
 ## 2026-11-17 — Step 6: remaining manual checks
 
 **Who:** Habib (with Claude Code). Also on 2026-11-17, BAC-41 (the list endpoint) was reassigned from Samuel to Habib.

@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-54 steps 6 and 7: deployed, and the deploy guides
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The prototype must run in the cloud for user testing, and both of us must be able to deploy it.
+
+**What changed:** The API runs on Cloud Run and the dashboard on Firebase Hosting (`https://topictrail.web.app`), in project `topictrail`, `europe-west1`. This deploy came from a local integration branch. The manual checks M1–M11 and M13–M17 pass; the search half of M7 waits for BAC-55, and the item list waits for BAC-41, which is now Habib's. The guides are in `server/README.md` and `dashboard/README.md`, with the extension's production build in `extension/README.md`; `OVERVIEW.md` is updated. Details are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
 ## 2026-11-17 — BAC-54 step 5: deploy scripts
 
 **Who:** Habib (with Claude Code).

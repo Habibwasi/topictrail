@@ -62,6 +62,14 @@ Create local branch `habib/bac-54-integration` = this branch + PR #48 + PR #53 (
 ### Step 7 – Docs (2 h)
 Write the deploy guide in `server/README.md` (setup, deploy, rollback with `gcloud run services update-traffic --to-revisions`, logs, costs, how to pause: scale to zero and stop Cloud SQL) and `dashboard/README.md` (build, `firebase deploy`, headers check). Add the extension production build to `extension/README.md`. Update `OVERVIEW.md`: the billing to-do is done, plus the deployed URLs. If a design document states the region or Postgres version differently, update it; search for the old wording. (R-23)
 
+**Step 6 done 2026-11-17** (deployed from the integration branch; results in `CHANGELOG.md`). **Step 7 done 2026-11-17.** The guides went into the three READMEs, and `OVERVIEW.md` is updated. Additions not in this plan:
+- The guide lists the deployer's IAM roles. Cloud Build needs Storage Object Admin, and act-as on the Compute Engine default account it runs as. Scheduler needs act-as on `topictrail-tasks`.
+- Pausing stops Cloud SQL with `--activation-policy=NEVER`; Cloud Run already scales to zero.
+- Rotating the database password forces a new revision with a label change.
+- `dashboard/.firebase/` is git-ignored.
+
+No design document states another region or PostgreSQL version. The PostgreSQL 14 mentions left in the BAC-33 and BAC-45 changelogs record past runs.
+
 ### Step 8 – Manual checks in the real runtime (2.5 h)
 Run `validation.md` section 3 (M1 to M17) and record the results in `CHANGELOG.md`. Give Samuel IAM access on `topictrail` (Cloud Run Developer, Cloud Build Editor, Artifact Registry Writer, Service Account User on `topictrail-api`, Cloud SQL Viewer, Logs Viewer, Firebase Hosting Admin) and let him follow the guide (M12).
 
