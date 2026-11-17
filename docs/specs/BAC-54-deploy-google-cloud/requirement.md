@@ -98,7 +98,7 @@ Must never happen:
 
 ### Logs
 
-- **R-15** The app's access log records method, path without query string, status and duration. It never records query strings, headers, or bodies.
+- **R-15** The app's access log records method, path without query string, and status. It never records query strings, headers, bodies or the client address. If uvicorn's access record has an unexpected shape, a fixed line is logged instead of its arguments. (Latency is in Cloud Run's request log; uvicorn's access record carries none.)
 - **R-16** Cloud Run request-log entries whose URL has a query string are dropped by a log exclusion on the `_Default` sink, so search text is never stored. Entries without a query string are kept.
 - **R-17** A live check finds no captured title, description or search text anywhere in Cloud Logging for the project after a capture-and-search session (M7).
 

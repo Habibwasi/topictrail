@@ -15,7 +15,7 @@ server/
     lib.sh           # shared helpers: exists-checks, clean-tree check
   .gcloudignore      # keep .venv, tests, caches out of the Cloud Build upload
   logging.json       # access log without query string (R-15)
-  app/access_log.py  # formatter: method, path, status, duration (R-15)
+  app/access_log.py  # formatter: method, path, status (R-15)
   app/main.py        # no-store on /v1 (R-14a)
   tests/test_access_log.py, tests/test_no_store.py
   README.md          # deploy guide (R-23)

@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-54 step 1: access log without query strings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Search text is sent as `GET /v1/items?q=…`, and uvicorn's access log printed the full URL and the client address. On Cloud Run that log is stored in Cloud Logging.
+
+**What changed:** New `server/app/access_log.py` formatter (lines are now `METHOD path status`), used by `server/logging.json`, with tests in `server/tests/test_access_log.py`. In the BAC-54 spec, R-15 now says "no client address" and drops "duration". Details in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-54 spec: deploy to Google Cloud (EU)
 
 **Who:** Habib (with Claude Code).

@@ -1,5 +1,20 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 1: access log without query strings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Search text travels in `GET /v1/items?q=…`, and uvicorn's default access line prints the full path with the query, plus the client address. On Cloud Run that line goes to Cloud Logging (R-15).
+
+**What changed:**
+- New `server/app/access_log.py` (`AccessFormatter`), which rebuilds the line as `METHOD path status` from uvicorn's access record. It drops the query string and client address, and logs a fixed line if the record has an unexpected shape. `server/logging.json` uses it.
+- New `server/tests/test_access_log.py` (4 tests). One starts a real uvicorn with `logging.json` in a subprocess and checks that the search words, an `Authorization` token, a request body title and the client IP are all absent.
+- Found while building: `logging.Formatter.format` merges the arguments before `formatMessage` runs, so overriding `formatMessage` crashed on a malformed record. The formatter overrides `format` instead.
+- R-15 drops "duration", because uvicorn's access record has none (Cloud Run's request log has latency), and adds "client address". `plan.md` and `validation.md` are updated to match.
+- This code branch is stacked on PR #48 (BAC-45), where `logging.json` was introduced.
+
+**Results:** `pytest` 206 passed, 61 skipped (Postgres tests; no local database), 2 failed. The 2 failures are `test_crypto_kek.py` file-permission tests, and they fail the same way on the base branch on Windows; this change doesn't touch them. `ruff check` and `ruff format --check` are clean.
+
 ## 2026-11-17 — Project changed to `topictrail`; billing linked
 
 **Who:** Habib decided and granted the access; Claude Code linked billing and updated the spec.

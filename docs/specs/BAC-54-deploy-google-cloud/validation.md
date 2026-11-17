@@ -14,14 +14,14 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 
 ## 2. Automated tests
 
-### `server/tests/test_access_log.py`
+### `server/tests/test_access_log.py` (written, passing: step 1)
 
 | Test | Requirement |
 |---|---|
-| `GET /v1/items?q=secret+topic&limit=5` → one access line containing `GET /v1/items` and `200`; it contains no `secret`, `topic`, `limit` or `?` | R-15 |
-| `POST /v1/sync/items` with a title in the body → the access line has path and status only; the title is absent | R-15 |
-| A request with an `Authorization: Bearer abc` header → `abc` is absent from all log output | R-15 |
-| `logging.json` loads with `logging.config.dictConfig` and routes access lines through the new formatter | R-15 |
+| Real uvicorn started with `logging.json` (subprocess): `GET /v1/items?q=zebrafinch+secret&limit=5` with `Authorization: Bearer tok123`, then `POST /v1/sync/items` with body `{"title": "Private diary entry"}` → the access lines are exactly `INFO:     GET /v1/items 200` and `INFO:     POST /v1/sync/items 200`; the output contains none of `zebrafinch`, `secret`, `limit`, `?`, `tok123`, `Private diary`, `127.0.0.1` | R-15 |
+| Formatter on a uvicorn record `("10.0.0.1:5000", "GET", "/v1/items?q=x", "1.1", 404)` → `INFO:     GET /v1/items 404` | R-15 |
+| Formatter on a record with 2 arguments, one containing `?q=leak` → the fixed line `access line in an unexpected format (not logged)` | R-15 |
+| After formatting, the original record's arguments are unchanged (other handlers unaffected) | R-15 |
 
 ### `server/tests/test_no_store.py`
 
