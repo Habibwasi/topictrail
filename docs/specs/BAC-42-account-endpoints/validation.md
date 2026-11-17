@@ -70,8 +70,8 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 ## 4. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15)
-- [ ] All automated tests in section 2 written and passing
+- [x] All automated tests in section 2 written and passing (CI, 2026-11-15 and 2026-11-17)
 - [ ] Manual checks M1–M6 run and recorded in `CHANGELOG.md`
-- [ ] `openapi.yaml`, the data schema and `server/README.md` updated
-- [ ] Feature and top-level `CHANGELOG.md` entries written
-- [ ] CI green
+- [x] `openapi.yaml`, the data schema and `server/README.md` updated
+- [x] Feature and top-level `CHANGELOG.md` entries written
+- [x] CI green (PR #52, run 44039777434, 2026-11-17)
