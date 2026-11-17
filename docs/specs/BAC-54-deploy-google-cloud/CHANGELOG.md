@@ -1,5 +1,15 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 6: first `setup.sh` run stopped at its first check; fixed
+
+**Who:** Habib (with Claude Code).
+
+**What happened:** `setup.sh` stopped at once with "gcloud is not signed in", although it was. Nothing was created.
+
+**Cause (observed):** `lib.sh` exported `MSYS_NO_PATHCONV=1`. gcloud's own Git Bash wrapper relies on path conversion, and with it off, Python failed with "can't open file 'C:\c\Users\...\gcloud.py'". So every gcloud call failed, and the account check read an empty value. A second problem showed up at the same time: under Git Bash, gcloud ends its lines with CRLF, so a captured value such as the project number would carry a `` into the Cloud Run URL.
+
+**Fix:** removed the export (none of our arguments start with `/`), and `g()` strips `` from gcloud's output (`pipefail` keeps gcloud's exit status). Checked read-only: the account, `service_url` (`https://topictrail-api-864664110012.europe-west1.run.app`, no ``) and the billing account read correctly. `shellcheck` is clean.
+
 ## 2026-11-17 — Backup retention set explicitly (from BAC-43)
 
 **Who:** Habib (with Claude Code).

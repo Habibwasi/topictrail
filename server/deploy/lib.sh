@@ -9,8 +9,8 @@ DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_DIR="$(dirname "$DEPLOY_DIR")"
 REPO_ROOT="$(dirname "$SERVER_DIR")"
 
-# Git Bash on Windows rewrites arguments that look like paths; none of ours are local paths.
-export MSYS_NO_PATHCONV=1
+# Don't set MSYS_NO_PATHCONV here: gcloud's own Git Bash wrapper needs path conversion to
+# find its Python files. None of our arguments start with "/", so Git Bash leaves them alone.
 
 # shellcheck source=env
 . "$DEPLOY_DIR/env"
@@ -29,8 +29,10 @@ die() {
   exit 1
 }
 
-# Every gcloud call targets the configured project and never prompts.
-g() { gcloud --project="$PROJECT" --quiet "$@"; }
+# Every gcloud call targets the configured project and never prompts. On Windows gcloud
+# ends its lines with CRLF; the "\r" would end up inside values such as the project number.
+# pipefail keeps gcloud's exit status.
+g() { gcloud --project="$PROJECT" --quiet "$@" | tr -d '\r'; }
 
 # True if the command succeeds; its output is discarded. Used for "create unless it exists".
 exists() { "$@" >/dev/null 2>&1; }
@@ -39,7 +41,7 @@ require_tools() {
   command -v gcloud >/dev/null || die "gcloud is not installed (https://cloud.google.com/sdk/docs/install)"
   command -v git >/dev/null || die "git is not installed"
   local account
-  account="$(gcloud config get-value account 2>/dev/null || true)"
+  account="$(gcloud config get-value account 2>/dev/null | tr -d '\r' || true)"
   [ -n "$account" ] || die "gcloud is not signed in: run 'gcloud auth login'"
   info "gcloud account: $account, project: $PROJECT, region: $REGION"
 }
