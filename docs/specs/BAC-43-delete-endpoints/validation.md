@@ -31,8 +31,8 @@ BAC28_TEST_DATABASE_URL=postgresql://... pytest   # what the CI server job runs
 | Alice uploads 3 items; `ids` with 2 of them → `deletedCount` 2, those rows and their events and receipts are gone, the third is untouched | R-3, R-7 |
 | `ids` with an unknown UUID and one of Bob's item IDs → `deletedCount` 0, Bob's item still there, `archiveGeneration` still raised | R-3, R-9, R-14 |
 | Range edges: items captured at `from − 1 µs`, `from`, `to − 1 µs`, `to` → only the middle two deleted | R-4 |
-| Range by later capture: item first captured 2026-10-01, captured again 2026-10-15; delete `[2026-10-14, 2026-10-16)` → deleted (Decision 1) | R-4 |
-| Range by event only: item with `captured_at` 10-01 and `last_captured_at` 10-20, an event on 10-15; delete `[10-14, 10-16)` → deleted | R-4 |
+| Range by later capture: item first captured 2026-10-01, captured again 2026-10-15; delete `[2026-10-14, 2026-10-16)` → not deleted, events kept; delete `[2026-10-01, 2026-10-02)` → deleted with all its events (Decision 1) | R-4 |
+| Range by event only: item with `captured_at` 10-01 and `last_captured_at` 10-20, an event on 10-15; delete `[10-14, 10-16)` → not deleted | R-4 |
 | Range before and after all captures → nothing deleted, generation raised | R-4, R-9 |
 | `all: true` → every Alice item, event and receipt gone; `users`, `user_settings`, all `consent_records` rows still there; Bob untouched | R-5, R-14 |
 | `DELETE /v1/items/{id}` of Alice's item → `204`, empty body, generation +1 | R-6, R-9 |
@@ -72,6 +72,6 @@ BAC28_TEST_DATABASE_URL=postgresql://... pytest   # what the CI server job runs
 - [x] Decisions in `requirement.md` confirmed (2026-11-15)
 - [ ] All automated tests in section 2 written and passing
 - [ ] Manual checks run and recorded in `CHANGELOG.md`
-- [ ] `openapi.yaml` and (Decision 1) NFR-8 documents updated; `server/README.md` lists the endpoints
+- [ ] `openapi.yaml` and NFR-8 documents state the first-capture rule (Decision 1); `server/README.md` lists the endpoints
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green
