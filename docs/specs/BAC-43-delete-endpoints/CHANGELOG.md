@@ -1,5 +1,23 @@
 # BAC-43 – Delete endpoints: change log
 
+## 2026-11-17 — Manual checks M1 to M5 (validation.md §3)
+
+**Who:** Habib (with Claude Code).
+
+**Setup:** Docker Compose on Habib's Windows laptop (Docker Desktop, PostgreSQL 14), migrations applied. Compose passes no Firebase settings to the API, so a local override (not committed) set `FIREBASE_PROJECT_ID=topictrail` and mounted the gcloud application-default credentials. The extension came from this branch (`npm run dev`, `WXT_API_BASE_URL=http://127.0.0.1:8000`) with real Google sign-in, not the dev token. Curl used the same user's Firebase ID token, copied from the extension. Only test videos were captured.
+
+**Results:**
+
+| # | Result |
+|---|---|
+| M1 | Two YouTube videos uploaded by the extension. `POST /v1/items/delete {ids: [one]}` → `200 {"deletedCount":1,"archiveGeneration":1}` (was 0). One item and its one event are left. Passed. There is no endpoint for listing items yet, so the dashboard check was replaced by counting rows in the database. |
+| M2 | Extension offline (service-worker DevTools → Network → Offline), a third video captured and queued, then `{all: true}` → `200 {"deletedCount":1,"archiveGeneration":2}`. Items, events and receipts went to 0, while `users` and `consent_records` were kept. Back online, the extension's one `POST /v1/sync/items` got `200`, nothing was stored, and it didn't retry. `syncClient.ts` removes rejected items from the queue. Passed. |
+| M3 | `DELETE /v1/items/<random uuid>` → `404 NOT_FOUND`, and `GET /v1/settings` still showed generation 1. Passed. |
+| M4 | `{from: "2026-11-01", to: "2026-10-01"}` as written in the spec → `422`, because the dates have no timezone. With full UTC timestamps → `422 "from must be earlier than to"`. Neither body contains the dates. Passed. |
+| M5 | `docker compose logs api` (36 lines, covering M1 to M4): only startup lines and request lines. No title, description or captured URL appears. The only ID in a path is the random UUID from M3. Passed. |
+
+**Found along the way (not part of BAC-43):** sign-in failed at first. Every request got `401` and the extension signed out at once, because the laptop clock was about 2 s behind Google's. The Admin SDK rejected the tokens with "Token used too early", since `verify_id_token` allows no clock difference by default. Syncing the Windows clock fixed it. A temporary wrapper (not committed) logged only the reason for the failure, never the token. Follow-up: pass a small `clock_skew_seconds` (e.g. 10) in `app/auth.py`.
+
 ## 2026-11-15 — NFR-8 wording (plan step 6 finished)
 
 **Who:** Habib (with Claude Code). Samuel is told in PR #50, since these are Word/Excel files that can't be merged.

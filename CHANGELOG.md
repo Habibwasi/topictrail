@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-43: manual checks recorded
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last open item in the BAC-43 definition of done.
+
+**What changed:** M1 to M5 from `docs/specs/BAC-43-delete-endpoints/validation.md` were run against Docker Compose with the extension and passed. The results, and the clock-difference sign-in problem found along the way, are in `docs/specs/BAC-43-delete-endpoints/CHANGELOG.md`. In `validation.md`, the manual-checks box is ticked.
+
+**Backup:** Git history.
+
 ## 2026-11-15 — BAC-43: NFR-8 date-range wording
 
 **Who:** Habib (with Claude Code); Samuel reviews in pull request #50.

@@ -71,7 +71,7 @@ BAC28_TEST_DATABASE_URL=postgresql://... pytest   # what the CI server job runs
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-15)
 - [x] All automated tests in section 2 written and passing (CI run 43714619928, 2026-11-15)
-- [ ] Manual checks run and recorded in `CHANGELOG.md`
+- [x] Manual checks run and recorded in `CHANGELOG.md` (2026-11-17)
 - [x] `openapi.yaml` and (Decision 1) NFR-8 documents updated; `server/README.md` lists the endpoints
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [x] CI green (PR #50)
