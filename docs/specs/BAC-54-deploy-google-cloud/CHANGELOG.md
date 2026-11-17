@@ -1,5 +1,23 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Steps 3 and 4: Hosting rewrite; PostgreSQL 16
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The dashboard reaches the API through the same-origin `/v1` route agreed in BAC-27 (R-13). Cloud SQL will run PostgreSQL 16, so tests have to run on 16 too (Decision 4).
+
+**What changed:**
+- `dashboard/firebase.json`: one rewrite, `/v1/**` → Cloud Run `topictrail-api` in `europe-west1`. The BAC-27 headers are unchanged. The dashboard has no client-side router, so no SPA fallback is needed, and an unknown path outside `/v1` stays a Hosting 404.
+- New `dashboard/.firebaserc` (default project `topictrail`).
+- New `dashboard/src/hostingConfig.test.ts` (3 tests). It reads `firebase.json` through Vite's `?raw` import, so no Node types are needed in the app tsconfig.
+- `compose.yaml` and the CI `server` service moved from `postgres:14` to `postgres:16`. The `compose-smoke` job uses `compose.yaml`, so it follows.
+- Found: Compose keeps data in the named volume `topictrail_pg`, and PostgreSQL 16 refuses to start on a version-14 data directory. `server/README.md` now says to reset it once with `docker compose down --volumes` (local synthetic data only). Neither of our local volumes was touched.
+- `docs/specs/BAC-28-backend-database/validation.md`: the "PostgreSQL 14 integration tests" sentence now notes the move to 16. The BAC-33 and BAC-45 records that name 14 are kept as history. No design document names a version.
+
+**Results:**
+- Dashboard: `npm run lint` clean, `npm test` 7 passed (3 files), `npm run build` OK.
+- Server, against a throwaway `postgres:16` container (16.16), run as CI runs it: `pytest` 266 passed, 5 skipped, 2 failed. The 2 failures are the same Windows-only `test_crypto_kek.py` ones as in step 1. The Postgres-backed tests that step 1 and step 2 skipped all ran and passed on 16.
+
 ## 2026-11-17 — Step 2: `no-store` on `/v1`
 
 **Who:** Habib (with Claude Code).

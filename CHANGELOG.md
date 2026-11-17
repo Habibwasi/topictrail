@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-54 steps 2–4: no-store on /v1, Hosting rewrite, PostgreSQL 16
+
+**Who:** Habib (with Claude Code).
+
+**Why:** These are the last code and config changes before the first deploy. The dashboard will reach the API through a Hosting rewrite, so its responses must not be cached. Cloud SQL will run PostgreSQL 16.
+
+**What changed:**
+- `server/app/no_store.py`: `Cache-Control: private, no-store` on `/v1` responses.
+- `dashboard/firebase.json`: `/v1/**` rewrite to Cloud Run `topictrail-api` (`europe-west1`), with a test. New `dashboard/.firebaserc`.
+- `compose.yaml` and CI moved to `postgres:16`. `server/README.md` tells you to reset a local volume made with 14 (`docker compose down --volumes`). The BAC-28 validation note is updated.
+- Details and test results are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-54 step 1: access log without query strings
 
 **Who:** Habib (with Claude Code).

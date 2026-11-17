@@ -32,13 +32,20 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 | `GET /v1/does-not-exist` → 404 with `private, no-store` | R-14a |
 | `GET /health` and `GET /v1x` → no `Cache-Control` header | R-14a |
 
-### Dashboard test (reads `firebase.json`)
+### `dashboard/src/hostingConfig.test.ts` (written, passing: step 3)
 
 | Test | Requirement |
 |---|---|
-| Exactly one rewrite: source `/v1/**`, target `run.serviceId = topictrail-api`, `run.region = europe-west1` | R-1, R-13 |
-| No rewrite with source `**` that maps to `/index.html` and would catch `/v1` | R-13 |
-| The CSP header is unchanged from BAC-27 (`connect-src 'self'` plus the Firebase Auth hosts) | R-14 |
+| `rewrites` is exactly `[{ source: '/v1/**', run: { serviceId: 'topictrail-api', region: 'europe-west1' } }]` | R-1, R-13 |
+| No rewrite has a `destination` (such as `/index.html`) or a `**` / `/**` source that would catch `/v1` | R-13 |
+| The CSP string is exactly the BAC-27 value, and the `**` headers are CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | R-14 |
+
+### Postgres 16 (step 4)
+
+| Check | Requirement |
+|---|---|
+| Full server suite against a `postgres:16` container with `BAC28_TEST_DATABASE_URL` set, as CI runs it | R-7, Decision 4 |
+| CI `server` and `compose-smoke` jobs green on `postgres:16` | R-7, Decision 4 |
 
 ### Static checks
 
