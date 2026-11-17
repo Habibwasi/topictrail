@@ -1,5 +1,15 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Open items handed over in Linear
+
+**Who:** Habib (with Claude Code).
+
+**What changed:**
+- **M7's search half** (search text never in the logs) can't run until search exists, so it is now a done-when item in **BAC-55**, with the exact check.
+- The 7-day backup retention of deleted items (R-10) must be stated in the privacy notice and the report. BAC-30 is already Done, so this became the new issue **BAC-74**.
+
+BAC-54 stays In Progress until the PRs are merged, the service runs a `main` commit, and M12 passes.
+
 ## 2026-11-17 — Redeploy with BAC-41; M3 passes
 
 **Who:** Habib (with Claude Code).
