@@ -45,9 +45,10 @@ Fixture: user A with items uploaded through `POST /v1/sync/items` (so they are e
 | No items → `{"items": [], "nextCursor": null}` and the cipher factory is never called | R-3, R-11 |
 | Page 1 taken, then a new item uploaded with a newer `capturedAt`, then page 2 → page 2 holds none of page 1 and not the new item; a new listing starts with the new item | R-6 |
 | Item captured exactly at `from` → included; exactly at `to` → excluded; 1 µs before `from` → excluded | R-4 |
-| Item first captured 1 Oct, captured again 15 Oct (merged by BAC-33 R-17): range 14–16 Oct includes it; range 2–14 Oct excludes it | R-4, Decision 1 |
-| Item whose only capture in the range is an engagement event (`occurred_at` inside, `captured_at` and `last_captured_at` outside) → included | R-4, Decision 1 |
-| Same item set listed by range and then deleted by the same range (BAC-43, if merged) → the deleted IDs equal the listed IDs | R-4, Decision 1 |
+| Item first captured 1 Oct, captured again 15 Oct (merged by BAC-33 R-17): range 14–16 Oct excludes it; range 1–2 Oct includes it | R-4, Decision 1 |
+| Item with an engagement event inside the range but `capturedAt` outside → excluded | R-4, Decision 1 |
+| Every listed item's `capturedAt` lies in `[from, to)` (checked over all filter tests) | R-4, Decision 1 |
+| Same item set, including the 1 Oct / 15 Oct item, listed by a range and then deleted by the same range (once BAC-43 is on the branch) → the deleted IDs equal the listed IDs | R-4, Decision 1 |
 | `contentType=VIDEO` → only videos; combined with a range and paging → correct pages | R-5 |
 | List item has exactly the R-7 keys: no `description`, `score`, `matchedChunk`, `topicIds`; `sourceUrl` and `title` equal the uploaded plaintext | R-7, R-11 |
 | `engagementScore` uploaded as `0.1` comes back as `0.1`; times end in `Z` | R-12 |

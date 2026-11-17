@@ -27,7 +27,7 @@ server/
     test_browse_query.py              # R-2, R-4, R-5, R-8
     test_browse_pg.py                 # R-1, R-4..R-7, R-9..R-17
     test_api_contract.py              # R-7, R-9, R-19: responses validate against ItemPage / ContentItem
-docs/design/api/openapi.yaml          # R-19: from/to wording (Decision 1), q/topicId notes (Decision 3)
+docs/design/api/openapi.yaml          # R-19: q/topicId notes (Decision 3)
 ```
 
 ## 2. Steps
@@ -44,7 +44,7 @@ docs/design/api/openapi.yaml          # R-19: from/to wording (Decision 1), q/to
 
 - Migration `00N_items_browse_index`: `CREATE INDEX content_items_user_captured ON content_items (user_id, captured_at DESC, id DESC)`; down drops it. The migration test's up/down round trip covers it. (R-17)
 - `repo/items.py`:
-  - `list_page(conn, user_id, *, after, start, end, content_type, limit) -> list[ItemRow]`: `WHERE user_id = %s`, keyset `(captured_at, id) < (%s, %s)` when `after` is given, `content_type = %s` when given, and the Decision 1 range test when `start`/`end` are given (`captured_at` in range OR `last_captured_at` in range OR `EXISTS` an engagement event in range; each bound optional). `ORDER BY captured_at DESC, id DESC LIMIT limit + 1`. Returns the encrypted fields as `bytes`. (R-1, R-4, R-5, R-6, R-15)
+  - `list_page(conn, user_id, *, after, start, end, content_type, limit) -> list[ItemRow]`: `WHERE user_id = %s`, keyset `(captured_at, id) < (%s, %s)` when `after` is given, `content_type = %s` when given, `captured_at >= start` and `captured_at < end` when given (Decision 1, each bound optional; served by the same index). `ORDER BY captured_at DESC, id DESC LIMIT limit + 1`. Returns the encrypted fields as `bytes`. (R-1, R-4, R-5, R-6, R-15)
   - `find_one(conn, user_id, item_id) -> ItemRow | None`, including `description`. (R-9, R-10, R-15)
   - `ItemRow` dataclass with the R-7 columns plus `description`.
 - `EXPLAIN` in a test checks the plain list (no date filter) uses the new index rather than a sort. (R-17)
@@ -64,7 +64,7 @@ Each request runs in a read-only transaction, so one page sees one snapshot. (R-
 `api/browse_routes.py` with `GET /v1/items` (`operation_id="searchItems"`) and `GET /v1/items/{itemId}` (`operation_id="getItem"`), `current_user` and `get_kek` dependencies as in `routes.py`, the cipher factory `lambda: open_cipher(kek, user)`. Included in `main.py`. FastAPI matches `/v1/items/delete` (POST) and `/v1/items/{itemId}` (GET) by method, so they don't clash with BAC-43's routes; a test sends `GET /v1/items/delete` and expects `422` (not a UUID). (R-1..R-10, R-18)
 
 `openapi.yaml`:
-- `from`: "Only items with a capture at or after this time: first capture, last capture or an engagement event (same rule as deleting by date range)." `to`: the matching "before" wording.
+- `from`/`to` keep their rule ("captured at or after" / "captured before", meaning `capturedAt`); add "Same rule as deleting by date range" to both.
 - `q`: "Not available yet: answered with `422` until BAC-55." `topicId`: "Not available yet: answered with `422` until BAC-57."
 - Lint with the CI command. (R-19)
 
@@ -76,7 +76,7 @@ PostgreSQL tests for user A versus user B on both endpoints and on cursors; a lo
 
 ### Step 7 – Documents (0.5 h)
 
-`server/README.md` (the two endpoints and how to list items with `curl`), `OVERVIEW.md` to-dos, the feature `CHANGELOG.md` and the top-level `CHANGELOG.md`. Check `docs/` for other places that state the date-filter rule (PRD FR-3, schema note) and update them with Decision 1.
+`server/README.md` (the two endpoints and how to list items with `curl`), `OVERVIEW.md` to-dos, the feature `CHANGELOG.md` and the top-level `CHANGELOG.md`. Check `docs/` for other places that state the date-filter rule (PRD FR-3, schema note) and confirm they say `capturedAt`.
 
 ### Step 8 – Manual checks (1 h)
 
@@ -87,7 +87,7 @@ Run `validation.md` section 3 against the local Docker stack with the extension 
 | Risk | Handling |
 |---|---|
 | Migration number clash: `003` is already taken twice on open branches (BAC-42, BAC-45). | Name the file with the next free number when the code pull request is opened, after checking `main` and the open branches; the migration test fails on duplicates. |
-| The Decision 1 range test (`EXISTS` over `engagement_events`) can't use the new index and `engagement_events` has no index on `(user_id, content_item_id)`. | Fine at prototype size (hundreds of items per user). Measure with the test data; if slow, add an index on `engagement_events (user_id, occurred_at)` in the same migration. Recorded in the changelog either way. |
+| BAC-43's open pull requests (#49 spec, #50 code) still delete a range by any capture. | Changed to first capture only on their own branches (Decision 1) before either is merged. The BAC-41 test comparing listed and deleted IDs runs once both are on the same branch. |
 | `captured_at` moving earlier (BAC-33 R-17) skips or repeats an item across pages. | Accepted; R-6 defines stability without concurrent writes. A new listing is always correct. |
 | Opening the cipher costs a Cloud KMS call per request in production. | Only when the page has rows (R-11). Caching the key across requests is ruled out by BAC-29 R-13. |
 | Merge conflicts with BAC-43 (`items.py`, `main.py`) and BAC-54 (`no_store.py`) when merged into `main`. | Separate route module (R-18); the R-13 header test is added on the integration branch, where `no_store.py` exists, if BAC-54 isn't on `main` yet. |

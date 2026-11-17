@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-11-17 — Decision 1 changed: first capture only, in the list and the range delete
+
+**Who:** Habib decided; Samuel reviews in the spec pull request.
+
+**Why:** With "any capture", a video first watched on 1 October and re-watched on 15 October is listed under "14–16 October" but shows 1 October, so the user can't see why it is there, or why deleting that range removes it.
+
+**What changed:** Decision 1 and R-4: an item is in `[from, to)` only if its `capturedAt` (first capture, the date the list shows) is, as `openapi.yaml` already says. BAC-43's date-range delete changes to the same rule in its own pull requests (#49, #50), so a range still lists exactly what deleting it removes. Accepted drawback: deleting a range keeps older items, and their engagement events recorded inside the range. Plan: no `from`/`to` rule change in `openapi.yaml`, no `EXISTS` over `engagement_events`, and the date filter uses the new index; the risk row for that query is replaced by one for BAC-43. Validation: the re-watched item is now excluded from 14–16 October, an event-only match is excluded, and every listed item's `capturedAt` is checked to lie in the range.
+
 ## 2026-11-17 — Decisions agreed
 
 **Who:** Habib decided; Samuel reviews in the spec pull request.

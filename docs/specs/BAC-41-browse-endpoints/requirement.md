@@ -20,13 +20,13 @@ Must never happen: one user seeing another user's item, or learning that it exis
 | Schema (migration `001`, `002`) | `content_items`: `source_url`, `title`, `description` are encrypted `bytea`; `platform`, `platform_item_id`, `content_type`, `engagement_score` (`real`), `captured_at` (earliest capture), `last_captured_at` (latest) are plain. Only unique indexes on `(user_id, id)`, `(user_id, client_item_id)`, `(user_id, url_hash)`; nothing on `captured_at`. |
 | BAC-29 spec / `app/crypto/cipher.py` | Associated data binds each ciphertext to `(user, table, row id, field)`; a wrong row or user fails with `DecryptionError`. One `UserCipher` per request, dropped afterwards (R-13). |
 | BAC-33 spec / `app/repo/items.py` | R-17: a later capture of the same URL keeps the earliest `captured_at` and the higher score, so `captured_at` can move *earlier* when an offline capture arrives late. R-23 (user ID only from the token), R-24/R-25 (problem details, no captured content). `routes.py` `rfc3339()` and the `real` rounding in `settings_json`. |
-| BAC-43 spec, Decision 1 | Delete by date range removes items with **any** capture in `[from, to)`: `captured_at`, `last_captured_at` or an engagement event's `occurred_at`. |
+| BAC-43 spec, Decision 1 (open PR #49) | As first agreed, delete by date range removed items with **any** capture in `[from, to)`. Changed on 2026-11-17 by this spec's Decision 1: first capture only, as in the contract. |
 | BAC-54 | `Cache-Control: private, no-store` on every `/v1` response (`app/no_store.py`), and the Hosting rewrite of `/v1/**` to Cloud Run. |
 | `dashboard/src/items.ts` | Calls `GET /v1/items?limit=50` and needs `id`, `title`, `platform`, `sourceUrl`, `capturedAt` on each item. No paging yet. |
 
 ### What the request missed
 
-1. **The date filter and the date delete disagree.** BAC-43 deletes a range by *any* capture in it; the contract filters the list by `capturedAt` only. A video first watched on 1 October and watched again on 15 October is deleted by "delete 14–16 October" but not shown by "show 14–16 October". The user can't see beforehand what a delete will remove (Decision 1).
+1. **The date filter and the date delete disagreed.** BAC-43 (open PR #49) deleted a range by *any* capture in it; the contract filters the list by `capturedAt` only. A video first watched on 1 October and watched again on 15 October was deleted by "delete 14–16 October" but not shown by "show 14–16 October". Matching any capture in the list instead would show that video under 14–16 October dated 1 October, so the user couldn't see why it is there either. Both now use the first capture, the date the list shows (Decision 1).
 2. **`captured_at` can change after the item is listed.** BAC-33 R-17 moves it earlier when a late offline capture of the same URL arrives. With a keyset cursor that moved item can be skipped or shown twice across pages. Rare and harmless, but "stable" must be defined as "stable when nothing is uploaded or deleted between pages" (R-6).
 3. **Nothing indexes `captured_at`.** Listing newest first would sort all of the user's rows on every page. A migration adds `(user_id, captured_at DESC, id DESC)` (R-17).
 4. **Ignoring `q` would lie.** If `q` were ignored, `?q=python` would return the newest items as if they matched. Rejecting it is honest until BAC-55 (Decision 3).
@@ -41,7 +41,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 - `GET /v1/items/{itemId}`: one item with its description.
 - Decrypting `sourceUrl`, `title`, `description` with one `UserCipher` per request.
 - A migration with the index for the list order.
-- The contract wording for the date filter (Decision 1) and for `q`/`topicId` until search and topics land (Decision 3).
+- The contract notes for `q`/`topicId` until search and topics land (Decision 3). The date filter keeps the contract's rule (Decision 1).
 - Dashboard check against the local Docker stack (the dashboard code already exists).
 
 ## 4. Out of scope
@@ -63,7 +63,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 - **R-1** Without `q`, answers `200` with an `ItemPage` of the caller's items, ordered by `capturedAt` descending and then `id` descending (a fixed tie-break, so items captured in the same microsecond keep one order).
 - **R-2** `limit` is 1 to 100, default 25; anything else is `422 VALIDATION_FAILED`. A page holds at most `limit` items.
 - **R-3** `nextCursor` is set when more items follow and `null` on the last page. It is opaque to clients: the server encodes the last item's `(captured_at, id)` with a version prefix. A cursor the server can't decode is `422 VALIDATION_FAILED`.
-- **R-4** `from` and `to` are RFC 3339 date-times with an offset; a date-time without one, or `from` ≥ `to`, is `422`. Either may be given alone. The range is half-open: `from` inclusive, `to` exclusive. Which time is matched follows Decision 1: an item is in the range if its first capture, its last capture or one of its engagement events falls in `[from, to)`.
+- **R-4** `from` and `to` are RFC 3339 date-times with an offset; a date-time without one, or `from` ≥ `to`, is `422`. Either may be given alone. The range is half-open: `from` inclusive, `to` exclusive. Only the first capture is matched (Decision 1): an item is in the range if its `capturedAt`, the date the list shows and sorts by, falls in `[from, to)`. BAC-43's date-range delete uses the same rule, so a range lists exactly the items that deleting it removes.
 - **R-5** `contentType` (`VIDEO` or `ARTICLE`) keeps only items of that type; any other value is `422`.
 - **R-6** Paging is stable: if nothing is uploaded or deleted between requests, following `nextCursor` with the same filters returns every matching item exactly once, in the R-1 order. Items uploaded meanwhile appear on the first page of a new listing, not in the middle of an old one.
 - **R-7** List items carry `id`, `platform`, `platformItemId`, `sourceUrl`, `title`, `contentType`, `engagementScore`, `capturedAt`, `lastCapturedAt`. They leave out `description` (contract), `score` and `matchedChunk` (no `q`), and `topicIds` (Decision 5).
@@ -90,14 +90,14 @@ Must never happen: one user seeing another user's item, or learning that it exis
 
 - **R-17** A migration adds the index `content_items (user_id, captured_at DESC, id DESC)`, with a down migration that drops it.
 - **R-18** Routes in a new module `app/api/browse_routes.py` (so BAC-55 can extend it without touching sync or delete routes); query rules in `app/services/search_service.py` (`SearchService` in the class diagram); SQL in `app/repo/items.py`; the cursor in its own small module `app/browse_cursor.py`.
-- **R-19** `openapi.yaml` matches the endpoints after Decisions 1 and 3; CI's OpenAPI lint passes.
+- **R-19** `openapi.yaml` matches the endpoints after Decision 3; CI's OpenAPI lint passes.
 - **R-20** Lint (`ruff`), tests (including the PostgreSQL job) and the dashboard build pass in CI.
 
 ## 6. Decisions (agreed 2026-11-17)
 
 Agreed by Habib; Samuel reviews in the spec pull request. Each entry gives the agreed choice and the rejected alternative.
 
-1. **Date filter = any capture in the range** (R-4), the same rule as BAC-43's date-range delete, so "show this week" lists exactly what "delete this week" removes. Changes the `from`/`to` descriptions in `openapi.yaml`. The list is still ordered by first capture, so an item first captured last month and re-watched today appears in today's range but sorted by its old date. Rejected: keep the contract as written (`from` ≤ `capturedAt` < `to`), simpler and index-only, but the filter and the delete disagree.
+1. **Date filter = first capture only, in the list and in BAC-43's range delete** (R-4; changed on 2026-11-17, see `CHANGELOG.md`). An item is in `[from, to)` if its `capturedAt` is, as the contract already says. The user sees that date on every item, so what a range shows, and what deleting that range removes, is always visible. Accepted drawback: deleting a range keeps items first captured before it, together with the engagement events recorded inside it ("delete this week" keeps this week's re-watch of an older video). The user removes those by deleting the item itself. BAC-43's Decision 1 is changed to match, in its own pull requests. Rejected: (a) any capture (first, last or an engagement event), first agreed: the delete is more thorough, but an item shows a date outside the range it was listed under, so the user can't see why it matched; (b) any capture, ordered and shown by `lastCapturedAt`: the shown date usually explains the match, but an item jumps to the top on every re-capture, and a match through an engagement event still shows no date in the range.
 2. **Order by `capturedAt` (first capture)**, as the contract says (R-1). `captured_at` rarely changes (only by a late offline capture), so cursors stay stable. Rejected: order by `lastCapturedAt` ("most recently engaged first"), which feels more natural for re-watched items but moves an item to the top on every re-capture and needs a contract change.
 3. **`q` and `topicId` → `422` until their issues land** (R-8). The contract lists `422` for this endpoint already; the descriptions of `q` and `topicId` get "not available yet (BAC-55 / BAC-57)" notes that those issues remove. Rejected: ignore them, which returns unfiltered items that look like search results.
 4. **A row that fails to decrypt fails the whole request with `500`** (R-14). It can only happen through a bug or a key mix-up, and during user testing we want to see it at once. Rejected: skip the row and log it, which keeps the list usable but hides data loss.
