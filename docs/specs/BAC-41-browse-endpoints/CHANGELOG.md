@@ -2,6 +2,18 @@
 
 Newest first.
 
+## 2026-11-17 — Trial merge with the integration branch
+
+**Who:** Habib (with Claude Code).
+
+**Why:** R-13 (`no-store`) and the `503` of R-16 can only be tested where BAC-54 and BAC-47 code exists, and the code has to merge cleanly before it is deployed.
+
+**What happened:** In a throwaway worktree (not pushed), `habib/bac-54-integration` at `611c10c` + `habib/bac-43-delete-code` + this branch. Conflicts only where both sides append: `CHANGELOG.md`, `OVERVIEW.md`, `server/README.md`, `repo/items.py`, `test_migrations.py`, and `main.py`, where the browse router goes into the integration branch's `create_app()` after the BAC-43 router.
+- All 23 browse tests passed there, including `test_both_endpoints_are_not_cached` (R-13) and `test_key_service_down_is_503` (R-16).
+- BAC-45's `test_content_chunks_downgrade` failed: it steps down once and expects `003_content_chunks` to be undone, but `004` is now the newest. Same weakness in this branch's own migration test, now fixed here with a `down_through(db, version)` helper that steps down until that version is undone. With the same helper used in the BAC-45 test, the merged suite gave 446 passed, 8 skipped (real-model tests), and the 2 Windows-only `test_crypto_kek.py` failures.
+
+**Still open:** the real merge into `habib/bac-54-integration` needs that one-line change in `test_content_chunks_downgrade` too. Manual checks M1 to M8.
+
 ## 2026-11-17 — Code: plan steps 1 to 7
 
 **Who:** Habib (with Claude Code).

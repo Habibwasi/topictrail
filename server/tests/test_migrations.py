@@ -212,10 +212,16 @@ def test_receipts_remember_every_capture_id_and_stay_with_the_owner(db):
     assert db.execute("SELECT count(*) FROM upload_receipts").fetchone()[0] == 0
 
 
+def down_through(db, version: str) -> None:
+    """Step down until `version` is undone, so later migrations don't break the test."""
+    while db.execute("SELECT 1 FROM schema_migrations WHERE version = %s", (version,)).fetchone():
+        migrate(db, "down")
+
+
 def test_browse_index_comes_and_goes_with_its_migration(db):
     """BAC-41 R-17: migration 004 adds the list-order index; its down drops only that."""
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('content_items_user_captured')").fetchone()[0]
-    migrate(db, "down")
+    down_through(db, "004_items_browse_index")
     assert db.execute("SELECT to_regclass('content_items_user_captured')").fetchone()[0] is None
     assert db.execute("SELECT to_regclass('content_items')").fetchone()[0] is not None
