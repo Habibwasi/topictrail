@@ -357,3 +357,33 @@ def test_list_query_uses_the_index(api) -> None:
         )
     assert "content_items_user_captured" in plan
     assert "Sort" not in plan
+
+
+# --- Needs BAC-54 / BAC-47 code; skipped on a branch without it (R-13, R-16) ---
+
+
+def test_both_endpoints_are_not_cached(api) -> None:
+    pytest.importorskip("app.no_store", reason="BAC-54 no_store.py not on this branch")
+    ready(api)
+    (item_id,) = stored(api, clip(1))
+    for path in ("/v1/items", f"/v1/items/{item_id}", f"/v1/items/{uuid.uuid4()}"):
+        assert api.get(path, headers=auth()).headers["cache-control"] == "private, no-store"
+
+
+def test_key_service_down_is_503(api, monkeypatch) -> None:
+    from app import crypto
+
+    unavailable = getattr(crypto, "KeyServiceUnavailableError", None)
+    if unavailable is None:
+        pytest.skip("BAC-47 KeyServiceUnavailableError not on this branch")
+    ready(api)
+    (item_id,) = stored(api, clip(1))
+
+    def down(kek, user):
+        raise unavailable("key service unavailable")
+
+    monkeypatch.setattr(browse_routes, "open_cipher", down)
+    for path in ("/v1/items", f"/v1/items/{item_id}"):
+        response = api.get(path, headers=auth())
+        assert response.status_code == 503
+        assert response.json()["code"] == "UNAVAILABLE"
