@@ -1,5 +1,26 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 6: dashboard deployed; end-to-end checks
+
+**Who:** Habib (with Claude Code). Dashboard deployed with `firebase deploy --only hosting` from `habib/bac-54-integration` at `ed9e104`. The extension was built with `WXT_API_BASE_URL=https://topictrail.web.app`, in a git-ignored `.env.production.local`, and loaded unpacked by Habib.
+
+**Results:**
+- **M10 (Hosting half):** `https://topictrail.web.app/v1/does-not-exist` → the API's 404 `application/problem+json` with `cache-control: private, no-store`. `/v1/settings` without a token → 401 `UNAUTHENTICATED`. The rewrite reaches Cloud Run. **Pass.**
+- **M3 (headers):** `/` serves the BAC-27 CSP, HSTS, `nosniff`, Referrer-Policy and Permissions-Policy. **Pass.** The item list can't be shown yet (see below).
+- **M16:** Firebase Auth authorised domains are `localhost`, `topictrail.firebaseapp.com` and `topictrail.web.app`. **Pass.**
+- **M17:** Cloud Scheduler ran `topictrail-sweep` with its OIDC token at 12:38:45Z: `job=sweep outcome=done found=0 queued=0`. The hourly runs at 13:00 and 14:00 also succeeded. **Pass.**
+- **M4 (upload):** the extension signed in, saved consent (`POST /v1/consent 201`, `PATCH /v1/settings 200`) and uploaded two items (`POST /v1/sync/items 200` at 14:23:13Z and 14:24:15Z). **Pass.**
+- **M5:** each upload queued a Cloud Tasks job that reached the worker URL with its OIDC token: `job=embed_item outcome=done reason=stored`. The first took 14.4 s, loading the model on a fresh instance; the second took 163 ms. Queue state is `RUNNING`. **Pass.**
+- **M6:** KMS key `user-a4ea1fa2-…` (ENCRYPT_DECRYPT, primary ENABLED) was created on the `topictrail-users` ring at the first upload. **Pass.**
+- **M7 (part):**
+  - The access log shows `GET /v1/items 404` with no query string.
+  - No request-log entry for `/v1/items?limit=50` exists in the last hour, so the exclusion dropped it.
+  - No log line since 12:00Z contains `q=`, `youtube.com` or `watch?v`.
+  - Search text itself can't be tried until search exists (BAC-55).
+- **M9:** an instance started from zero at 14:19:44Z; its startup probe passed at 14:19:50Z (about 6 s), and the first request was served. **Pass.**
+
+**Found:** the dashboard shows no items. `GET /v1/items` returns 404 because the list endpoint doesn't exist yet. It is **BAC-41** (assignee Samuel, Todo), which no branch implements. This is not a deploy fault. M3's item list is re-checked after BAC-41 is merged and redeployed.
+
 ## 2026-11-17 — Step 6: first deploy (API live); budget corrected
 
 **Who:** Habib (with Claude Code). Deployed from the local integration branch `habib/bac-54-integration` at `0a1c1ba` (steps 1–5 + #53 + #50/#49).
