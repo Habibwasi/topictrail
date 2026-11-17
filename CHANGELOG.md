@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The deployed dashboard calls `GET /v1/items`, which no branch implements yet, so captured items can't be shown. The filter and paging rules had to be agreed before code.
+
+**What changed:** New `docs/specs/BAC-41-browse-endpoints/` (requirements R-1 to R-20, an 8-step plan, validation with checks M1 to M8, changelog). Decisions agreed on 2026-11-17: the date filter matches any capture in `[from, to)`, the same rule as BAC-43's date-range delete; the list is ordered by `capturedAt`; `q` and `topicId` answer `422` until BAC-55 and BAC-57; a row that fails to decrypt fails the request with `500`; `topicIds` is left out until BAC-57; the cursor is encoded, not signed. The `openapi.yaml` wording changes come with the code. `OVERVIEW.md` lists the new spec folder. No code yet.
+
+**Backup:** Git history.
+
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
