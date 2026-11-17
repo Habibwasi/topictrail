@@ -28,25 +28,26 @@ Must never happen:
 | BAC-47 (PR #53, `app/crypto/gcp_kms.py`, server README) | `TOPICTRAIL_KEK_BACKEND=gcp-kms`, `TOPICTRAIL_KMS_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topictrail-users`; only EU locations accepted. The ring, the custom role `topictrailKeyUser` and the grant on the ring are created once per project "by BAC-54". Separate `topictrail-test` ring for integration tests. |
 | `openapi.yaml` | `GET /v1/items` takes `q` (search text), `from`, `to`, `topicId` as query parameters. |
 | `app/migrate.py` | `python -m app.migrate up` with `DATABASE_URL`; advisory lock, so two runs can't collide. |
-| Current Google Cloud state (checked 2026-11-17) | Firebase project `topictrail`: no billing linked. Project `nomadic-raceway-515009-n8` ("TopicTrail"): billing account linked, Cloud KMS enabled (BAC-47 live tests). Project `topictrail-515009`: no billing. One open billing account. `gcloud` installed and signed in; `firebase` CLI not installed. |
+| Google Cloud state (2026-11-17) | Firebase project `topictrail`: billing linked on 2026-11-17 to the trial billing account `01C2DD-3ABDC8-16BE0A` (free credits), which is owned by a second Google account of Habib's. That account was given Owner on `topictrail` for this. Project `nomadic-raceway-515009-n8` keeps the BAC-47 test ring (integration tests only). `topictrail-515009` is unused. `gcloud` is installed; the `firebase` CLI is not. |
 | CI (`.github/workflows/ci.yml`) | Tests run on `postgres:14`. |
 
 ### What the request missed
 
 1. **Search text in logs.** `GET /v1/items?q=…` puts the user's search query in the URL. The app's access log prints the full request line, and Cloud Run's request log records `httpRequest.requestUrl` with the query string. Both would store search queries in Cloud Logging. See R-15 to R-17.
-2. **Hosting rewrites need the same project.** A Firebase Hosting rewrite to Cloud Run only reaches a service in the Hosting project. The API runs in `nomadic-raceway-515009-n8` and Hosting stays in `topictrail` (Decision 1). So the BAC-27 "same-origin `/v1`" route can't be used: the dashboard calls the Cloud Run URL cross-origin, which needs CORS and a CSP change. The API also needs a cross-project grant to check token revocation in `topictrail`. See R-13, R-13a, R-14.
-3. **The service must be public.** Browsers and the extension can't present a Google IAM identity, so the service allows unauthenticated invocation. Protection is the app's own Firebase token check, plus the OIDC check on `/internal/jobs/*`. Both already fail closed.
+2. **Hosting rewrites need the same project.** A Firebase Hosting rewrite to Cloud Run only reaches a service in the Hosting project, so the server goes in `topictrail` (Decision 1).
+3. **The rewrite needs a public service.** Hosting can't call an IAM-protected Cloud Run service, so the service allows unauthenticated invocation. Protection is the app's own Firebase token check, plus the OIDC check on `/internal/jobs/*`. Both already fail closed.
 4. **PostgreSQL 14 reaches community end of life in November 2026.** Cloud SQL charges for extended support on versions past their end of standard support. See Decision 4.
 5. **Port.** The image listens on 8000; Cloud Run defaults to 8080. Deploy with `--port 8000`.
-6. **The extension doesn't need CORS.** An extension page with host permission for the API origin isn't subject to CORS, so the allow-list only needs the dashboard origins.
+6. **Hosting has a 60 s limit for requests to Cloud Run.** This is fine for the current endpoints. Jobs don't pass through Hosting.
+7. **Linking billing moves Firebase to the Blaze plan.** Free quotas still apply; usage above them is charged to the same trial credit and is covered by the budget alert (R-21).
 
 ## 3. In scope
 
 - One-time setup script and per-deploy script under `server/deploy/`, plus a deploy guide in `server/README.md` and `dashboard/README.md`.
-- Google Cloud project with billing, APIs, Artifact Registry, Cloud SQL, Cloud Run service, Cloud Run job for migrations, Cloud Tasks queue, KMS ring, Secret Manager, service accounts, budget alert, log exclusion.
-- Dashboard API base URL setting, CORS allow-list in the API, CSP `connect-src` for the API origin; dashboard deployed to Firebase Hosting in `topictrail`.
+- In project `topictrail`: APIs, Artifact Registry, Cloud SQL, Cloud Run service, Cloud Run job for migrations, Cloud Tasks queue, KMS ring, Secret Manager, service accounts, budget alert, log exclusion.
+- `/v1` rewrite in `dashboard/firebase.json`; dashboard deployed to Firebase Hosting.
 - Query-free access log in `server/logging.json`.
-- Production extension build (`WXT_API_BASE_URL` set to the deployed origin), loaded unpacked; Firebase authorised domains.
+- Production extension build (`WXT_API_BASE_URL` set to the Hosting origin), loaded unpacked; Firebase authorised domains.
 - EU-region and log checks recorded in the feature changelog.
 
 ## 4. Out of scope
@@ -59,8 +60,8 @@ Must never happen:
 | CI/CD auto-deploy on merge | Later, if time allows; manual scripts are enough for two testers |
 | Custom domain | Never; `topictrail.web.app` is enough |
 | Threat model, dependency audit | BAC-63 |
-| Cleaning up the unused project `topictrail-515009` | Later; it has no billing and holds nothing |
-| Moving everything into one project (same-origin `/v1` through Hosting) | Never in this project, unless cross-origin causes real problems (Decision 1) |
+| Cleaning up `topictrail-515009` (unused) | Later; it has no billing and holds nothing |
+| Moving the BAC-47 test ring out of `nomadic-raceway-515009-n8` | Not needed; it serves integration tests only |
 | Firebase Auth storing accounts in the US | Already disclosed in the PRD (BAC-30) |
 
 ## 5. Requirements
@@ -68,19 +69,18 @@ Must never happen:
 ### Region and project
 
 - **R-1** Every regional resource that stores or processes captured content is in `europe-west1`, the region of the BAC-47 rings: Cloud Run service and job, Cloud SQL, Cloud Tasks queue, KMS key ring, Artifact Registry repository. Secret Manager secrets use user-managed replication in that region.
-- **R-2** Server resources live in `nomadic-raceway-515009-n8`, which has billing and the BAC-47 test ring (Decision 1). Firebase Authentication and Hosting stay in `topictrail`. The production ring `topictrail-users` is separate from the test ring `topictrail-test`.
+- **R-2** All production resources live in the Firebase project `topictrail` (Decision 1), so the Hosting rewrite and token verification work without cross-project grants.
 
 ### API on Cloud Run
 
 - **R-3** The API image is built from `server/Dockerfile` (the model baked in) and stored in Artifact Registry, tagged with the git commit SHA. The deploy refuses a dirty working tree, so every running image matches a commit.
-- **R-4** The Cloud Run service runs as a dedicated service account `topictrail-api` with only: Cloud SQL Client, Secret Manager accessor on its own secrets, the BAC-47 `topictrailKeyUser` role on the `topictrail-users` ring only, Cloud Tasks enqueuer on the queue, permission to act as the tasks service account (to sign task OIDC tokens), and Firebase Authentication Viewer on the `topictrail` project (token revocation check, BAC-31). It has no Editor or Owner role in either project.
-- **R-5** The service is configured with `TOPICTRAIL_KEK_BACKEND=gcp-kms` and the production ring, `TOPICTRAIL_JOB_QUEUE=cloudtasks`, `FIREBASE_PROJECT_ID=topictrail`, `TOPICTRAIL_TASKS_AUDIENCE` set to the service URL, `TOPICTRAIL_CORS_ORIGINS`, and `DATABASE_URL` from Secret Manager. The local KEK directory is never set.
+- **R-4** The Cloud Run service runs as a dedicated service account `topictrail-api` with only: Cloud SQL Client, Secret Manager accessor on its own secrets, the BAC-47 `topictrailKeyUser` role on the `topictrail-users` ring only, Cloud Tasks enqueuer on the queue, permission to act as the tasks service account (to sign task OIDC tokens), and Firebase Authentication Viewer (token revocation check, BAC-31). It has no Editor or Owner role.
+- **R-5** The service is configured with `TOPICTRAIL_KEK_BACKEND=gcp-kms` and the production ring, `TOPICTRAIL_JOB_QUEUE=cloudtasks`, `FIREBASE_PROJECT_ID=topictrail`, `TOPICTRAIL_TASKS_AUDIENCE` set to the service URL, and `DATABASE_URL` from Secret Manager. The local KEK directory is never set.
 - **R-6** Container port 8000; size *proposed* 1 vCPU, 2 GiB, min instances 0, max instances 2, concurrency 20. Revised from the BAC-45 throughput numbers and the cold-start check (M9).
-- **R-6a** API responses under `/v1` carry `Cache-Control: private, no-store`.
 
 ### Database
 
-- **R-7** Cloud SQL for PostgreSQL, smallest shared-core tier (*proposed* `db-f1-micro`), the major version from Decision 4, no public authorised networks. Cloud Run connects through the built-in Cloud SQL connector (Unix socket) (Decision 3).
+- **R-7** Cloud SQL for PostgreSQL 16, smallest shared-core tier (*proposed* `db-f1-micro`), with no public authorised networks. Cloud Run connects through the built-in Cloud SQL connector (Unix socket) (Decision 3).
 - **R-8** The app connects as a dedicated database user, not `postgres`. Its password is generated, stored only in Secret Manager, and never printed by the scripts.
 - **R-9** Migrations run on every deploy as a Cloud Run job (`python -m app.migrate up`) with the same image, before the service gets the new revision. If the migration fails, the service is not updated.
 - **R-10** Automated daily backups are on (default retention). Deletion protection is on.
@@ -92,9 +92,9 @@ Must never happen:
 
 ### Dashboard and API route
 
-- **R-13** The dashboard reads its API base from `VITE_API_BASE_URL`. Empty means same-origin `/v1`, which keeps the local dev proxy working; the production build sets it to the Cloud Run URL.
-- **R-13a** The API allows CORS only for origins listed in `TOPICTRAIL_CORS_ORIGINS` (production: `https://topictrail.web.app`, `https://topictrail.firebaseapp.com`), only for `/v1`, with no credentials mode (the token travels in the `Authorization` header). An unlisted origin gets no `Access-Control-Allow-Origin`. `/internal/**` never gets CORS headers. The default is an empty list.
-- **R-14** The deployed dashboard serves the BAC-27 headers (CSP, `nosniff`, referrer and permissions policy), checked on the live response. The CSP `connect-src` adds exactly the Cloud Run origin, no wildcard.
+- **R-13** `dashboard/firebase.json` rewrites `/v1/**` to the Cloud Run service `topictrail-api` in `europe-west1`. There is still no catch-all HTML rewrite, so an unknown `/v1` path returns the API's JSON 404, not `index.html`. `/internal/**` and `/docs` are not routed through Hosting.
+- **R-14** The deployed dashboard serves the BAC-27 headers (CSP, `nosniff`, referrer and permissions policy), checked on the live response. The CSP stays `connect-src 'self'` plus the Firebase Auth hosts.
+- **R-14a** API responses under `/v1` carry `Cache-Control: private, no-store`, set by the API, so the Hosting CDN never caches them.
 
 ### Logs
 
@@ -104,13 +104,13 @@ Must never happen:
 
 ### Clients
 
-- **R-18** The production extension build uses `WXT_API_BASE_URL` set to the Cloud Run URL, keeps the fixed extension ID from BAC-32, and requests host permission only for that origin. It is loaded unpacked; the build output is not committed.
+- **R-18** The production extension build uses `WXT_API_BASE_URL=https://topictrail.web.app`, keeps the fixed extension ID from BAC-32, and requests host permission only for that origin. It is loaded unpacked; the build output is not committed.
 - **R-19** Firebase Authentication's authorised domains include the Hosting domains. The OAuth consent screen stays in Testing mode with only the two of us as test users.
 
 ### Secrets and spending
 
 - **R-20** No secret appears in the repository, the image, the scripts' output, or Cloud Run's plain environment variables. Secrets come from Secret Manager references.
-- **R-21** A budget on the billing account warns both of us by email at 50 %, 90 % and 100 % of a *proposed* €25 per month (Decision 2).
+- **R-21** A budget on the billing account warns both of us by email at 50 %, 90 % and 100 % of €25 per month.
 
 ### Guide and scripts
 
@@ -120,8 +120,8 @@ Must never happen:
 
 ## 6. Decisions (agreed 2026-11-17, Habib)
 
-1. **Project: `nomadic-raceway-515009-n8`** for all server resources. It already has billing and Cloud KMS. Firebase Auth and Hosting stay in `topictrail`. Consequences: cross-origin API calls (R-13, R-13a, R-14) and a cross-project Firebase grant (R-4). Rejected: the Firebase project `topictrail` with a same-origin Hosting rewrite (needs billing on `topictrail`).
-2. **Billing: the existing billing account** (already linked to the project), with a €25 per month budget alert (R-21). Rejected: waiting for education credits, which would put the 2026-11-28 prototype date at risk.
+1. **Project: `topictrail` for everything.** The trial billing account (free credits) was linked to it on 2026-11-17. That account belongs to Habib's second Google account, which was given Owner on `topictrail`. One project keeps the BAC-27 same-origin `/v1` route and needs no cross-project grants. The project was first agreed as `nomadic-raceway-515009-n8` and changed the same day; see `CHANGELOG.md`. Rejected: `nomadic-raceway-515009-n8` for the server (needs CORS, a CSP change and a cross-project grant), and moving Firebase into `nomadic-raceway-515009-n8` (Firebase can't be moved; sign-in would have to be set up again).
+2. **Billing: the existing trial billing account**, with a €25 per month budget alert (R-21). Rejected: waiting for education credits, which would put the 2026-11-28 prototype date at risk.
 3. **Database connection: Cloud Run's built-in Cloud SQL connector** to an instance with a public IP and no authorised networks (default taken; not raised separately). Rejected: private IP with Direct VPC egress (more setup, no gain for two testers).
 4. **PostgreSQL 16 everywhere.** Cloud SQL, CI and docker-compose all move to 16 in this work. Rejected: 14 (end of life November 2026, extended-support charges).
 5. **Search text in logs: fixed in our logging** (R-15, R-16), API contract unchanged (default taken). Rejected: changing search to `POST`.

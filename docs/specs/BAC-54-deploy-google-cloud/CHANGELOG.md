@@ -1,5 +1,16 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Project changed to `topictrail`; billing linked
+
+**Who:** Habib decided and granted the access; Claude Code linked billing and updated the spec.
+
+**Why:** `nomadic-raceway-515009-n8` had been picked only because billing was already on it. Keeping the server apart from Firebase meant CORS, a CSP change and a cross-project grant. Moving Firebase there would have meant setting up sign-in again. Linking the same trial billing account to `topictrail` keeps the free credits and avoids both.
+
+**What changed:**
+- Google Cloud: Habib gave his second Google account (the owner of the trial billing account) Owner on `topictrail`. Then `gcloud billing projects link topictrail --billing-account=01C2DD-3ABDC8-16BE0A` ran, and `billingEnabled: true` was confirmed. Firebase is now on the Blaze plan.
+- Spec: Decision 1 is now `topictrail` for everything. R-2 and R-13 go back to the same-origin `/v1` Hosting rewrite. R-13a (CORS) and the dashboard API-base setting are removed. R-14 keeps the BAC-27 CSP unchanged. R-6a is now R-14a. R-4 has no cross-project grant. R-18 uses `https://topictrail.web.app`.
+- `plan.md`: 8 steps, 13 h. `validation.md`: CORS tests replaced by a `no-store` test and a `firebase.json` rewrite test; M3, M10 and M11 back to the single-project form.
+
 ## 2026-11-17 — Decisions agreed
 
 **Who:** Habib decided; Claude Code updated the spec.

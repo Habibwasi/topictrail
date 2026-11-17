@@ -10,7 +10,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** User testing (BAC-65) and the security review (BAC-63) need a deployed system. The choices that create billed resources had to be agreed before any scripts.
 
-**What changed:** New `docs/specs/BAC-54-deploy-google-cloud/` (requirements R-1 to R-24, an 8-step plan, validation with checks M1 to M16, changelog). Decisions: server in `nomadic-raceway-515009-n8` (`europe-west1`), with Firebase Auth and Hosting staying in `topictrail`. So the dashboard calls the API cross-origin with a CORS allow-list instead of the same-origin `/v1` route from BAC-27. Also agreed: PostgreSQL 16 everywhere, a €25 per month budget alert, and search text kept out of the app and Cloud Run request logs. No code yet.
+**What changed:** New `docs/specs/BAC-54-deploy-google-cloud/` (requirements R-1 to R-24, an 8-step plan, validation with checks M1 to M16, changelog). Decisions: everything goes in the Firebase project `topictrail` (`europe-west1`), so the dashboard keeps the same-origin `/v1` route from BAC-27 through a Hosting rewrite. The trial billing account was linked to `topictrail` on 2026-11-17. Also agreed: PostgreSQL 16 everywhere, a €25 per month budget alert, and search text kept out of the app and Cloud Run request logs. No code yet.
 
 **Backup:** Git history.
 
