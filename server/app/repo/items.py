@@ -125,3 +125,81 @@ def insert_receipt(
         "VALUES (%s, %s, %s)",
         (user_id, client_item_id, item_id),
     )
+
+
+# --- Browsing (BAC-41) ---
+
+
+@dataclass(frozen=True)
+class ItemRow:
+    """One stored item; `source_url`, `title` and `description` are still encrypted."""
+
+    id: UUID
+    platform: str
+    platform_item_id: str | None
+    source_url: bytes
+    title: bytes
+    description: bytes | None
+    content_type: str
+    engagement_score: float
+    captured_at: datetime
+    last_captured_at: datetime
+
+
+def _columns(with_description: bool) -> str:
+    description = "description" if with_description else "NULL::bytea"
+    return (
+        "id, platform::text, platform_item_id, source_url, title, "
+        f"{description}, content_type::text, engagement_score, captured_at, last_captured_at"
+    )
+
+
+def _item_row(row: tuple[Any, ...]) -> ItemRow:
+    description = None if row[5] is None else bytes(row[5])
+    return ItemRow(row[0], row[1], row[2], bytes(row[3]), bytes(row[4]), description, *row[6:])
+
+
+def list_page(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    *,
+    after: tuple[datetime, UUID] | None,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+    limit: int,
+) -> list[ItemRow]:
+    """The caller's items, newest first by first capture, then by ID (BAC-41 R-1).
+
+    `after` is the last item of the previous page. `start`/`end` match `captured_at` only
+    (R-4, Decision 1), the same rule as `delete_by_range`. Without a description (R-7).
+    """
+    where = ["user_id = %(user)s"]
+    params: dict[str, Any] = {"user": user_id, "limit": limit}
+    if after is not None:
+        where.append("(captured_at, id) < (%(after_at)s, %(after_id)s)")
+        params["after_at"], params["after_id"] = after
+    if start is not None:
+        where.append("captured_at >= %(start)s")
+        params["start"] = start
+    if end is not None:
+        where.append("captured_at < %(end)s")
+        params["end"] = end
+    if content_type is not None:
+        where.append("content_type = %(type)s::content_type")
+        params["type"] = content_type
+    rows = conn.execute(
+        f"SELECT {_columns(False)} FROM content_items WHERE {' AND '.join(where)} "  # noqa: S608
+        "ORDER BY captured_at DESC, id DESC LIMIT %(limit)s",
+        params,
+    ).fetchall()
+    return [_item_row(row) for row in rows]
+
+
+def find_one(conn: psycopg.Connection, user_id: UUID, item_id: UUID) -> ItemRow | None:
+    """The caller's item with its description; None if missing or another user's (R-10)."""
+    row = conn.execute(
+        f"SELECT {_columns(True)} FROM content_items WHERE user_id = %s AND id = %s",  # noqa: S608
+        (user_id, item_id),
+    ).fetchone()
+    return None if row is None else _item_row(row)

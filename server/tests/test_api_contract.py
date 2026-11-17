@@ -76,3 +76,16 @@ def test_export_accepts_stored_events_with_ids() -> None:
         "summaries": [],
     }
     validator("Export").validate(export)
+
+
+@pytest.mark.parametrize(
+    ("operation_id", "method", "path"),
+    [("searchItems", "get", "/v1/items"), ("getItem", "get", "/v1/items/{itemId}")],
+)
+def test_browse_operations_match_the_contract(operation_id: str, method: str, path: str) -> None:
+    """BAC-41 R-19: the server registers each operation under the contract's method and path."""
+    from app.main import app
+
+    assert API["paths"][path][method]["operationId"] == operation_id
+    served = app.openapi()["paths"]
+    assert served[path][method]["operationId"] == operation_id

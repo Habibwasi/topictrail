@@ -210,3 +210,12 @@ def test_receipts_remember_every_capture_id_and_stay_with_the_owner(db):
         receipt(db, bob, uuid.uuid4(), content)
     db.execute("DELETE FROM users WHERE id = %s", (alice,))
     assert db.execute("SELECT count(*) FROM upload_receipts").fetchone()[0] == 0
+
+
+def test_browse_index_comes_and_goes_with_its_migration(db):
+    """BAC-41 R-17: migration 004 adds the list-order index; its down drops only that."""
+    migrate(db, "up")
+    assert db.execute("SELECT to_regclass('content_items_user_captured')").fetchone()[0]
+    migrate(db, "down")
+    assert db.execute("SELECT to_regclass('content_items_user_captured')").fetchone()[0] is None
+    assert db.execute("SELECT to_regclass('content_items')").fetchone()[0] is not None

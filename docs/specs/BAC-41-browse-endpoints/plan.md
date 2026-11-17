@@ -10,15 +10,14 @@ Branches: this spec on `habib/bac-41-browse-spec` (pull request into `main`). Th
 ```
 server/
   migrations/
-    00N_items_browse_index.up.sql     # R-17 (N = next free number at merge, see risks)
-    00N_items_browse_index.down.sql   # R-17
+    004_items_browse_index.up.sql     # R-17 (004: 003 is taken twice on open branches, see risks)
+    004_items_browse_index.down.sql   # R-17
   app/
     browse_cursor.py                  # R-3, R-15: encode/decode (captured_at, id), version prefix
     api/
-      browse_routes.py                # R-1..R-10, R-18: GET /v1/items, GET /v1/items/{itemId}
-      schemas.py                      # R-2, R-4, R-5, R-8: BrowseQuery (query-parameter model)
+      browse_routes.py                # R-1..R-10, R-18: the two routes, query parameters, item_json
     services/
-      search_service.py               # R-1, R-6, R-11, R-14: list_items, get_item, item_json
+      search_service.py               # R-1, R-6, R-11, R-14: list_items, get_item
     repo/
       items.py                        # R-1, R-4, R-5, R-15: list_page, find_one
     main.py                           # include the browse router
@@ -38,11 +37,11 @@ docs/design/api/openapi.yaml          # R-19: q/topicId notes (Decision 3)
 
 ### Step 2 – Query parameters, test first (1 h)
 
-`BrowseQuery` in `schemas.py`, used as a FastAPI query model: `q`, `mode` (enum), `from` (alias, `AwareDatetime`), `to` (`AwareDatetime`), `contentType` (enum), `topicId` (UUID), `limit` (1–100, default 25), `cursor` (string). A model validator rejects `from` ≥ `to`. The route raises the R-8 `422` for `q` or `topicId` (location `query.q` / `query.topicId`, fixed message), never echoing the value. Checks that the existing problem handler turns query errors into `query.<name>` locations without the value. (R-2, R-4, R-5, R-8, R-16)
+Query parameters declared one by one on the route in `browse_routes.py` (as built; a query model would report `from` ≥ `to` at location `query` instead of `query.from`): `q`, `mode` (enum), `from` (alias, `AwareDatetime`), `to` (`AwareDatetime`), `contentType` (enum), `topicId` (UUID), `limit` (1–100, default 25), `cursor` (string). The route rejects `from` ≥ `to` at `query.from`. The route raises the R-8 `422` for `q` or `topicId` (location `query.q` / `query.topicId`, fixed message), never echoing the value. Checks that the existing problem handler turns query errors into `query.<name>` locations without the value. (R-2, R-4, R-5, R-8, R-16)
 
 ### Step 3 – Migration and repository, test first against PostgreSQL (2 h)
 
-- Migration `00N_items_browse_index`: `CREATE INDEX content_items_user_captured ON content_items (user_id, captured_at DESC, id DESC)`; down drops it. The migration test's up/down round trip covers it. (R-17)
+- Migration `004_items_browse_index`: `CREATE INDEX content_items_user_captured ON content_items (user_id, captured_at DESC, id DESC)`; down drops it. The migration test's up/down round trip covers it. (R-17)
 - `repo/items.py`:
   - `list_page(conn, user_id, *, after, start, end, content_type, limit) -> list[ItemRow]`: `WHERE user_id = %s`, keyset `(captured_at, id) < (%s, %s)` when `after` is given, `content_type = %s` when given, `captured_at >= start` and `captured_at < end` when given (Decision 1, each bound optional; served by the same index). `ORDER BY captured_at DESC, id DESC LIMIT limit + 1`. Returns the encrypted fields as `bytes`. (R-1, R-4, R-5, R-6, R-15)
   - `find_one(conn, user_id, item_id) -> ItemRow | None`, including `description`. (R-9, R-10, R-15)
@@ -54,10 +53,10 @@ docs/design/api/openapi.yaml          # R-19: q/topicId notes (Decision 3)
 `services/search_service.py`:
 - `list_items(conn, user_id, query, cipher_factory) -> (items_json, next_cursor)`: decodes `cursor`, calls `list_page` with `limit + 1`, sets `nextCursor` from the `limit`-th row if a `limit + 1`-th exists. Opens the cipher through `cipher_factory` only if the page has rows (R-11). Decrypts `source_url` and `title` with `table="content_items"`, the row's ID and the field name used at upload (BAC-33).
 - `get_item(conn, user_id, item_id, cipher_factory) -> item_json`: `ApiError(404, NOT_FOUND)` before opening the cipher when the row is missing (R-10); otherwise also decrypts `description`.
-- `item_json(row, plain, *, with_description)`: R-7 fields, `rfc3339()` times, rounded score (R-12). `rfc3339()` moves from `routes.py` to a shared helper so both route modules use it.
-- `DecryptionError` → log `outcome=decrypt_failed item=<id> route=<op>` at error level, then `ApiError(500, INTERNAL)` (R-14, Decision 4).
+- The service returns `BrowsedItem` (row plus plaintext); `item_json(item, *, with_description)` in `browse_routes.py` builds the JSON: R-7 fields, `rfc3339()` times (imported from `routes.py`, kept where it is), rounded score (R-12).
+- `DecryptionError` → log `outcome=decrypt_failed operation=<op> item=<id>` at error level, then `ApiError(500, INTERNAL)` (R-14, Decision 4).
 
-Each request runs in a read-only transaction, so one page sees one snapshot. (R-6)
+Each page is one `SELECT`, so it comes from one snapshot without an explicit transaction. (R-6)
 
 ### Step 5 – Routes and contract (1.5 h)
 

@@ -298,7 +298,9 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Search text. Leave out to list items.
+          description: |
+            Search text. Leave out to list items. Not available yet: answered with `422`
+            ("Search is not available yet") until keyword search lands (BAC-55).
           schema: { type: string, minLength: 1, maxLength: 500 }
         - name: mode
           in: query
@@ -308,18 +310,22 @@ paths:
             default: HYBRID
         - name: from
           in: query
-          description: Only items captured at or after this time.
+          description: |
+            Only items first captured (`capturedAt`) at or after this time. Same rule as
+            deleting by date range, so a range lists exactly what deleting it removes.
           schema: { type: string, format: date-time }
         - name: to
           in: query
-          description: Only items captured before this time.
+          description: Only items first captured (`capturedAt`) before this time. `from` must be earlier.
           schema: { type: string, format: date-time }
         - name: contentType
           in: query
           schema: { $ref: '#/components/schemas/ContentType' }
         - name: topicId
           in: query
-          description: Only items in this topic (the browse-by-topic view, FR-4).
+          description: |
+            Only items in this topic (the browse-by-topic view, FR-4). Not available yet:
+            answered with `422` ("Topics are not available yet") until topics land (BAC-57).
           schema: { type: string, format: uuid }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'

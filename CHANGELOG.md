@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-41: browse endpoints (code)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The dashboard calls `GET /v1/items`, which didn't exist, so captured items couldn't be shown.
+
+**What changed:** `GET /v1/items` (newest first by first capture, cursor paging, `from`/`to` on `capturedAt`, `contentType`; `q` and `topicId` answer `422` for now) and `GET /v1/items/{itemId}` (with the description; another user's item is `404`). New `server/app/api/browse_routes.py`, `server/app/services/search_service.py`, `server/app/browse_cursor.py`, migration `004_items_browse_index`, 50 new tests. `openapi.yaml` notes for `q`, `topicId`, `from` and `to`; `server/README.md` section. Details and test results in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
 
 **Who:** Habib (with Claude Code).

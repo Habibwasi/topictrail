@@ -2,6 +2,30 @@
 
 Newest first.
 
+## 2026-11-17 — Code: plan steps 1 to 7
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The spec's decisions were agreed (entries below); the deployed dashboard is waiting for these endpoints.
+
+**What changed:**
+- `server/app/browse_cursor.py` (cursor), `server/app/services/search_service.py` (`SearchService`: list and get, decryption), `server/app/api/browse_routes.py` (the two routes, query parameters, JSON), `server/app/repo/items.py` (`list_page`, `find_one`), migration `004_items_browse_index`, router registered in `main.py`.
+- Tests: `test_browse_cursor.py` (12), `test_browse_query.py` (14, no database), `test_browse_pg.py` (21, PostgreSQL), one migration test and two contract tests.
+- `openapi.yaml`: `q` and `topicId` say "not available yet: `422`" (Decision 3); `from`/`to` say "first captured (`capturedAt`)" and "same rule as deleting by date range" (Decision 1). `server/README.md`: a *Browse endpoints* section.
+
+**Where the build differs from the plan (plan updated):**
+- Query parameters are declared on the route, not as a `BrowseQuery` model: a model reports `from` ≥ `to` at location `query` instead of `query.from`.
+- `item_json` lives in `browse_routes.py` and imports `rfc3339()` from `routes.py`; the service returns rows plus plaintext. Nothing was moved.
+- No explicit read-only transaction: each page is one `SELECT`, so one snapshot.
+- Migration number `004`, since `003` is taken on two open branches (BAC-42, BAC-45).
+- FastAPI 0.162 doesn't list included routers' routes in `app.routes`, so the contract test reads the generated OpenAPI document instead.
+- The `EXPLAIN` test first failed twice: with `gen_random_uuid()` as the user (volatile, so not an index condition) the plan sorted; on a near-empty table the planner also prefers a bitmap scan. With real UUID values and sequential scans, bitmap scans and sorts turned off, the plan is an index scan on `content_items_user_captured` with no sort.
+- The log test first saw `secretword` in a log record from `httpx2`, the test client logging its own request URL. The server's lines don't contain it; the test now skips the test client's loggers.
+
+**Checks (Windows laptop, PostgreSQL 16 in Docker):** `ruff check` and `ruff format --check` clean. `pytest`: 215 passed, 2 failed; the 2 are the `test_crypto_kek.py` file-permission tests that fail the same way on unchanged code on Windows. Redocly lint of `openapi.yaml`: valid.
+
+**Still open:** R-13 (`no-store`) and the `503` part of R-16 need BAC-54's `no_store.py` and BAC-47's key-service error, which aren't on `main`; they are checked after merging into `habib/bac-54-integration`. Manual checks M1 to M8.
+
 ## 2026-11-17 — Decision 1 changed: first capture only, in the list and the range delete
 
 **Who:** Habib decided; Samuel reviews in the spec pull request.
