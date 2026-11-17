@@ -1,5 +1,15 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Deploy access for Samuel (for M12)
+
+**Who:** Habib (with Claude Code).
+
+**What changed:** Samuel's Google account has the roles listed in `server/README.md` → "Access you need" on `topictrail`:
+- Viewer, Cloud Run Developer, Cloud Build Editor, Artifact Registry Writer, Cloud Scheduler Admin, Service Usage Consumer, Firebase Hosting Admin and Storage Object Admin;
+- Service Account User on `topictrail-api`, `topictrail-tasks` and the Compute Engine default account.
+
+He has no Owner role, so he can't run `setup.sh`. M12 checks whether these roles are enough. Any missing role is added both here and in the README.
+
 ## 2026-11-17 — Step 7: deploy guides
 
 **Who:** Habib (with Claude Code).
