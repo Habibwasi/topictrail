@@ -1,5 +1,15 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Backup retention set explicitly (from BAC-43)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Merging the BAC-43 branch for the first deploy surfaced its note for BAC-54: deleted items stay in Cloud SQL backups until those expire, so retention must be a known, stated value.
+
+**What changed:** `setup.sh` creates the instance with `--retained-backups-count=7` and `--retained-transaction-log-days=7` (new `BACKUP_COUNT` and `BACKUP_LOG_DAYS` in `env`). R-10 now states the 7-day bound. It also notes that the report and privacy text (BAC-30) must say it. `shellcheck` is clean.
+
+**Integration branch for the first deploy** (local only, Decision 6): `habib/bac-54-integration` = this branch + #53 (BAC-47 KMS) + #50/#49 (BAC-43 delete endpoints). The conflicts were in `main.py` (both start-up calls kept, KMS check first; both routers kept), `pyproject.toml` (both dependency sets), `test_migrations.py`, `CHANGELOG.md` and `OVERVIEW.md` (both sides kept). #52 (BAC-42 account endpoints) conflicts in 10 files with #43 and #47, so it's left out, and the first deploy has no `GET /v1/me` or `DELETE /v1/account` yet.
+
 ## 2026-11-17 — Step 5: deploy scripts (written, not yet run)
 
 **Who:** Habib (with Claude Code).

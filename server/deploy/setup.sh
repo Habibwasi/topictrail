@@ -94,7 +94,8 @@ else
   g sql instances create "$SQL_INSTANCE" --database-version="$SQL_VERSION" --edition=ENTERPRISE \
     --tier="$SQL_TIER" --region="$REGION" --availability-type=ZONAL \
     --storage-type=SSD --storage-size=10GB --storage-auto-increase \
-    --backup-start-time=02:00 --deletion-protection
+    --backup-start-time=02:00 --retained-backups-count="$BACKUP_COUNT" \
+    --retained-transaction-log-days="$BACKUP_LOG_DAYS" --deletion-protection
 fi
 if exists g sql databases describe "$DB_NAME" --instance="$SQL_INSTANCE"; then
   info "database $DB_NAME exists"
