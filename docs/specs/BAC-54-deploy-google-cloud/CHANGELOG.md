@@ -1,5 +1,22 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 6: remaining manual checks
+
+**Who:** Habib (with Claude Code). Also on 2026-11-17, BAC-41 (the list endpoint) was reassigned from Samuel to Habib.
+
+- **M1:** `setup.sh` re-run against the live project: every section reported "exists" or re-applied the same grant, nothing was created, exit 0. **Pass.**
+- **M2:** Cloud Run service and migrate job, Cloud SQL (`europe-west1`, zone `europe-west1-b`), Tasks queue, KMS ring, Artifact Registry, Scheduler job and the secret's single replica are all in `europe-west1`. **Pass.** Note: no `--backup-location` is set, so Cloud SQL keeps backups in its default multi-region for the instance (EU). No backup exists yet to show it; the first runs at 02:00.
+- **M11:** at project level, `topictrail-api` has only `roles/cloudsql.client` and `roles/firebaseauth.viewer`, and `topictrail-tasks` has nothing. `topictrailKeyUser` holds exactly the 5 BAC-47 permissions and is bound on the ring only, so there's no `cloudkms.keyRings.create` anywhere. **Pass.** This was checked from the policy. "Create a ring as that account" was not tried, because a ring that got created can never be deleted.
+- **M13:** on a throwaway branch with `999_m13_broken.up.sql` (`SELECT 1/0`), `deploy.sh` built `api:1a15f32926e9`. Execution `topictrail-migrate-svfhn` failed with `psycopg.errors.DivisionByZero`, and the script stopped with "migrations failed; the service was not changed" (exit 1). Afterwards, revision `topictrail-api-00001-ldh` still served 100 % on `api:0a1c1ba7667f`, and `/v1` through Hosting still answered. **Pass.** Cleanup: the migrate job was pointed back at `api:0a1c1ba7667f`, the broken image was deleted from Artifact Registry, and the branch was deleted.
+- **M14:** budget `topictrail`, 186 DKK, filtered to project `864664110012`, thresholds 50/90/100 %. **Pass.** The billing account also has an older budget "TopicTrail" (1500 DKK, whole account) that BAC-54 didn't create; it is left as it is.
+- **M15:**
+  - The plain env vars are names and settings only, and `DATABASE_URL` is a `secretKeyRef` to `topictrail-database-url:latest`.
+  - `docker history` of `api:0a1c1ba7667f` has no password, database URL or secret.
+  - Inside the image there are no `.env*`, key or credentials files: the only `.pem` files are the system CA bundle. No `postgresql://user:pw@` string is present, and the environment holds no password or KEK.
+  - **Pass.**
+
+**Still open:** M12 (Samuel follows the guide, after step 7), M7's search half (BAC-55), and M3's item list (BAC-41). `dashboard/.firebase/` (the Firebase CLI's deploy cache) appeared untracked after the Hosting deploy; it is added to `.gitignore` in step 7.
+
 ## 2026-11-17 — Step 6: dashboard deployed; end-to-end checks
 
 **Who:** Habib (with Claude Code). Dashboard deployed with `firebase deploy --only hosting` from `habib/bac-54-integration` at `ed9e104`. The extension was built with `WXT_API_BASE_URL=https://topictrail.web.app`, in a git-ignored `.env.production.local`, and loaded unpacked by Habib.
