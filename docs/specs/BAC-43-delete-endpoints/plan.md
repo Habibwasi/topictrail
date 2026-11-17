@@ -35,7 +35,7 @@ The routes get their own module so this branch doesn't collide with BAC-41 (brow
 ### Step 2 – Repository functions (1.5 h)
 In `repo/items.py`, all with `WHERE user_id = %s`, returning the deleted IDs (`RETURNING id`) so the service can count them and pass them to the stale hook:
 - `delete_by_ids(conn, user_id, ids)`: `id = ANY(%s)`.
-- `delete_by_range(conn, user_id, start, end)` (R-4, Decision 1): `captured_at` or `last_captured_at` in `[start, end)`, or `EXISTS` an engagement event of the item with `occurred_at` in `[start, end)`.
+- `delete_by_range(conn, user_id, start, end)` (R-4, Decision 1): `captured_at` in `[start, end)`.
 - `delete_all(conn, user_id)`.
 In `repo/users.py`: `raise_generation(conn, user_id)` (`archive_generation + 1`, `updated_at = now()`, `RETURNING`), next to the existing `pause_and_raise_generation`.
 
@@ -49,8 +49,8 @@ In `repo/users.py`: `raise_generation(conn, user_id)` (`archive_generation + 1`,
 `test_delete_pg.py` on the same fixtures as `test_sync_pg.py` (synthetic data, skipped without `BAC28_TEST_DATABASE_URL`). Items are created through `POST /v1/sync/items`, so the tests use the real upload path. See `validation.md` section 2 for the cases. Catalogue test in `test_migrations.py` (R-8).
 
 ### Step 6 – Documents (0.5 h)
-- `openapi.yaml`: range wording (Decision 1), `deleteItem` generation wording (Decision 2).
-- If Decision 1 is agreed: NFR-8 wording in the PRD, the NFR document, the FR/NFR spreadsheet and the schema note (Word/Excel: tell Samuel first, as `AGENTS.md` says). Search all files for "capturedAt falls in" and "capture time falls in".
+- `openapi.yaml`: `deleteItem` generation wording (Decision 2). The range wording stays "the items whose `capturedAt` falls in it" (Decision 1).
+- NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet, and the schema note, keep or regain the first-capture wording (Word/Excel: tell Samuel first, as `AGENTS.md` says). Search all files for "any capture".
 - `server/README.md`: the new endpoints.
 - `CHANGELOG.md` (top level and this folder), `OVERVIEW.md` to-dos (backup erasure note for BAC-54).
 
@@ -64,7 +64,6 @@ Run `validation.md` section 3 against Docker Compose with the dev token; record 
 | BAC-45 lands `content_chunks` first, with a different FK | The R-8 catalogue test fails on rebase and names the table. Its spec already says cascade. |
 | BAC-41 and BAC-42 edit `routes.py`, `privacy_service.py`, `main.py` | Own routes module; new functions appended; one-line `main.py` change. Rebase on `main` before the PR. |
 | A large `all` delete holds the settings lock for long and blocks uploads | Personal archives are a few thousand items; measure the time for 5 000 items with events in a test and record it. Uploads wait and then get `STALE_GENERATION`, which is correct. |
-| Range query slow on events | `engagement_events` has no index on `(user_id, occurred_at)`; for a few thousand rows a scan is fine. Measured with the 5 000-item test; add an index in a migration only if needed. |
 | `DeleteItemsRequest` parsing echoes input in errors | Fixed messages and the BAC-33 problem handler, which drops `input`; a test checks the 422 body. |
 
 ## 4. Done means

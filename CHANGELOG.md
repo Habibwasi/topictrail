@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-43 Decision 1 changed: a date range matches the first capture only
+
+**Who:** Habib (with Claude Code); Samuel reviews in PR #49.
+
+**Why:** The dashboard lists and dates items by their first capture (BAC-41). Deleting a range by "any capture" removed items whose shown date is outside the range, so the user couldn't see beforehand what would go.
+
+**What changed:** In `docs/specs/BAC-43-delete-endpoints/`, Decision 1 and R-4: a range deletes the items whose `capturedAt` falls in `[from, to)`, as `openapi.yaml` already says; plan and validation follow. Accepted drawback: older items' engagement events inside the range stay until the item is deleted. Details in that spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-43: manual checks recorded
 
 **Who:** Habib (with Claude Code).
