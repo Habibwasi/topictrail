@@ -31,7 +31,7 @@ DB_NAME=topictrail
 DB_USER=topictrail_app
 DB_URL_SECRET_NAME=topictrail-database-url
 BACKUP_COUNT=7                     # daily backups kept; a deleted item lives on in them this long (BAC-43)
-BACKUP_LOG_DAYS=7                  # point-in-time recovery logs, the same bound
+                                   # point-in-time recovery is off: no transaction logs kept beyond that
 
 # Cloud KMS (BAC-47)
 KEY_RING=topictrail-users

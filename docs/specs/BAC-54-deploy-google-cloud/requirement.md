@@ -85,7 +85,7 @@ Must never happen:
 - **R-7** Cloud SQL for PostgreSQL 16, smallest shared-core tier (*proposed* `db-f1-micro`), with no public authorised networks. Cloud Run connects through the built-in Cloud SQL connector (Unix socket) (Decision 3).
 - **R-8** The app connects as a dedicated database user, not `postgres`. Its password is generated, stored only in Secret Manager, and never printed by the scripts.
 - **R-9** Migrations run on every deploy as a Cloud Run job (`python -m app.migrate up`) with the same image, before the service gets the new revision. If the migration fails, the service is not updated.
-- **R-10** Automated daily backups are on, with retention set explicitly to 7 backups and 7 days of point-in-time-recovery logs. Deletion protection is on. A deleted item stays in backups for at most about 7 days. Its contents are encrypted with the user's KMS key, and deleting an account destroys that key at once (BAC-47). The report and privacy text must state the 7 days (from the BAC-43 spec; the wording goes to BAC-30 and the report).
+- **R-10** Automated daily backups are on, with retention set explicitly to 7 backups. Point-in-time recovery is off, so no transaction logs are kept beyond the backups. Deletion protection is on. A deleted item stays in backups for at most about 7 days. Its contents are encrypted with the user's KMS key, and deleting an account destroys that key at once (BAC-47). The report and privacy text must state the 7 days (from the BAC-43 spec; the wording goes to BAC-30 and the report).
 
 ### Background jobs
 
