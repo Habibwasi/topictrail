@@ -46,9 +46,9 @@ SWEEP_JOB=topictrail-sweep
 SWEEP_SCHEDULE="0 * * * *"         # hourly; proposed
 TIME_ZONE=Europe/Copenhagen
 
-# Spending (R-21): in the billing account's currency
+# Spending (R-21): in the billing account's currency, which is DKK (186 DKK is about 25 EUR)
 BUDGET_NAME=topictrail
-BUDGET_AMOUNT=25
+BUDGET_AMOUNT=186
 
 # Logs (R-16)
 LOG_EXCLUSION=run-requests-with-query

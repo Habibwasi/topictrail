@@ -1,5 +1,20 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Step 6: first deploy (API live); budget corrected
+
+**Who:** Habib (with Claude Code). Deployed from the local integration branch `habib/bac-54-integration` at `0a1c1ba` (steps 1–5 + #53 + #50/#49).
+
+**`setup.sh` (third run, exit 0):** created Cloud SQL `topictrail-db` (POSTGRES_16, `db-f1-micro`, `europe-west1-b`, status RUNNABLE), database `topictrail`, user `topictrail_app`, secret `topictrail-database-url` (version 1), Cloud Tasks queue `topictrail-jobs`, log exclusion `run-requests-with-query` on `_Default`, and the budget. Existing resources were skipped, as designed (R-22).
+
+**Budget found wrong and fixed:** the billing account is in **DKK**, so `BUDGET_AMOUNT=25` became 25 DKK (about €3.35). Updated the live budget to 186 DKK (`gcloud billing budgets update`); `env` now says `BUDGET_AMOUNT=186` with the currency noted. R-21 updated.
+
+**`deploy.sh` (exit 0):** Cloud Build in `europe-west1` built `api:0a1c1ba7667f` in 1 min 43 s. The migrate job `topictrail-migrate` (execution `topictrail-migrate-khm94`) completed. Service revision `topictrail-api-00001-ldh` serves 100 % at `https://topictrail-api-864664110012.europe-west1.run.app` (the computed URL matched). Scheduler job `topictrail-sweep` created; `/health` answered.
+
+**First live checks (direct to Cloud Run):**
+- M10 (part): `GET /v1/does-not-exist` → 404 `application/problem+json`, `cache-control: private, no-store`. `GET /v1/settings` without a token → 401 `UNAUTHENTICATED` with `no-store`. `/health` → 200 with no `cache-control`. **Pass.** The Hosting half waits for the dashboard deploy.
+- M8: `POST /internal/jobs/embed-item` and `/sweep-embeddings` without a token → 401; with a bogus bearer token → 401. **Pass.** (A POST with no body at all gets 411 from Google's front end before reaching the app.)
+- R-15 in production: the access line reads `INFO:     POST /internal/jobs/sweep-embeddings 401`, with no client address.
+
 ## 2026-11-17 — Step 6: `setup.sh` stopped at Cloud SQL; point-in-time recovery turned off
 
 **What happened:** The second `setup.sh` run created the APIs, the Artifact Registry repository (cleanup on, dry run off), both service accounts with their grants (`cloudsql.client`, `firebaseauth.viewer`, act-as on `topictrail-tasks`), the KMS ring `topictrail-users` and the role `topictrailKeyUser` (exactly the 5 BAC-47 permissions) bound on the ring. It then stopped at Cloud SQL: `--retained-transaction-log-days only valid when transaction logs are enabled ... use --enable-point-in-time-recovery for Postgres`.

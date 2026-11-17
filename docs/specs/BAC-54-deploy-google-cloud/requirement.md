@@ -113,7 +113,7 @@ Must never happen:
 ### Secrets and spending
 
 - **R-20** No secret appears in the repository, the image, the scripts' output, or Cloud Run's plain environment variables. Secrets come from Secret Manager references.
-- **R-21** A budget filtered to project `topictrail` sends an email at 50 %, 90 % and 100 % of 25 a month, in the billing account's currency (€25 if the account is in euros). Budget emails go to the billing account's admins, i.e. Habib's billing account. Samuel isn't on it, so Habib forwards any alert to him.
+- **R-21** A budget filtered to project `topictrail` sends an email at 50 %, 90 % and 100 % of 186 DKK a month (about €25; the billing account is in DKK). Budget emails go to the billing account's admins, i.e. Habib's billing account. Samuel isn't on it, so Habib forwards any alert to him.
 
 ### Guide and scripts
 
