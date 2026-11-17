@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
+
+**Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
+
+**Why:** Decision 1 changed (entry below): the dashboard dates items by their first capture, so a range delete has to remove exactly the items it shows for that range.
+
+**What changed:** `delete_by_range` in `server/app/repo/items.py` and its tests; `openapi.yaml` and the schema diagram note; NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet, restored to the version on `main` and made precise ("first capture time"). Details and test results in `docs/specs/BAC-43-delete-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history (the "any capture" versions of the three files are in commit `78e2414`).
+
 ## 2026-11-17 — BAC-43 Decision 1 changed: a date range matches the first capture only
 
 **Who:** Habib (with Claude Code); Samuel reviews in PR #49.

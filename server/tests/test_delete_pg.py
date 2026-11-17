@@ -124,19 +124,27 @@ def test_range_edges_from_inclusive_to_exclusive(api) -> None:
     assert len(remaining(api)) == 2
 
 
-def test_range_matches_a_later_capture_of_the_same_url(api) -> None:
-    """Decision 1: first watched 1 October, watched again 15 October."""
+def test_range_matches_the_first_capture_only(api) -> None:
+    """Decision 1 (changed 2026-11-17): first watched 1 October, watched again 15 October.
+
+    The dashboard shows 1 October, so "14 to 16 October" keeps it; "1 October" deletes it
+    whole, with the 15 October event too.
+    """
     ready(api)
     (first,) = stored(api, clip(1, "2026-10-01T10:00:00Z"))
     stored(api, clip(1, "2026-10-15T10:00:00Z"))  # merged into the same row
     assert remaining(api) == {first}
     response = delete(api, {"from": "2026-10-14T00:00:00Z", "to": "2026-10-16T00:00:00Z"})
+    assert response.json()["deletedCount"] == 0
+    assert remaining(api) == {first}
+    assert count(api, "engagement_events") == 2
+    response = delete(api, {"from": "2026-10-01T00:00:00Z", "to": "2026-10-02T00:00:00Z"})
     assert response.json()["deletedCount"] == 1
     assert remaining(api) == set()
     assert count(api, "engagement_events") == 0
 
 
-def test_range_matches_an_event_between_first_and_last_capture(api) -> None:
+def test_range_ignores_an_event_between_first_and_last_capture(api) -> None:
     ready(api)
     (item,) = stored(api, clip(1, "2026-10-01T10:00:00Z"))
     stored(api, clip(1, "2026-10-20T10:00:00Z"))
@@ -144,8 +152,8 @@ def test_range_matches_an_event_between_first_and_last_capture(api) -> None:
     middle["events"][0]["occurredAt"] = "2026-10-15T10:00:00Z"
     stored(api, middle)
     response = delete(api, {"from": "2026-10-14T00:00:00Z", "to": "2026-10-16T00:00:00Z"})
-    assert response.json()["deletedCount"] == 1
-    assert item not in remaining(api)
+    assert response.json()["deletedCount"] == 0
+    assert remaining(api) == {item}
 
 
 def test_range_outside_all_captures_deletes_nothing_but_raises_generation(api) -> None:

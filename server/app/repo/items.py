@@ -142,17 +142,12 @@ def delete_by_ids(conn: psycopg.Connection, user_id: UUID, ids: list[UUID]) -> l
 def delete_by_range(
     conn: psycopg.Connection, user_id: UUID, start: datetime, end: datetime
 ) -> list[UUID]:
-    """Delete the caller's items with any capture in `[start, end)` (BAC-43 R-4, Decision 1):
-    the first capture, the last capture, or any engagement event."""
+    """Delete the caller's items whose first capture is in `[start, end)` (BAC-43 R-4,
+    Decision 1): `captured_at`, the date the dashboard shows. Later captures don't count."""
     rows = conn.execute(
-        "DELETE FROM content_items c WHERE c.user_id = %(user)s AND ("
-        " (c.captured_at >= %(start)s AND c.captured_at < %(end)s)"
-        " OR (c.last_captured_at >= %(start)s AND c.last_captured_at < %(end)s)"
-        " OR EXISTS (SELECT 1 FROM engagement_events e"
-        "  WHERE e.user_id = c.user_id AND e.content_item_id = c.id"
-        "  AND e.occurred_at >= %(start)s AND e.occurred_at < %(end)s)"
-        ") RETURNING c.id",
-        {"user": user_id, "start": start, "end": end},
+        "DELETE FROM content_items WHERE user_id = %s AND captured_at >= %s AND captured_at < %s "
+        "RETURNING id",
+        (user_id, start, end),
     ).fetchall()
     return [row[0] for row in rows]
 

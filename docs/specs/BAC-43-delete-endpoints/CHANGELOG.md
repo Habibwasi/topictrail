@@ -1,5 +1,19 @@
 # BAC-43 – Delete endpoints: change log
 
+## 2026-11-17 — Code and documents follow the changed Decision 1
+
+**Who:** Habib (with Claude Code). Samuel is told in PR #50, since the PRD, the NFR document and the FR/NFR spreadsheet can't be merged.
+
+**Why:** Decision 1 now matches a date range on the first capture only (entry below), so the query, the tests and every document that stated "any capture" had to change with it.
+
+**What changed:**
+- `server/app/repo/items.py` `delete_by_range`: only `captured_at` in `[from, to)`; the `last_captured_at` test and the `EXISTS` over `engagement_events` are gone.
+- `server/tests/test_delete_pg.py`: the re-watched item (1 and 15 October) survives "14 to 16 October" with both its events, and "1 October" deletes it with both; the item with only an event in the range is not deleted.
+- `openapi.yaml` (the *Deleting* section and `deleteItems`) and the schema diagram note: a range deletes the items whose `capturedAt` falls in it, the same items `GET /v1/items` lists for it.
+- PRD, NFR document and FR/NFR spreadsheet: the three files are back to their version before 2026-11-15 (commit `78e2414^`, the same as `main`), and the NFR-8 sentence now says "the items whose **first** capture time falls in it". Only that text changed, inside its existing run; each file had the sentence exactly once.
+
+**Checks:** `ruff check` and `ruff format --check` clean. `pytest` against PostgreSQL 16 (Docker, `bac28_test`): 213 passed, 2 failed. The 2 failures are `test_crypto_kek.py` file-permission tests that fail the same way on unchanged code on Windows; CI runs them on Linux. Redocly lint of `openapi.yaml`: valid. Manual checks M1 to M5 don't exercise the changed rule (M4 is the `422` for a reversed range), so they stand.
+
 ## 2026-11-17 — Decision 1 changed: a date range matches the first capture only
 
 **Who:** Habib decided while writing BAC-41 (with Claude Code); Samuel reviews in PR #49.

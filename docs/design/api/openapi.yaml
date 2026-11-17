@@ -64,8 +64,9 @@ info:
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
     items cascades to their engagement events, chunks, topic memberships and summary
     sources; the affected topics and summaries are marked `isStale` and rebuilt in the
-    background. A date range `[from, to)` deletes every item with any capture in it: its first
-    capture (`capturedAt`), its last capture (`lastCapturedAt`) or one of its engagement events.
+    background. A date range `[from, to)` deletes the items whose first capture (`capturedAt`,
+    the date the dashboard shows) falls in it, whole and with all their engagement events. Later
+    captures don't count, so the range lists (`GET /v1/items`) and deletes the same items.
     "Clear all data" (`POST /v1/items/delete` with `all: true`) deletes every item, topic and
     summary but keeps the account.
   contact:
@@ -366,8 +367,9 @@ paths:
       description: |
         `PrivacyService.deleteItems(userId, ids, dateRange or all)`. Send exactly one of:
         `ids`; `from` and `to`; or `all: true`.
-        - A range `[from, to)` deletes every item with any capture in it (first capture, last
-          capture or an engagement event), so an item watched again inside the range goes too.
+        - A range `[from, to)` deletes the items whose `capturedAt` (first capture) falls in it,
+          the same items `GET /v1/items` lists for that range. An older item watched again inside
+          the range stays; delete it by its ID.
           `from` must be earlier than `to`, and both need a UTC offset.
         - `all: true` is "clear all data" (NFR-8): every item is deleted, and with them all
           topics and summaries, since nothing is left to group. The account, its settings and
