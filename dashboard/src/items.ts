@@ -7,15 +7,20 @@ export interface CapturedItem {
 }
 
 export async function loadItems(idToken: string): Promise<CapturedItem[]> {
-  const response = await fetch('/v1/items?limit=50', {
-    headers: { Authorization: `Bearer ${idToken}` },
-  })
+  let response: Response
+  try {
+    response = await fetch('/v1/items?limit=50', {
+      headers: { Authorization: `Bearer ${idToken}` },
+    })
+  } catch {
+    throw new Error('Could not reach the API server. Is it running on localhost:8000?')
+  }
 
   if (!response.ok) {
     throw new Error(response.status === 401 ? 'Your session has expired. Sign in again.' : 'Could not load captured items.')
   }
 
-  const payload: unknown = await response.json()
+  const payload: unknown = await response.json().catch(() => { throw new Error('Could not load captured items.') })
   if (!isItemPage(payload)) throw new Error('The server returned an unexpected item list.')
   return payload.items
 }
