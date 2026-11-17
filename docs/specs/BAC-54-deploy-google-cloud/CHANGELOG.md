@@ -1,5 +1,18 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-17 — Redeploy with BAC-41; M3 passes
+
+**Who:** Habib (with Claude Code).
+
+**What changed:** Habib merged the BAC-41 code (#57) into `habib/bac-54-integration` at `d64864c`, after BAC-43 (#50).
+- **Checks before deploying:** ruff was clean. `pytest` against a throwaway PostgreSQL 16 gave 446 passed and 8 skipped, plus the 2 known Windows-only `test_crypto_kek.py` failures.
+- **Deploy:** `deploy.sh` built `api:d64864cd6313` (1 min 36 s). The migrate execution `topictrail-migrate-jdm9x` applied `004_items_browse_index`, and revision `topictrail-api-00002-z2b` serves 100 %. The dashboard was unchanged, so it was not redeployed.
+
+**M3 (item list): Pass.**
+- Without a token, `GET /v1/items?limit=50` and `GET /v1/items/{id}` through Hosting return 401 problem+json; before this deploy, the list returned 404.
+- Signed in on `https://topictrail.web.app`, Habib saw the two items captured earlier. The log shows `GET /v1/items 200` at 15:22:59Z and 15:23:50Z, with no query string.
+- That completes M3. M7's search half (BAC-55) and M12 (Samuel, asked on #55) are still open.
+
 ## 2026-11-17 — Deploy access for Samuel (for M12)
 
 **Who:** Habib (with Claude Code).
