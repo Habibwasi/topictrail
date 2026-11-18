@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-18 — BAC-47: M9 passed, all KMS manual checks done
+
+**Who:** Habib (with Claude Code; scheduled check).
+
+**Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
+
+**What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-47: live KMS test and manual checks M1–M8 passed
 
 **Who:** Habib (with Claude Code).

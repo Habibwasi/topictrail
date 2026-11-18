@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-18 — M9 passed: destroyed test keys are gone for good
+
+**Who:** Habib (with Claude Code; scheduled check).
+
+**Why:** `validation.md` §3 M9: after the 24 h scheduled-destruction period, the key material must really be erased.
+
+**What changed:** `gcloud kms keys versions list` on the two keys the live test destroyed on 2026-11-17 now shows `DESTROYED` for both. The M9 row in the 2026-11-17 entry is updated, and the M1–M9 box in `validation.md` §4 is ticked. Only M10 (request count after a week of self-testing) is left of the manual checks. The production ring will be created in the Firebase project `topictrail` in BAC-54, where billing is now on; `nomadic-raceway-515009-n8` only keeps the test ring.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — Live test and manual checks M1–M8 run against real Cloud KMS (all passed)
 
 **Who:** Habib (with Claude Code).
@@ -24,7 +34,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 | M6 | ✅ API run locally with `gcp-kms` and the test ring, plus a real Firebase sign-in: consent `201`, unpause `200`, upload `200`. `users.kms_key_name` is `…/keyRings/topictrail-test/cryptoKeys/user-<uuid>`, and the key is `ENABLED`, `SOFTWARE`, `GOOGLE_SYMMETRIC_ENCRYPTION`. In the database the title is only ciphertext (41 bytes). Through KMS, the title and the URL decrypt back to the uploaded values. |
 | M7 | ✅ KMS made unreachable by starting the API with `grpc_proxy` pointing at a closed port. This breaks only the KMS gRPC client; Firebase uses HTTPS and kept working. It needs no admin rights, so we used it instead of the hosts-file edit. Upload → `503`, `code: UNAVAILABLE`, after 11.4 s (the 10 s retry window). The `users` row hash, item count and receipt count were unchanged. The log has two lines, `Cloud KMS decrypt failed: ServiceUnavailable` and `key service unavailable on POST /v1/sync/items`, and no key name and no mention of deletion. |
 | M8 | ✅ `docker compose up --build` with no KMS variables: the container has no `TOPICTRAIL_*` variables, `get_kek()` returns `LocalKeyEncryptionKeys`, and migrations and `/health` work. |
-| M9 | Due after 2026-11-18 10:01Z: `gcloud kms keys versions list` on the two M3 keys should show `DESTROYED`. |
+| M9 | ✅ Checked 2026-11-18 11:36Z: both M3 keys (`user-07e4487d-…`, `user-91294e76-…`) are `DESTROYED`. The M6 key stays `ENABLED`, as expected. |
 
 **Notes:**
 - For M6 the API ran on the project-owner account's ADC, billed to `nomadic-raceway-515009-n8`. It needed one extra grant: **Firebase Authentication Viewer** on `topictrail`, because token verification checks revocation. Remove that grant after the checks; deployment (BAC-54) gives the Cloud Run service account its own access.
