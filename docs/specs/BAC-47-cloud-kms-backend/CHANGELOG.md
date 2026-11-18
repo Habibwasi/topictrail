@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-18 — Definition of done: all items but the decisions ticked
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Each item was checked against the evidence: test counts are in the step entries below, `server/README.md` has the backends, setup, role, period and cost, `notice-draft.md` has the bracketed deletion sentence, the changelogs and `OVERVIEW.md` are updated, and CI is green on `176aca0` (all 5 jobs).
+
+**What changed:** `validation.md` §4: five more items ticked. Only "Decisions in `requirement.md` confirmed" is open; Decisions 3–6 await Samuel's review of PR #53 (asked on Slack on 2026-11-18). Full local run on Windows today: 214 passed, 34 skipped, 2 failed; the 2 failures are the Windows-only `test_crypto_kek.py` ones noted since step 1.
+
+**Backup:** Git history.
+
 ## 2026-11-18 — M9 passed: destroyed test keys are gone for good
 
 **Who:** Habib (with Claude Code; scheduled check).
