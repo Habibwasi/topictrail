@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-18 — BAC-47: definition of done ticked except the decisions
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The remaining items were done and backed by evidence (test counts, README, notice sentence, changelogs, CI green on all 5 jobs).
+
+**What changed:** `docs/specs/BAC-47-cloud-kms-backend/validation.md` §4: five more items ticked. Only "Decisions confirmed" is open, waiting for Samuel's review of PR #53. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-18 — BAC-47: M9 passed, all KMS manual checks done
 
 **Who:** Habib (with Claude Code; scheduled check).
