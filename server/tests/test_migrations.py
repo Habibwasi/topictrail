@@ -210,3 +210,15 @@ def test_receipts_remember_every_capture_id_and_stay_with_the_owner(db):
         receipt(db, bob, uuid.uuid4(), content)
     db.execute("DELETE FROM users WHERE id = %s", (alice,))
     assert db.execute("SELECT count(*) FROM upload_receipts").fetchone()[0] == 0
+
+
+def test_everything_referencing_an_item_is_deleted_with_it(db):
+    """BAC-43 R-8: deleting an item must never fail on, or leave behind, a referencing row.
+    Covers tables added by later migrations too (chunks, topic memberships, summary sources)."""
+    migrate(db, "up")
+    rows = db.execute(
+        "SELECT conrelid::regclass::text, conname, confdeltype FROM pg_constraint "
+        "WHERE contype = 'f' AND confrelid = 'content_items'::regclass"
+    ).fetchall()
+    assert {table for table, _, _ in rows} >= {"engagement_events", "upload_receipts"}
+    assert [(table, name) for table, name, action in rows if action != "c"] == []
