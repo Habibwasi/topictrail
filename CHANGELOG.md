@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-43 Decision 1 changed: a date range matches the first capture only
+
+**Who:** Habib (with Claude Code); Samuel reviews in PR #49.
+
+**Why:** The dashboard lists and dates items by their first capture (BAC-41). Deleting a range by "any capture" removed items whose shown date is outside the range, so the user couldn't see beforehand what would go.
+
+**What changed:** In `docs/specs/BAC-43-delete-endpoints/`, Decision 1 and R-4: a range deletes the items whose `capturedAt` falls in `[from, to)`, as `openapi.yaml` already says; plan and validation follow. Accepted drawback: older items' engagement events inside the range stay until the item is deleted. Details in that spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
@@ -11,6 +21,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** The PR conflicted with the BAC-9 changes merged into `main`.
 
 **What changed:** Kept both sets of changelog entries when merging `main`.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-43: spec for the delete endpoints
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request.
+
+**Why:** NFR-8 requires delete controls as real API endpoints (one item, a date range, all data), and the dashboard privacy page (BAC-59) is blocked on them. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-43-delete-endpoints/` with `requirement.md` (R-1 to R-17), `plan.md` (7 steps), `validation.md` and `CHANGELOG.md`.
+- Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
+- `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
+
 
 **Backup:** Git history.
 
@@ -58,8 +82,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** PR #31 review against the merged BAC-7 spec: R-6 counts scroll, mouse move, key and touch as activity and needs a focused window; R-7 counts a window-fitting page as scrolled; a document shrink plus a small scroll could inflate depth to 1.
 
 **What changed:** `extension/poc/webpage-engagement/`: trusted scroll and a 1-second-throttled `pointermove` now count as activity; dwell requires `visible` **and** `hasFocus()`; scroll depth is measured against the largest scrollable range seen, reports `1` for window-fitting pages and `null` only before any measurement. Tests and README updated (5/5 pass).
-
-**Backup:** Git history.
 
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 
