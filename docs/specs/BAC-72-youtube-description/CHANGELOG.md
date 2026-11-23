@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-23 — Definition of done complete
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last two items in `validation.md` section 5 were still unticked after PR #58 was approved and merged.
+
+**What changed:** `validation.md` section 5: ticked "Decisions 1–3 confirmed" (Samuel approved PR #58) and "CI green" (all 5 jobs passed; PR merged 2026-11-23; BAC-72 moved to Done). Manual checks M1–M5 were already recorded on 2026-11-18 below.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-18 — Manual checks M1–M5
 
 **Who:** Checks run by Habib in real Chrome (`npm run dev`, local API off so items stayed queued); results recorded by Claude Code.
