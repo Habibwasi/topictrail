@@ -1,0 +1,113 @@
+# BAC-59 – Dashboard privacy settings: validation
+
+How to prove each requirement in `requirement.md`. Vitest covers the request helper, the pure rules and the page with mocked `fetch` and Firebase; manual checks cover the running Docker stack, the extension's reaction and the browser's network traffic.
+
+## 1. Commands (same as CI)
+
+```
+cd dashboard
+npm run lint
+npm run compile
+npm test
+npm run build
+```
+
+## 2. Automated tests
+
+### `src/api.test.ts`
+
+| Test | Requirement |
+|---|---|
+| `apiRequest` sends `Authorization: Bearer <token>` to `/v1/...` and JSON with `Content-Type` only when there is a body | R-18 |
+| `fetch` throws `TypeError` → `ApiError` network → "Could not reach the API server." | R-15 |
+| `401` problem `UNAUTHENTICATED` → "Your session has expired. Sign in again." | R-15 |
+| `422` problem with `title`, `detail` and `errors` containing a marker string → the message is the call site's override; the marker appears nowhere in the error object or message | R-15 |
+| `429` → rate-limit message; `500`, `503` and a non-problem `502` HTML body → "Something went wrong. Try again." | R-15 |
+| `200` with an HTML body, and `200` JSON failing the guard → generic error, no data returned | R-16 |
+| `204` → resolves `undefined` | R-9 |
+
+### `src/items.test.ts`
+
+| Test | Requirement |
+|---|---|
+| The three existing tests pass unchanged after `loadItems` moves onto `apiRequest` | R-20 |
+
+### `src/privacy.test.ts`
+
+| Test | Requirement |
+|---|---|
+| `updateSettings({ trackingPaused: true })` sends `PATCH /v1/settings` with exactly that body and returns the parsed settings | R-4, R-18 |
+| `revokeConsent` sends `DELETE /v1/consent`; `deleteItem('id')` sends `DELETE /v1/items/id`; `deleteItems({ all: true })` sends `POST /v1/items/delete` with `{"all":true}` | R-8, R-9, R-11 |
+| `normalizeHost`: `" MyBank.COM. "` → `mybank.com`; `https://user:pw@Example.com:8443/a?b#c` → `example.com`; `bücher.de` → `xn--bcher-kva.de`; `sub.example.co.uk` kept | R-5 |
+| `normalizeHost` refuses: empty, `"not a host!"`, `-bad.com`, `bad-.com`, a 64-character label, a 254-character host, `javascript:alert(1)` | R-5 |
+| `dayRangeToInstants('2026-10-01', '2026-10-07')` with `TZ=Europe/Copenhagen` → `from 2026-09-30T22:00:00.000Z`, `to 2026-10-07T22:00:00.000Z` | R-10 |
+| Across the daylight-saving change: `('2026-10-25', '2026-10-25')` → `from 2026-10-24T22:00:00.000Z`, `to 2026-10-25T23:00:00.000Z` | R-10 |
+| Same day for both → a one-day range; `from` after `to` and an empty field → error, nothing returned | R-10 |
+| A settings guard rejects a body without `excludedSites` or with `trackingPaused` as a string | R-16 |
+
+### `src/PrivacyPage.test.tsx` (Testing Library, mocked `fetch`)
+
+| Test | Requirement |
+|---|---|
+| On mount: one `GET /v1/settings` and one `GET /v1/consent`; shows "Tracking is paused", the sites and the consent's content types | R-2 |
+| Settings request fails → friendly alert and "Try again"; no tracking, site or delete controls rendered; "Try again" reloads | R-2, R-17 |
+| Pause: clicking opens a dialog, no request yet; "Cancel" and `Escape` close it with no request; confirm sends one `PATCH`; the button is disabled while it runs; the status says "Tracking paused." | R-3, R-4 |
+| Resume refused with `403 CONSENT_REQUIRED` → the consent message; the page still says paused | R-4 |
+| The page renders the settings returned by `PATCH`, not what it sent (the mock returns a different list) | R-6, Decision 1 |
+| Add `" HTTPS://Example.COM/path "` → confirm → `PATCH` body is the old list plus `example.com` | R-5, R-6 |
+| Add an invalid host → inline error, no request; add a host already listed → "already excluded", no request | R-5 |
+| With 500 sites, adding is disabled and the reason is shown | R-5 |
+| Remove a site → `PATCH` body is the list without it; removing `mail.google.com` shows the default-list line, removing `example.com` doesn't | R-6, R-7 |
+| `PATCH` answers `422` with a `detail` marker → "The server didn't accept this site."; the marker is not on the page; the list is unchanged | R-6, R-15 |
+| Active consent → "Withdraw consent" → confirm → `DELETE /v1/consent`, then a second `GET /v1/consent`; the page shows paused and no active consent | R-8 |
+| No active consent → no withdraw button; text says consent is given in the extension | R-8 |
+| Range form: empty field or `from` after `to` → message, no request | R-10 |
+| Range delete: the dialog says "first captured" and that older re-watched items stay; confirm sends `{ from, to }` from `dayRangeToInstants`; shows "Deleted 2 items."; with `deletedCount` 0 shows the "No items were first captured" message | R-10 |
+| Delete all: the confirm button is disabled until `DELETE` is typed; `delete` or `DELETE ` doesn't enable it; confirm sends `{ all: true }`, shows "Deleted N items." | R-11 |
+| After every delete: `GET /v1/settings` again and `onItemsChanged` called once; nothing removed from the screen before the response | R-12 |
+| `archiveGeneration` from the responses appears nowhere on the page | R-12 |
+| Export and delete-account buttons are disabled, each has `aria-describedby` pointing at visible reason text; clicking them sends no request; no request ever goes to `/v1/export` or `/v1/account` | R-14 |
+| Account section shows the Firebase email and a "Sign out" button that calls `signOut` | R-13 |
+| `console.log`, `info`, `warn` and `error` spied during all of the above: no call contains the token, a title or a site | R-18 |
+| Every request URL in all tests starts with `/v1/`; no body contains a title or source URL | R-18 |
+
+### `src/App.test.tsx`
+
+| Test | Requirement |
+|---|---|
+| The existing account-isolation test passes | R-1 |
+| "Privacy" switches to the privacy page and "Library" back; a sign-in as another account while on the privacy page returns to the library and shows none of the first account's settings | R-1 |
+| A settings response that arrives after an account switch is dropped | R-1 |
+| Each row has "Delete"; the dialog shows a title like `<img src=x onerror=alert(1)>` as text (no `img` element); confirm sends `DELETE /v1/items/<id>` and reloads the list | R-9, R-19 |
+| Row delete answered `404` → "This item was already deleted." and the list is reloaded | R-9 |
+
+## 3. Manual checks (Docker Compose, dashboard dev server, real Google sign-in, test data only)
+
+Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase settings from a local, uncommitted override; the dashboard from this branch with `npm run dev` (Vite proxies `/v1` to `localhost:8000`); the extension from `main` signed in as the same user; only test videos and pages captured. DevTools Network tab open throughout.
+
+| # | Do this | Expected | Requirement |
+|---|---|---|---|
+| M1 | Open the privacy page | Paused state, sites and consent match `GET /v1/settings` and `GET /v1/consent` fetched with curl and the same token | R-2 |
+| M2 | Pause tracking, confirm | Page says paused; curl shows `trackingPaused: true`; after opening the extension popup it also shows paused | R-3, R-4 |
+| M3 | Withdraw consent, confirm; then try to resume | Consent shown as none and tracking paused; resuming shows the consent message and stays paused | R-4, R-8 |
+| M4 | Give consent in the extension, capture a video while offline (queued), withdraw consent in the dashboard, go back online | The extension's upload is rejected `STALE_GENERATION` and the item is dropped; nothing new in the database | R-8 |
+| M5 | Add `HTTPS://Example.COM/path`, then add `example.com` again, then add `not a host!` | First: list shows `example.com`, one `PATCH` in Network. Second and third: inline message, no request | R-5, R-6 |
+| M6 | Remove `example.com`; then remove `mail.google.com` and cancel | First: gone, curl agrees. Second: the dialog mentions the default list; Cancel sends nothing | R-6, R-7 |
+| M7 | Capture two items, delete a range covering today | "Deleted 2 items."; database count for the user is 0; curl shows the generation raised by 1 | R-10, R-12 |
+| M8 | (After BAC-41 merges) Delete one item from the library list | Item gone after the reload; curl shows the generation raised | R-9, R-12 |
+| M9 | Capture an item, open "Delete all data", try the button before and after typing `DELETE` | Disabled until typed; then "Deleted 1 item."; `users`, `user_settings` and `consent_records` rows kept | R-11 |
+| M10 | Stop the API container, pause tracking | "Could not reach the API server." only; no stack trace or HTML on the page | R-15 |
+| M11 | Sign out in another tab (token revoked) or wait for expiry, then act | "Your session has expired. Sign in again." | R-15 |
+| M12 | Look at the export and delete-account buttons with the keyboard and a screen reader (VoiceOver) | Both disabled; the reason is visible and read out | R-14 |
+| M13 | Review the Network tab for M1 to M11 | Only `/v1/...` on the dashboard's origin and Firebase Authentication requests; no request body contains a title or captured URL; no `/v1/export` or `/v1/account` | R-14, R-18 |
+| M14 | Review the browser console for M1 to M11 | No titles, captured URLs or tokens | R-18 |
+| M15 | Sign in as a second Google account while the privacy page is open | Library view, none of the first account's sites or consent shown | R-1 |
+
+## 4. Definition of done
+
+- [ ] Decisions in `requirement.md` confirmed by Habib
+- [ ] All automated tests in section 2 written and passing
+- [ ] Manual checks run and recorded in `CHANGELOG.md` (M8 after BAC-41)
+- [ ] `dashboard/README.md` describes the privacy page and the disabled controls
+- [ ] Feature, dashboard and top-level `CHANGELOG.md` entries written
+- [ ] CI green
