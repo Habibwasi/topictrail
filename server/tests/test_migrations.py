@@ -345,4 +345,3 @@ def test_everything_referencing_an_item_is_deleted_with_it(db):
     ).fetchall()
     assert {table for table, _, _ in rows} >= {"engagement_events", "upload_receipts"}
     assert [(table, name) for table, name, action in rows if action != "c"] == []
-
