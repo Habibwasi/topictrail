@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-41 spec: review fixes
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #56.
+
+**Why:** The review found three gaps: no `422` on `getItem` in the contract, `from`/`to` values that overflow and answer `500`, and associated-data field names that weren't stated.
+
+**What changed:** `docs/specs/BAC-41-browse-endpoints/`: `from`/`to` must lie between 1970-01-01 and 9999-01-01 UTC (else `422`); the code pull request adds `422` to `getItem` in `openapi.yaml`; the plan names the `field` literals used at upload; the snapshot claim is corrected; validation gains the matching tests. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
 
 **Who:** Habib (with Claude Code).

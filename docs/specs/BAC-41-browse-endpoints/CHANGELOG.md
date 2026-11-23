@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-11-23 — Review fixes (PR #56)
+
+**Who:** Habib (with Claude Code), after Samuel's review.
+
+**Why:** Samuel requested changes: the contract lacked `422` on `getItem`, extreme `from`/`to` values could answer `500`, and the associated-data field names weren't stated.
+
+**What changed:** Requirement: R-4 bounds `from`/`to` to `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]` after UTC conversion (outside, or not convertible, is `422`); R-19 includes `422` on `getItem`; "What the request missed" items 9 and 10. Plan: step 2 converts to UTC and checks the bounds; step 4 names the `field` literals (`source_url`, `title`, `description`, as in `sync_service._store`); the "read-only transaction, one snapshot" line replaced by what actually holds (one `SELECT` per endpoint; paging stability comes from the cursor); step 5 adds `422` to `getItem` and the bounds to `from`/`to` in `openapi.yaml`. Validation: bounds tests, the `422` checked against the contract, and the done-list says the spec's top-level changelog entry already exists.
+
 ## 2026-11-17 — Decision 1 changed: first capture only, in the list and the range delete
 
 **Who:** Habib decided; Samuel reviews in the spec pull request.

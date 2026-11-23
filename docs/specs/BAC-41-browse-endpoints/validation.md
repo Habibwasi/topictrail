@@ -28,6 +28,7 @@ cd ../dashboard && npm ci && npm run lint && npm test && npm run build
 |---|---|
 | `limit` absent → 25; `0`, `101`, `"x"` → `422` at `query.limit` | R-2 |
 | `from=2026-11-01T00:00:00` (no offset) → `422`; `from=to` → `422`; `from` after `to` → `422`; `from` alone and `to` alone accepted | R-4 |
+| `to=9999-12-31T23:00:00-12:00` (overflows on UTC conversion), `from=0001-01-01T00:00:00+14:00`, `from=1969-12-31T23:59:59Z`, `to=9999-01-01T00:00:01Z` → each `422` at `query.from` / `query.to`, message "Date out of range", body doesn't contain the value, never `500`; `from=1970-01-01T00:00:00Z` and `to=9999-01-01T00:00:00Z` accepted | R-4, R-16 |
 | `contentType=PODCAST` → `422` | R-5 |
 | `q=python` → `422`, message "Search is not available yet", body doesn't contain `python`; `topicId=<uuid>` → `422`, "Topics are not available yet" | R-8, R-16 |
 | `mode=FUZZY` → `422`; `mode=KEYWORD` without `q` → `200`, same items as without `mode` | R-8 |
@@ -50,11 +51,11 @@ Fixture: user A with items uploaded through `POST /v1/sync/items` (so they are e
 | Every listed item's `capturedAt` lies in `[from, to)` (checked over all filter tests) | R-4, Decision 1 |
 | Same item set, including the 1 Oct / 15 Oct item, listed by a range and then deleted by the same range (once BAC-43 is on the branch) → the deleted IDs equal the listed IDs | R-4, Decision 1 |
 | `contentType=VIDEO` → only videos; combined with a range and paging → correct pages | R-5 |
-| List item has exactly the R-7 keys: no `description`, `score`, `matchedChunk`, `topicIds`; `sourceUrl` and `title` equal the uploaded plaintext | R-7, R-11 |
+| List item has exactly the R-7 keys: no `description`, `score`, `matchedChunk`, `topicIds`; `sourceUrl` and `title` equal the uploaded plaintext (proves the `field` literals match the ones used at upload) | R-7, R-11 |
 | `engagementScore` uploaded as `0.1` comes back as `0.1`; times end in `Z` | R-12 |
 | `GET /v1/items/{id}` → R-7 keys plus `description`; an item uploaded without description → `"description": null` | R-9 |
 | `GET` of a random UUID and of user B's item ID as user A → both `404 NOT_FOUND`, identical bodies, cipher factory not called in either | R-10, R-15 |
-| `GET /v1/items/not-a-uuid` and `GET /v1/items/delete` → `422` | R-10 |
+| `GET /v1/items/not-a-uuid` and `GET /v1/items/delete` → `422`, and the response validates against `getItem`'s `422` in `openapi.yaml` | R-10, R-19 |
 | User A's list never contains user B's item; user B's `nextCursor` used by A returns only A's items | R-15 |
 | Row whose `title` is swapped with another row's ciphertext (associated data mismatch) → list and get answer `500 INTERNAL`; the log has `decrypt_failed` and the item ID, no title or URL | R-14, R-16 |
 | Key service unavailable (fake KEK that raises `KeyServiceUnavailableError`) → `503 UNAVAILABLE` | R-16 |
@@ -95,5 +96,5 @@ Fixture: user A with items uploaded through `POST /v1/sync/items` (so they are e
 - [ ] Both endpoints match `openapi.yaml`; OpenAPI lint passes
 - [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
 - [ ] `openapi.yaml`, `server/README.md` and any other document stating the date-filter rule updated
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [ ] Feature `CHANGELOG.md` entry for the code, and a top-level `CHANGELOG.md` entry in the code pull request (the spec's top-level entry already exists)
 - [ ] CI green
