@@ -1,5 +1,17 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-23 — Code: merged `main` after BAC-41 (#57)
+
+**Who:** Samuel (with Claude Code).
+
+**Why:** With BAC-41 on `main`, its `browse_routes.py` imported `rfc3339` from `routes.py`, which this branch moved to `json_shapes.py`, so the server failed to import. Both branches also added functions at the same place in `repo/items.py`.
+
+**What changed:** `server/app/api/browse_routes.py` imports `rfc3339` from `json_shapes`. `server/app/repo/items.py` keeps BAC-41's `list_page`/`find_one` and this branch's `all_items`/`all_events`, with one `ItemRow`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — Code: `GET /v1/export`
 
 **Who:** Samuel (with Claude Code); Habib reviews in the pull request, stacked on the spec pull request #62.
