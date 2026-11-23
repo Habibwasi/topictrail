@@ -48,7 +48,7 @@ extension/
 - `isAdShowing()`: `#movie_player` has class `ad-showing`.
 - `isLive()`: duration infinite, or the player's time display is marked `ytp-live` (R-8; the live stream's length is finite).
 - `readTitle()`: `document.title` cleaned (R-11), falling back to the watch page's heading.
-- `readDescription(videoId)`: `meta[name="description"]`, only when `og:url` names the same video (R-12).
+- `readDescription(videoId)`: `meta[name="description"]`, only when `og:url` names the same video (R-12). *Since BAC-72:* otherwise the watch page's description box, when `video-id` and the heading both match (see `docs/specs/BAC-72-youtube-description/`).
 - `onNavigate(cb)`: YouTube's `yt-navigate-finish` event plus a `popstate` fallback.
 
 ### Step 5 – Content script (1.5 h)

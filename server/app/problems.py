@@ -32,6 +32,8 @@ _TITLES = {
     "RATE_LIMITED": "Too many requests",
     "INTERNAL": "Internal error",
     "UNAVAILABLE": "Service unavailable",
+    # Internal job endpoints only (BAC-45 R-22); not in openapi.yaml's public error codes.
+    "FORBIDDEN": "Not allowed",
 }
 _CODE_FOR_STATUS = {
     401: "UNAUTHENTICATED",
