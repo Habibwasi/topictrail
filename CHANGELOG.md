@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-56: semantic search code
+
+**Who:** Samuel (with Claude Code). Habib reviews in the pull request, which is stacked on the spec PR #64.
+
+**Why:** BAC-56 implementation: `GET /v1/items?q=…&mode=SEMANTIC` ranks the caller's items by meaning over the encrypted chunk embeddings from BAC-45, with the ranker interface and RRF fusion ready for BAC-55's keyword search (FR-5).
+
+**What changed:** New `server/app/search/` (pure Hamming top-K, cosine, best chunk per item, `fuse_rrf`, snippets); `search_service.search` and `semantic_rank` (two-step search, `TOPICTRAIL_SEARCH_CANDIDATES`, default 200); per-user search reads in `repo/chunks.py` and `repo/items.py`; `browse_routes.py` handles `q` and `mode` (`KEYWORD`, `HYBRID` and no `mode` answer `422` until BAC-55; model trouble answers `503`); search cursor `s1.…`. The model may now load on the first semantic search (BAC-45 R-23 updated). `openapi.yaml` describes `q`, `mode`, the `503` and `matchedChunk`. New tests, `scripts/eval_search.py` with a labelled synthetic set, and `scripts/bench_search.py`; their real-model numbers are in the spec's `validation.md` §4 (SEMANTIC recall@10 0.939; at 25 000 chunks 656 ms with the Hamming step against 1 155 ms without). The branch includes BAC-41's code (PR #57), which isn't on `main` yet. `server/README.md` and `OVERVIEW.md` updated. Details in `docs/specs/BAC-56-semantic-hybrid-search/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — BAC-56: spec for semantic and hybrid search
 
 **Who:** Samuel. Habib reviews in the PR; decisions 1 and 2 and the ranker interface affect his BAC-55.

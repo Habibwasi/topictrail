@@ -34,3 +34,15 @@ def get_kek() -> KeyEncryptionKeys:
     with deployment; it will be chosen here.
     """
     return _local_kek(os.environ.get("TOPICTRAIL_LOCAL_KEK_DIR", ".keys"))
+
+
+SEARCH_CANDIDATES = 200  # BAC-56 Decision 4, until R-22's measurement settles it
+
+
+def search_candidates() -> int:
+    """`TOPICTRAIL_SEARCH_CANDIDATES`: how many chunks the Hamming step of semantic search
+    keeps for the exact cosine step (BAC-56 R-6). A positive integer; default 200."""
+    value = int(os.environ.get("TOPICTRAIL_SEARCH_CANDIDATES", SEARCH_CANDIDATES))
+    if value <= 0:
+        raise ValueError("TOPICTRAIL_SEARCH_CANDIDATES must be a positive integer")
+    return value

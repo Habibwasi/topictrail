@@ -90,31 +90,52 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 
 ## 4. Measurements
 
-To fill in during plan steps 6 and 7.
+Measured 2026-11-23 by Samuel (with Claude Code) on a MacBook (Apple silicon) running the x86-64 Python build under Rosetta, Python 3.12.0, onnxruntime 1.23.2, numpy 2.5.5, PostgreSQL 16.4 on the same machine, local KEK. Model version `614241f622f5|centre-1|chunker-2`. Rosetta makes these timings slower than native or Cloud Run CPUs; compare the rows with each other, not with the 500 ms target alone.
 
 ### FR-5 evaluation (`scripts/eval_search.py`)
 
+115 items, 30 queries (`tests/fixtures/search_eval/`), `K` = 200, limit 10.
+
 | Mode | recall@10 | MRR | nDCG@10 | Date, model version |
 |---|---|---|---|---|
-| SEMANTIC | | | | |
+| SEMANTIC | 0.939 | 0.961 | 0.882 | 2026-11-23, `614241f622f5\|centre-1\|chunker-2` |
 | KEYWORD | not available (BAC-55) | | | |
 | HYBRID | not available (BAC-55) | | | |
 
 ### Two-step recall and latency (`scripts/bench_search.py`)
 
-| Chunks | K | Float top-10 found | Hamming ms | Cosine ms | Total ms |
-|---|---|---|---|---|---|
-| 1 000 / 5 000 / 25 000 | 50 / 100 / 200 / 400 | | | | |
-| same | all floats, no Hamming | 1.00 | – | | |
+One-chunk synthetic items built from the labelled set's vocabulary (shuffled titles and descriptions plus random words, corpus seed 56), the 30 eval queries, limit 10. "Float top-10 found" is the mean share of the full-float top-10 items that the two-step search also returned; "worst" is the lowest share over the queries. Times are medians over the queries; "total" is the whole `SearchService.search` call (query embedding, both steps, item and snippet decryption for the page).
 
-Machine, Python and onnxruntime versions, and the corpus seed go with the table.
+| Chunks | K | Float top-10 found | Worst | Hamming ms | Cosine ms | Total ms |
+|---|---|---|---|---|---|---|
+| 1 000 | 50 | 0.913 | 0.50 | 23.9 | 2.9 | 34.1 |
+| 1 000 | 100 | 0.960 | 0.60 | 24.1 | 4.8 | 36.5 |
+| 1 000 | 200 | 0.987 | 0.80 | 24.0 | 8.3 | 40.0 |
+| 1 000 | 400 | 1.000 | 1.00 | 24.2 | 15.6 | 48.2 |
+| 1 000 | all floats, no Hamming | 1.00 | 1.00 | – | 36.9 | 51.9 |
+| 5 000 | 50 | 0.887 | 0.10 | 115.9 | 2.9 | 127.5 |
+| 5 000 | 100 | 0.927 | 0.30 | 118.1 | 4.9 | 131.8 |
+| 5 000 | 200 | 0.943 | 0.30 | 115.4 | 8.7 | 132.8 |
+| 5 000 | 400 | 0.977 | 0.50 | 115.1 | 16.1 | 140.2 |
+| 5 000 | all floats, no Hamming | 1.00 | 1.00 | – | 188.4 | 225.4 |
+| 25 000 | 50 | 0.720 | 0.10 | 628.7 | 3.0 | 647.0 |
+| 25 000 | 100 | 0.850 | 0.10 | 628.7 | 5.1 | 649.2 |
+| 25 000 | 200 | 0.923 | 0.20 | 629.5 | 9.0 | 655.8 |
+| 25 000 | 400 | 0.960 | 0.30 | 631.8 | 16.7 | 664.7 |
+| 25 000 | all floats, no Hamming | 1.00 | 1.00 | – | 990.5 | 1155.4 |
+
+What the numbers say (for Decision 4, still to be agreed in review):
+- **Keep the Hamming step.** At 25 000 chunks the two-step search takes 656 ms against 1 155 ms for decrypting every float embedding; at 1 000 chunks the two are close (40 vs 52 ms).
+- **The Hamming step is almost all of the time** (about 25 µs per chunk: fetching and decrypting each 48-byte copy), and it doesn't depend on `K`. Raising `K` from 200 to 400 costs about 8 ms and lifts recall at 25 000 chunks from 0.92 to 0.96. Recommendation: `K` = 400. The default stays 200 (`TOPICTRAIL_SEARCH_CANDIDATES`) until the review agrees.
+- **The 500 ms target (plan, risks) is missed at 25 000 chunks** on this machine. Per-row decryption is the cost, as `requirement.md` §2 point 4 expected. A follow-up issue should weigh a short per-user cache of decrypted bits against one encrypted blob of bits per user (a schema change).
+- The worst-query shares are low because the synthetic corpus is made of shuffled near-duplicates, so many chunks tie near the 10th place; the means are the useful figure. A self-test on our own captures (plan risks) should confirm them.
 
 ## 5. Definition of done
 
 - [ ] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface)
-- [ ] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
+- [x] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
 - [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md`
-- [ ] §4 filled in; Decision 4's `K` settled
-- [ ] `openapi.yaml`, BAC-45 R-23 note, `server/README.md`, `OVERVIEW.md` updated
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [ ] §4 filled in; Decision 4's `K` settled (filled in 2026-11-23; `K` = 400 recommended, waiting for review)
+- [x] `openapi.yaml`, BAC-45 R-23 note, `server/README.md`, `OVERVIEW.md` updated
+- [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

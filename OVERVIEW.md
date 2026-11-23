@@ -65,7 +65,8 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
   - The report and the privacy text (BAC-30) must say deleted items stay in the database backups for up to 7 days.
   - The dashboard item list needs BAC-41 (`GET /v1/items`).
 
-- BAC-56 (search), from BAC-45:
-  - Embed search text with `embed_query`, which adds the `query: ` prefix.
-  - Binarize queries with the same centre vector as the stored chunks.
-  - Measure recall on realistic data, probably keeping more than 50 Hamming candidates.
+- BAC-55 (keyword search), from BAC-56 (semantic search is in place; `KEYWORD` and `HYBRID` answer `422` until then):
+  - Implement `keyword_rank` against the ranker interface in `server/app/services/search_service.py` (BAC-56 R-12).
+  - Switch `KEYWORD` and `HYBRID` on in `RANKERS` (`HYBRID` = `fuse_rrf([keyword_rank, semantic_rank])`), drop the `422` notes in `openapi.yaml`, and run the BAC-56 tests marked "after BAC-55".
+  - Run `server/scripts/eval_search.py` for all three modes and add the numbers to BAC-56 `validation.md` §4 (FR-5).
+- BAC-56 (search): manual checks M1–M5 in `validation.md` §3 (Docker Compose and the deployed service).
