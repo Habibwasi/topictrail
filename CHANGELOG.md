@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-18 — BAC-72: YouTube description after in-app navigation
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-45 manual checks showed videos reached by clicking inside YouTube were uploaded with a title but no description, so the server had only a title chunk for them.
+
+**What changed:**
+- `extension/lib/youtube/page.ts`: `readDescription` keeps the meta description when `og:url` names the video; otherwise, on a `/watch` page, it reads the description box (`#expanded` text once "…more" was clicked, else `#attributed-snippet-text`) only when `ytd-watch-flexy[video-id]` names the video and the heading equals the cleaned page title. Otherwise no description. Spaces collapsed, line breaks kept, cut to 5000. Same signature, so the capture code is unchanged.
+- `page.test.ts`: 9 new tests (direct load, stale meta tags, expanded text, whitespace and 5000 cut, half-redrawn page, wrong `video-id`, bare "YouTube" title, missing box, Shorts). 269 extension tests pass; lint, compile and build pass.
+- Selectors confirmed by Habib in real Chrome on 2026-11-18. Manual checks M1–M5 passed: 5 normal videos each got their own description, 6 Shorts none, none got another video's. Known limitation: after in-app navigation the description can be only its first part (one video got 54 characters).
+- BAC-8 `requirement.md` R-12 and decision 3, `plan.md` and `validation.md` note the new rule.
+- New spec folder `docs/specs/BAC-72-youtube-description/`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-17 — BAC-54 steps 6 and 7: deployed, and the deploy guides
 
 **Who:** Habib (with Claude Code).

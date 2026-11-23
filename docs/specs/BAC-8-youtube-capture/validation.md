@@ -60,7 +60,7 @@ All four must pass (R-20).
 | Test | Requirement |
 |---|---|
 | Title from `(3) My video - YouTube` is `My video`; long titles cut to 1000; empty → `null` | R-11 |
-| Description from `meta[name=description]`, cut to 5000; missing, or `og:url` naming another video → `undefined` | R-12 |
+| Description from `meta[name=description]`, cut to 5000; missing, or `og:url` naming another video → `undefined` unless the BAC-72 description-box rule applies (tests listed in BAC-72 `validation.md`) | R-12 |
 | `isAdShowing` follows the `ad-showing` class | R-5 |
 | `isLive` true for duration `Infinity` or a time display marked `ytp-live` (finite length 19311.5 s, as on YouTube); false for a normal video although every player has the "Live" badge button | R-8 |
 | `currentVideoId` for watch and Shorts locations | R-4 |
