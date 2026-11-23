@@ -12,6 +12,86 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
 
+---
+
+## 2026-11-23 — BAC-72: definition of done ticked
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #58 was approved and merged with CI green, but `validation.md` still showed two open items.
+
+**What changed:** `docs/specs/BAC-72-youtube-description/validation.md` section 5: all items ticked. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #57.
+
+**Why:** The spec fix agreed in PR #56 (R-4: `from`/`to` converted to UTC and bounded to `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]`) wasn't in the code, so an extreme offset date-time could still overflow and answer `500`.
+
+**What changed:** `server/app/api/browse_routes.py` converts `from` and `to` to UTC and answers `422` at `query.from` / `query.to` with the fixed message "Date out of range" when a value overflows or lies outside the bounds. `openapi.yaml` states the bounds. New tests from `validation.md`. Details in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-41 code: merged `main`, migration renumbered to 005
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #57 conflicted with `main` (BAC-43, BAC-45, BAC-54, BAC-72 had landed), and `004` is now taken by `004_embedding_skipped`.
+
+**What changed:** Conflicts resolved keeping both sides (`main.py`, `repo/items.py`, two test files, `OVERVIEW.md`, this file). The browse index migration is now `005_items_browse_index`; BAC-45's downgrade tests step down to a named version. The production database recorded it as `004_items_browse_index` and needs a one-time fix before the next deploy. Details in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-47: review fixes so a deleted account can't keep a live KMS key
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #53: `destroy` could report success while a key version was still enabled, and a key name outside the configured ring looked like "no such key", which account deletion skips.
+
+**What changed:** `server/app/crypto/gcp_kms.py` verifies destruction with a second listing and answers foreign key names (and Google auth errors) as `KeyServiceUnavailableError`. `docs/specs/BAC-47-cloud-kms-backend/` R-4, R-8, R-9 with matching plan and validation rows; `server/README.md` notes on verified deletion, fresh databases for `gcp-kms` and the SDK logging variable. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-47: definition of done ticked except the decisions
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The remaining items were done and backed by evidence (test counts, README, notice sentence, changelogs, CI green on all 5 jobs).
+
+**What changed:** `docs/specs/BAC-47-cloud-kms-backend/validation.md` §4: five more items ticked. Only "Decisions confirmed" is open, waiting for Samuel's review of PR #53. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-47: M9 passed, all KMS manual checks done
+
+**Who:** Habib (with Claude Code; scheduled check).
+
+**Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
+
+**What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
+
+---
+
+## 2026-11-23 — BAC-41 spec: review fixes
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #56.
+
+**Why:** The review found three gaps: no `422` on `getItem` in the contract, `from`/`to` values that overflow and answer `500`, and associated-data field names that weren't stated.
+
+**What changed:** `docs/specs/BAC-41-browse-endpoints/`: `from`/`to` must lie between 1970-01-01 and 9999-01-01 UTC (else `422`); the code pull request adds `422` to `getItem` in `openapi.yaml`; the plan names the `field` literals used at upload; the snapshot claim is corrected; validation gains the matching tests. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-18 — BAC-72: YouTube description after in-app navigation
 
 **Who:** Habib (with Claude Code).
@@ -24,6 +104,43 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Selectors confirmed by Habib in real Chrome on 2026-11-18. Manual checks M1–M5 passed: 5 normal videos each got their own description, 6 Shorts none, none got another video's. Known limitation: after in-app navigation the description can be only its first part (one video got 54 characters).
 - BAC-8 `requirement.md` R-12 and decision 3, `plan.md` and `validation.md` note the new rule.
 - New spec folder `docs/specs/BAC-72-youtube-description/`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-17 — BAC-41: browse endpoints (code)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The dashboard calls `GET /v1/items`, which didn't exist, so captured items couldn't be shown.
+
+**What changed:** `GET /v1/items` (newest first by first capture, cursor paging, `from`/`to` on `capturedAt`, `contentType`; `q` and `topicId` answer `422` for now) and `GET /v1/items/{itemId}` (with the description; another user's item is `404`). New `server/app/api/browse_routes.py`, `server/app/services/search_service.py`, `server/app/browse_cursor.py`, migration `004_items_browse_index`, 50 new tests. `openapi.yaml` notes for `q`, `topicId`, `from` and `to`; `server/README.md` section. Details and test results in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-17 — BAC-47: live KMS test and manual checks M1–M8 passed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-47 could not be called done until it was proven against real Cloud KMS (`validation.md` §3).
+
+**What changed:**
+- Ran the one-time KMS setup in a new Google Cloud project, `nomadic-raceway-515009-n8` (`europe-west1`; billing is off on the Firebase project `topictrail`). It has two key rings, the custom role and a test service account bound on the test ring only.
+- The live test (6/6) and checks M1–M8 all passed: key creation and decryption through the real API, `503 UNAVAILABLE` with no data change when KMS is unreachable, no restore or production-ring rights for the app account, and destruction scheduled for exactly 24 h. M9 (`DESTROYED`) is due after 2026-11-18 10:01 UTC.
+- Results and the follow-ups for BAC-54 (where the production ring lives, Firebase access across projects) are in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`. The `OVERVIEW.md` to-do now covers only M9 and removing the temporary Firebase viewer grant.
+
+---
+
+## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The deployed dashboard calls `GET /v1/items`, which no branch implements yet, so captured items can't be shown. The filter and paging rules had to be agreed before code.
+
+**What changed:** New `docs/specs/BAC-41-browse-endpoints/` (requirements R-1 to R-20, an 8-step plan, validation with checks M1 to M8, changelog). Decisions agreed on 2026-11-17: the date filter matches the first capture (`capturedAt`) only, the date the list shows, and BAC-43's date-range delete changes to the same rule in its own pull requests (first agreed as "any capture", changed the same day because the user couldn't see why an item matched); the list is ordered by `capturedAt`; `q` and `topicId` answer `422` until BAC-55 and BAC-57; a row that fails to decrypt fails the request with `500`; `topicIds` is left out until BAC-57; the cursor is encoded, not signed. The `openapi.yaml` notes for `q` and `topicId` come with the code. `OVERVIEW.md` lists the new spec folder. No code yet.
 
 **Backup:** Git history.
 
@@ -239,6 +356,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
 - `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
 
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-47: Cloud KMS backend for per-user keys
+
+**Who:** Habib (with Claude Code). Decisions 1–2 agreed by Habib; Decisions 3–6 await Samuel's review.
+
+**Why:** Until now only the BAC-29 local stand-in existed, which keeps every user's key unencrypted on disk. Deployment (BAC-54) and real crypto-shredding on account deletion (BAC-42, NFR-6) need the decided stack's one Cloud KMS key per user.
+
+**What changed:**
+- **New spec** `docs/specs/BAC-47-cloud-kms-backend/` (R-1 to R-17, plan, validation, changelog). Agreed: call `google-cloud-kms` directly, and a **24-hour scheduled-destruction period** (the KMS minimum).
+- **Server code:**
+  - `server/app/crypto/gcp_kms.py`: `CloudKmsKeyEncryptionKeys`. Software keys in one EU key ring, one per user, with no rotation. Wrap and unwrap are CRC32C-checked.
+  - KMS outages, quota and permission faults become the new `KeyServiceUnavailableError` and a `503 UNAVAILABLE`, never "key destroyed". Only names under the configured ring are accepted.
+  - `app/config.py` chooses the backend with `TOPICTRAIL_KEK_BACKEND` (`local` by default, or `gcp-kms` with `TOPICTRAIL_KMS_KEY_RING`). A bad configuration stops startup.
+  - `app/accounts.py` logs an unused key it couldn't destroy because KMS was down.
+  - New dependencies: `google-cloud-kms`, `google-crc32c`.
+- **Tests:** unit tests against an in-memory KMS fake, plus an opt-in live test (`TOPICTRAIL_KMS_TEST_KEY_RING`).
+- **`server/README.md`:** the key backends, the one-time `gcloud` setup, a custom role `topictrailKeyUser` with five permissions (no restore) bound on the key ring only, a dedicated service account, and a cost estimate of about $5 a month for 25 test users.
+- **`docs/proposals/bac30-privacy-notice/notice-draft.md`:** a bracketed, proposed deletion sentence ("unreadable immediately … permanently erased within 24 hours") and a review note. It stays bracketed until BAC-42 is built and the live checks pass.
+- **BAC-29 spec:** R-12's "the real adapter disables the key version first" is marked as superseded, with the reason.
+- **`OVERVIEW.md`:** BAC-47 is in the specs list, and there is a to-do to run the KMS setup and the live checks.
+- **Not done yet:** the live test and manual checks M1–M9 have not been run against real KMS (no project setup or `gcloud` on the build machine).
 
 **Backup:** Git history.
 
