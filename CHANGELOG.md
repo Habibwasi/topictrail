@@ -27,7 +27,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Backup:** Git history.
 
 ---
-
 ## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #57.
@@ -52,6 +51,33 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-47: review fixes so a deleted account can't keep a live KMS key
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #53: `destroy` could report success while a key version was still enabled, and a key name outside the configured ring looked like "no such key", which account deletion skips.
+
+**What changed:** `server/app/crypto/gcp_kms.py` verifies destruction with a second listing and answers foreign key names (and Google auth errors) as `KeyServiceUnavailableError`. `docs/specs/BAC-47-cloud-kms-backend/` R-4, R-8, R-9 with matching plan and validation rows; `server/README.md` notes on verified deletion, fresh databases for `gcp-kms` and the SDK logging variable. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-47: definition of done ticked except the decisions
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The remaining items were done and backed by evidence (test counts, README, notice sentence, changelogs, CI green on all 5 jobs).
+
+**What changed:** `docs/specs/BAC-47-cloud-kms-backend/validation.md` §4: five more items ticked. Only "Decisions confirmed" is open, waiting for Samuel's review of PR #53. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-47: M9 passed, all KMS manual checks done
+
+**Who:** Habib (with Claude Code; scheduled check).
+
+**Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
+
+**What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
 ## 2026-11-23 — BAC-41 spec: review fixes
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #56.
@@ -94,6 +120,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-47: live KMS test and manual checks M1–M8 passed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-47 could not be called done until it was proven against real Cloud KMS (`validation.md` §3).
+
+**What changed:**
+- Ran the one-time KMS setup in a new Google Cloud project, `nomadic-raceway-515009-n8` (`europe-west1`; billing is off on the Firebase project `topictrail`). It has two key rings, the custom role and a test service account bound on the test ring only.
+- The live test (6/6) and checks M1–M8 all passed: key creation and decryption through the real API, `503 UNAVAILABLE` with no data change when KMS is unreachable, no restore or production-ring rights for the app account, and destruction scheduled for exactly 24 h. M9 (`DESTROYED`) is due after 2026-11-18 10:01 UTC.
+- Results and the follow-ups for BAC-54 (where the production ring lives, Firebase access across projects) are in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`. The `OVERVIEW.md` to-do now covers only M9 and removing the temporary Firebase viewer grant.
 ## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
 
 **Who:** Habib (with Claude Code).
@@ -316,6 +352,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
 - `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
 
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-47: Cloud KMS backend for per-user keys
+
+**Who:** Habib (with Claude Code). Decisions 1–2 agreed by Habib; Decisions 3–6 await Samuel's review.
+
+**Why:** Until now only the BAC-29 local stand-in existed, which keeps every user's key unencrypted on disk. Deployment (BAC-54) and real crypto-shredding on account deletion (BAC-42, NFR-6) need the decided stack's one Cloud KMS key per user.
+
+**What changed:**
+- **New spec** `docs/specs/BAC-47-cloud-kms-backend/` (R-1 to R-17, plan, validation, changelog). Agreed: call `google-cloud-kms` directly, and a **24-hour scheduled-destruction period** (the KMS minimum).
+- **Server code:**
+  - `server/app/crypto/gcp_kms.py`: `CloudKmsKeyEncryptionKeys`. Software keys in one EU key ring, one per user, with no rotation. Wrap and unwrap are CRC32C-checked.
+  - KMS outages, quota and permission faults become the new `KeyServiceUnavailableError` and a `503 UNAVAILABLE`, never "key destroyed". Only names under the configured ring are accepted.
+  - `app/config.py` chooses the backend with `TOPICTRAIL_KEK_BACKEND` (`local` by default, or `gcp-kms` with `TOPICTRAIL_KMS_KEY_RING`). A bad configuration stops startup.
+  - `app/accounts.py` logs an unused key it couldn't destroy because KMS was down.
+  - New dependencies: `google-cloud-kms`, `google-crc32c`.
+- **Tests:** unit tests against an in-memory KMS fake, plus an opt-in live test (`TOPICTRAIL_KMS_TEST_KEY_RING`).
+- **`server/README.md`:** the key backends, the one-time `gcloud` setup, a custom role `topictrailKeyUser` with five permissions (no restore) bound on the key ring only, a dedicated service account, and a cost estimate of about $5 a month for 25 test users.
+- **`docs/proposals/bac30-privacy-notice/notice-draft.md`:** a bracketed, proposed deletion sentence ("unreadable immediately … permanently erased within 24 hours") and a review note. It stays bracketed until BAC-42 is built and the live checks pass.
+- **BAC-29 spec:** R-12's "the real adapter disables the key version first" is marked as superseded, with the reason.
+- **`OVERVIEW.md`:** BAC-47 is in the specs list, and there is a to-do to run the KMS setup and the live checks.
+- **Not done yet:** the live test and manual checks M1–M9 have not been run against real KMS (no project setup or `gcloud` on the build machine).
 
 **Backup:** Git history.
 

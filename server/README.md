@@ -34,7 +34,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?limit=5&c
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items/<id>"
 ```
 
-Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, and `TOPICTRAIL_LOCAL_KEK_DIR` (local key directory, default `.keys`; synthetic data only until the Cloud KMS adapter exists).
+Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, and the key backend (see *Encryption*): `TOPICTRAIL_KEK_BACKEND` (`local`, the default, or `gcp-kms`), `TOPICTRAIL_KMS_KEY_RING` for `gcp-kms`, and `TOPICTRAIL_LOCAL_KEK_DIR` for `local` (default `.keys`; synthetic data only).
 
 ## Semantic search (BAC-56)
 
@@ -101,7 +101,62 @@ url_hash = cipher.url_hash(normalized_url)
 destroy_user_key(kek, key_name)  # account deletion
 ```
 
-`LocalKeyEncryptionKeys` is a stand-in for Cloud KMS for development and tests only: it keeps each user's key unencrypted in `.keys/` (git-ignored). Never use it with real user data. The Cloud KMS adapter comes with deployment.
+### Key backends (BAC-47)
+
+The app picks the key-encryption keys in `app/config.py: get_kek()` from `TOPICTRAIL_KEK_BACKEND`. A bad value stops startup; nothing silently falls back to local.
+
+| `TOPICTRAIL_KEK_BACKEND` | Backend | Use |
+|---|---|---|
+| `local` (default) | `LocalKeyEncryptionKeys`: each user's key unencrypted in `TOPICTRAIL_LOCAL_KEK_DIR` (default `.keys/`, git-ignored) | Development, Docker, CI, tests. **Synthetic data only.** |
+| `gcp-kms` | `CloudKmsKeyEncryptionKeys` (`app/crypto/gcp_kms.py`): one Cloud KMS key per user in the ring `TOPICTRAIL_KMS_KEY_RING` | Deployment, and local runs against the test ring |
+
+`TOPICTRAIL_KMS_KEY_RING` is the full ring name, e.g. `projects/<project>/locations/europe-west1/keyRings/topictrail-users`. Only EU locations are accepted (`europe`, `europe-<region>`, `eur<n>`). Credentials come from Application Default Credentials: the service account on Cloud Run, `gcloud auth application-default login` on a laptop. No key file belongs in the repository.
+
+How the KMS backend behaves:
+
+- **Keys.** Each user's key is `<ring>/cryptoKeys/user-<uuid>`: a software key (`GOOGLE_SYMMETRIC_ENCRYPTION`) with no rotation. Key names can never be deleted from Cloud KMS, so they hold only the internal user UUID. The server refuses any `kmsKeyName` outside the configured ring with `503`, never as "no such key", so a changed ring setting can't make account deletion skip a real key.
+- **Deletion.** `destroy_user_key` schedules destruction of every version of the user's key. From that moment KMS refuses to use it, so the user's data and every backup are unreadable at once. After the **scheduled-destruction period of 24 hours** the key material is erased for good. The period is fixed for each key when the key is created (KMS allows 24 h to 120 days). During those 24 hours only an operator with restore rights could undo it; the server has no such right.
+- **Deletion is verified.** `destroy` lists the versions again after scheduling them and only returns when none is still usable; otherwise it answers `503` and the deletion is retried.
+- **Fresh database only.** Keys made by the local stand-in can't be opened under `gcp-kms` (other key names, other ciphertext format). Switch a database to `gcp-kms` only when it is new or reset; old stand-in rows would answer `503`.
+- **Never set `GOOGLE_SDK_PYTHON_LOGGING_SCOPE` on Cloud Run.** It turns on Google client request logging, which can write decrypt responses, i.e. plaintext data keys, to the logs.
+- **Failures.** If KMS is down, slow, over quota or refuses our credentials, the request answers `503 UNAVAILABLE`. That never means the account is deleted. Transient errors are retried for up to 10 s. Every KMS request and response is CRC32C-checked.
+
+### One-time Cloud KMS setup
+
+The app creates keys inside an existing ring but never creates rings or changes permissions. Run this once per project (BAC-54 runs it for deployment). Key rings can't be deleted, so keep the test ring separate from the production ring.
+
+```sh
+PROJECT=<project id>
+REGION=europe-west1                                    # same EU region as Cloud Run
+RUN_SA=topictrail-api@$PROJECT.iam.gserviceaccount.com # dedicated service account
+
+gcloud services enable cloudkms.googleapis.com --project $PROJECT
+gcloud kms keyrings create topictrail-users --location $REGION --project $PROJECT
+gcloud kms keyrings create topictrail-test  --location $REGION --project $PROJECT  # integration tests only
+
+# Exactly what the server needs, nothing more: no restore, update, setIamPolicy or ring rights.
+gcloud iam roles create topictrailKeyUser --project $PROJECT \
+  --title "TopicTrail per-user key user" --stage GA \
+  --permissions cloudkms.cryptoKeys.create,cloudkms.cryptoKeyVersions.list,cloudkms.cryptoKeyVersions.destroy,cloudkms.cryptoKeyVersions.useToEncrypt,cloudkms.cryptoKeyVersions.useToDecrypt
+
+# Granted on the ring only, never on the project.
+gcloud kms keyrings add-iam-policy-binding topictrail-users --location $REGION --project $PROJECT \
+  --member serviceAccount:$RUN_SA --role projects/$PROJECT/roles/topictrailKeyUser
+```
+
+Then set on the Cloud Run service: `TOPICTRAIL_KEK_BACKEND=gcp-kms` and `TOPICTRAIL_KMS_KEY_RING=projects/$PROJECT/locations/$REGION/keyRings/topictrail-users`.
+
+Use a **dedicated** service account with no project-level roles. The default Compute Engine service account often has the project-wide Editor role. Project roles are inherited by the ring, so they would give the server KMS rights beyond this role.
+
+For the integration test, bind the same role on `topictrail-test` to the account you test with. The test is skipped unless `TOPICTRAIL_KMS_TEST_KEY_RING` is set, and it refuses a ring whose id doesn't contain `test`:
+
+```sh
+TOPICTRAIL_KMS_TEST_KEY_RING=projects/$PROJECT/locations/$REGION/keyRings/topictrail-test pytest tests/test_crypto_gcp_kms_live.py
+```
+
+### Cost
+
+Prices read 2026-11-15: a software key version costs $0.06 a month while it is active. Disabled and scheduled-for-destruction versions also count as active; destroyed versions are free. Operations cost $0.03 per 10,000. With 25 test users and an estimated 1.5 k operations a day each, that is about $1.50 for keys and $3.40 for operations, about **$5 a month**. Each deleted account is billed for another 24 hours at most. Details and assumptions: `docs/specs/BAC-47-cloud-kms-backend/plan.md` §3.
 
 ## Commands
 
@@ -134,7 +189,7 @@ The migration command uses SQL files in the checkout (or the Docker image); a st
 
 For real PostgreSQL integration tests, set `BAC28_TEST_DATABASE_URL` to a **dedicated disposable database whose name starts with `bac28_test`**, then run `pytest` from `server/`. Each test creates and removes a temporary schema. Without this variable the database tests are skipped. This includes `tests/test_sync_pg.py` (BAC-33), which runs the real app against such a schema with Firebase replaced by test tokens.
 
-These are development scaffolding: the API health endpoint does not check the database. The sync endpoints use token verification, key provisioning and encryption, with isolation by filtering every query on the verified user. Row-level security, the Cloud KMS adapter and account deletion are not built yet. Do not use real user data. CI runs the Compose startup and migration smoke test; local Docker startup was not tested.
+These are development scaffolding: the API health endpoint does not check the database. The sync endpoints use token verification, key provisioning and encryption, with isolation by filtering every query on the verified user. Row-level security and account deletion are not built yet. Compose uses the local key backend, so it is for synthetic data only. Do not use real user data. CI runs the Compose startup and migration smoke test; local Docker startup was not tested.
 
 ## Deploying (BAC-54)
 

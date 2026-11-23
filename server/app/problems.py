@@ -15,6 +15,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from .crypto import KeyServiceUnavailableError
+
 log = logging.getLogger("topictrail.api")
 
 MEDIA_TYPE = "application/problem+json"
@@ -144,6 +146,12 @@ def install(app: FastAPI) -> None:
             request.url.path,
             type(exc).__name__,
         )
+        return problem(503, "UNAVAILABLE")
+
+    @app.exception_handler(KeyServiceUnavailableError)
+    async def _keys_down(request: Request, exc: KeyServiceUnavailableError) -> JSONResponse:
+        # Never a deleted account: the key service is down or misconfigured (BAC-47 R-8).
+        log.error("key service unavailable on %s %s", request.method, request.url.path)
         return problem(503, "UNAVAILABLE")
 
     # Not `exception_handler(Exception)`: Starlette re-raises after calling it, and the

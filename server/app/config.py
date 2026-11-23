@@ -3,7 +3,14 @@
 import os
 from functools import lru_cache
 
-from .crypto import KeyEncryptionKeys, LocalKeyEncryptionKeys
+from .crypto import CloudKmsKeyEncryptionKeys, KeyEncryptionKeys, LocalKeyEncryptionKeys, gcp_kms
+
+_BACKEND = "TOPICTRAIL_KEK_BACKEND"
+_KEY_RING = "TOPICTRAIL_KMS_KEY_RING"
+
+
+class ConfigError(RuntimeError):
+    """The environment configures something that can't work; the server refuses to start."""
 
 
 def database_url() -> str | None:
@@ -27,13 +34,37 @@ def _local_kek(directory: str) -> LocalKeyEncryptionKeys:
     return LocalKeyEncryptionKeys(directory)
 
 
-def get_kek() -> KeyEncryptionKeys:
-    """FastAPI dependency: the key-encryption keys.
+@lru_cache(maxsize=1)
+def _kms_kek(key_ring: str) -> CloudKmsKeyEncryptionKeys:
+    if not key_ring:
+        raise ConfigError(f"{_KEY_RING} must be set when {_BACKEND}=gcp-kms")
+    try:
+        ring = gcp_kms.parse_key_ring(key_ring)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
+    return CloudKmsKeyEncryptionKeys(gcp_kms.new_client(), ring)
 
-    Only the local stand-in exists (BAC-29), for synthetic data. The Cloud KMS adapter comes
-    with deployment; it will be chosen here.
+
+def get_kek() -> KeyEncryptionKeys:
+    """FastAPI dependency: the key-encryption keys (BAC-47 R-1).
+
+    `TOPICTRAIL_KEK_BACKEND=local` (the default) is the BAC-29 stand-in for synthetic data
+    in Docker, CI and tests. `gcp-kms` is Cloud KMS, with the key ring from
+    `TOPICTRAIL_KMS_KEY_RING`; one client per process. Any other value is refused, never
+    silently replaced by the local stand-in.
     """
-    return _local_kek(os.environ.get("TOPICTRAIL_LOCAL_KEK_DIR", ".keys"))
+    backend = os.environ.get(_BACKEND, "local")
+    if backend == "local":
+        return _local_kek(os.environ.get("TOPICTRAIL_LOCAL_KEK_DIR", ".keys"))
+    if backend == "gcp-kms":
+        return _kms_kek(os.environ.get(_KEY_RING, ""))
+    raise ConfigError(f"{_BACKEND} must be 'local' or 'gcp-kms'")
+
+
+def clear_kek_cache() -> None:
+    """Forget the cached backends (tests)."""
+    _local_kek.cache_clear()
+    _kms_kek.cache_clear()
 
 
 SEARCH_CANDIDATES = 200  # BAC-56 Decision 4, until R-22's measurement settles it
