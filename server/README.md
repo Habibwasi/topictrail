@@ -25,7 +25,7 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 `GET /v1/items` (the caller's items, newest first by first capture, a page at a time) and `GET /v1/items/{itemId}` (one item with its description), as in the contract. Routes in `app/api/browse_routes.py`, rules in `app/services/search_service.py`, the page cursor in `app/browse_cursor.py`. Spec: `docs/specs/BAC-41-browse-endpoints/`.
 
 - **Filters:** `from`/`to` match the first capture (`capturedAt`) only, half-open `[from, to)`, the same rule as deleting a range; `contentType`; `limit` 1 to 100 (default 25). `topicId` answers `422` until topics (BAC-57) exist. `q` searches (BAC-56, below).
-- **Paging:** follow `nextCursor` until it is `null`. Ordered by `captured_at` then `id`, served by the index from migration `004`.
+- **Paging:** follow `nextCursor` until it is `null`. Ordered by `captured_at` then `id`, served by the index from migration `005`.
 - **Decryption:** the user's key is opened once per request, and only if there is a row to decrypt. A row that fails to decrypt answers `500` and logs only its item ID. Another user's item ID answers `404`, the same as an unknown one.
 
 ```bash

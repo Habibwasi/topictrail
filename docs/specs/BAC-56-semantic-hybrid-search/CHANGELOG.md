@@ -2,7 +2,7 @@
 
 ## 2026-11-23 — Code: semantic search, ranker interface and RRF (plan steps 1–8)
 
-**Who:** Samuel (with Claude Code). Habib reviews in the code pull request (stacked on the spec PR #64).
+**Who:** Samuel. Habib reviews in the code pull request (stacked on the spec PR #64).
 
 **Why:** BAC-56 implementation, following `requirement.md` R-1 to R-23 as proposed. Decisions 1, 2 and the R-12 interface are still waiting for Habib's agreement in PR #64; the code follows the proposals, so changing them later means changing the mode table and the R-2 check only.
 

@@ -6,7 +6,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-23 — BAC-56: semantic search code
 
-**Who:** Samuel (with Claude Code). Habib reviews in the pull request, which is stacked on the spec PR #64.
+**Who:** Samuel. Habib reviews in the pull request, which is stacked on the spec PR #64.
 
 **Why:** BAC-56 implementation: `GET /v1/items?q=…&mode=SEMANTIC` ranks the caller's items by meaning over the encrypted chunk embeddings from BAC-45, with the ranker interface and RRF fusion ready for BAC-55's keyword search (FR-5).
 
@@ -24,9 +24,24 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** New `docs/specs/BAC-56-semantic-hybrid-search/` with `requirement.md` (R-1 to R-23, 6 proposed decisions), `plan.md`, `validation.md` and `CHANGELOG.md`. Proposed: `mode=SEMANTIC` works, `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55, RRF fusion is built and tested now, the model may load on the first search (changes BAC-45 R-23 in the code PR). `OVERVIEW.md` lists the folder.
 
+---
+
+## 2026-11-23 — BAC-72: definition of done ticked
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #58 was approved and merged with CI green, but `validation.md` still showed two open items.
+
+**What changed:** `docs/specs/BAC-72-youtube-description/validation.md` section 5: all items ticked. Details in the spec's `CHANGELOG.md`.
+
 **Backup:** Git history.
 
 ---
+
+
+---
+
+
 ## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #57.
@@ -78,6 +93,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
 
 **What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
+
+---
+
 ## 2026-11-23 — BAC-41 spec: review fixes
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #56.
@@ -107,7 +125,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-
 ## 2026-11-17 — BAC-41: browse endpoints (code)
 
 **Who:** Habib (with Claude Code).
@@ -130,6 +147,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Ran the one-time KMS setup in a new Google Cloud project, `nomadic-raceway-515009-n8` (`europe-west1`; billing is off on the Firebase project `topictrail`). It has two key rings, the custom role and a test service account bound on the test ring only.
 - The live test (6/6) and checks M1–M8 all passed: key creation and decryption through the real API, `503 UNAVAILABLE` with no data change when KMS is unreachable, no restore or production-ring rights for the app account, and destruction scheduled for exactly 24 h. M9 (`DESTROYED`) is due after 2026-11-18 10:01 UTC.
 - Results and the follow-ups for BAC-54 (where the production ring lives, Firebase access across projects) are in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`. The `OVERVIEW.md` to-do now covers only M9 and removing the temporary Firebase viewer grant.
+
+---
+
 ## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
 
 **Who:** Habib (with Claude Code).
