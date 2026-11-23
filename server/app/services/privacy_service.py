@@ -1,19 +1,27 @@
 """`PrivacyService.updateSettings`, `SyncService.getSettings`/`saveConsent`,
-`ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21) and `PrivacyService.deleteItems`
-(BAC-43)."""
+`ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21), `PrivacyService.deleteItems`
+(BAC-43) and `PrivacyService.exportData` (BAC-44)."""
 
+import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import UUID
 
 import psycopg
 
+from ..api import export_json
 from ..api.schemas import ConsentInput, DeleteItemsRequest, UserSettingsUpdate
+from ..crypto import DecryptionError, UserCipher
 from ..problems import ApiError
 from ..repo import consent, items, users
 from ..repo.consent import ConsentRow
+from ..repo.items import EventRow
 from ..repo.users import SettingsRow
 from . import derived
+from .item_crypto import PlainItem, open_item
+
+log = logging.getLogger("topictrail.privacy")
 
 
 def get_settings(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
@@ -109,3 +117,60 @@ def _delete(
         derived.mark_stale(conn, user_id, derived.ALL if everything else deleted)
         settings = users.raise_generation(conn, user_id)
     return DeleteResult(len(deleted), settings.archive_generation)
+
+
+@dataclass(frozen=True)
+class ExportResult:
+    body: bytes
+    filename: str
+    item_count: int
+    event_count: int
+
+
+def export_data(
+    conn: psycopg.Connection, user_id: UUID, open_cipher: Callable[[], UserCipher]
+) -> ExportResult:
+    """`PrivacyService.exportData(userId)` (BAC-44 R-2, R-8, R-9, R-14).
+
+    Reads everything in one read-only snapshot without the settings lock, so it writes
+    nothing and never blocks an upload or delete (Decision 4). The whole document is built
+    before anything is sent: a row that fails to decrypt is a clean `500` (R-11).
+    """
+    started = time.perf_counter()
+    with conn.transaction():
+        # Must be the transaction's first statement; applies to this transaction only.
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        exported_at = conn.execute("SELECT now()").fetchone()[0]  # type: ignore[index]
+        profile = users.get_profile(conn, user_id)
+        settings = users.get_settings(conn, user_id)
+        consents = consent.all_records(conn, user_id)
+        rows = items.all_items(conn, user_id)
+        events = items.all_events(conn, user_id)
+
+    events_by_item: dict[UUID, list[EventRow]] = {}
+    for event in events:
+        events_by_item.setdefault(event.content_item_id, []).append(event)
+
+    plain: list[PlainItem] = []
+    if rows:  # no items, no key opened (R-9)
+        cipher = open_cipher()
+        for row in rows:
+            try:
+                plain.append(open_item(cipher, row))
+            except DecryptionError:
+                # Only the item ID: never a URL, title or description (R-14).
+                log.error("outcome=decrypt_failed operation=exportData item=%s", row.id)
+                raise ApiError(500, "INTERNAL") from None
+        del cipher
+
+    body = export_json.encode(
+        export_json.export_document(exported_at, profile, settings, consents, plain, events_by_item)
+    )
+    log.info(
+        "outcome=exported items=%d events=%d bytes=%d ms=%d",
+        len(plain),
+        len(events),
+        len(body),
+        round((time.perf_counter() - started) * 1000),
+    )
+    return ExportResult(body, export_json.filename(exported_at), len(plain), len(events))

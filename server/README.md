@@ -4,7 +4,7 @@ The API and background jobs: receives uploads from the extension, stores them en
 
 **Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account (planned, not yet deployed), and BERTopic (k-means as baseline). NFR-6: captured content is never sent to a third-party AI service; the model runs under our control on our cloud boundary.
 
-Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, and the sync endpoints below (BAC-33).
+Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33), the delete endpoints (BAC-43) and the data export (BAC-44) below.
 
 ## Sync endpoints (BAC-33)
 
@@ -21,6 +21,20 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 - **Rules without I/O** live in `app/sync/` (URL normalization, exclusion, checks, defaults) and are unit-tested; a test makes sure that folder never imports the database or web framework.
 
 Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, and `TOPICTRAIL_LOCAL_KEK_DIR` (local key directory, default `.keys`; synthetic data only until the Cloud KMS adapter exists).
+
+## Data export (BAC-44)
+
+`GET /v1/export`: everything stored about the caller, decrypted, as one JSON file (GDPR Art. 15 and 20): account email and creation date, settings, the full consent history, and every item with its description and engagement events. `formatVersion` is `1`; `topics` and `summaries` are empty until BAC-57 and BAC-58. Keys, `url_hash`, `client_item_id`, upload receipts, embeddings and the sign-in identity are left out on purpose (listed in the contract).
+
+- **One read-only snapshot** (`app/services/privacy_service.py: export_data`): `REPEATABLE READ, READ ONLY`, no settings lock, no writes, so it never blocks an upload or delete and never raises `archiveGeneration`. It works without active consent and while paused.
+- **Built first, then streamed** (`app/api/privacy_routes.py`): every item is decrypted (key opened once, and only if there is an item) and the whole document encoded before the first byte goes out, so a row that fails to decrypt is a clean `500 INTERNAL`. The bytes are then sent in 1 MiB chunks, past Cloud Run's 32 MiB cap on non-streamed responses. The document shape is in `app/api/export_json.py`, the shared item decryption in `app/services/item_crypto.py`.
+- **Download headers:** `Content-Disposition: attachment; filename="topictrail-export-YYYY-MM-DD.json"` (UTC date) and `Cache-Control: private, no-store`. The log line holds counts only: `outcome=exported items=… events=… bytes=… ms=…`.
+
+```
+curl -sS -D headers.txt -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/v1/export -o export.json
+```
+
+Spec: `docs/specs/BAC-44-data-export/`.
 
 ## Firebase token verification (BAC-31 candidate)
 

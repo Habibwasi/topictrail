@@ -1,16 +1,22 @@
-"""`DELETE /v1/items/{itemId}` and `POST /v1/items/delete` as in `openapi.yaml` (BAC-43).
+"""`DELETE /v1/items/{itemId}` and `POST /v1/items/delete` (BAC-43) and `GET /v1/export`
+(BAC-44) as in `openapi.yaml`: the `PrivacyService` routes.
 
 Kept apart from `routes.py` so browse (BAC-41) and account (BAC-42) can change that file
-without touching this one. No route here opens the user's key (R-12).
+without touching this one. The delete routes never open the user's key (BAC-43 R-12); the
+export opens it once, and only if there is an item to decrypt (BAC-44 R-9).
 """
 
+from collections.abc import Iterator
 from typing import Annotated, Any
 from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, Response, status
+from fastapi.responses import StreamingResponse
 
-from ..accounts import current_user
+from ..accounts import current_user, open_cipher
+from ..config import get_kek
+from ..crypto import KeyEncryptionKeys
 from ..db import get_conn
 from ..repo.users import UserRow
 from ..services import privacy_service
@@ -20,6 +26,9 @@ router = APIRouter(prefix="/v1")
 
 User = Annotated[UserRow, Depends(current_user)]
 Conn = Annotated[psycopg.Connection, Depends(get_conn)]
+Kek = Annotated[KeyEncryptionKeys, Depends(get_kek)]
+
+EXPORT_CHUNK = 1024 * 1024
 
 
 @router.delete("/items/{itemId}", operation_id="deleteItem", status_code=status.HTTP_204_NO_CONTENT)
@@ -33,3 +42,24 @@ def delete_items(user: User, conn: Conn, body: DeleteItemsRequest) -> dict[str, 
     result = privacy_service.delete_items(conn, user.id, body)
     # Built only after delete_items returned, i.e. after the commit (R-12).
     return {"deletedCount": result.deleted_count, "archiveGeneration": result.archive_generation}
+
+
+@router.get("/export", operation_id="exportData", response_class=StreamingResponse)
+def export_data(user: User, conn: Conn, kek: Kek) -> StreamingResponse:
+    """The caller's own data only: no parameter selects the user (R-12)."""
+    result = privacy_service.export_data(conn, user.id, lambda: open_cipher(kek, user))
+    # The document is complete before the first byte goes out (R-11); sending it in chunks
+    # keeps it clear of Cloud Run's 32 MiB cap on non-streamed responses.
+    return StreamingResponse(
+        _chunks(result.body),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="{result.filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+def _chunks(body: bytes) -> Iterator[bytes]:
+    for start in range(0, len(body), EXPORT_CHUNK):
+        yield body[start : start + EXPORT_CHUNK]

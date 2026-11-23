@@ -1,5 +1,27 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-23 — Code: `GET /v1/export`
+
+**Who:** Samuel (with Claude Code); Habib reviews in the pull request, stacked on the spec pull request #62.
+
+**Why:** BAC-44 implementation, built from this folder's `requirement.md`, `plan.md` and `validation.md` (plan steps 1 to 6; step 7, the manual checks, is still open).
+
+**What changed:**
+- `server/app/api/export_json.py` (new): the export document from rows, pure functions: `formatVersion: 1`, `topics`/`summaries` empty, unstored optional event fields left out, `real` values rounded to 6 decimals, times in UTC with `Z`, `filename()` with the UTC date, `encode()` as UTF-8 indented by 2 (R-2, R-4 to R-7, R-10).
+- `server/app/services/item_crypto.py` (new): `open_item`, the shared decryption of an item's `source_url`, `title` and `description`. BAC-41 isn't on `main` yet, so this is the one shared helper the plan's risk table asks for; BAC-41 rebases onto it (R-15).
+- `server/app/services/privacy_service.py`: `export_data` reads profile, settings, consent records, items and events in one `REPEATABLE READ, READ ONLY` transaction without the settings lock, opens the cipher once and only if there are items, fails with `500 INTERNAL` on a row that doesn't decrypt (the log names only the item ID), and logs `outcome=exported items= events= bytes= ms=` (R-8, R-9, R-13, R-14).
+- `server/app/api/privacy_routes.py`: `GET /v1/export`, a `StreamingResponse` over the finished bytes in 1 MiB chunks with `Content-Disposition` and `Cache-Control: private, no-store`; no query parameters (R-1, R-10 to R-12).
+- `server/app/repo/`: `users.get_profile`, `consent.all_records`, `items.all_items` and `items.all_events`, all filtered on the token's user ID and none reading `url_hash`, `client_item_id` or key columns (R-6, R-12).
+- `server/app/api/json_shapes.py` (new): `rfc3339`, `settings_json` and `consent_json` moved out of `routes.py` unchanged. The plan said to import them from `routes.py`, but the service imports the export module, and importing `routes.py` from there makes an import cycle (routes → privacy_service → export_json → routes).
+- `docs/design/api/openapi.yaml`, `exportData` and `Export` (plan step 6): the description says what the snapshot guarantees and what is left out and why; `200` declares `Content-Disposition` and `Cache-Control`; new `500` and `503` responses; `Export` requires `formatVersion` (`const: 1`); `consentRecords` and `items` state their order.
+- Tests: `tests/test_export_json.py` (new, 8 tests), `tests/test_export_pg.py` (new, 20 tests), `tests/test_api_contract.py` (`formatVersion`, `description: null`, the `exportData` responses and headers). `server/README.md` lists the endpoint.
+
+**Checks:** `ruff check` and `ruff format --check` clean. `pytest` against PostgreSQL 14 (`bac28_test`, timezone UTC as in CI): 244 passed; without the database 169 passed, 75 skipped. Redocly lint of `openapi.yaml`: valid. Mutation check: with `READ COMMITTED` instead of `REPEATABLE READ` the snapshot test fails, as it should.
+
+**R-11 measurement** (`test_large_archive_export`): 5 000 items at the size limits (2 048-character URL, 1 000-character title, 5 000-character description) with 2 events each: 45 041 304 bytes (43.0 MiB) in 1.17 s, on a MacBook (Apple silicon, Python 3.12 under Rosetta, local PostgreSQL 14). A worst-case archive of 5 000 items is past Cloud Run's 32 MiB cap, so the chunked body is needed; a typical item (short title, no long description) is a fraction of that size.
+
+**Not done yet:** the manual checks M1 to M9 (Docker Compose with the extension), and Habib's confirmation of the decisions.
+
 ## 2026-11-23 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.

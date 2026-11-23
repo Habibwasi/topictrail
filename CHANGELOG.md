@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-44: data export endpoint (code)
+
+**Who:** Samuel (with Claude Code); Habib reviews in the pull request.
+
+**Why:** BAC-44 implementation of the spec in `docs/specs/BAC-44-data-export/` (PR #62, still in review; this code is stacked on it): the user can download all their data as one JSON file (GDPR Art. 15 and 20), which unblocks the dashboard's "Export my data" button (BAC-59).
+
+**What changed:**
+- `GET /v1/export` in `server/app/api/privacy_routes.py`, with `export_data` in `privacy_service.py`, the document in the new `app/api/export_json.py`, a shared item-decryption helper in the new `app/services/item_crypto.py`, and read functions in `app/repo/`. One read-only snapshot, no lock, no writes; the whole file is built before it is streamed in chunks.
+- `rfc3339`, `settings_json` and `consent_json` moved unchanged from `app/api/routes.py` to the new `app/api/json_shapes.py`, to avoid an import cycle.
+- `docs/design/api/openapi.yaml`: `exportData` describes the snapshot and what is left out, declares the download headers and the `500`/`503` responses; `Export` gets the required `formatVersion: 1`.
+- New tests `test_export_json.py` and `test_export_pg.py`; `test_api_contract.py` extended; `server/README.md` lists the endpoint.
+- Details, test results and the 5 000-item measurement in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-23 — BAC-44: spec for the data export
 
 **Who:** Samuel; Habib reviews in the pull request.
