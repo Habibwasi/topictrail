@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-72: definition of done ticked
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #58 was approved and merged with CI green, but `validation.md` still showed two open items.
+
+**What changed:** `docs/specs/BAC-72-youtube-description/validation.md` section 5: all items ticked. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-23 — BAC-47: review fixes so a deleted account can't keep a live KMS key
 
 **Who:** Habib (with Claude Code).

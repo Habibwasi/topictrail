@@ -46,9 +46,9 @@ Record the video IDs and results in this folder's `CHANGELOG.md`.
 
 ## 5. Definition of done
 
-- [ ] Decisions 1–3 in `requirement.md` section 5 confirmed (built as proposed; confirm in PR review)
+- [x] Decisions 1–3 in `requirement.md` section 5 confirmed (built as proposed; Samuel approved PR #58 on 2026-11-23)
 - [x] Selectors confirmed in real Chrome (plan step 1)
 - [x] Tests in section 2 written and passing (269 extension tests)
 - [x] M1–M5 run and recorded (passed; snippet length limitation noted in `CHANGELOG.md`)
 - [x] BAC-8 spec updated (R-6); feature and top-level `CHANGELOG.md` entries written
-- [ ] CI green on the PR; BAC-72 linked and moved to In Review
+- [x] CI green on PR #58 (all 5 jobs); BAC-72 linked, PR merged 2026-11-23 and issue moved to Done
