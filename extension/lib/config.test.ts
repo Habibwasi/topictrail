@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { ConfigError, parseApiBaseUrl } from './config';
+import { ConfigError, parseApiBaseUrl, parseOwnOrigins } from './config';
 
 test('https URLs are accepted and lose a trailing slash', () => {
   expect(parseApiBaseUrl('https://api.topictrail.eu/', false)).toBe('https://api.topictrail.eu');
@@ -34,4 +34,18 @@ test('no source file reads import.meta.env as a whole object', () => {
     .flatMap((dir) => files(join(process.cwd(), dir)))
     .filter((file) => /import\.meta\.env(?![.\w])/.test(readFileSync(file, 'utf-8')));
   expect(offenders).toEqual([]);
+});
+
+// BAC-49 Decision 10: the extension's own dashboard and API are never captured as articles.
+test('own origins come from the API and dashboard URLs; unset or invalid values are skipped', () => {
+  expect(parseOwnOrigins('https://api.topictrail.eu/v1', 'https://app.topictrail.eu/')).toEqual([
+    'https://api.topictrail.eu',
+    'https://app.topictrail.eu',
+  ]);
+  expect(parseOwnOrigins('http://127.0.0.1:8000', 'http://localhost:5173')).toEqual([
+    'http://127.0.0.1:8000',
+    'http://localhost:5173',
+  ]);
+  expect(parseOwnOrigins(undefined, '  ')).toEqual([]);
+  expect(parseOwnOrigins('not a url', 'https://app.topictrail.eu')).toEqual(['https://app.topictrail.eu']);
 });

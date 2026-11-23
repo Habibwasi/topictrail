@@ -67,3 +67,23 @@ export function loadConfig(): AppConfig {
     googleClientId: env.WXT_GOOGLE_OAUTH_CLIENT_ID || null,
   };
 }
+
+/**
+ * Origins of the given URLs, skipping unset and invalid ones (BAC-49 Decision 10). Lenient on
+ * purpose: this only adds exclusions, so a bad value must not turn capture off.
+ */
+export function parseOwnOrigins(...raw: Array<string | undefined>): string[] {
+  return raw.flatMap((value) => {
+    if (!value?.trim()) return [];
+    try {
+      return [new URL(value.trim()).origin];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** The extension's own API and dashboard origins: never captured as articles (BAC-49 R-2). */
+export function ownOrigins(): string[] {
+  return parseOwnOrigins(import.meta.env.WXT_API_BASE_URL, import.meta.env.WXT_DASHBOARD_URL);
+}
