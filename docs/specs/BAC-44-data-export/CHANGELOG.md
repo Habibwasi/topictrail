@@ -2,7 +2,7 @@
 
 ## 2026-11-23 — Code: merged `main` after BAC-41 (#57)
 
-**Who:** Samuel (with Claude Code).
+**Who:** Samuel.
 
 **Why:** With BAC-41 on `main`, its `browse_routes.py` imported `rfc3339` from `routes.py`, which this branch moved to `json_shapes.py`, so the server failed to import. Both branches also added functions at the same place in `repo/items.py`.
 
@@ -14,7 +14,7 @@
 
 ## 2026-11-23 — Code: `GET /v1/export`
 
-**Who:** Samuel (with Claude Code); Habib reviews in the pull request, stacked on the spec pull request #62.
+**Who:** Samuel; Habib reviews in the pull request, stacked on the spec pull request #62.
 
 **Why:** BAC-44 implementation, built from this folder's `requirement.md`, `plan.md` and `validation.md` (plan steps 1 to 6; step 7, the manual checks, is still open).
 

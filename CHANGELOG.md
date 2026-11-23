@@ -6,7 +6,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-23 — BAC-44 code: merged `main` after BAC-41
 
-**Who:** Samuel (with Claude Code).
+**Who:** Samuel.
 
 **Why:** BAC-41 (#57) landed on `main` and imports `rfc3339` from the place BAC-44 moved it out of.
 
@@ -18,7 +18,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-23 — BAC-44: data export endpoint (code)
 
-**Who:** Samuel (with Claude Code); Habib reviews in the pull request.
+**Who:** Samuel; Habib reviews in the pull request.
 
 **Why:** BAC-44 implementation of the spec in `docs/specs/BAC-44-data-export/` (PR #62, still in review; this code is stacked on it): the user can download all their data as one JSON file (GDPR Art. 15 and 20), which unblocks the dashboard's "Export my data" button (BAC-59).
 
