@@ -52,8 +52,11 @@ The app picks the key-encryption keys in `app/config.py: get_kek()` from `TOPICT
 
 How the KMS backend behaves:
 
-- **Keys.** Each user's key is `<ring>/cryptoKeys/user-<uuid>`: a software key (`GOOGLE_SYMMETRIC_ENCRYPTION`) with no rotation. Key names can never be deleted from Cloud KMS, so they hold only the internal user UUID. The server refuses any `kmsKeyName` outside the configured ring.
+- **Keys.** Each user's key is `<ring>/cryptoKeys/user-<uuid>`: a software key (`GOOGLE_SYMMETRIC_ENCRYPTION`) with no rotation. Key names can never be deleted from Cloud KMS, so they hold only the internal user UUID. The server refuses any `kmsKeyName` outside the configured ring with `503`, never as "no such key", so a changed ring setting can't make account deletion skip a real key.
 - **Deletion.** `destroy_user_key` schedules destruction of every version of the user's key. From that moment KMS refuses to use it, so the user's data and every backup are unreadable at once. After the **scheduled-destruction period of 24 hours** the key material is erased for good. The period is fixed for each key when the key is created (KMS allows 24 h to 120 days). During those 24 hours only an operator with restore rights could undo it; the server has no such right.
+- **Deletion is verified.** `destroy` lists the versions again after scheduling them and only returns when none is still usable; otherwise it answers `503` and the deletion is retried.
+- **Fresh database only.** Keys made by the local stand-in can't be opened under `gcp-kms` (other key names, other ciphertext format). Switch a database to `gcp-kms` only when it is new or reset; old stand-in rows would answer `503`.
+- **Never set `GOOGLE_SDK_PYTHON_LOGGING_SCOPE` on Cloud Run.** It turns on Google client request logging, which can write decrypt responses, i.e. plaintext data keys, to the logs.
 - **Failures.** If KMS is down, slow, over quota or refuses our credentials, the request answers `503 UNAVAILABLE`. That never means the account is deleted. Transient errors are retried for up to 10 s. Every KMS request and response is CRC32C-checked.
 
 ### One-time Cloud KMS setup

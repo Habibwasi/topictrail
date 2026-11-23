@@ -4,6 +4,24 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-23 — Review fixes: verified destruction, foreign key names fail loudly
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #53 (2026-11-23) found two ways a user's KMS key could stay alive while account deletion reported success: `destroy` trusted every `FailedPrecondition` as "already scheduled", and a key name outside the configured ring raised `UnknownKeyError`, which BAC-42 skips.
+
+**What changed:**
+- `gcp_kms.py` `destroy`: lists the versions again after scheduling and raises `KeyServiceUnavailableError` if any is still enabled or disabled (R-9).
+- `gcp_kms.py` `check_user_key_name`: a name outside the ring or not `cryptoKeys/user-<uuid>` raises `KeyServiceUnavailableError`, logged without the name. `UnknownKeyError` now means only KMS `NOT_FOUND` (R-4).
+- `google.auth` `GoogleAuthError` (e.g. a failed token refresh) counts as a configuration fault → `KeyServiceUnavailableError`, not retried (R-8; a non-blocking review follow-up).
+- `requirement.md` R-4, R-8, R-9, §3 and the out-of-scope row on the stand-in; `plan.md` steps 1–2; `validation.md` rows for R-4, R-8, R-9 (two new destroy rows).
+- `server/README.md`: verified deletion, `gcp-kms` only on a fresh or reset database, never set `GOOGLE_SDK_PYTHON_LOGGING_SCOPE` on Cloud Run.
+- Tests: the race test now really schedules the version; new tests for `FailedPrecondition` leaving the version enabled, for a destroy call that changes nothing, for a renamed ring and stand-in names, and for `RefreshError`. `test_crypto_gcp_kms.py`: 73 passed. Full suite on Windows: only the 2 known Windows-only `test_crypto_kek.py` failures.
+
+**Still open (review follow-ups, not blocking):** a DISABLED version on encrypt/decrypt is reported as `KeyDestroyedError`; retry deadlines can add up to about 20 s across the two decrypts in `open_user`; compare the key-name UUID with the user being opened; `main.py` lifespan calls `get_kek()` directly, bypassing test overrides.
+
+**Backup:** Git history.
+
 ## 2026-11-18 — Definition of done: all items but the decisions ticked
 
 **Who:** Habib (with Claude Code).

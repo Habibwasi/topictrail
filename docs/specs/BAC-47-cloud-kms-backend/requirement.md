@@ -33,7 +33,7 @@ What must never happen:
 - **Transient errors versus destruction.** KMS reports a scheduled-for-destruction key as `FAILED_PRECONDITION`, an unknown key as `NOT_FOUND` and a bad ciphertext as `INVALID_ARGUMENT`. Outages (`UNAVAILABLE`, `DEADLINE_EXCEEDED`, `RESOURCE_EXHAUSTED`) must stay separate errors, or a KMS outage will look like a deleted account (R-7, R-8).
 - **The server must not be able to restore.** Restoring a version during the destruction period would undo a deletion. No predefined role gives create and destroy without also giving restore, so we need a custom role (R-11).
 - **Key names last forever.** A key name can never be deleted or reused, and it shows up in audit logs. So the key id holds the internal user UUID only, never an email or Firebase UID (R-3).
-- **Keys outside our ring.** `kmsKeyName` comes from the database. The adapter accepts only names under the configured key ring, the same way the local stand-in rejects foreign names (R-4).
+- **Keys outside our ring.** `kmsKeyName` comes from the database. The adapter accepts only names under the configured key ring (R-4). A name that doesn't fit means the configuration and the data disagree (a renamed ring, another project, a key from the local stand-in). It must not look like "no such key", because account deletion may skip an unknown key and would then leave the real key alive.
 - **The period can't be changed later.** It is fixed when each key is created, so we have to decide it before the first real user (Decision 2).
 - **Cost of race losers.** Every key `accounts.py` destroys after a lost race is billed until its period ends. With a 24 h period that cost is negligible (Section 6).
 - **Latency.** `open_user` makes two KMS Decrypt calls (one per keyset) on every request that opens a cipher. That is fine for the prototype. A later cache would have to respect BAC-29 R-13 (Out of scope).
@@ -57,7 +57,7 @@ What must never happen:
 | Caching unwrapped keyrings to save KMS calls | Later, only if latency is measured as a problem. Must follow BAC-29 R-13. |
 | Key rotation | Not planned. One version per key; rotation would add versions to destroy and bill. |
 | HSM or external keys (Cloud HSM / EKM) | Not planned (Decision 3). |
-| Moving data from the local stand-in to KMS | Never. Local keys hold synthetic data only. |
+| Moving data from the local stand-in to KMS | Never. Local keys hold synthetic data only. `gcp-kms` starts on a fresh or reset database: stand-in key names (`local/...`) fail R-4 under `gcp-kms`, so every request for such a user answers `503` instead of being silently skipped. |
 | Reconciling orphaned keys logged by `accounts.py` | Later (an operator script). The log line gives the key name. |
 
 ## 6. Requirements
@@ -70,18 +70,18 @@ What must never happen:
 ### Keys
 
 - **R-3** `create_key(user_id)` creates the key `<keyRing>/cryptoKeys/user-<uuid>`: purpose `ENCRYPT_DECRYPT`, algorithm `GOOGLE_SYMMETRIC_ENCRYPTION`, protection level `SOFTWARE`, no rotation, and the agreed scheduled-destruction period (Decision 2). It returns the full resource name, which is what `users.kmsKeyName` stores. The key id contains only the internal user UUID.
-- **R-4** Every operation checks that the key name is under the configured key ring and matches `cryptoKeys/user-<uuid>`. Any other name raises `UnknownKeyError` and makes no KMS call.
+- **R-4** Every operation checks that the key name is under the configured key ring and matches `cryptoKeys/user-<uuid>`. Any other name raises `KeyServiceUnavailableError` (answered `503`), is logged without the name, and makes no KMS call. It is never `UnknownKeyError`: that error means only that KMS answered `NOT_FOUND` for a well-formed name in our ring (R-7, R-9).
 - **R-5** `create_key` is idempotent, as in BAC-29 R-4. If the key already exists, it returns the same name. If the key exists and no version is enabled (all scheduled for destruction or destroyed), it raises `KeyDestroyedError` and never creates a replacement.
 
 ### Wrap and unwrap
 
 - **R-6** `wrap` and `unwrap` call KMS Encrypt and Decrypt with the associated data as `additional_authenticated_data`. They check the request and response CRC32C checksums, and a mismatch raises an error that is never treated as success.
 - **R-7** Error mapping on `unwrap`: key or version scheduled for destruction or destroyed (`FAILED_PRECONDITION`) → `KeyDestroyedError`; key not found (`NOT_FOUND`) → `UnknownKeyError`; wrong ciphertext or associated data (`INVALID_ARGUMENT` on decrypt) → `DecryptionError`. KMS also answers `FAILED_PRECONDITION` for a *disabled* version. We never disable keys, so this counts as destroyed too. `INVALID_ARGUMENT` on encrypt can only mean our request checksums failed in transit, so it counts as unavailable (R-8). In `create_key`, a missing key ring (`NOT_FOUND`) and an existing key whose primary version is neither enabled nor destroyed are setup faults, so they count as unavailable too.
-- **R-8** Transient KMS failures (`UNAVAILABLE`, `DEADLINE_EXCEEDED`, `RESOURCE_EXHAUSTED`, `INTERNAL`) are retried within a bounded deadline (10 s; backoff 0.1 s doubling to at most 2 s; the client library's own retries are switched off so this is the only retry). Responses that fail the R-6 checks are retried the same way. If they still fail, they raise a new `KeyServiceUnavailableError`, which the API answers as `503 UNAVAILABLE` (problem+json). They are never mapped to `KeyDestroyedError` or `UnknownKeyError`. `PERMISSION_DENIED` is a configuration fault: it is logged without a key name and answered `503`.
+- **R-8** Transient KMS failures (`UNAVAILABLE`, `DEADLINE_EXCEEDED`, `RESOURCE_EXHAUSTED`, `INTERNAL`) are retried within a bounded deadline (10 s; backoff 0.1 s doubling to at most 2 s; the client library's own retries are switched off so this is the only retry). Responses that fail the R-6 checks are retried the same way. If they still fail, they raise a new `KeyServiceUnavailableError`, which the API answers as `503 UNAVAILABLE` (problem+json). They are never mapped to `KeyDestroyedError` or `UnknownKeyError`. `PERMISSION_DENIED`, `UNAUTHENTICATED` and credential errors raised before the call (`google.auth` `GoogleAuthError`, e.g. a failed token refresh) are configuration faults: logged without a key name, not retried, and answered `503`.
 
 ### Destruction
 
-- **R-9** `destroy(key_name)` lists the key's versions and schedules destruction of every version that is enabled or disabled. Versions already scheduled or destroyed count as done, so a repeated call succeeds. An unknown key raises `UnknownKeyError`.
+- **R-9** `destroy(key_name)` lists the key's versions and schedules destruction of every version that is enabled or disabled. Versions already scheduled or destroyed count as done, so a repeated call succeeds. `destroy` returns only after a second listing shows no version still enabled or disabled; otherwise it raises `KeyServiceUnavailableError`. A `FAILED_PRECONDITION` from `destroy_crypto_key_version` is therefore never taken as success on its own (KMS also answers it for other states and policy blocks). An unknown key raises `UnknownKeyError`.
 - **R-10** From the moment `destroy` returns, `unwrap` with that key fails with `KeyDestroyedError` (KMS refuses scheduled versions). After the period ends, the key material is gone for good, including for anyone holding database backups.
 
 ### Permissions

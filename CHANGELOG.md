@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-47: review fixes so a deleted account can't keep a live KMS key
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #53: `destroy` could report success while a key version was still enabled, and a key name outside the configured ring looked like "no such key", which account deletion skips.
+
+**What changed:** `server/app/crypto/gcp_kms.py` verifies destruction with a second listing and answers foreign key names (and Google auth errors) as `KeyServiceUnavailableError`. `docs/specs/BAC-47-cloud-kms-backend/` R-4, R-8, R-9 with matching plan and validation rows; `server/README.md` notes on verified deletion, fresh databases for `gcp-kms` and the SDK logging variable. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-18 — BAC-47: definition of done ticked except the decisions
 
 **Who:** Habib (with Claude Code).

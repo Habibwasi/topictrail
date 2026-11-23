@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from fake_kms import FakeKms, State, crc32c  # tests/ is on sys.path (pytest rootdir mode)
 from google.api_core import exceptions as gexc
+from google.auth import exceptions as auth_exc
 from google.cloud import kms
 
 from app.crypto import destroy_user_key, open_user, provision_user
@@ -101,9 +102,13 @@ def test_check_accepts_own_user_keys():
         f"{RING}/cryptoKeys/user-12345678-1234-5678-1234-567812345678 ",
     ],
 )
-def test_check_refuses_foreign_names(name):
-    with pytest.raises(UnknownKeyError):
+def test_check_refuses_foreign_names(name, caplog):
+    # A mismatch between configuration and data, never "no such key" (R-4).
+    with pytest.raises(KeyServiceUnavailableError) as info:
         check_user_key_name(parse_key_ring(RING), name)
+    assert not isinstance(info.value, UnknownKeyError)
+    assert "user-" not in caplog.text
+    assert "user-" not in str(info.value)
 
 
 # --- The fake behaves like Cloud KMS where our code depends on it ---
@@ -311,14 +316,25 @@ def test_unwrap_unknown_key_is_unknown(kms_kek):
         kms_kek.unwrap(user_key_name(parse_key_ring(RING), uuid4()), b"\0\0\0\1x", b"ad")
 
 
-def test_foreign_key_name_makes_no_call(kms_kek, fake):
+@pytest.mark.parametrize(
+    "name",
+    [
+        f"{RING}/cryptoKeys/admin",
+        # the configured ring was renamed or moved: the stored names point elsewhere
+        "projects/tt-test/locations/europe-west1/keyRings/old-ring/cryptoKeys/"
+        "user-12345678-1234-5678-1234-567812345678",
+        # a key made by the local stand-in
+        "local/keyRings/topictrail/cryptoKeys/user-12345678-1234-5678-1234-567812345678",
+    ],
+)
+def test_foreign_key_name_is_unavailable_and_makes_no_call(kms_kek, fake, name):
     for op in (
         lambda n: kms_kek.wrap(n, b"pt", b"ad"),
         lambda n: kms_kek.unwrap(n, b"ct", b"ad"),
         kms_kek.destroy,
     ):
-        with pytest.raises(UnknownKeyError):
-            op(f"{RING}/cryptoKeys/admin")
+        with pytest.raises(KeyServiceUnavailableError):
+            op(name)
     assert fake.requests == []
 
 
@@ -350,7 +366,14 @@ def test_transient_until_deadline_is_unavailable_not_destroyed(kms_kek, fake, cl
     assert len(fake.calls("decrypt")) > 1
 
 
-@pytest.mark.parametrize("exc", [gexc.PermissionDenied("no"), gexc.Unauthenticated("no creds")])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        gexc.PermissionDenied("no"),
+        gexc.Unauthenticated("no creds"),
+        auth_exc.RefreshError("token refresh failed"),
+    ],
+)
 def test_permission_problems_are_unavailable_and_log_no_key_name(kms_kek, fake, caplog, exc):
     name = kms_kek.create_key(uuid4())
     fake.fail("encrypt", exc)
@@ -378,10 +401,42 @@ def test_destroy_twice_succeeds(kms_kek, fake):
     assert len(fake.calls("destroy_crypto_key_version")) == 1
 
 
-def test_destroy_race_on_a_version_counts_as_done(kms_kek, fake):
+def test_destroy_race_on_a_version_counts_as_done(kms_kek, fake, monkeypatch):
+    # A concurrent call schedules the version between our listing and our destroy call.
     name = kms_kek.create_key(uuid4())
-    fake.fail("destroy_crypto_key_version", gexc.FailedPrecondition("already scheduled"))
+    real = fake.destroy_crypto_key_version
+
+    def raced(request=None, **kw):
+        real(request=request, **kw)
+        raise gexc.FailedPrecondition("not in state ENABLED or DISABLED")
+
+    monkeypatch.setattr(fake, "destroy_crypto_key_version", raced)
     kms_kek.destroy(name)
+    versions = fake.list_crypto_key_versions(request={"parent": name})
+    assert {v.state for v in versions} == {State.DESTROY_SCHEDULED}
+
+
+def test_destroy_failed_precondition_leaving_a_version_enabled_is_unavailable(kms_kek, fake):
+    # FAILED_PRECONDITION for another reason (e.g. an org policy): the key is still usable,
+    # so destroy must not report success.
+    name = kms_kek.create_key(uuid4())
+    ct = kms_kek.wrap(name, b"pt", b"ad")
+    fake.fail("destroy_crypto_key_version", gexc.FailedPrecondition("blocked by policy"))
+    with pytest.raises(KeyServiceUnavailableError):
+        kms_kek.destroy(name)
+    assert kms_kek.unwrap(name, ct, b"ad") == b"pt"  # really still usable
+    kms_kek.destroy(name)  # a retry finishes the job
+    with pytest.raises(KeyDestroyedError):
+        kms_kek.unwrap(name, ct, b"ad")
+
+
+def test_destroy_that_answers_ok_but_changes_nothing_is_unavailable(kms_kek, fake, monkeypatch):
+    name = kms_kek.create_key(uuid4())
+    monkeypatch.setattr(
+        fake, "destroy_crypto_key_version", lambda request=None, **kw: None
+    )  # answers OK but changes nothing
+    with pytest.raises(KeyServiceUnavailableError):
+        kms_kek.destroy(name)
 
 
 def test_destroy_unknown_key_is_unknown(kms_kek):

@@ -33,13 +33,13 @@ Confirm Decisions 1–6 in `requirement.md` with Samuel and record them with the
 
 ### Step 1 – Fake KMS client and name checks, test first (2 h)
 - `tests/fake_kms.py`: implements only the calls we use: `create_crypto_key`, `get_crypto_key`, `list_crypto_key_versions`, `destroy_crypto_key_version`, `encrypt`, `decrypt`. It raises the same `google.api_core.exceptions` types KMS raises (`AlreadyExists`, `NotFound`, `FailedPrecondition`, `InvalidArgument`, `ServiceUnavailable`) and fills the CRC32C fields. Encryption is a real Tink AEAD, so wrong associated data really fails.
-- Name parsing and checks (R-2, R-4): key ring pattern, EU location, `cryptoKeys/user-<uuid>`.
+- Name parsing and checks (R-2, R-4): key ring pattern, EU location, `cryptoKeys/user-<uuid>`. A name that fails the check raises `KeyServiceUnavailableError`, not `UnknownKeyError`.
 
 ### Step 2 – `CloudKmsKeyEncryptionKeys`, test first (4 h)
 - `create_key` (R-3, R-5): `create_crypto_key` with a fixed `crypto_key_id` and `destroy_scheduled_duration`. On `AlreadyExists`, `get_crypto_key` and check the primary version: enabled → return the name; otherwise → `KeyDestroyedError`.
 - `wrap` / `unwrap` (R-6, R-7): set `plaintext_crc32c` / `ciphertext_crc32c` and AAD checksums on the request; check `verified_*` and the response checksums with `google-crc32c`.
 - Error mapping (R-7, R-8): one helper turns `google.api_core` exceptions into module errors. The client's retry with a bounded deadline (proposed: 10 s total) covers transient codes; after that comes `KeyServiceUnavailableError`.
-- `destroy` (R-9): list the versions, `destroy_crypto_key_version` for each enabled or disabled one, ignore `FailedPrecondition` on ones that are already scheduled.
+- `destroy` (R-9): list the versions, `destroy_crypto_key_version` for each enabled or disabled one, then list again and raise `KeyServiceUnavailableError` if any version is still enabled or disabled. A `FailedPrecondition` is not trusted on its own; the second listing decides.
 - Run BAC-29's `provision_user` / `open_user` / `destroy_user_key` through the fake to show the interface is a drop-in (R-10). That includes the shredding test pattern: after destroy, `open_user` raises `KeyDestroyedError` from inside Tink's `parse_encrypted`, not `InvalidWrappedKeyError`.
 
 ### Step 3 – Config and API errors, test first (1.5 h)

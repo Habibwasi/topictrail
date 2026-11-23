@@ -37,7 +37,7 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 | `us-central1`, `global`, `us`, `asia`, `nam4`, `eu`, empty → refused, message says EU | R-2 |
 | Malformed rings (bare id, missing `keyRings/<r>`, a key name, leading space, trailing slash) → refused, message names `TOPICTRAIL_KMS_KEY_RING` | R-2 |
 | `user_key_name(ring, u)` → `<ring>/cryptoKeys/user-<u>` | R-3 |
-| `check_user_key_name` accepts own user keys; refuses a local name, another ring/project/location, `cryptoKeys/admin`, a version name, a UUID without dashes or with a bad character, trailing space → `UnknownKeyError` | R-4 |
+| `check_user_key_name` accepts own user keys; refuses a local name, another ring/project/location, `cryptoKeys/admin`, a version name, a UUID without dashes or with a bad character, trailing space → `KeyServiceUnavailableError` (never `UnknownKeyError`), no key name in the log or message | R-4, R-15 |
 | The fake: AAD is bound; second create → `AlreadyExists`; unknown key → `NotFound`; a scheduled version refuses encrypt, decrypt and a second destroy (`FailedPrecondition`); injected failures come first | (test fidelity) |
 
 ### `tests/test_crypto_gcp_kms.py` (fake KMS client)
@@ -46,7 +46,7 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 |---|---|
 | `create_key(u)` → name `<ring>/cryptoKeys/user-<u>`; the fake recorded `SOFTWARE`, `GOOGLE_SYMMETRIC_ENCRYPTION`, no rotation and a 24 h `destroy_scheduled_duration` | R-3 |
 | Name contains no email or Firebase UID (only the UUID passed in) | R-3 |
-| `wrap` with a key in another ring, a different project or `cryptoKeys/admin` → `UnknownKeyError`, and the fake got no call | R-4 |
+| `wrap`, `unwrap` and `destroy` with `cryptoKeys/admin`, a name in a renamed ring, or a local stand-in name → `KeyServiceUnavailableError`, and the fake got no call | R-4 |
 | `create_key(u)` twice → same name, one key in the fake | R-5 |
 | `create_key(u)` after `destroy` → `KeyDestroyedError`, no new key, decided by listing versions (no `get_crypto_key` call) | R-5, R-11 |
 | `create_key(u)` when the existing key's only version is disabled → `KeyServiceUnavailableError`, not `KeyDestroyedError` | R-5 |
@@ -59,9 +59,11 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 | `ServiceUnavailable` twice then success → result (retried) | R-8 |
 | `ServiceUnavailable` until the deadline → `KeyServiceUnavailableError`, not `KeyDestroyedError` | R-8 |
 | `DeadlineExceeded`, `ResourceExhausted`, `InternalServerError` → `KeyServiceUnavailableError` | R-8 |
-| `PermissionDenied` or `Unauthenticated` → `KeyServiceUnavailableError` after one call (not retried); neither the log line nor the message has a key name | R-8, R-15 |
+| `PermissionDenied`, `Unauthenticated` or `google.auth` `RefreshError` → `KeyServiceUnavailableError` after one call (not retried); neither the log line nor the message has a key name | R-8, R-15 |
 | A KMS outage (`PermissionDenied` on decrypt) during `open_user` → `KeyServiceUnavailableError` propagates through Tink's keyset parsing, not `InvalidWrappedKeyError` | R-8 |
-| `destroy` when another call schedules the version first (`FailedPrecondition`) → succeeds | R-9 |
+| `destroy` when another call schedules the version first (`FailedPrecondition`) and the version really is scheduled → succeeds | R-9 |
+| `destroy` gets `FailedPrecondition` but the version stays enabled → `KeyServiceUnavailableError`; the key still unwraps; a retry schedules it | R-9 |
+| `destroy_crypto_key_version` answers OK but changes nothing → `KeyServiceUnavailableError` | R-9 |
 | `destroy` on a key with versions 1 (enabled) and 2 (disabled) → both scheduled for destruction | R-9 |
 | `destroy` twice → second call succeeds, no error | R-9 |
 | `destroy` on an unknown key → `UnknownKeyError` | R-9 |

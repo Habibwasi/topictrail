@@ -16,6 +16,7 @@ from uuid import UUID
 
 import google_crc32c
 from google.api_core import exceptions as gexc
+from google.auth import exceptions as auth_exc
 from google.cloud import kms
 
 from .errors import DecryptionError, KeyDestroyedError, KeyServiceUnavailableError, UnknownKeyError
@@ -34,7 +35,8 @@ _TRANSIENT = (
     gexc.InternalServerError,
 )
 # Configuration faults: retrying won't help, and they must never look like a deleted key.
-_DENIED = (gexc.PermissionDenied, gexc.Unauthenticated)
+# `GoogleAuthError` (e.g. a failed token refresh) is raised by the client before any RPC.
+_DENIED = (gexc.PermissionDenied, gexc.Unauthenticated, auth_exc.GoogleAuthError)
 
 _ENV = "TOPICTRAIL_KMS_KEY_RING"
 _KEY_RING = re.compile(
@@ -76,17 +78,22 @@ def user_key_name(ring: KeyRing, user_id: UUID) -> str:
 
 
 def check_user_key_name(ring: KeyRing, key_name: str) -> UUID:
-    """Return the user UUID of a key under `ring`; anything else is `UnknownKeyError` (R-4).
+    """Return the user UUID of a key under `ring`; anything else is `KeyServiceUnavailableError`.
 
     Runs before every KMS call, so a `kmsKeyName` from the database can never point the
-    server at a key outside our ring.
+    server at a key outside our ring (R-4). A name that doesn't fit means the configuration
+    and the data disagree (a renamed ring, another project, keys from the local stand-in),
+    not that the key never existed. So it must not be `UnknownKeyError`, which account
+    deletion may skip: that would leave the real key alive.
     """
     prefix = f"{ring.name}/cryptoKeys/"
     if not key_name.startswith(prefix):
-        raise UnknownKeyError("not a key in the configured key ring")
+        log.warning("Cloud KMS key name check failed: not in the configured key ring")
+        raise KeyServiceUnavailableError("the key name does not match the key configuration")
     match = _USER_KEY.fullmatch(key_name[len(prefix) :])
     if match is None:
-        raise UnknownKeyError("not a user key name")
+        log.warning("Cloud KMS key name check failed: not a user key name")
+        raise KeyServiceUnavailableError("the key name does not match the key configuration")
     return UUID(match.group(1))
 
 
@@ -209,17 +216,26 @@ class CloudKmsKeyEncryptionKeys:
             raise self._map_use_error("decrypt", exc) from None
 
     def destroy(self, key_name: str) -> None:
-        """Schedule destruction of every usable version; repeat calls succeed (R-9)."""
+        """Schedule destruction of every usable version, then verify it; repeats succeed (R-9).
+
+        Returns only once a fresh listing shows no enabled or disabled version. A
+        `FailedPrecondition` usually means a concurrent call scheduled the version first, but
+        KMS also answers it for other states and policy blocks, so it is never taken as done
+        on its own word.
+        """
         check_user_key_name(self._ring, key_name)
+        usable = (_State.ENABLED, _State.DISABLED)
         for version in self._versions(key_name, "destroy"):
-            if version.state not in (_State.ENABLED, _State.DISABLED):
+            if version.state not in usable:
                 continue
             try:
                 self._call("destroy_crypto_key_version", {"name": version.name})
             except gexc.FailedPrecondition:
-                pass  # scheduled by a concurrent call in the meantime
+                pass  # checked by the listing below
             except gexc.GoogleAPICallError as exc:
                 raise self._unavailable("destroy_crypto_key_version", type(exc).__name__) from None
+        if any(v.state in usable for v in self._versions(key_name, "destroy")):
+            raise self._unavailable("destroy", "a key version is still usable")
 
     # --- internals ---
 

@@ -21,7 +21,8 @@ class UnknownKeyError(CryptoError):
 
 
 class KeyServiceUnavailableError(CryptoError):
-    """The key service could not be used right now (outage, quota, permissions, integrity).
+    """The key service could not be used right now (outage, quota, permissions, integrity,
+    or a key name that doesn't match the key configuration).
 
     Never means the key is destroyed or unknown: the API answers 503 and the caller may
     retry later (BAC-47 R-8).
