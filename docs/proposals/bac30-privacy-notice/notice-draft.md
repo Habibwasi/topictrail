@@ -24,6 +24,8 @@ TopicTrail is a university project by [responsible controller and institutional 
 
 When you sign in, Firebase Authentication processes account and technical information to authenticate you. This can include your email address, identifiers, IP address and information about your browser. TopicTrail uses your verified account identity to associate information with your account.
 
+When you install the extension, Chrome may warn that it can "Read and change all your data on all websites". This is the standard warning for an extension that is allowed to look at web pages; the extension changes nothing on websites. What it may read from a page is limited to its title, address and description, and only a page you engaged with is captured — never its text, your input, form values or screenshots. The browser enforces the exceptions: excluded sites and never-captured sections are checked before anything is kept, and the extension cannot run in incognito windows.
+
 If you opt in and enable tracking, the extension observes eligible pages and videos to identify items you engage with. The collection includes their titles, addresses and descriptions, capture times, content type and engagement information such as viewing or interaction measurements; page text is not collected. [Confirm exact engagement thresholds before publication.] Certain sites are never captured: the default exclusion list covers webmail, banking and payment services, Danish public services, digital post and health sites, and account or password managers. [You can add your own excluded sites: confirm once the extension's privacy settings page (BAC-48) is built and tested.] On every site, pages whose path starts with an account or administration section (/admin, /wp-admin, /login, /signin, /account, /checkout or /settings, for example example.com/login) are never captured. The information is intended to help you find previously viewed content and assess TopicTrail as part of the project.
 
 ### Where information goes
@@ -42,6 +44,7 @@ Tracking is intended to be off until you choose to enable it. [Explain exactly h
 
 ## Implementation and review notes
 
+- The install-warning paragraph was added for BAC-49 Decision 8: an article content script on every http/https page triggers Chrome's "Read and change all your data on all websites" warning. Keep it in sync with `lib/webpage/page.ts` (what the script may read) and the `incognito: "not_allowed"` manifest key.
 - The consent checkbox is illustrative; align it with the actual content-type choices and accessibility behaviour. Consent, tracking and deletion claims must match tested functionality.
 - The capture scope was decided in PR #11 (merged 2026-11-10): titles and descriptions only, no page text. The notice now names the exclusion categories and the never-captured first-path-segment rule agreed there; the exact default site list lives in `server/app/sync/defaults.py` and must be kept in sync with the notice wording. URLs and engagement data may reveal sensitive interests even when full text is not collected.
 - The Hugging Face paragraph promises that only titles and descriptions are sent and that source links are added on our server. The summarizer (BAC-58) must keep to this: no URLs or engagement data in the prompt.

@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
+
+**Who:** Samuel.
+
+**Why:** BAC-49 adds a content script on every http/https page, so Chrome will show "Read and change all your data on all websites" when the extension is installed. The privacy notice must explain the warning.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
+
 ## 2026-11-18 — BAC-72: YouTube description after in-app navigation
 
 **Who:** Habib (with Claude Code).
