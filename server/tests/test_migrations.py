@@ -333,3 +333,16 @@ def test_content_chunks_downgrade(db):
     assert db.execute("SELECT to_regclass('content_items')").fetchone()[0] is not None
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
+
+
+def test_everything_referencing_an_item_is_deleted_with_it(db):
+    """BAC-43 R-8: deleting an item must never fail on, or leave behind, a referencing row.
+    Covers tables added by later migrations too (chunks, topic memberships, summary sources)."""
+    migrate(db, "up")
+    rows = db.execute(
+        "SELECT conrelid::regclass::text, conname, confdeltype FROM pg_constraint "
+        "WHERE contype = 'f' AND confrelid = 'content_items'::regclass"
+    ).fetchall()
+    assert {table for table, _, _ in rows} >= {"engagement_events", "upload_receipts"}
+    assert [(table, name) for table, name, action in rows if action != "c"] == []
+

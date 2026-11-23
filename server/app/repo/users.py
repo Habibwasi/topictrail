@@ -134,12 +134,23 @@ def update_settings(conn: psycopg.Connection, user_id: UUID, changes: dict) -> S
 
 
 def pause_and_raise_generation(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
-    """Consent revocation (R-10); later deletions also raise the generation through here."""
+    """Consent revocation (R-10). Deletions use `raise_generation`, which keeps the pause."""
     return _settings(
         conn.execute(
             "UPDATE user_settings SET tracking_paused = true, "
             "archive_generation = archive_generation + 1, updated_at = now() "
             f"WHERE user_id = %s RETURNING {_SETTINGS_COLUMNS}",
+            (user_id,),
+        ).fetchone()
+    )
+
+
+def raise_generation(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
+    """Deletions (BAC-43 R-9, R-11): raise `archiveGeneration`, leave pause and consent alone."""
+    return _settings(
+        conn.execute(
+            "UPDATE user_settings SET archive_generation = archive_generation + 1, "
+            f"updated_at = now() WHERE user_id = %s RETURNING {_SETTINGS_COLUMNS}",
             (user_id,),
         ).fetchone()
     )

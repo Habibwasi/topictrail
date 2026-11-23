@@ -157,3 +157,36 @@ def insert_receipt(
         "VALUES (%s, %s, %s)",
         (user_id, client_item_id, item_id),
     )
+
+
+def delete_by_ids(conn: psycopg.Connection, user_id: UUID, ids: list[UUID]) -> list[UUID]:
+    """Delete the caller's items with these server IDs; others' IDs match nothing (BAC-43 R-3).
+
+    Events, receipts and everything else referencing the item go with it (FK cascade, R-7).
+    """
+    rows = conn.execute(
+        "DELETE FROM content_items WHERE user_id = %s AND id = ANY(%s) RETURNING id",
+        (user_id, ids),
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
+def delete_by_range(
+    conn: psycopg.Connection, user_id: UUID, start: datetime, end: datetime
+) -> list[UUID]:
+    """Delete the caller's items whose first capture is in `[start, end)` (BAC-43 R-4,
+    Decision 1): `captured_at`, the date the dashboard shows. Later captures don't count."""
+    rows = conn.execute(
+        "DELETE FROM content_items WHERE user_id = %s AND captured_at >= %s AND captured_at < %s "
+        "RETURNING id",
+        (user_id, start, end),
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
+def delete_all(conn: psycopg.Connection, user_id: UUID) -> list[UUID]:
+    """Delete every item of the caller (BAC-43 R-5)."""
+    rows = conn.execute(
+        "DELETE FROM content_items WHERE user_id = %s RETURNING id", (user_id,)
+    ).fetchall()
+    return [row[0] for row in rows]

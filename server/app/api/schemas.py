@@ -130,3 +130,39 @@ class ConsentInput(_Model):
         if len(set(types)) != len(types):
             raise ValueError("allowedTypes must not repeat a type")
         return types
+
+
+_DELETE_SHAPES = ({"ids"}, {"from", "to"}, {"all"})
+
+
+class DeleteItemsRequest(_Model):
+    """`POST /v1/items/delete` (BAC-43 R-1): exactly one of `ids`; `from` and `to`; `all`.
+
+    One model instead of three `oneOf` branches, so a wrong shape gives one clear error.
+    `null` is refused like a wrong type, since the `None` defaults are never validated.
+    """
+
+    ids: Annotated[list[UUID], Field(min_length=1, max_length=500)] = None  # type: ignore[assignment]
+    from_: Annotated[AwareDatetime, Field(alias="from")] = None  # type: ignore[assignment]
+    to: AwareDatetime = None  # type: ignore[assignment]
+    all: Literal[True] = None  # type: ignore[assignment]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_shape(cls, data: object) -> object:
+        if isinstance(data, dict) and set(data) not in _DELETE_SHAPES:
+            raise ValueError("send exactly one of: ids; from and to; all")
+        return data
+
+    @field_validator("ids")
+    @classmethod
+    def _unique(cls, ids: list[UUID]) -> list[UUID]:
+        if len(set(ids)) != len(ids):
+            raise ValueError("ids must not repeat an ID")
+        return ids
+
+    @model_validator(mode="after")
+    def _range_order(self) -> "DeleteItemsRequest":
+        if self.from_ is not None and self.from_ >= self.to:
+            raise ValueError("from must be earlier than to")
+        return self
