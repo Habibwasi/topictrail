@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 # Part of `embedding_model_version`: changing the rules below re-embeds through the sweep.
-CHUNKER_VERSION = "chunker-1"
+CHUNKER_VERSION = "chunker-2"  # 2: untruncated spans, overlap never splits a word
 WINDOW_TOKENS = 256  # proposed (R-4); BAC-56's recall measurement may revise it
 OVERLAP_TOKENS = 32
 TITLE_MAX_TOKENS = 500  # the model takes 512 including its prefix and special tokens
@@ -55,7 +55,7 @@ def chunk_item(
 
 def split(text: str, token_spans: TokenSpans, size: int, overlap: int) -> list[str]:
     """Windows of at most `size` tokens; each starts at most `overlap` tokens before the last
-    ended, at the first word start there.
+    ended, at the first word start there (no overlap when a single word fills it).
 
     A window that isn't the last ends after the last sentence end (., !, ?) in its second
     half when there is one, otherwise at the last token followed by a space (a word
@@ -74,8 +74,8 @@ def split(text: str, token_spans: TokenSpans, size: int, overlap: int) -> list[s
         if end >= len(spans):
             break
         nxt = max(end - overlap, start + 1)
-        while nxt < end - 1 and not _space_after(text, spans, nxt - 1):
-            nxt += 1  # start the overlap at a word, not inside one
+        while nxt < end and not _space_after(text, spans, nxt - 1):
+            nxt += 1  # start the overlap at a word; no overlap if no word start fits
         start = nxt
     return windows
 

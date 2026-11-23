@@ -54,6 +54,42 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** New `docs/specs/BAC-54-deploy-google-cloud/` (requirements R-1 to R-24, an 8-step plan, validation with checks M1 to M16, changelog). Decisions: everything goes in the Firebase project `topictrail` (`europe-west1`), so the dashboard keeps the same-origin `/v1` route from BAC-27 through a Hosting rewrite. The trial billing account was linked to `topictrail` on 2026-11-17. Also agreed: PostgreSQL 16 everywhere, a €25 per month budget alert, and search text kept out of the app and Cloud Run request logs. No code yet.
 
+## 2026-11-17 — BAC-45: PR #48 review fixes and merge of `main`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #48 conflicted with `main` (BAC-9 and the dashboard fix), and Copilot's review found four bugs in the embeddings job.
+
+**What changed:** Merged `main` (this changelog kept both entry sets). Fixed: long descriptions are chunked to their end, the overlap never starts inside a long word (`chunker-2`, so stored chunks are rebuilt), the upload refuses blank titles (`docs/design/api/openapi.yaml`), and items the job can never embed are marked so the sweep skips them (migration `004`, `content_items.embeddingSkippedVersion`, added to the data schema diagram as storage-only). Details in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
+## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
+
+**Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
+
+**Why:** Decision 1 changed (entry below): the dashboard dates items by their first capture, so a range delete has to remove exactly the items it shows for that range.
+
+**What changed:** `delete_by_range` in `server/app/repo/items.py` and its tests; `openapi.yaml` and the schema diagram note; NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet, restored to the version on `main` and made precise ("first capture time"). Details and test results in `docs/specs/BAC-43-delete-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history (the "any capture" versions of the three files are in commit `78e2414`).
+
+## 2026-11-17 — BAC-43 Decision 1 changed: a date range matches the first capture only
+
+**Who:** Habib (with Claude Code); Samuel reviews in PR #49.
+
+**Why:** The dashboard lists and dates items by their first capture (BAC-41). Deleting a range by "any capture" removed items whose shown date is outside the range, so the user couldn't see beforehand what would go.
+
+**What changed:** In `docs/specs/BAC-43-delete-endpoints/`, Decision 1 and R-4: a range deletes the items whose `capturedAt` falls in `[from, to)`, as `openapi.yaml` already says; plan and validation follow. Accepted drawback: older items' engagement events inside the range stay until the item is deleted. Details in that spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-43: manual checks recorded
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The last open item in the BAC-43 definition of done.
+
+**What changed:** M1 to M5 from `docs/specs/BAC-43-delete-endpoints/validation.md` were run against Docker Compose with the extension and passed. The results, and the clock-difference sign-in problem found along the way, are in `docs/specs/BAC-43-delete-endpoints/CHANGELOG.md`. In `validation.md`, the manual-checks box is ticked.
+
 **Backup:** Git history.
 
 ## 2026-11-16 — BAC-45: throughput with the database
@@ -112,6 +148,72 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** The PR conflicted with the BAC-9 changes merged into `main`.
 
 **What changed:** Kept both sets of changelog entries when merging `main`.
+
+## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
+
+**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+
+**Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - `ContentChunk` gains `textOrigin: TITLE | DESCRIPTION` (Decision 6: it is part of the API's `matchedChunk`).
+  - The background-work note says embedding jobs are queued after the upload commits, through Cloud Tasks in production and a worker thread in development.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`, `content_chunks`:
+  - The unique keys are `(userId, contentItemId, position)` and `(userId, id)`.
+  - `contentFingerprint` is marked as an HMAC under the user's key.
+  - `embeddingBin` is taken after subtracting a fixed centre vector.
+- `server/README.md`: a section on chunks, embeddings, the job queue and their environment variables.
+- `server/Dockerfile` bakes in the model at build time, with each file's SHA-256 checked.
+- `compose.yaml` sets the local queue.
+- `.github/workflows/ci.yml`: the smoke test checks for `content_chunks` and loads the model inside the image with networking switched off.
+- `OVERVIEW.md` to-dos: what BAC-54 and BAC-56 need from this work.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
+
+**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+
+**Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
+
+**What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
+## 2026-11-15 — BAC-43: NFR-8 date-range wording
+
+**Who:** Habib (with Claude Code); Samuel reviews in pull request #50.
+
+**Why:** BAC-43 Decision 1 (agreed 2026-11-15): a date range deletes every item with any capture in it, not only items whose first capture is in it. The requirement documents still had the older rule from the 2026-10-29 review of Samuel's proposal.
+
+**What changed:** NFR-8 in `docs/requirements/Product Requirements Document (PRD).docx`, `Non_functional_requirements_TopicTrail.docx` and `TopicTrail_FR_NFR_Requirements.xlsx`. The sentence "Clearing a date range [from, to) deletes the items whose capture time falls in it, with their events, chunks and topic links; it does not delete all activity from that period." now reads "Clearing a date range [from, to) deletes every item with any capture in it (its first capture, its last capture or one of its engagement events), with all its events, chunks and topic links, so an item watched again inside the range goes too. An item is always deleted whole, never in part." This matches `openapi.yaml`. Only that sentence changed; the formatting is the same. No other current document had the old wording (searched the Functional requirements, User stories, ToS Feasibility and Tech Stack documents).
+
+**Backup:** Git history (previous versions of the three files in commit `7ed6f45`).
+
+## 2026-11-15 — BAC-43: delete endpoints (code)
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request (stacked on the spec PR #49).
+
+**Why:** NFR-8 delete controls, built to the agreed BAC-43 spec.
+
+**What changed:**
+- `server/`: `DELETE /v1/items/{itemId}` and `POST /v1/items/delete` (`app/api/privacy_routes.py`, `privacy_service.delete_items`/`delete_item`, repo functions, the stale hook `app/services/derived.py`). Tests in `tests/test_delete_schemas.py`, `tests/test_delete_pg.py`, plus a catalogue test that every foreign key to `content_items` cascades.
+- `docs/design/api/openapi.yaml`: a date range deletes every item with any capture in it (first capture, last capture or an engagement event); `deleteItem` raises `archiveGeneration` only when it deletes.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the *Deleting data* note uses the same range wording.
+- `server/README.md`: the new endpoints.
+- NFR-8 in the PRD, the NFR document and the FR/NFR spreadsheet: see the entry above.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-43: spec for the delete endpoints
+
+**Who:** Habib (with Claude Code); Samuel reviews in the pull request.
+
+**Why:** NFR-8 requires delete controls as real API endpoints (one item, a date range, all data), and the dashboard privacy page (BAC-59) is blocked on them. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-43-delete-endpoints/` with `requirement.md` (R-1 to R-17), `plan.md` (7 steps), `validation.md` and `CHANGELOG.md`.
+- Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
+- `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
+
 
 **Backup:** Git history.
 

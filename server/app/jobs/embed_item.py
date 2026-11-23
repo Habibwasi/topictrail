@@ -4,8 +4,9 @@ R-11 idempotent: if the stored chunks already match (positions, fingerprints, mo
 nothing is written. Otherwise all of the item's chunks are replaced in one transaction that
 first locks the item row, and the check is repeated under that lock, so two copies of the
 job leave one set of chunks.
-R-12 a missing item or user, a destroyed key or an undecryptable item ends as DONE (no
-retry); a temporary failure ends as RETRY.
+R-12 a missing item or user, a destroyed key, an undecryptable item or a blank title ends as
+DONE (no retry); a temporary failure ends as RETRY. When the item still exists, it is marked
+with the model version, so the sweep stops queuing it (PR #48 review).
 R-13, R-14 the model runs outside any transaction; if the item was deleted meanwhile, the
 write finds no row to lock and stores nothing.
 R-17 logs carry the job name, the outcome, a fixed reason and the duration. Never IDs,
@@ -26,7 +27,7 @@ import psycopg
 
 from ..crypto import CryptoError, KeyEncryptionKeys, UserCipher, open_user
 from ..embedding import fingerprint, vectors
-from ..embedding.chunker import Chunk, chunk_item
+from ..embedding.chunker import Chunk, chunk_item, clean
 from ..embedding.errors import ModelUnavailableError
 from ..repo import chunks as chunks_repo
 from ..repo import items as items_repo
@@ -66,6 +67,10 @@ class _Done(Exception):
         self.reason = reason
 
 
+class _Skip(_Done):
+    """Ends the job as DONE and marks the item: it can never be embedded with this version."""
+
+
 def run(
     connect: Connect,
     kek: KeyEncryptionKeys,
@@ -77,10 +82,14 @@ def run(
     try:
         reason = _run(connect, kek, get_embedder, user_id, item_id)
         outcome = Outcome.DONE
+    except _Skip as skip:
+        outcome, reason = Outcome.DONE, skip.reason
+        _mark_skipped(connect, get_embedder, user_id, item_id)
     except _Done as done:
         outcome, reason = Outcome.DONE, done.reason
     except CryptoError as exc:  # destroyed or unknown key, undecryptable item: can't succeed
         outcome, reason = Outcome.DONE, type(exc).__name__
+        _mark_skipped(connect, get_embedder, user_id, item_id)
     except ModelUnavailableError:
         outcome, reason = Outcome.RETRY, "model_unavailable"
     except psycopg.OperationalError:
@@ -120,6 +129,8 @@ def _run(
     )
 
     # 2. Chunk and fingerprint; stop if nothing changed.
+    if not clean(title):  # the upload refuses blank titles; this covers older rows
+        raise _Skip("blank_title")
     embedder = get_embedder()
     pieces = chunk_item(title or "", description, embedder.token_spans)
     wanted = [
@@ -143,6 +154,18 @@ def _run(
             return "unchanged"
         chunks_repo.replace(conn, user_id, item_id, rows)
     return "stored"
+
+
+def _mark_skipped(
+    connect: Connect, get_embedder: Callable[[], Embedder], user_id: UUID, item_id: UUID
+) -> None:
+    # Best effort: if this fails, the sweep queues the item again and the job ends the same way.
+    try:
+        version = get_embedder().model_version
+        with connect() as conn, conn.transaction():
+            items_repo.mark_embedding_skipped(conn, user_id, item_id, version)
+    except Exception as exc:
+        log.warning("job=embed_item outcome=mark_failed reason=%s", type(exc).__name__)
 
 
 def _seal(

@@ -10,6 +10,10 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 
 `GET`/`PATCH /v1/settings`, `GET`/`POST`/`DELETE /v1/consent` and `POST /v1/sync/items`, as in the contract. Spec: `docs/specs/BAC-33-sync-endpoints/`.
 
+## Delete endpoints (BAC-43)
+
+`DELETE /v1/items/{itemId}` and `POST /v1/items/delete` (`ids`, a date range `from`/`to`, or `all: true`), as in the contract. Each delete raises `archiveGeneration`, so uploads queued before it are rejected as `STALE_GENERATION`. Routes are in `app/api/privacy_routes.py`; `app/services/derived.py` is the hook where topics (BAC-57) and summaries (BAC-58) get marked stale. Spec: `docs/specs/BAC-43-delete-endpoints/`.
+
 - **First request creates the user** (`app/accounts.py`): looked up by verified issuer and Firebase UID, never by email. On the first request the server provisions a key, then inserts the `users` row and the default settings (paused, the 24 default excluded sites) in one transaction. A key whose insert lost a race is destroyed; a key whose commit outcome is unknown is kept and logged by name.
 - **One transaction per write, behind the settings-row lock** (`app/repo/users.py: lock_settings`). Uploads, settings changes and consent changes for one user run one at a time, so an upload sees one `archiveGeneration` throughout. Any later code that raises the generation (deletions) must take the same lock.
 - **Upload** (`app/services/sync_service.py`): 403 without consent, 409 while paused; then for each item: a known `clientItemId` is accepted again with no change, otherwise stale generation, content type and excluded site are checked in that order. The URL is normalized again on the server, `url_hash` is the user's HMAC, and URL, title and description are encrypted per row and field. The response is built only after the commit.

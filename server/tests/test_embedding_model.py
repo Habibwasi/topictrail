@@ -73,3 +73,18 @@ def test_token_spans_cover_the_text_without_special_tokens(e5):
     text = "Rust ownership explained."
     spans = e5.token_spans(text)
     assert spans[0][0] == 0 and spans[-1][1] == len(text)
+
+
+@pytest.mark.model
+def test_token_spans_are_not_cut_at_the_model_limit(e5):
+    """PR #48 review: spans come from an untruncated tokenizer, so a long description is
+    chunked to its end; only inference is limited to 512 tokens."""
+    from app.embedding.chunker import chunk_item
+    from app.embedding.model import MAX_TOKENS
+
+    text = " ".join(f"word{i}." for i in range(1500))
+    spans = e5.token_spans(text)
+    assert len(spans) > 2 * MAX_TOKENS
+    assert spans[-1][1] == len(text)
+    chunks = chunk_item("Title", text, e5.token_spans)
+    assert chunks[-1].text.endswith("word1499.")

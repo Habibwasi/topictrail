@@ -4,6 +4,17 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-17 — PR #48 review fixes
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Copilot's review of PR #48 found four real problems: long descriptions lost their end, the sweep could get stuck on items that can never be embedded, a blank title made the job retry forever, and the chunk overlap could start inside a long word.
+
+**What changed:**
+- Code: `token_spans` measures with an untruncated tokenizer copy; the overlap scan may reach the window end; `CHUNKER_VERSION` is `chunker-2`; the upload refuses blank titles (also in `openapi.yaml`); migration `004` adds `content_items.embedding_skipped_version`, which the job sets when it ends as DONE without chunks, and the sweep skips items marked with the current version.
+- Spec: new R-2a; R-4, R-9 and R-12 updated; plan step 10; new rows in `validation.md` §2.
+- Tests: one regression test per fix, plus the 004 downgrade. The full server suite ran locally against PostgreSQL 14 and the real model (272 passed; the 2 key-file permission tests fail on Windows only, as before this change).
+
 ## 2026-11-16 — Step 9: throughput with the database
 
 **Who:** Habib (with Claude Code).

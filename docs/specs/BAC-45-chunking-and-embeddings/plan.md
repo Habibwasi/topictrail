@@ -102,6 +102,14 @@ Extend `test_migrations.py`: the columns, checks and constraints exist; `down` r
 ### Step 9 – Manual checks and throughput (1 h) — R-26
 Run `validation.md` §3 on the Docker setup and `scripts/bench_embeddings.py` on a laptop CPU. Record the results in `CHANGELOG.md` and `validation.md` §4.
 
+### Step 10 – PR #48 review fixes (2 h) — R-2a, R-4, R-9, R-12
+Copilot's review of 2026-11-17 found four problems; each fix has a regression test.
+1. `E5Embedder.token_spans` used the truncating inference tokenizer, so descriptions past about 512 tokens lost their end. A second tokenizer copy without truncation now measures; inference stays capped at 512.
+2. The overlap scan stopped one token short of the window end, so a word longer than the overlap was split. It may now reach the end (no overlap).
+3. Fixes 1 and 2 change the chunks, so `CHUNKER_VERSION` becomes `chunker-2` and the sweep rebuilds stored chunks.
+4. Blank titles: `UploadItem.title` and the OpenAPI schema require a non-space character; the job ends a stored blank title as DONE (`blank_title`) instead of retrying.
+5. Migration `004` adds `content_items.embedding_skipped_version`. The job sets it when it ends as DONE without chunks while the item exists (crypto failure, blank title), and the sweep skips items marked with the current version.
+
 ## 3. Risks
 
 | Risk | Handling |

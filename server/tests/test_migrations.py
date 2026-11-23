@@ -305,11 +305,43 @@ def test_content_chunks_stay_with_the_owner_and_cascade(db):
     assert db.execute("SELECT count(*) FROM content_chunks").fetchone()[0] == 0
 
 
+def skipped_column(db) -> bool:
+    return (
+        db.execute(
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_name = 'content_items' AND column_name = 'embedding_skipped_version' "
+            "AND table_schema = current_schema()"
+        ).fetchone()
+        is not None
+    )
+
+
+def test_embedding_skipped_version_downgrade(db):
+    migrate(db, "up")
+    assert skipped_column(db)
+    migrate(db, "down")
+    assert not skipped_column(db)
+    assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
+
+
 def test_content_chunks_downgrade(db):
     migrate(db, "up")
-    migrate(db, "down")
+    migrate(db, "down")  # 004
+    migrate(db, "down")  # 003
     assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is None
     assert db.execute("SELECT to_regtype('chunk_origin')").fetchone()[0] is None
     assert db.execute("SELECT to_regclass('content_items')").fetchone()[0] is not None
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
+
+
+def test_everything_referencing_an_item_is_deleted_with_it(db):
+    """BAC-43 R-8: deleting an item must never fail on, or leave behind, a referencing row.
+    Covers tables added by later migrations too (chunks, topic memberships, summary sources)."""
+    migrate(db, "up")
+    rows = db.execute(
+        "SELECT conrelid::regclass::text, conname, confdeltype FROM pg_constraint "
+        "WHERE contype = 'f' AND confrelid = 'content_items'::regclass"
+    ).fetchall()
+    assert {table for table, _, _ in rows} >= {"engagement_events", "upload_receipts"}
+    assert [(table, name) for table, name, action in rows if action != "c"] == []

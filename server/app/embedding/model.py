@@ -56,12 +56,17 @@ class E5Embedder:
                 str(directory / MODEL_FILES[0]), options, providers=["CPUExecutionProvider"]
             )
             self._tokenizer = Tokenizer.from_file(str(directory / MODEL_FILES[1]))
+            # A second copy for measuring and splitting text: it must see the whole text, so
+            # it never truncates. Settings live on the object, so two copies stay thread-safe.
+            self._span_tokenizer = Tokenizer.from_file(str(directory / MODEL_FILES[1]))
         except Exception as exc:  # file missing or corrupt; the message has no captured text
             raise ModelUnavailableError(
                 f"cannot load the embedding model: {type(exc).__name__}"
             ) from None
         self._tokenizer.no_padding()
         self._tokenizer.enable_truncation(MAX_TOKENS)
+        self._span_tokenizer.no_padding()
+        self._span_tokenizer.no_truncation()
         self._inputs = {i.name for i in self._session.get_inputs()}
         # `scripts/compute_centre.py` builds the centre itself, so it can skip loading it.
         self.centre = load_centre() if with_centre else None
@@ -69,7 +74,7 @@ class E5Embedder:
     model_version = MODEL_VERSION
 
     def token_spans(self, text: str) -> list[tuple[int, int]]:
-        encoding = self._tokenizer.encode(text, add_special_tokens=False)
+        encoding = self._span_tokenizer.encode(text, add_special_tokens=False)
         return [span for span in encoding.offsets if span[1] > span[0]]
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:
