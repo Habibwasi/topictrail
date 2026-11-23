@@ -30,6 +30,21 @@ Copy `.env.example` to `.env.local` (git-ignored) and fill in what you have. Wit
 - `WXT_EXTENSION_KEY`: fixes the extension ID so the OAuth redirect URI `https://<id>.chromiumapp.org/` is stable.
 - `WXT_DEV_TEST_ID_TOKEN`: `npm run dev` only. Signs in with this Firebase ID token instead of Google. Production builds never contain it.
 
+### Production build (against the deployed API, BAC-54)
+
+The deployed API is reached through the dashboard's origin, `https://topictrail.web.app`, because Hosting sends `/v1/**` to Cloud Run. Put the production URL in `.env.production.local`, which is git-ignored and used only by `npm run build`, so `.env.local` can keep pointing at your local server:
+
+```sh
+# .env.production.local
+WXT_API_BASE_URL=https://topictrail.web.app
+```
+
+Then:
+1. Run `npm run build`. The manifest's `host_permissions` become `https://topictrail.web.app/*`, and the build check confirms there is no test-token code.
+2. In Chrome, open `chrome://extensions`, turn on Developer mode, then choose **Load unpacked** → `.output/chrome-mv3`. Turn off any development copy first: with the same `WXT_EXTENSION_KEY`, both have the same ID.
+
+The Firebase values and the extension key are the same as in development.
+
 ## Structure
 
 ```

@@ -4,6 +4,7 @@ import os
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
 import psycopg
 import pytest
@@ -210,3 +211,137 @@ def test_receipts_remember_every_capture_id_and_stay_with_the_owner(db):
         receipt(db, bob, uuid.uuid4(), content)
     db.execute("DELETE FROM users WHERE id = %s", (alice,))
     assert db.execute("SELECT count(*) FROM upload_receipts").fetchone()[0] == 0
+
+
+def chunk(conn, owner, item_id, position=0, *, embedded=True, **overrides):
+    values = {
+        "id": uuid.uuid4(),
+        "user_id": owner,
+        "content_item_id": item_id,
+        "position": position,
+        "text_origin": "TITLE",
+        "text": b"ciphertext",
+        "content_fingerprint": "f" * 64,
+        "embedding": b"e" * 1536 if embedded else None,
+        "embedding_bin": b"b" * 48 if embedded else None,
+        "embedding_model": "intfloat/multilingual-e5-small" if embedded else None,
+        "embedding_model_version": "rev|chunker-1" if embedded else None,
+        "embedding_dim": 384 if embedded else None,
+        "embedded_at": datetime(2026, 11, 15, tzinfo=UTC) if embedded else None,
+    }
+    values.update(overrides)
+    columns = sql.SQL(",").join(map(sql.Identifier, values))
+    placeholders = sql.SQL(",").join(sql.Placeholder() * len(values))
+    conn.execute(
+        sql.SQL("INSERT INTO content_chunks ({}) VALUES ({})").format(columns, placeholders),
+        list(values.values()),
+    )
+    return values["id"]
+
+
+def test_content_chunks_columns_and_origin(db):
+    migrate(db, "up")
+    columns = dict(
+        db.execute(
+            "SELECT column_name, is_nullable FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = 'content_chunks'"
+        ).fetchall()
+    )
+    assert columns == {
+        "id": "NO",
+        "user_id": "NO",
+        "content_item_id": "NO",
+        "position": "NO",
+        "text_origin": "NO",
+        "text": "NO",
+        "content_fingerprint": "NO",
+        "embedding": "YES",
+        "embedding_bin": "YES",
+        "embedding_model": "YES",
+        "embedding_model_version": "YES",
+        "embedding_dim": "YES",
+        "embedded_at": "YES",
+    }
+    labels = db.execute("SELECT unnest(enum_range(NULL::chunk_origin))::text").fetchall()
+    assert [row[0] for row in labels] == ["TITLE", "DESCRIPTION"]
+
+
+def test_content_chunks_checks(db):
+    migrate(db, "up")
+    a, item_id = uuid.uuid4(), uuid.uuid4()
+    user(db, a)
+    item(db, item_id, a)
+    chunk(db, a, item_id, 0, embedded=False)  # chunk stored before its embedding: allowed
+    chunk(db, a, item_id, 1, text_origin="DESCRIPTION")
+    with pytest.raises(psycopg.errors.CheckViolation):  # embedding without its model
+        chunk(db, a, item_id, 2, embedding_model=None)
+    with pytest.raises(psycopg.errors.CheckViolation):  # model without an embedding
+        chunk(db, a, item_id, 2, embedded=False, embedding_model="m")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        chunk(db, a, item_id, -1)
+    with pytest.raises(psycopg.errors.CheckViolation):
+        chunk(db, a, item_id, 2, embedding_dim=0)
+    with pytest.raises(psycopg.errors.InvalidTextRepresentation):
+        chunk(db, a, item_id, 2, text_origin="PAGE_TEXT")
+    with pytest.raises(psycopg.errors.UniqueViolation):  # one chunk per position
+        chunk(db, a, item_id, 1)
+
+
+def test_content_chunks_stay_with_the_owner_and_cascade(db):
+    migrate(db, "up")
+    alice, bob, alice_item, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    user(db, alice)
+    user(db, bob)
+    item(db, alice_item, alice)
+    item(db, other, alice)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):  # bob can't attach to alice's item
+        chunk(db, bob, alice_item)
+    chunk(db, alice, alice_item, 0)
+    chunk(db, alice, alice_item, 1)
+    chunk(db, alice, other, 0)
+    db.execute("DELETE FROM content_items WHERE id = %s", (alice_item,))
+    assert db.execute("SELECT count(*) FROM content_chunks").fetchone()[0] == 1
+    db.execute("DELETE FROM users WHERE id = %s", (alice,))
+    assert db.execute("SELECT count(*) FROM content_chunks").fetchone()[0] == 0
+
+
+def skipped_column(db) -> bool:
+    return (
+        db.execute(
+            "SELECT 1 FROM information_schema.columns "
+            "WHERE table_name = 'content_items' AND column_name = 'embedding_skipped_version' "
+            "AND table_schema = current_schema()"
+        ).fetchone()
+        is not None
+    )
+
+
+def test_embedding_skipped_version_downgrade(db):
+    migrate(db, "up")
+    assert skipped_column(db)
+    migrate(db, "down")
+    assert not skipped_column(db)
+    assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
+
+
+def test_content_chunks_downgrade(db):
+    migrate(db, "up")
+    migrate(db, "down")  # 004
+    migrate(db, "down")  # 003
+    assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is None
+    assert db.execute("SELECT to_regtype('chunk_origin')").fetchone()[0] is None
+    assert db.execute("SELECT to_regclass('content_items')").fetchone()[0] is not None
+    migrate(db, "up")
+    assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
+
+
+def test_everything_referencing_an_item_is_deleted_with_it(db):
+    """BAC-43 R-8: deleting an item must never fail on, or leave behind, a referencing row.
+    Covers tables added by later migrations too (chunks, topic memberships, summary sources)."""
+    migrate(db, "up")
+    rows = db.execute(
+        "SELECT conrelid::regclass::text, conname, confdeltype FROM pg_constraint "
+        "WHERE contype = 'f' AND confrelid = 'content_items'::regclass"
+    ).fetchall()
+    assert {table for table, _, _ in rows} >= {"engagement_events", "upload_receipts"}
+    assert [(table, name) for table, name, action in rows if action != "c"] == []
