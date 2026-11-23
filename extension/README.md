@@ -30,6 +30,21 @@ Copy `.env.example` to `.env.local` (git-ignored) and fill in what you have. Wit
 - `WXT_EXTENSION_KEY`: fixes the extension ID so the OAuth redirect URI `https://<id>.chromiumapp.org/` is stable.
 - `WXT_DEV_TEST_ID_TOKEN`: `npm run dev` only. Signs in with this Firebase ID token instead of Google. Production builds never contain it.
 
+### Production build (against the deployed API, BAC-54)
+
+The deployed API is reached through the dashboard's origin, `https://topictrail.web.app`, because Hosting sends `/v1/**` to Cloud Run. Put the production URL in `.env.production.local`, which is git-ignored and used only by `npm run build`, so `.env.local` can keep pointing at your local server:
+
+```sh
+# .env.production.local
+WXT_API_BASE_URL=https://topictrail.web.app
+```
+
+Then:
+1. Run `npm run build`. The manifest's `host_permissions` become `https://topictrail.web.app/*`, and the build check confirms there is no test-token code.
+2. In Chrome, open `chrome://extensions`, turn on Developer mode, then choose **Load unpacked** → `.output/chrome-mv3`. Turn off any development copy first: with the same `WXT_EXTENSION_KEY`, both have the same ID.
+
+The Firebase values and the extension key are the same as in development.
+
 ## Structure
 
 ```
@@ -75,6 +90,6 @@ Sign in, agree, turn tracking on, and use **Add a test item** (development build
 
 ### YouTube capture (BAC-8)
 
-With tracking on, watch a video on `www.youtube.com`: once at least 10% of it (the `engagementThreshold`) and at least 5 s (`continuationTimeSec`, or the whole video if shorter) were watched, it appears in the pending count. Only time while the video plays, the tab is visible and no ad shows counts; jumps over 2 s are seeks and don't count; live streams are never captured. Captured: title, `watch?v=` URL, video ID, the meta description when it belongs to the video, and one `WATCH_RATIO` event. Never transcripts, comments or page text. The manual checks are in `docs/specs/BAC-8-youtube-capture/validation.md`.
+With tracking on, watch a video on `www.youtube.com`: once at least 10% of it (the `engagementThreshold`) and at least 5 s (`continuationTimeSec`, or the whole video if shorter) were watched, it appears in the pending count. Only time while the video plays, the tab is visible and no ad shows counts; jumps over 2 s are seeks and don't count; live streams are never captured. Captured: title, `watch?v=` URL, video ID, the description when it can be shown to belong to the video (meta tag on direct load, the watch page's description box after in-app navigation, BAC-72), and one `WATCH_RATIO` event. Never transcripts, comments or page text. The manual checks are in `docs/specs/BAC-8-youtube-capture/validation.md`.
 
 Storage writes use one named Web Lock across extension pages and the service worker. The YouTube content script stores nothing: it sends its result to the background, which re-checks consent, pause, excluded sites and the rule before saving (ESLint keeps storage modules out of the content script's code). Renewing consent always pauses tracking, and the badge requires a signed-in account, current consent and an enabled toggle.
