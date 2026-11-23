@@ -35,6 +35,8 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | Two reconcilers at once (two connections): each account is processed once | R-8 |
 | Tombstone present → a first request for that identity gets `401`, and no `users` row or key is created | R-9 |
 | Delete racing a first request for the same identity (barrier as in the BAC-33 race tests): either the delete runs on the created account, or the request gets `401`; afterwards there is no `users` row and no live key | R-9, R-10 |
+| A first request whose lookup and early tombstone check ran before another request's account was created and deleted → `401`; no `users` row, and the key it provisioned is destroyed (PR #52 review) | R-9 |
+| A first request waits while a deletion holds the identity lock, then sees the committed tombstone → `401`, nothing created | R-9 |
 | Tombstone 25 h old is purged by the reconciler; a 1 h old one is kept | R-9 |
 | Request that loaded the user before the deletion and locks settings after it → `401`, not `500` | R-10 |
 | After the deletion, a new identity with the same email → new UUID, new `kms_key_name` | R-11 |
@@ -54,7 +56,7 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 
 | Test | Requirement |
 |---|---|
-| `003` up creates `deleted_identities`; down removes it | R-9 |
+| `005` up creates `deleted_identities`; down removes it | R-9 |
 
 ## 3. Manual checks (Docker PostgreSQL, Firebase project `topictrail`, a throwaway Google account)
 

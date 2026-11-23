@@ -1,20 +1,23 @@
-"""`PrivacyService.updateSettings`, `SyncService.getSettings`/`saveConsent` and
-`ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21), and `PrivacyService.deleteAccount`
-(BAC-42)."""
+"""`PrivacyService.updateSettings`, `SyncService.getSettings`/`saveConsent`,
+`ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21), `PrivacyService.deleteItems` (BAC-43)
+and `PrivacyService.deleteAccount` (BAC-42)."""
 
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
 import psycopg
 
-from ..api.schemas import ConsentInput, UserSettingsUpdate
+from ..api.schemas import ConsentInput, DeleteItemsRequest, UserSettingsUpdate
 from ..crypto import KeyEncryptionKeys, UnknownKeyError, destroy_user_key
 from ..firebase_accounts import FirebaseAccounts
 from ..problems import ApiError
-from ..repo import consent, deleted_identities, users
+from ..repo import consent, deleted_identities, items, users
 from ..repo.consent import ConsentRow
 from ..repo.users import SettingsRow
+from . import derived
 
 
 def get_settings(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
@@ -57,6 +60,59 @@ def revoke_consent(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
         consent.revoke_active(conn, user_id)
         settings = users.pause_and_raise_generation(conn, user_id)
     return settings
+
+
+@dataclass(frozen=True)
+class DeleteResult:
+    deleted_count: int
+    archive_generation: int
+
+
+def delete_items(
+    conn: psycopg.Connection, user_id: UUID, request: DeleteItemsRequest
+) -> DeleteResult:
+    """`PrivacyService.deleteItems(userId, ids, dateRange or all)` (BAC-43 R-3 to R-5, R-9).
+
+    Raises `archiveGeneration` once, even when nothing matched. Never opens the user's key.
+    """
+    if request.ids is not None:
+        ids = request.ids
+        return _delete(conn, user_id, lambda: items.delete_by_ids(conn, user_id, ids))
+    if request.all is not None:
+        return _delete(conn, user_id, lambda: items.delete_all(conn, user_id), everything=True)
+    start, end = request.from_, request.to
+    return _delete(conn, user_id, lambda: items.delete_by_range(conn, user_id, start, end))
+
+
+def delete_item(conn: psycopg.Connection, user_id: UUID, item_id: UUID) -> DeleteResult:
+    """`DELETE /v1/items/{itemId}` (R-6): `404` if it isn't the caller's item.
+
+    Decision 2: a `404` leaves `archiveGeneration` alone (the transaction rolls back).
+    """
+
+    def delete_one() -> list[UUID]:
+        deleted = items.delete_by_ids(conn, user_id, [item_id])
+        if not deleted:
+            raise ApiError(404, "NOT_FOUND", "No such item")
+        return deleted
+
+    return _delete(conn, user_id, delete_one)
+
+
+def _delete(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    run: Callable[[], list[UUID]],
+    everything: bool = False,
+) -> DeleteResult:
+    # The settings lock comes first, as for uploads (BAC-33 R-21), so an upload either
+    # commits before the delete or sees the raised generation (R-13).
+    with conn.transaction():
+        users.lock_settings(conn, user_id)
+        deleted = run()
+        derived.mark_stale(conn, user_id, derived.ALL if everything else deleted)
+        settings = users.raise_generation(conn, user_id)
+    return DeleteResult(len(deleted), settings.archive_generation)
 
 
 log = logging.getLogger("topictrail.privacy")
@@ -110,12 +166,13 @@ def finish_deletion(
             except UnknownKeyError:
                 log.warning("account deletion: no key to destroy for user %s", user_id)
             step = "rows"  # (c): tombstone and cascade in one transaction (R-9)
-            deleted_identities.insert(
-                conn,
-                deleted_identities.identity_hash(
-                    pepper, marked.oauth_provider, marked.oauth_subject
-                ),
+            digest = deleted_identities.identity_hash(
+                pepper, marked.oauth_provider, marked.oauth_subject
             )
+            # The same lock account creation takes, so a first request for this identity
+            # can't insert a new account after the row is gone without seeing the tombstone.
+            deleted_identities.lock(conn, digest)
+            deleted_identities.insert(conn, digest)
             users.delete_user(conn, marked.id)
     except Exception as exc:
         log.error(

@@ -17,6 +17,20 @@ def identity_hash(pepper: bytes, issuer: str, subject: str) -> bytes:
     return hmac.new(pepper, f"{issuer}\x00{subject}".encode(), hashlib.sha256).digest()
 
 
+def lock(conn: psycopg.Connection, digest: bytes) -> None:
+    """Serialise account creation and the final deletion step for one identity (R-9).
+
+    A transaction-level advisory lock keyed by the identity hash. Account creation takes it
+    before it checks the tombstone and inserts; the deletion takes it before it writes the
+    tombstone and deletes the row. So a creation either commits before the deletion's last
+    step (and its row is found and deleted, or it lost to the existing row) or it sees the
+    tombstone. Two identities that share the 64-bit key only wait for each other.
+    """
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(%s)", (int.from_bytes(digest[:8], "big", signed=True),)
+    )
+
+
 def insert(conn: psycopg.Connection, digest: bytes) -> None:
     conn.execute(
         "INSERT INTO deleted_identities (identity_hash) VALUES (%s) "

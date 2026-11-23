@@ -18,7 +18,7 @@ server/
     services/sync_service.py    # deletion check under the lock (R-4)
     api/routes.py            # GET /v1/me, DELETE /v1/account (R-1, R-2, R-7)
   migrations/
-    003_account_deletion.up.sql / .down.sql   # deleted_identities table (R-9)
+    005_account_deletion.up.sql / .down.sql   # deleted_identities table (R-9)
   tests/
     test_account_pg.py       # NEW: PostgreSQL tests for R-1 to R-14
     test_firebase_accounts.py  # NEW: adapter maps "user not found" to done (R-5a)
@@ -29,16 +29,16 @@ docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio  # deleted_identities 
 ## 2. Steps
 
 ### Step 1 – Migration and repository, test first (2 h)
-`003_account_deletion`: `deleted_identities (identity_hash bytea PRIMARY KEY, deleted_at timestamptz NOT NULL DEFAULT now())`. `repo/users.py`: widen `UserRow` (`email`, `created_at`, `deletion_requested_at`); `mark_for_deletion` (sets the timestamp only if it is null, returns it); `delete_user`; `find_marked_for_update_skip_locked`. `repo/deleted_identities.py`: `insert`, `exists`, `purge_older_than`. The migration test covers up and down. (R-1, R-3, R-5c, R-8, R-9)
+`005_account_deletion`: `deleted_identities (identity_hash bytea PRIMARY KEY, deleted_at timestamptz NOT NULL DEFAULT now())`. `repo/users.py`: widen `UserRow` (`email`, `created_at`, `deletion_requested_at`); `mark_for_deletion` (sets the timestamp only if it is null, returns it); `delete_user`; `find_marked_for_update_skip_locked`. `repo/deleted_identities.py`: `insert`, `exists`, `purge_older_than`. The migration test covers up and down. (R-1, R-3, R-5c, R-8, R-9)
 
 ### Step 2 – Firebase adapter (1 h)
-`FirebaseAccounts` protocol with `delete_user(uid)`. The Admin SDK adapter treats `UserNotFoundError` as success and raises on anything else. `config.get_firebase_accounts` is a FastAPI dependency, overridden with a fake in tests. (R-5a, R-15)
+`FirebaseAccounts` protocol with `delete_user(uid)`. The Admin SDK adapter treats `UserNotFoundError` as success and raises on anything else. `config.get_firebase_accounts` is a FastAPI dependency, overridden with a fake in tests. The Admin SDK app is created with `httpTimeout` 10 s, so a hung call can't hold the row lock and connection for long. (R-5a, R-15)
 
 ### Step 3 – `delete_account`, test first (3 h)
 In `privacy_service.delete_account(conn, kek, firebase, user, identity)`: the mark transaction (lock settings, mark), then (a) Firebase, (b) `destroy_user_key`, treating `KeyDestroyedError` as done, (c) one transaction for the tombstone and `DELETE FROM users`. Catch and log failures of (a) or (b) and return the mark time (R-6). The identity hash is HMAC-SHA256 under the pepper. (R-2 to R-6, R-9, R-12, R-14)
 
 ### Step 4 – Refuse marked and deleted accounts (2 h)
-`current_user` refuses a marked row with `401`. A separate `current_user_for_deletion` dependency accepts a marked row, for `DELETE /v1/account` only (R-7). `get_or_create_user` checks the tombstone before inserting (R-9). The write paths re-check the mark after `lock_settings`, and a missing settings row becomes `401`, not `500` (R-4, R-10). Concurrency tests: delete racing an upload, and delete racing a first request (one connection each, as in the BAC-33 race tests).
+`current_user` refuses a marked row with `401`. A separate `current_user_for_deletion` dependency accepts a marked row, for `DELETE /v1/account` only (R-7). `get_or_create_user` checks the tombstone before inserting, and again inside the insert transaction after `deleted_identities.lock` (a `pg_advisory_xact_lock` on the identity hash), which step (c) also takes before writing the tombstone (R-9). The write paths re-check the mark after `lock_settings`, and a missing settings row becomes `401`, not `500` (R-4, R-10). Concurrency tests: delete racing an upload, and delete racing a first request (one connection each, as in the BAC-33 race tests).
 
 ### Step 5 – Routes and reconciler (1.5 h)
 `GET /v1/me` and `DELETE /v1/account` in `api/routes.py`. `app/reconcile.py`: loops over the marked rows with `SKIP LOCKED`, runs steps (a) to (c) and purges tombstones older than 24 h. Test: crash after (a), and after (b) (a fake that raises), then the reconciler finishes. (R-1, R-2, R-7, R-8)

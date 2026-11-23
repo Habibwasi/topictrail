@@ -4,6 +4,24 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-23 — Review fixes: identity lock against the resurrection race, Firebase timeout, merge of `main`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #52 (2026-11-23). Blocking: an identity's first request could find no row and no tombstone (both read before a deletion committed) and then insert a new account after the row was gone, leaving a key nothing reconciles and an email that blocks signing up again. Also: the Firebase call inside the deletion transaction had no timeout, and `get_me` used `assert`.
+
+**What changed:**
+- `repo/deleted_identities.py`: `lock(conn, digest)`, a `pg_advisory_xact_lock` on the identity hash. `accounts.py` takes it in the insert transaction and checks the tombstone again (a hit rolls back, destroys the provisioned key and answers `401`); `privacy_service.finish_deletion` takes it before writing the tombstone (R-9).
+- `auth.py`: the Firebase Admin app uses `httpTimeout` 10 s (R-5a). `routes.py` `get_me`: an explicit `raise` instead of `assert`.
+- Tests: `test_first_request_racing_a_finished_deletion_creates_nothing` and `test_creation_waits_for_a_deletion_holding_the_identity_lock`; both fail without the fix. `test_auth.py` expects the timeout option.
+- Merged `main`. `main` now has migrations `003_content_chunks` and `004_embedding_skipped`, so ours is renamed `005_account_deletion` (the deployed database already has 003 and 004); the BAC-45 migration tests step down once more. `privacy_service.py`, `repo/users.py`, `routes.py` and `conftest.py` keep both BAC-43/45 and BAC-42 code.
+- `requirement.md` R-5, R-9; `plan.md` steps 1–3; `validation.md` R-9 rows.
+- Full server suite against PostgreSQL 16 in Docker: 349 passed, 6 skipped, 2 failed (the known Windows-only `test_crypto_kek.py` ones).
+
+**Still open (review follow-ups, before real users):** schedule the reconciler (BAC-54 blocker) and alert on "account deletion step failed"; a retried DELETE after a finished deletion answers `401`, not `202` (openapi text and R-7 test overstate it); refuse to start without the pepper on Cloud Run; with BAC-47 merged, account deletion must stop skipping `UnknownKeyError` for names outside the ring (BAC-47 now raises `KeyServiceUnavailableError` for those).
+
+**Backup:** Git history.
+
 ## 2026-11-17 — Manual checks M1–M6: all passed
 
 **Who:** Habib (with Claude Code).

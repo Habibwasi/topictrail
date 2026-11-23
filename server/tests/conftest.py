@@ -48,6 +48,27 @@ class FakeFirebase:
         self.keys_destroyed_before.append(len(self._kek.destroyed))
 
 
+class RecordingQueue:
+    """Job queue for API tests (BAC-45 R-7, R-8). Records each `enqueue_embed` call and
+    whether the item was already committed then: visible from a separate connection."""
+
+    def __init__(self, pg) -> None:
+        self.pg = pg
+        self.calls: list[tuple] = []
+        self.committed: list[bool] = []
+        self.error: Exception | None = None
+
+    def enqueue_embed(self, user_id, item_id) -> None:
+        if self.error is not None:
+            raise self.error
+        with self.pg.connect() as other:
+            row = other.execute(
+                "SELECT 1 FROM content_items WHERE user_id = %s AND id = %s", (user_id, item_id)
+            ).fetchone()
+        self.calls.append((user_id, item_id))
+        self.committed.append(row is not None)
+
+
 @dataclass
 class Pg:
     url: str
@@ -90,10 +111,12 @@ def api(pg, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
     from app import auth, config, db
+    from app.jobs.runtime import get_queue
     from app.main import app
 
     kek = RecordingKek(tmp_path / "keys")
     firebase = FakeFirebase(kek)
+    queue = RecordingQueue(pg)
 
     def connection():
         with pg.connect() as conn:
@@ -115,8 +138,10 @@ def api(pg, tmp_path, monkeypatch):
     app.dependency_overrides[db.get_conn] = connection
     app.dependency_overrides[config.get_kek] = lambda: kek
     app.dependency_overrides[config.get_firebase_accounts] = lambda: firebase
+    app.dependency_overrides[get_queue] = lambda: queue
     client = TestClient(app)
     client.kek = kek
+    client.queue = queue
     client.firebase = firebase
     client.pg = pg
     yield client

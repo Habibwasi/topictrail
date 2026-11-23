@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime
 
 import pytest
+from conftest import ISSUER
 from fastapi.testclient import TestClient
 from test_sync_pg import auth, conforms, count, ready, upload, user_row, video, web
 
@@ -15,6 +16,7 @@ from app import auth as auth_module
 from app.config import identity_pepper
 from app.crypto import KeyDestroyedError, KeyEncryptionKeys, open_user
 from app.reconcile import reconcile
+from app.repo import deleted_identities as deleted_identities_repo
 from app.repo import users as users_repo
 from app.services import privacy_service
 
@@ -276,6 +278,64 @@ def test_deletion_between_token_check_and_lookup_creates_nothing(api) -> None:
     response = api.get("/v1/settings", headers=auth())
     assert fired.is_set()
     assert response.status_code == 401
+    assert count(api, "users") == 0
+    assert live_keys(api) == set()
+
+
+def test_first_request_racing_a_finished_deletion_creates_nothing(api, monkeypatch) -> None:
+    """Review of PR #52: request B is the identity's first request. Its lookup and its early
+    tombstone check both ran before another request's account was created and deleted, so
+    both saw nothing. B must not insert a new account after the row is gone (R-9)."""
+    api.get("/v1/me", headers=auth())  # A's account
+    assert delete(api).status_code == 202
+    assert count(api, "users") == 0
+    created = len(api.kek.created)
+
+    # Replay B's stale view: the first lookup and the first tombstone check see the state
+    # from before A's account existed.
+    real_find, real_exists = users_repo.find_by_identity, deleted_identities_repo.exists
+    stale = {"find": 1, "exists": 1}
+
+    def find(conn, issuer, subject):
+        if stale["find"]:
+            stale["find"] -= 1
+            return None
+        return real_find(conn, issuer, subject)
+
+    def exists(conn, digest):
+        if stale["exists"]:
+            stale["exists"] -= 1
+            return False
+        return real_exists(conn, digest)
+
+    monkeypatch.setattr(users_repo, "find_by_identity", find)
+    monkeypatch.setattr(deleted_identities_repo, "exists", exists)
+    response = api.get("/v1/me", headers=auth())
+    assert stale == {"find": 0, "exists": 0}
+    assert response.status_code == 401
+    assert count(api, "users") == 0
+    # B provisioned a key before the re-check; it is destroyed, not left behind.
+    assert len(api.kek.created) == created + 1
+    assert live_keys(api) == set()
+
+
+def test_creation_waits_for_a_deletion_holding_the_identity_lock(api) -> None:
+    """The deletion's last step and account creation take the same identity lock (R-9)."""
+    digest = deleted_identities_repo.identity_hash(identity_pepper(), ISSUER, "bob")
+    result = {}
+
+    def first_request():
+        result["response"] = TestClient(api.app).get("/v1/me", headers=auth("bob"))
+
+    with api.pg.connect() as holder, holder.transaction():
+        deleted_identities_repo.lock(holder, digest)
+        thread = threading.Thread(target=first_request)
+        thread.start()
+        time.sleep(0.5)
+        assert "response" not in result  # blocked on the identity lock
+        deleted_identities_repo.insert(holder, digest)  # the deletion commits its tombstone
+    thread.join(timeout=10)
+    assert result["response"].status_code == 401
     assert count(api, "users") == 0
     assert live_keys(api) == set()
 

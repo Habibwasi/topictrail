@@ -25,6 +25,7 @@ class UploadResult:
     accepted_ids: list[UUID]
     rejected: list[tuple[UUID, str]]
     archive_generation: int
+    new_item_ids: list[UUID]  # items this upload inserted; each needs an embed job (BAC-45 R-7)
 
 
 def upload_items(
@@ -50,6 +51,7 @@ def upload_items(
         already = items.existing_receipts(conn, user_id, [i.client_item_id for i in upload])
         accepted: list[UUID] = []
         rejected: list[tuple[UUID, str]] = []
+        new_ids: list[UUID] = []
         seen: set[UUID] = set()
         cipher: UserCipher | None = None
 
@@ -74,14 +76,19 @@ def upload_items(
                 continue
 
             cipher = cipher or open_cipher()
-            _store(conn, user_id, item, cipher)
+            new_id = _store(conn, user_id, item, cipher)
+            if new_id is not None:
+                new_ids.append(new_id)
             accepted.append(client_id)
         generation = settings.archive_generation
 
-    return UploadResult(accepted, rejected, generation)
+    return UploadResult(accepted, rejected, generation, new_ids)
 
 
-def _store(conn: psycopg.Connection, user_id: UUID, item: UploadItem, cipher: UserCipher) -> None:
+def _store(
+    conn: psycopg.Connection, user_id: UUID, item: UploadItem, cipher: UserCipher
+) -> UUID | None:
+    """Store one capture. Returns the item's id if a new item was inserted, None on a merge."""
     url_hash = cipher.url_hash(item.source_url)
     score = engagement_score(item.content_type, ((e.metric, e.observed_value) for e in item.events))
     item_id = items.find_by_url_hash(conn, user_id, url_hash)
@@ -108,7 +115,10 @@ def _store(conn: psycopg.Connection, user_id: UUID, item: UploadItem, cipher: Us
                 captured_at=item.captured_at,
             ),
         )
+        inserted = True
     else:
         items.merge_capture(conn, user_id, item_id, score, item.captured_at)
+        inserted = False
     items.insert_events(conn, user_id, item_id, (e.model_dump() for e in item.events))
     items.insert_receipt(conn, user_id, item.client_item_id, item_id)
+    return item_id if inserted else None

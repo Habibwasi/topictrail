@@ -25,6 +25,10 @@ from .repo.users import UserRow, account_gone
 log = logging.getLogger("topictrail.accounts")
 
 
+class _Tombstoned(Exception):
+    """The identity was deleted while this request was creating its account."""
+
+
 def get_or_create_user(
     conn: psycopg.Connection,
     kek: KeyEncryptionKeys,
@@ -39,8 +43,8 @@ def get_or_create_user(
         return existing
     if not identity.email or not identity.email_verified:
         raise ApiError(401, "UNAUTHENTICATED", "Sign in with an account that has a verified email")
-    # BAC-42 R-9: the tombstone is written in the transaction that deletes the row, so a
-    # request that no longer finds the row always sees the tombstone here.
+    # BAC-42 R-9: a cheap early check, so a deleted identity doesn't get a key provisioned.
+    # It can't be the only one: it may run before the deletion commits (see below).
     digest = deleted_identities.identity_hash(identity_pepper(), identity.issuer, identity.uid)
     if deleted_identities.exists(conn, digest):
         raise account_gone()
@@ -49,11 +53,22 @@ def get_or_create_user(
     key_name, wrapped = provision_user(kek, user_id)
     try:
         with conn.transaction():
+            # The lookup and the check above may both have run before a deletion of this
+            # identity committed (a first request racing the deletion of the account another
+            # request just created). Under the identity lock, which the deletion also takes
+            # before writing the tombstone, check again before inserting (R-9).
+            deleted_identities.lock(conn, digest)
+            if deleted_identities.exists(conn, digest):
+                raise _Tombstoned
             created_at = users.insert_user(
                 conn, user_id, identity.email, identity.issuer, identity.uid, wrapped, key_name
             )
             if created_at is not None:
                 users.insert_default_settings(conn, user_id)
+    except _Tombstoned:
+        # Raised inside the transaction, so it rolled back: the key belongs to no account.
+        destroy_user_key(kek, key_name)
+        raise account_gone() from None
     except psycopg.errors.UniqueViolation:
         # Raised by the INSERT itself, so the transaction certainly rolled back: the new key
         # belongs to no account. Identity conflicts DO NOTHING, so this is the `email` index.
