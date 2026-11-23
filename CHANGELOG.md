@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — AGENTS.md: agents keep working while actionable work remains
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Agent runs on this project (scheduled checks, delegated work, reviews) stopped as soon as their narrow task was done, leaving assigned work idle between runs.
+
+**What changed:** `AGENTS.md` "Working together" gains a rule: an agent never stops while actionable work remains, moves to the next unblocked task when one is blocked, and treats between-checks progress on assigned tasks as expected, not optional.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
 
 **Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
