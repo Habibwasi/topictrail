@@ -4,6 +4,56 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-54 steps 6 and 7: deployed, and the deploy guides
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The prototype must run in the cloud for user testing, and both of us must be able to deploy it.
+
+**What changed:** The API runs on Cloud Run and the dashboard on Firebase Hosting (`https://topictrail.web.app`), in project `topictrail`, `europe-west1`. This deploy came from a local integration branch. The manual checks M1–M11 and M13–M17 pass; the search half of M7 waits for BAC-55, and the item list waits for BAC-41, which is now Habib's. The guides are in `server/README.md` and `dashboard/README.md`, with the extension's production build in `extension/README.md`; `OVERVIEW.md` is updated. Details are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+## 2026-11-17 — BAC-54 step 5: deploy scripts
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Both of us must create and update the Google Cloud resources the same way, safely and repeatably.
+
+**What changed:** New `server/deploy/` (`env`, `lib.sh`, `setup.sh`, `deploy.sh`), `server/.gcloudignore`, and a `shellcheck` step in CI. The BAC-54 spec gains R-12a (Cloud Scheduler calls the embedding sweep), and R-5 and R-21 are corrected. Details are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`. The scripts have not been run yet.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 steps 2–4: no-store on /v1, Hosting rewrite, PostgreSQL 16
+
+**Who:** Habib (with Claude Code).
+
+**Why:** These are the last code and config changes before the first deploy. The dashboard will reach the API through a Hosting rewrite, so its responses must not be cached. Cloud SQL will run PostgreSQL 16.
+
+**What changed:**
+- `server/app/no_store.py`: `Cache-Control: private, no-store` on `/v1` responses.
+- `dashboard/firebase.json`: `/v1/**` rewrite to Cloud Run `topictrail-api` (`europe-west1`), with a test. New `dashboard/.firebaserc`.
+- `compose.yaml` and CI moved to `postgres:16`. `server/README.md` tells you to reset a local volume made with 14 (`docker compose down --volumes`). The BAC-28 validation note is updated.
+- Details and test results are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 step 1: access log without query strings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Search text is sent as `GET /v1/items?q=…`, and uvicorn's access log printed the full URL and the client address. On Cloud Run that log is stored in Cloud Logging.
+
+**What changed:** New `server/app/access_log.py` formatter (lines are now `METHOD path status`), used by `server/logging.json`, with tests in `server/tests/test_access_log.py`. In the BAC-54 spec, R-15 now says "no client address" and drops "duration". Details in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 spec: deploy to Google Cloud (EU)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** User testing (BAC-65) and the security review (BAC-63) need a deployed system. The choices that create billed resources had to be agreed before any scripts.
+
+**What changed:** New `docs/specs/BAC-54-deploy-google-cloud/` (requirements R-1 to R-24, an 8-step plan, validation with checks M1 to M16, changelog). Decisions: everything goes in the Firebase project `topictrail` (`europe-west1`), so the dashboard keeps the same-origin `/v1` route from BAC-27 through a Hosting rewrite. The trial billing account was linked to `topictrail` on 2026-11-17. Also agreed: PostgreSQL 16 everywhere, a €25 per month budget alert, and search text kept out of the app and Cloud Run request logs. No code yet.
+
 ## 2026-11-17 — BAC-45: PR #48 review fixes and merge of `main`
 
 **Who:** Habib (with Claude Code).
@@ -62,6 +112,35 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
+
+**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+
+**Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - `ContentChunk` gains `textOrigin: TITLE | DESCRIPTION` (Decision 6: it is part of the API's `matchedChunk`).
+  - The background-work note says embedding jobs are queued after the upload commits, through Cloud Tasks in production and a worker thread in development.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`, `content_chunks`:
+  - The unique keys are `(userId, contentItemId, position)` and `(userId, id)`.
+  - `contentFingerprint` is marked as an HMAC under the user's key.
+  - `embeddingBin` is taken after subtracting a fixed centre vector.
+- `server/README.md`: a section on chunks, embeddings, the job queue and their environment variables.
+- `server/Dockerfile` bakes in the model at build time, with each file's SHA-256 checked.
+- `compose.yaml` sets the local queue.
+- `.github/workflows/ci.yml`: the smoke test checks for `content_chunks` and loads the model inside the image with networking switched off.
+- `OVERVIEW.md` to-dos: what BAC-54 and BAC-56 need from this work.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
+
+**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+
+**Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
+
+**What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
@@ -182,6 +261,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** PR #31 review against the merged BAC-7 spec: R-6 counts scroll, mouse move, key and touch as activity and needs a focused window; R-7 counts a window-fitting page as scrolled; a document shrink plus a small scroll could inflate depth to 1.
 
 **What changed:** `extension/poc/webpage-engagement/`: trusted scroll and a 1-second-throttled `pointermove` now count as activity; dwell requires `visible` **and** `hasFocus()`; scroll depth is measured against the largest scrollable range seen, reports `1` for window-fitting pages and `null` only before any measurement. Tests and README updated (5/5 pass).
+
+**Backup:** Git history.
 
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 

@@ -8,6 +8,7 @@ from .api import privacy_routes
 from .api.routes import router
 from .jobs import routes as job_routes
 from .jobs import runtime as jobs
+from .no_store import NoStoreMiddleware
 
 
 @asynccontextmanager
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="TopicTrail API", lifespan=lifespan)
+    app.add_middleware(NoStoreMiddleware)  # BAC-54 R-14a
     problems.install(app)
     app.include_router(router)
     app.include_router(privacy_routes.router)

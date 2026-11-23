@@ -8,8 +8,7 @@
       "use_colors": false
     },
     "access": {
-      "()": "uvicorn.logging.AccessFormatter",
-      "fmt": "%(levelprefix)s %(client_addr)s - \"%(request_line)s\" %(status_code)s",
+      "()": "app.access_log.AccessFormatter",
       "use_colors": false
     },
     "app": {

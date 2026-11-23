@@ -56,15 +56,15 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
 - Re-export `docs/design/TopicTrail Tech Stack.pdf` from the updated Tech Stack Options document; it still says the model is self-hosted on a Cloud Run GPU (changed 2026-11-10).
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
-- Ask the supervisor about Google Cloud education credits; otherwise start the $300 / 90-day trial only when deploying for user testing.
 - Create one Hugging Face Inference Endpoint on Google Cloud early to confirm GPU availability, region and cost, and confirm a data processing agreement with Hugging Face.
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.
 - When deploying (BAC-54): set the Cloud SQL backup retention, and say in the report and privacy text that deleted items stay in backups until those expire (found in the BAC-43 spec).
-- BAC-54 (deploy), from BAC-45:
-  - Give the API service at least 1 GiB of memory; the embedding model needs about 1 GB.
-  - Create the Cloud Tasks queue and the tasks service account.
-  - Set the `TOPICTRAIL_TASKS_*` and `TOPICTRAIL_WORKER_URL` variables.
-  - Have Cloud Scheduler call `/internal/jobs/sweep-embeddings`.
+- BAC-54 (deploy). Deployed 2026-11-17 to project `topictrail`, `europe-west1`, on the Google Cloud trial billing account with a budget of 186 DKK a month. Dashboard: `https://topictrail.web.app`; API: `https://topictrail-api-864664110012.europe-west1.run.app`. The BAC-45 items (2 GiB memory, Tasks queue and account, worker variables, hourly sweep) are done. The production KMS ring is `topictrail-users`. Still open:
+  - Redeploy from `main` after #48 and #53 merge; it currently runs a local integration branch.
+  - Samuel deploys once from `server/README.md` → "Deploying" (M12).
+  - The report and the privacy text (BAC-30) must say deleted items stay in the database backups for up to 7 days.
+  - The dashboard item list needs BAC-41 (`GET /v1/items`).
+
 - BAC-56 (search), from BAC-45:
   - Embed search text with `embed_query`, which adds the `query: ` prefix.
   - Binarize queries with the same centre vector as the stored chunks.
