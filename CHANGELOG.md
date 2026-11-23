@@ -32,6 +32,138 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-23 — BAC-47: review fixes so a deleted account can't keep a live KMS key
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #53: `destroy` could report success while a key version was still enabled, and a key name outside the configured ring looked like "no such key", which account deletion skips.
+
+**What changed:** `server/app/crypto/gcp_kms.py` verifies destruction with a second listing and answers foreign key names (and Google auth errors) as `KeyServiceUnavailableError`. `docs/specs/BAC-47-cloud-kms-backend/` R-4, R-8, R-9 with matching plan and validation rows; `server/README.md` notes on verified deletion, fresh databases for `gcp-kms` and the SDK logging variable. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-47: definition of done ticked except the decisions
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The remaining items were done and backed by evidence (test counts, README, notice sentence, changelogs, CI green on all 5 jobs).
+
+**What changed:** `docs/specs/BAC-47-cloud-kms-backend/validation.md` §4: five more items ticked. Only "Decisions confirmed" is open, waiting for Samuel's review of PR #53. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-47: M9 passed, all KMS manual checks done
+
+**Who:** Habib (with Claude Code; scheduled check).
+
+**Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
+
+**What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
+## 2026-11-23 — BAC-41 spec: review fixes
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #56.
+
+**Why:** The review found three gaps: no `422` on `getItem` in the contract, `from`/`to` values that overflow and answer `500`, and associated-data field names that weren't stated.
+
+**What changed:** `docs/specs/BAC-41-browse-endpoints/`: `from`/`to` must lie between 1970-01-01 and 9999-01-01 UTC (else `422`); the code pull request adds `422` to `getItem` in `openapi.yaml`; the plan names the `field` literals used at upload; the snapshot claim is corrected; validation gains the matching tests. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-18 — BAC-72: YouTube description after in-app navigation
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-45 manual checks showed videos reached by clicking inside YouTube were uploaded with a title but no description, so the server had only a title chunk for them.
+
+**What changed:**
+- `extension/lib/youtube/page.ts`: `readDescription` keeps the meta description when `og:url` names the video; otherwise, on a `/watch` page, it reads the description box (`#expanded` text once "…more" was clicked, else `#attributed-snippet-text`) only when `ytd-watch-flexy[video-id]` names the video and the heading equals the cleaned page title. Otherwise no description. Spaces collapsed, line breaks kept, cut to 5000. Same signature, so the capture code is unchanged.
+- `page.test.ts`: 9 new tests (direct load, stale meta tags, expanded text, whitespace and 5000 cut, half-redrawn page, wrong `video-id`, bare "YouTube" title, missing box, Shorts). 269 extension tests pass; lint, compile and build pass.
+- Selectors confirmed by Habib in real Chrome on 2026-11-18. Manual checks M1–M5 passed: 5 normal videos each got their own description, 6 Shorts none, none got another video's. Known limitation: after in-app navigation the description can be only its first part (one video got 54 characters).
+- BAC-8 `requirement.md` R-12 and decision 3, `plan.md` and `validation.md` note the new rule.
+- New spec folder `docs/specs/BAC-72-youtube-description/`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-17 — BAC-47: live KMS test and manual checks M1–M8 passed
+
+**Who:** Habib (with Claude Code).
+
+**Why:** BAC-47 could not be called done until it was proven against real Cloud KMS (`validation.md` §3).
+
+**What changed:**
+- Ran the one-time KMS setup in a new Google Cloud project, `nomadic-raceway-515009-n8` (`europe-west1`; billing is off on the Firebase project `topictrail`). It has two key rings, the custom role and a test service account bound on the test ring only.
+- The live test (6/6) and checks M1–M8 all passed: key creation and decryption through the real API, `503 UNAVAILABLE` with no data change when KMS is unreachable, no restore or production-ring rights for the app account, and destruction scheduled for exactly 24 h. M9 (`DESTROYED`) is due after 2026-11-18 10:01 UTC.
+- Results and the follow-ups for BAC-54 (where the production ring lives, Firebase access across projects) are in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`. The `OVERVIEW.md` to-do now covers only M9 and removing the temporary Firebase viewer grant.
+## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The deployed dashboard calls `GET /v1/items`, which no branch implements yet, so captured items can't be shown. The filter and paging rules had to be agreed before code.
+
+**What changed:** New `docs/specs/BAC-41-browse-endpoints/` (requirements R-1 to R-20, an 8-step plan, validation with checks M1 to M8, changelog). Decisions agreed on 2026-11-17: the date filter matches the first capture (`capturedAt`) only, the date the list shows, and BAC-43's date-range delete changes to the same rule in its own pull requests (first agreed as "any capture", changed the same day because the user couldn't see why an item matched); the list is ordered by `capturedAt`; `q` and `topicId` answer `422` until BAC-55 and BAC-57; a row that fails to decrypt fails the request with `500`; `topicIds` is left out until BAC-57; the cursor is encoded, not signed. The `openapi.yaml` notes for `q` and `topicId` come with the code. `OVERVIEW.md` lists the new spec folder. No code yet.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 steps 6 and 7: deployed, and the deploy guides
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The prototype must run in the cloud for user testing, and both of us must be able to deploy it.
+
+**What changed:** The API runs on Cloud Run and the dashboard on Firebase Hosting (`https://topictrail.web.app`), in project `topictrail`, `europe-west1`. This deploy came from a local integration branch. The manual checks M1–M11 and M13–M17 pass; the search half of M7 waits for BAC-55, and the item list waits for BAC-41, which is now Habib's. The guides are in `server/README.md` and `dashboard/README.md`, with the extension's production build in `extension/README.md`; `OVERVIEW.md` is updated. Details are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+## 2026-11-17 — BAC-54 step 5: deploy scripts
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Both of us must create and update the Google Cloud resources the same way, safely and repeatably.
+
+**What changed:** New `server/deploy/` (`env`, `lib.sh`, `setup.sh`, `deploy.sh`), `server/.gcloudignore`, and a `shellcheck` step in CI. The BAC-54 spec gains R-12a (Cloud Scheduler calls the embedding sweep), and R-5 and R-21 are corrected. Details are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`. The scripts have not been run yet.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 steps 2–4: no-store on /v1, Hosting rewrite, PostgreSQL 16
+
+**Who:** Habib (with Claude Code).
+
+**Why:** These are the last code and config changes before the first deploy. The dashboard will reach the API through a Hosting rewrite, so its responses must not be cached. Cloud SQL will run PostgreSQL 16.
+
+**What changed:**
+- `server/app/no_store.py`: `Cache-Control: private, no-store` on `/v1` responses.
+- `dashboard/firebase.json`: `/v1/**` rewrite to Cloud Run `topictrail-api` (`europe-west1`), with a test. New `dashboard/.firebaserc`.
+- `compose.yaml` and CI moved to `postgres:16`. `server/README.md` tells you to reset a local volume made with 14 (`docker compose down --volumes`). The BAC-28 validation note is updated.
+- Details and test results are in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 step 1: access log without query strings
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Search text is sent as `GET /v1/items?q=…`, and uvicorn's access log printed the full URL and the client address. On Cloud Run that log is stored in Cloud Logging.
+
+**What changed:** New `server/app/access_log.py` formatter (lines are now `METHOD path status`), used by `server/logging.json`, with tests in `server/tests/test_access_log.py`. In the BAC-54 spec, R-15 now says "no client address" and drops "duration". Details in `docs/specs/BAC-54-deploy-google-cloud/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-54 spec: deploy to Google Cloud (EU)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** User testing (BAC-65) and the security review (BAC-63) need a deployed system. The choices that create billed resources had to be agreed before any scripts.
+
+**What changed:** New `docs/specs/BAC-54-deploy-google-cloud/` (requirements R-1 to R-24, an 8-step plan, validation with checks M1 to M16, changelog). Decisions: everything goes in the Firebase project `topictrail` (`europe-west1`), so the dashboard keeps the same-origin `/v1` route from BAC-27 through a Hosting rewrite. The trial billing account was linked to `topictrail` on 2026-11-17. Also agreed: PostgreSQL 16 everywhere, a €25 per month budget alert, and search text kept out of the app and Cloud Run request logs. No code yet.
+
+## 2026-11-17 — BAC-45: PR #48 review fixes and merge of `main`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #48 conflicted with `main` (BAC-9 and the dashboard fix), and Copilot's review found four bugs in the embeddings job.
+
+**What changed:** Merged `main` (this changelog kept both entry sets). Fixed: long descriptions are chunked to their end, the overlap never starts inside a long word (`chunker-2`, so stored chunks are rebuilt), the upload refuses blank titles (`docs/design/api/openapi.yaml`), and items the job can never embed are marked so the sweep skips them (migration `004`, `content_items.embeddingSkippedVersion`, added to the data schema diagram as storage-only). Details in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
 ## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
 
 **Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
@@ -62,6 +194,55 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-16 — BAC-45: throughput with the database
+
+**Who:** Habib (with Claude Code).
+
+**Why:** It was the last unticked item in BAC-45's definition of done.
+
+**What changed:** `server/scripts/bench_embeddings.py --database` times the real job, database included, with one synthetic user that is deleted afterwards. In Docker on the laptop: 848–950 items/min on all threads and 393 items/min on 1 thread. The database adds about 6–9 ms per item. Recorded in `docs/specs/BAC-45-chunking-and-embeddings/validation.md` §4, with detail in that feature's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-16 — BAC-45: the API container logs job lines
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The app's INFO logs (job names, outcomes, counts) never reached the container log, because only uvicorn's loggers were configured. Manual check M3 relies on them.
+
+**What changed:** `server/logging.json` (new) and `server/Dockerfile` start uvicorn with that log config. New test `server/tests/test_logging_config.py`. BAC-45 manual checks M1–M5 were then run in Docker with real sign-in from the extension, and all passed (`docs/specs/BAC-45-chunking-and-embeddings/validation.md` §4). Detail in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
+
+**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+
+**Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - `ContentChunk` gains `textOrigin: TITLE | DESCRIPTION` (Decision 6: it is part of the API's `matchedChunk`).
+  - The background-work note says embedding jobs are queued after the upload commits, through Cloud Tasks in production and a worker thread in development.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`, `content_chunks`:
+  - The unique keys are `(userId, contentItemId, position)` and `(userId, id)`.
+  - `contentFingerprint` is marked as an HMAC under the user's key.
+  - `embeddingBin` is taken after subtracting a fixed centre vector.
+- `server/README.md`: a section on chunks, embeddings, the job queue and their environment variables.
+- `server/Dockerfile` bakes in the model at build time, with each file's SHA-256 checked.
+- `compose.yaml` sets the local queue.
+- `.github/workflows/ci.yml`: the smoke test checks for `content_chunks` and loads the model inside the image with networking switched off.
+- `OVERVIEW.md` to-dos: what BAC-54 and BAC-56 need from this work.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
+
+**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+
+**Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
+
+**What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
@@ -70,6 +251,35 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** Kept both sets of changelog entries when merging `main`.
 
+## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
+
+**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+
+**Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - `ContentChunk` gains `textOrigin: TITLE | DESCRIPTION` (Decision 6: it is part of the API's `matchedChunk`).
+  - The background-work note says embedding jobs are queued after the upload commits, through Cloud Tasks in production and a worker thread in development.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`, `content_chunks`:
+  - The unique keys are `(userId, contentItemId, position)` and `(userId, id)`.
+  - `contentFingerprint` is marked as an HMAC under the user's key.
+  - `embeddingBin` is taken after subtracting a fixed centre vector.
+- `server/README.md`: a section on chunks, embeddings, the job queue and their environment variables.
+- `server/Dockerfile` bakes in the model at build time, with each file's SHA-256 checked.
+- `compose.yaml` sets the local queue.
+- `.github/workflows/ci.yml`: the smoke test checks for `content_chunks` and loads the model inside the image with networking switched off.
+- `OVERVIEW.md` to-dos: what BAC-54 and BAC-56 need from this work.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
+
+**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+
+**Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
+
+**What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
 ## 2026-11-15 — BAC-43: NFR-8 date-range wording
 
 **Who:** Habib (with Claude Code); Samuel reviews in pull request #50.
@@ -106,6 +316,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
 - `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
 
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-47: Cloud KMS backend for per-user keys
+
+**Who:** Habib (with Claude Code). Decisions 1–2 agreed by Habib; Decisions 3–6 await Samuel's review.
+
+**Why:** Until now only the BAC-29 local stand-in existed, which keeps every user's key unencrypted on disk. Deployment (BAC-54) and real crypto-shredding on account deletion (BAC-42, NFR-6) need the decided stack's one Cloud KMS key per user.
+
+**What changed:**
+- **New spec** `docs/specs/BAC-47-cloud-kms-backend/` (R-1 to R-17, plan, validation, changelog). Agreed: call `google-cloud-kms` directly, and a **24-hour scheduled-destruction period** (the KMS minimum).
+- **Server code:**
+  - `server/app/crypto/gcp_kms.py`: `CloudKmsKeyEncryptionKeys`. Software keys in one EU key ring, one per user, with no rotation. Wrap and unwrap are CRC32C-checked.
+  - KMS outages, quota and permission faults become the new `KeyServiceUnavailableError` and a `503 UNAVAILABLE`, never "key destroyed". Only names under the configured ring are accepted.
+  - `app/config.py` chooses the backend with `TOPICTRAIL_KEK_BACKEND` (`local` by default, or `gcp-kms` with `TOPICTRAIL_KMS_KEY_RING`). A bad configuration stops startup.
+  - `app/accounts.py` logs an unused key it couldn't destroy because KMS was down.
+  - New dependencies: `google-cloud-kms`, `google-crc32c`.
+- **Tests:** unit tests against an in-memory KMS fake, plus an opt-in live test (`TOPICTRAIL_KMS_TEST_KEY_RING`).
+- **`server/README.md`:** the key backends, the one-time `gcloud` setup, a custom role `topictrailKeyUser` with five permissions (no restore) bound on the key ring only, a dedicated service account, and a cost estimate of about $5 a month for 25 test users.
+- **`docs/proposals/bac30-privacy-notice/notice-draft.md`:** a bracketed, proposed deletion sentence ("unreadable immediately … permanently erased within 24 hours") and a review note. It stays bracketed until BAC-42 is built and the live checks pass.
+- **BAC-29 spec:** R-12's "the real adapter disables the key version first" is marked as superseded, with the reason.
+- **`OVERVIEW.md`:** BAC-47 is in the specs list, and there is a to-do to run the KMS setup and the live checks.
+- **Not done yet:** the live test and manual checks M1–M9 have not been run against real KMS (no project setup or `gcloud` on the build machine).
 
 **Backup:** Git history.
 
@@ -153,6 +386,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** PR #31 review against the merged BAC-7 spec: R-6 counts scroll, mouse move, key and touch as activity and needs a focused window; R-7 counts a window-fitting page as scrolled; a document shrink plus a small scroll could inflate depth to 1.
 
 **What changed:** `extension/poc/webpage-engagement/`: trusted scroll and a 1-second-throttled `pointermove` now count as activity; dwell requires `visible` **and** `hasFocus()`; scroll depth is measured against the largest scrollable range seen, reports `1` for window-fitting pages and `null` only before any measurement. Tests and README updated (5/5 pass).
+
+**Backup:** Git history.
 
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 

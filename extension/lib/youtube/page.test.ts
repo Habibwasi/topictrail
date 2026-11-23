@@ -62,6 +62,81 @@ describe('description (R-12)', () => {
   });
 });
 
+describe('description after in-app navigation (BAC-72)', () => {
+  const OLD = 'pgv4zlWtagg';
+  const TITLE = "Why Russia and China aren't really best friends | DW News";
+  const staleHead =
+    `<meta property="og:url" content="https://www.youtube.com/watch?v=${OLD}">` +
+    '<meta name="description" content="The first video">';
+  // Shaped like the watch page seen on YouTube on 2026-11-18.
+  const watchPage = (opts: { videoId?: string; heading?: string; snippet?: string; expanded?: string } = {}) =>
+    `<ytd-watch-flexy video-id="${opts.videoId ?? ID}"><ytd-watch-metadata>` +
+    `<h1><yt-formatted-string>${opts.heading ?? TITLE}</yt-formatted-string></h1>` +
+    '<div id="info-container">1.2M views  3 days ago</div>' +
+    '<ytd-text-inline-expander id="description-inline-expander">' +
+    `<div id="expanded"><yt-attributed-string>${opts.expanded ?? ''}</yt-attributed-string></div>` +
+    '<div id="snippet"><span id="snippet-text"><yt-attributed-string id="attributed-snippet-text">' +
+    `<span>${opts.snippet ?? 'Does Russia have a China problem?'}</span></yt-attributed-string></span></div>` +
+    '<tp-yt-paper-button id="expand">...more</tp-yt-paper-button>' +
+    '</ytd-text-inline-expander></ytd-watch-metadata></ytd-watch-flexy>';
+
+  function navigated(body: string, title = `(8) ${TITLE} - YouTube`) {
+    page(`/watch?v=${ID}`, body, staleHead);
+    document.title = title;
+  }
+
+  test('direct load still uses the meta description', () => {
+    page(`/watch?v=${ID}`, watchPage(), `<meta property="og:url" content="https://www.youtube.com/watch?v=${ID}"><meta name="description" content="Meta text">`);
+    document.title = `${TITLE} - YouTube`;
+    expect(readDescription(ID)).toBe('Meta text');
+  });
+
+  test('stale meta tags: reads the description box of the current video', () => {
+    navigated(watchPage());
+    expect(readDescription(ID)).toBe('Does Russia have a China problem?');
+  });
+
+  test('prefers the expanded text once "…more" was clicked', () => {
+    navigated(watchPage({ expanded: 'Full text.\nSecond line.' }));
+    expect(readDescription(ID)).toBe('Full text.\nSecond line.');
+  });
+
+  test('leaves out the views line and the "…more" button, collapses spaces, cuts to 5000', () => {
+    navigated(watchPage({ snippet: '  One   two\t three \n\n\n\nFour  ' }));
+    expect(readDescription(ID)).toBe('One two three\n\nFour');
+    navigated(watchPage({ snippet: 'z'.repeat(6000) }));
+    expect(readDescription(ID)).toHaveLength(5000);
+  });
+
+  test('half-redrawn page: new video-id, old heading → none', () => {
+    navigated(watchPage({ heading: 'The first video title', snippet: 'The first video' }));
+    expect(readDescription(ID)).toBeUndefined();
+  });
+
+  test('video-id names another video → none', () => {
+    navigated(watchPage({ videoId: OLD }));
+    expect(readDescription(ID)).toBeUndefined();
+  });
+
+  test('bare "YouTube" title → box not used', () => {
+    navigated(watchPage({ heading: 'YouTube' }), 'YouTube');
+    expect(readDescription(ID)).toBeUndefined();
+  });
+
+  test('no description box, or an empty one → none', () => {
+    navigated(`<ytd-watch-flexy video-id="${ID}"><ytd-watch-metadata><h1>${TITLE}</h1></ytd-watch-metadata></ytd-watch-flexy>`);
+    expect(readDescription(ID)).toBeUndefined();
+    navigated(watchPage({ snippet: '   ' }));
+    expect(readDescription(ID)).toBeUndefined();
+  });
+
+  test('Shorts with stale meta tags → none, even with a watch page still in the DOM', () => {
+    page(`/shorts/${ID}`, watchPage(), staleHead);
+    document.title = `(8) ${TITLE} - YouTube`;
+    expect(readDescription(ID)).toBeUndefined();
+  });
+});
+
 describe('player (R-4, R-5, R-8)', () => {
   const watchPlayer = (classes = '') =>
     `<div id="movie_player" class="html5-video-player ${classes}"><video class="html5-main-video"></video></div>`;
