@@ -13,13 +13,29 @@ from fastapi import Depends
 
 from .auth import FirebaseIdentity, require_firebase_identity
 from .config import get_kek
-from .crypto import KeyEncryptionKeys, UserCipher, destroy_user_key, open_user, provision_user
+from .crypto import (
+    KeyEncryptionKeys,
+    KeyServiceUnavailableError,
+    UserCipher,
+    destroy_user_key,
+    open_user,
+    provision_user,
+)
 from .db import get_conn
 from .problems import ApiError
 from .repo import users
 from .repo.users import UserRow
 
 log = logging.getLogger("topictrail.accounts")
+
+
+def _destroy_unused_key(kek: KeyEncryptionKeys, key_name: str) -> None:
+    """Destroy a key that belongs to no account; if the key service is down, log it."""
+    try:
+        destroy_user_key(kek, key_name)
+    except KeyServiceUnavailableError:
+        log.error("could not destroy unused key; possible orphaned key %s", key_name)
+        raise
 
 
 def get_or_create_user(
@@ -43,7 +59,7 @@ def get_or_create_user(
     except psycopg.errors.UniqueViolation:
         # Raised by the INSERT itself, so the transaction certainly rolled back: the new key
         # belongs to no account. Identity conflicts DO NOTHING, so this is the `email` index.
-        destroy_user_key(kek, key_name)
+        _destroy_unused_key(kek, key_name)
         # A concurrent first request for the same identity can also end here: ON CONFLICT
         # only covers the identity index, and PostgreSQL may report the clash on the email
         # index first. Then the account now exists and is ours (R-2).
@@ -63,7 +79,7 @@ def get_or_create_user(
     if not inserted:
         # A concurrent first request created the user. Our transaction committed without
         # using the key, so it is certainly unused (R-2).
-        destroy_user_key(kek, key_name)
+        _destroy_unused_key(kek, key_name)
         winner = users.find_by_identity(conn, identity.issuer, identity.uid)
         if winner is None:
             raise ApiError(503, "UNAVAILABLE", "Account creation raced with deletion")

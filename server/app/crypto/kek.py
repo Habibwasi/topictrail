@@ -1,8 +1,9 @@
 """Per-user key-encryption keys (KEKs).
 
 In production each user's KEK is a Cloud KMS key. `KeyEncryptionKeys` lists only the
-operations Cloud KMS offers (create, encrypt, decrypt, destroy), so a Cloud KMS
-adapter can replace the local stand-in without changing callers (R-12).
+operations Cloud KMS offers (create, encrypt, decrypt, destroy), so the Cloud KMS backend
+(`gcp_kms.CloudKmsKeyEncryptionKeys`, BAC-47) replaces the local stand-in without changing
+callers (R-12). `app/config.py` chooses between them.
 
 `LocalKeyEncryptionKeys` is for development and tests only. It keeps each user's KEK
 as an unencrypted Tink keyset file, playing the part of the KMS hardware. Never use it
