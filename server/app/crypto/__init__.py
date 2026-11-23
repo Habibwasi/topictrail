@@ -17,17 +17,21 @@ from .errors import (
     DecryptionError,
     InvalidWrappedKeyError,
     KeyDestroyedError,
+    KeyServiceUnavailableError,
     UnknownKeyError,
 )
+from .gcp_kms import CloudKmsKeyEncryptionKeys
 from .kek import KeyEncryptionKeys, LocalKeyEncryptionKeys
 from .keyring import create_keyring, unwrap_keyring, wrap_keyring
 
 __all__ = [
+    "CloudKmsKeyEncryptionKeys",
     "CryptoError",
     "DecryptionError",
     "InvalidWrappedKeyError",
     "KeyDestroyedError",
     "KeyEncryptionKeys",
+    "KeyServiceUnavailableError",
     "LocalKeyEncryptionKeys",
     "UnknownKeyError",
     "UserCipher",

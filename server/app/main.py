@@ -13,6 +13,7 @@ from .no_store import NoStoreMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    config.get_kek()  # a bad key backend configuration stops startup (BAC-47 R-1)
     jobs.start()
     yield
     jobs.stop()
