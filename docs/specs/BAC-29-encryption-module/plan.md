@@ -71,7 +71,7 @@ No module-level cache (R-13). A comment records the rule for later issues: any c
 | No `tink` wheel for the CI Python | Checked for Windows; Step 1's CI run confirms Linux 3.12 before more code is written. |
 | Decision 1 rejected (separate column wanted) | Only the value format in `keyring.py` changes; the rest of the API stays. |
 | Local key files committed by mistake | `.keys/` in `.gitignore`; tests only use `tmp_path`. |
-| Cloud KMS destruction is delayed (at least 24 h) | The real adapter disables the key version first (immediate) and then schedules destruction; noted for the deployment issue (R-12). |
+| Cloud KMS destruction is delayed (at least 24 h) | The real adapter disables the key version first (immediate) and then schedules destruction; noted for the deployment issue (R-12). *Superseded 2026-11-15 by BAC-47:* scheduling destruction already makes KMS refuse the version at once, so the backend only schedules it; the period is 24 h. |
 
 ## 5. Done means
 

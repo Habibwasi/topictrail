@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-18 — BAC-72: description after in-app navigation
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Videos reached by clicking inside YouTube were uploaded without a description, because R-12 only trusted the meta tags when `og:url` named the same video, and YouTube keeps the first page's meta tags.
+
+**What changed:** R-12, decision 3, the `readDescription` plan line and the R-12 validation row now say that the watch page's description box is the fallback, used only when `video-id` and the heading both match the video. Code and tests: see `docs/specs/BAC-72-youtube-description/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-09 — PR #20 review: final playback step, refused and failed saves
 
 **Who:** Habib (with Claude Code).

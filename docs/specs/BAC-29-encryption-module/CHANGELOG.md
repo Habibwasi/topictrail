@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-15 — R-12 note: the Cloud KMS backend doesn't disable before destroying (BAC-47)
+
+**Who:** Habib (with Claude Code), while building BAC-47.
+
+**Why:** R-12 and the plan's risk table said the real adapter would disable the key version before scheduling destruction. BAC-47 found this unnecessary: KMS refuses a version as soon as its destruction is scheduled. It is also unwanted: disabling needs `cryptoKeyVersions.update`, which the server's least-privilege role leaves out.
+
+**What changed:** `requirement.md` R-12 now has a dated note pointing to the BAC-47 spec, and the out-of-scope row names BAC-47 instead of "deployment issue (to be created)". `plan.md`'s risk row is marked as superseded. No code change in this module.
+
+**Backup:** Git history.
+
 ## 2026-11-08 — Clean up interrupted local key creation
 
 **Who:** Samuel with Codex.
