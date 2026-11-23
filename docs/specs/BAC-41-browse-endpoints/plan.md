@@ -10,8 +10,8 @@ Branches: this spec on `habib/bac-41-browse-spec` (pull request into `main`). Th
 ```
 server/
   migrations/
-    004_items_browse_index.up.sql     # R-17 (004: 003 is taken twice on open branches, see risks)
-    004_items_browse_index.down.sql   # R-17
+    005_items_browse_index.up.sql     # R-17 (005: 003 and 004 are taken on main, see risks)
+    005_items_browse_index.down.sql   # R-17
   app/
     browse_cursor.py                  # R-3, R-15: encode/decode (captured_at, id), version prefix
     api/
@@ -41,7 +41,7 @@ Query parameters declared one by one on the route in `browse_routes.py` (as buil
 
 ### Step 3 – Migration and repository, test first against PostgreSQL (2 h)
 
-- Migration `004_items_browse_index`: `CREATE INDEX content_items_user_captured ON content_items (user_id, captured_at DESC, id DESC)`; down drops it. The migration test's up/down round trip covers it. (R-17)
+- Migration `005_items_browse_index`: `CREATE INDEX content_items_user_captured ON content_items (user_id, captured_at DESC, id DESC)`; down drops it. The migration test's up/down round trip covers it. (R-17)
 - `repo/items.py`:
   - `list_page(conn, user_id, *, after, start, end, content_type, limit) -> list[ItemRow]`: `WHERE user_id = %s`, keyset `(captured_at, id) < (%s, %s)` when `after` is given, `content_type = %s` when given, `captured_at >= start` and `captured_at < end` when given (Decision 1, each bound optional; served by the same index). `ORDER BY captured_at DESC, id DESC LIMIT limit + 1`. Returns the encrypted fields as `bytes`. (R-1, R-4, R-5, R-6, R-15)
   - `find_one(conn, user_id, item_id) -> ItemRow | None`, including `description`. (R-9, R-10, R-15)

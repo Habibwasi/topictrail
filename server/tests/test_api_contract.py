@@ -78,6 +78,31 @@ def test_export_accepts_stored_events_with_ids() -> None:
     validator("Export").validate(export)
 
 
+@pytest.mark.parametrize(("title", "ok"), [("   ", False), ("\t\n", False), (" Rust ", True)])
+def test_upload_title_needs_a_non_space_character(title: str, ok: bool) -> None:
+    """PR #48 review: a blank title would make the embedding job fail on every attempt."""
+    from pydantic import ValidationError
+
+    from app.api.schemas import UploadItem
+
+    item = {
+        "clientItemId": "0b6c1f2e-8a4d-4f7e-9c3b-2d5e6f7a8b9c",
+        "archiveGeneration": 0,
+        "platform": "WEB",
+        "sourceUrl": "https://example.org/a",
+        "title": title,
+        "contentType": "ARTICLE",
+        "capturedAt": "2026-10-30T14:05:00Z",
+        "events": [EVENT],
+    }
+    assert validator("UploadItem").is_valid(item) is ok
+    if ok:
+        UploadItem.model_validate(item)
+    else:
+        with pytest.raises(ValidationError):
+            UploadItem.model_validate(item)
+
+
 @pytest.mark.parametrize(
     ("operation_id", "method", "path"),
     [("searchItems", "get", "/v1/items"), ("getItem", "get", "/v1/items/{itemId}")],

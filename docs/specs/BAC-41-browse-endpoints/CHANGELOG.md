@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-11-23 — Merged `main`; migration renumbered to 005
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #57 conflicted with `main`, which now has BAC-43 (delete endpoints), BAC-45 (`004_embedding_skipped`), BAC-54 (`create_app`, no-store) and BAC-72.
+
+**What changed:** Merged `origin/main`. `main.py` keeps `create_app()` and registers the browse router after the privacy router; `repo/items.py`, `test_api_contract.py` and `test_migrations.py` keep both sides. The migration is now `005_items_browse_index` (`004` is taken on `main`); `plan.md` follows. BAC-45's two downgrade tests step down to a named version (`down_through`) instead of assuming their migration is the newest. The deployed database recorded the index as `004_items_browse_index`, so it needs a one-time `schema_migrations` fix before the next deploy.
+
 ## 2026-11-17 — Trial merge with the integration branch
 
 **Who:** Habib (with Claude Code).

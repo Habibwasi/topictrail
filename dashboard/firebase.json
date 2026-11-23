@@ -2,6 +2,9 @@
   "hosting": {
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      { "source": "/v1/**", "run": { "serviceId": "topictrail-api", "region": "europe-west1" } }
+    ],
     "headers": [{
       "source": "**",
       "headers": [

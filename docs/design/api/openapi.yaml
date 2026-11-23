@@ -64,7 +64,9 @@ info:
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
     items cascades to their engagement events, chunks, topic memberships and summary
     sources; the affected topics and summaries are marked `isStale` and rebuilt in the
-    background. A date range `[from, to)` deletes the items whose `capturedAt` falls in it.
+    background. A date range `[from, to)` deletes the items whose first capture (`capturedAt`,
+    the date the dashboard shows) falls in it, whole and with all their engagement events. Later
+    captures don't count, so the range lists (`GET /v1/items`) and deletes the same items.
     "Clear all data" (`POST /v1/items/delete` with `all: true`) deletes every item, topic and
     summary but keeps the account.
   contact:
@@ -357,7 +359,7 @@ paths:
       tags: [Privacy]
       operationId: deleteItem
       summary: Delete one item
-      description: '`PrivacyService.deleteItems(userId, ids)` for a single ID. Raises `archiveGeneration`.'
+      description: '`PrivacyService.deleteItems(userId, ids)` for a single ID. Raises `archiveGeneration` when it deletes; a `404` changes nothing.'
       responses:
         '204': { description: Deleted. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -371,7 +373,10 @@ paths:
       description: |
         `PrivacyService.deleteItems(userId, ids, dateRange or all)`. Send exactly one of:
         `ids`; `from` and `to`; or `all: true`.
-        - A range `[from, to)` deletes the items whose `capturedAt` falls in it.
+        - A range `[from, to)` deletes the items whose `capturedAt` (first capture) falls in it,
+          the same items `GET /v1/items` lists for that range. An older item watched again inside
+          the range stays; delete it by its ID.
+          `from` must be earlier than `to`, and both need a UTC offset.
         - `all: true` is "clear all data" (NFR-8): every item is deleted, and with them all
           topics and summaries, since nothing is left to group. The account, its settings and
           its consent history stay; to remove those too, use `DELETE /v1/account`.
@@ -762,7 +767,12 @@ components:
           format: uri
           maxLength: 2048
           description: Normalized URL (see *URL normalization*). Stored encrypted.
-        title: { type: string, minLength: 1, maxLength: 1000, description: Stored encrypted. }
+        title:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+          description: Stored encrypted. Must contain a non-space character.
         description:
           type: string
           maxLength: 5000
@@ -886,7 +896,7 @@ components:
               items: { type: string, format: uuid }
         - type: object
           title: By date range
-          description: Items with `from` ≤ `capturedAt` < `to`.
+          description: Items with a capture at `from` ≤ t < `to` (`capturedAt`, `lastCapturedAt` or an engagement event's `occurredAt`).
           required: [from, to]
           additionalProperties: false
           properties:
