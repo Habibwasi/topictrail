@@ -65,3 +65,10 @@ class UserCipher:
     def url_hash(self, normalized_url: str) -> bytes:
         """HMAC-SHA256 of the already-normalized URL under this user's key (R-10)."""
         return self._mac.compute_mac(normalized_url.encode())
+
+    def mac(self, data: bytes) -> bytes:
+        """HMAC-SHA256 under this user's key, for other keyed hashes (BAC-45 fingerprint).
+
+        Callers prefix `data` with their purpose so it can never equal a `url_hash` input.
+        """
+        return self._mac.compute_mac(data)

@@ -47,6 +47,13 @@ def find_by_identity(conn: psycopg.Connection, issuer: str, subject: str) -> Use
     return UserRow(row[0], row[1], bytes(row[2])) if row else None
 
 
+def find_by_id(conn: psycopg.Connection, user_id: UUID) -> UserRow | None:
+    row = conn.execute(
+        "SELECT id, kms_key_name, wrapped_data_key FROM users WHERE id = %s", (user_id,)
+    ).fetchone()
+    return UserRow(row[0], row[1], bytes(row[2])) if row else None
+
+
 def insert_user(
     conn: psycopg.Connection,
     user_id: UUID,

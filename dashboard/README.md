@@ -28,7 +28,30 @@ Code: `src/api.ts` (request helper and error messages), `src/privacy.ts` (API ca
 
 Copy `.env.example` to `.env.local` and fill in the Firebase web app configuration to enable sign-in. These are public Firebase client settings, not service-account credentials. The Firebase project must have Google sign-in enabled. Never add a service-account key to this app.
 
-Firebase Hosting response headers are defined in `firebase.json`. The CSP permits the Firebase Authentication APIs and the Firebase/Google frames used by popup sign-in. The item API client requests the same origin under `/v1`, but Hosting has no API rewrite because the repository server currently exposes only its health route and no verified Cloud Run target was available. Requests will fail until the server endpoint and an approved same-origin gateway/rewrite are implemented. Hosting has no catch-all rewrite, so a missing `/v1` route returns an error instead of the SPA HTML.
+Firebase Hosting response headers are defined in `firebase.json`. The CSP permits the Firebase Authentication APIs and the Firebase/Google frames used by popup sign-in. The item API client requests the same origin under `/v1`. Hosting sends `/v1/**` to the Cloud Run service `topictrail-api` in `europe-west1` (BAC-54), so the browser never calls another origin and the CSP's `connect-src 'self'` covers the API. The API marks every `/v1` response `cache-control: private, no-store`, so Hosting's CDN doesn't cache it. Hosting has no catch-all rewrite, so a missing `/v1` route returns the API's 404 instead of the SPA HTML. `src/hostingConfig.test.ts` checks the rewrite and the headers. The list endpoint `GET /v1/items` is BAC-41; until it is deployed, the item list shows "Could not load captured items."
+
+## Deploying (BAC-54)
+
+The dashboard is live at **`https://topictrail.web.app`** (Firebase project `topictrail`, set in `.firebaserc`). You need the Firebase CLI, signed in with an account that has Firebase Hosting Admin on `topictrail`. `server/README.md` → "Deploying" lists the tools and access.
+
+```sh
+npm ci
+npm run build                          # uses the Firebase web config from .env.local
+firebase deploy --only hosting
+```
+
+`.env.local` must hold the `topictrail` web app config, because the build bakes it in. The rewrite targets the Cloud Run service by name, so deploy the API first when an API change and a dashboard change depend on each other.
+
+**Check it worked:**
+
+```sh
+curl -sI https://topictrail.web.app/ | grep -iE 'content-security-policy|strict-transport|x-content-type'
+curl -i https://topictrail.web.app/v1/does-not-exist   # the API's 404, application/problem+json, no-store
+```
+
+Then sign in on the site.
+
+**Roll back:** go to the Firebase console → Hosting → Release history, and choose *Rollback* on the previous release. This only affects the dashboard files; the API is rolled back separately (`server/README.md`).
 
 ## Commands
 
