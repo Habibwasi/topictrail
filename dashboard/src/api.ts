@@ -1,0 +1,84 @@
+// One request helper for every /v1 call (BAC-59 R-15 to R-18, R-20).
+// Keeps only the status and problem `code` of an error: a problem's title, detail and
+// errors, and any response body, never reach the page or the console.
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  /** A `BAD_RESPONSE` whose body wasn't JSON at all — lets call sites keep a distinct message. */
+  readonly notJson?: boolean
+
+  constructor(status: number, code: string, notJson?: boolean) {
+    super(`API request failed (${code})`)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.notJson = notJson
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  body?: unknown
+}
+
+export function apiRequest<T>(idToken: string, path: string, options: RequestOptions & { guard: (value: unknown) => value is T }): Promise<T>
+export function apiRequest(idToken: string, path: string, options: RequestOptions): Promise<void>
+export async function apiRequest<T>(
+  idToken: string,
+  path: string,
+  { method = 'GET', body, guard }: RequestOptions & { guard?: (value: unknown) => value is T },
+): Promise<T | void> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${idToken}` }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(`/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  } catch {
+    throw new ApiError(0, 'NETWORK')
+  }
+
+  if (!response.ok) throw new ApiError(response.status, await problemCode(response))
+  if (!guard) return
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    throw new ApiError(response.status, 'BAD_RESPONSE', true)
+  }
+  if (!guard(payload)) throw new ApiError(response.status, 'BAD_RESPONSE')
+  return payload
+}
+
+async function problemCode(response: Response): Promise<string> {
+  if (!(response.headers.get('Content-Type') ?? '').includes('application/problem+json')) return ''
+  const payload: unknown = await response.json().catch(() => undefined)
+  return typeof payload === 'object' && payload !== null && 'code' in payload && typeof payload.code === 'string' ? payload.code : ''
+}
+
+export interface MessageOverrides {
+  network?: string
+  notFound?: string
+  validation?: string
+  badResponse?: string
+  fallback?: string
+}
+
+const GENERIC = 'Something went wrong. Try again.'
+export const CONSENT_REQUIRED_MESSAGE = 'Give consent in the TopicTrail extension first, then resume tracking.'
+
+/** R-15: a friendly message by problem `code`, falling back on the HTTP status. */
+export function messageFor(error: unknown, overrides: MessageOverrides = {}): string {
+  if (!(error instanceof ApiError)) return overrides.fallback ?? GENERIC
+  const { code, status } = error
+  if (code === 'NETWORK') return overrides.network ?? 'Could not reach the API server.'
+  if (code === 'UNAUTHENTICATED' || status === 401) return 'Your session has expired. Sign in again.'
+  if (code === 'CONSENT_REQUIRED') return CONSENT_REQUIRED_MESSAGE
+  if ((code === 'NOT_FOUND' || status === 404) && overrides.notFound) return overrides.notFound
+  if (code === 'VALIDATION_FAILED' || status === 422) return overrides.validation ?? 'The server didn\'t accept this change.'
+  if (code === 'RATE_LIMITED' || status === 429) return 'Too many requests. Try again in a minute.'
+  if (code === 'BAD_RESPONSE' && overrides.badResponse) return overrides.badResponse
+  return overrides.fallback ?? GENERIC
+}

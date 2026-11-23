@@ -1,3 +1,5 @@
+import { ApiError, apiRequest, messageFor } from './api'
+
 export interface CapturedItem {
   id: string
   title: string
@@ -7,22 +9,18 @@ export interface CapturedItem {
 }
 
 export async function loadItems(idToken: string): Promise<CapturedItem[]> {
-  let response: Response
   try {
-    response = await fetch('/v1/items?limit=50', {
-      headers: { Authorization: `Bearer ${idToken}` },
-    })
-  } catch {
-    throw new Error('Could not reach the API server. Is it running on localhost:8000?')
+    const page = await apiRequest(idToken, '/items?limit=50', { guard: isItemPage })
+    return page.items
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'BAD_RESPONSE' && !error.notJson) {
+      throw new Error('The server returned an unexpected item list.')
+    }
+    throw new Error(messageFor(error, {
+      network: 'Could not reach the API server. Is it running on localhost:8000?',
+      fallback: 'Could not load captured items.',
+    }))
   }
-
-  if (!response.ok) {
-    throw new Error(response.status === 401 ? 'Your session has expired. Sign in again.' : 'Could not load captured items.')
-  }
-
-  const payload: unknown = await response.json().catch(() => { throw new Error('Could not load captured items.') })
-  if (!isItemPage(payload)) throw new Error('The server returned an unexpected item list.')
-  return payload.items
 }
 
 function isItemPage(value: unknown): value is { items: CapturedItem[] } {
