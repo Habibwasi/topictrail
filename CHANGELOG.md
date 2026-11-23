@@ -31,6 +31,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
 
 **What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
+## 2026-11-23 — BAC-41 spec: review fixes
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #56.
+
+**Why:** The review found three gaps: no `422` on `getItem` in the contract, `from`/`to` values that overflow and answer `500`, and associated-data field names that weren't stated.
+
+**What changed:** `docs/specs/BAC-41-browse-endpoints/`: `from`/`to` must lie between 1970-01-01 and 9999-01-01 UTC (else `422`); the code pull request adds `422` to `getItem` in `openapi.yaml`; the plan names the `field` literals used at upload; the snapshot claim is corrected; validation gains the matching tests. Details in the spec's `CHANGELOG.md`.
 
 **Backup:** Git history.
 
@@ -61,6 +68,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Ran the one-time KMS setup in a new Google Cloud project, `nomadic-raceway-515009-n8` (`europe-west1`; billing is off on the Firebase project `topictrail`). It has two key rings, the custom role and a test service account bound on the test ring only.
 - The live test (6/6) and checks M1–M8 all passed: key creation and decryption through the real API, `503 UNAVAILABLE` with no data change when KMS is unreachable, no restore or production-ring rights for the app account, and destruction scheduled for exactly 24 h. M9 (`DESTROYED`) is due after 2026-11-18 10:01 UTC.
 - Results and the follow-ups for BAC-54 (where the production ring lives, Firebase access across projects) are in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`. The `OVERVIEW.md` to-do now covers only M9 and removing the temporary Firebase viewer grant.
+## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The deployed dashboard calls `GET /v1/items`, which no branch implements yet, so captured items can't be shown. The filter and paging rules had to be agreed before code.
+
+**What changed:** New `docs/specs/BAC-41-browse-endpoints/` (requirements R-1 to R-20, an 8-step plan, validation with checks M1 to M8, changelog). Decisions agreed on 2026-11-17: the date filter matches the first capture (`capturedAt`) only, the date the list shows, and BAC-43's date-range delete changes to the same rule in its own pull requests (first agreed as "any capture", changed the same day because the user couldn't see why an item matched); the list is ordered by `capturedAt`; `q` and `topicId` answer `422` until BAC-55 and BAC-57; a row that fails to decrypt fails the request with `500`; `topicIds` is left out until BAC-57; the cursor is encoded, not signed. The `openapi.yaml` notes for `q` and `topicId` come with the code. `OVERVIEW.md` lists the new spec folder. No code yet.
 
 **Backup:** Git history.
 
