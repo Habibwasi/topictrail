@@ -14,6 +14,32 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #57.
+
+**Why:** The spec fix agreed in PR #56 (R-4: `from`/`to` converted to UTC and bounded to `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]`) wasn't in the code, so an extreme offset date-time could still overflow and answer `500`.
+
+**What changed:** `server/app/api/browse_routes.py` converts `from` and `to` to UTC and answers `422` at `query.from` / `query.to` with the fixed message "Date out of range" when a value overflows or lies outside the bounds. `openapi.yaml` states the bounds. New tests from `validation.md`. Details in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-41 code: merged `main`, migration renumbered to 005
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #57 conflicted with `main` (BAC-43, BAC-45, BAC-54, BAC-72 had landed), and `004` is now taken by `004_embedding_skipped`.
+
+**What changed:** Conflicts resolved keeping both sides (`main.py`, `repo/items.py`, two test files, `OVERVIEW.md`, this file). The browse index migration is now `005_items_browse_index`; BAC-45's downgrade tests step down to a named version. The production database recorded it as `004_items_browse_index` and needs a one-time fix before the next deploy. Details in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — BAC-47: review fixes so a deleted account can't keep a live KMS key
 
 **Who:** Habib (with Claude Code).
@@ -41,6 +67,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** M9 was the last manual check and needed the 24 h destruction period to pass.
 
 **What changed:** Both test keys destroyed on 2026-11-17 are now `DESTROYED` in Cloud KMS. Recorded in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`, and the M1–M9 box in `validation.md` is ticked. The `OVERVIEW.md` to-do now says the production ring goes in `topictrail` (BAC-54) and the temporary Firebase viewer grant should be removed.
+
+---
+
 ## 2026-11-23 — BAC-41 spec: review fixes
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #56.
@@ -50,6 +79,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `docs/specs/BAC-41-browse-endpoints/`: `from`/`to` must lie between 1970-01-01 and 9999-01-01 UTC (else `422`); the code pull request adds `422` to `getItem` in `openapi.yaml`; the plan names the `field` literals used at upload; the snapshot claim is corrected; validation gains the matching tests. Details in the spec's `CHANGELOG.md`.
 
 **Backup:** Git history.
+
+---
 
 ## 2026-11-18 — BAC-72: YouTube description after in-app navigation
 
@@ -68,6 +99,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-41: browse endpoints (code)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The dashboard calls `GET /v1/items`, which didn't exist, so captured items couldn't be shown.
+
+**What changed:** `GET /v1/items` (newest first by first capture, cursor paging, `from`/`to` on `capturedAt`, `contentType`; `q` and `topicId` answer `422` for now) and `GET /v1/items/{itemId}` (with the description; another user's item is `404`). New `server/app/api/browse_routes.py`, `server/app/services/search_service.py`, `server/app/browse_cursor.py`, migration `004_items_browse_index`, 50 new tests. `openapi.yaml` notes for `q`, `topicId`, `from` and `to`; `server/README.md` section. Details and test results in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-17 — BAC-47: live KMS test and manual checks M1–M8 passed
 
 **Who:** Habib (with Claude Code).
@@ -78,6 +121,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Ran the one-time KMS setup in a new Google Cloud project, `nomadic-raceway-515009-n8` (`europe-west1`; billing is off on the Firebase project `topictrail`). It has two key rings, the custom role and a test service account bound on the test ring only.
 - The live test (6/6) and checks M1–M8 all passed: key creation and decryption through the real API, `503 UNAVAILABLE` with no data change when KMS is unreachable, no restore or production-ring rights for the app account, and destruction scheduled for exactly 24 h. M9 (`DESTROYED`) is due after 2026-11-18 10:01 UTC.
 - Results and the follow-ups for BAC-54 (where the production ring lives, Firebase access across projects) are in `docs/specs/BAC-47-cloud-kms-backend/CHANGELOG.md`. The `OVERVIEW.md` to-do now covers only M9 and removing the temporary Firebase viewer grant.
+
+---
+
 ## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
 
 **Who:** Habib (with Claude Code).
@@ -87,6 +133,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** New `docs/specs/BAC-41-browse-endpoints/` (requirements R-1 to R-20, an 8-step plan, validation with checks M1 to M8, changelog). Decisions agreed on 2026-11-17: the date filter matches the first capture (`capturedAt`) only, the date the list shows, and BAC-43's date-range delete changes to the same rule in its own pull requests (first agreed as "any capture", changed the same day because the user couldn't see why an item matched); the list is ordered by `capturedAt`; `q` and `topicId` answer `422` until BAC-55 and BAC-57; a row that fails to decrypt fails the request with `500`; `topicIds` is left out until BAC-57; the cursor is encoded, not signed. The `openapi.yaml` notes for `q` and `topicId` come with the code. `OVERVIEW.md` lists the new spec folder. No code yet.
 
 **Backup:** Git history.
+
+---
 
 ## 2026-11-17 — BAC-54 steps 6 and 7: deployed, and the deploy guides
 

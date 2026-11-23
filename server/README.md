@@ -20,6 +20,20 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 - **Errors** (`app/problems.py`) are `application/problem+json` with the contract's `code`. Validation errors give the location, never the value; unexpected errors are logged by type and route only (NFR-6). Bodies over 5 MB get 413.
 - **Rules without I/O** live in `app/sync/` (URL normalization, exclusion, checks, defaults) and are unit-tested; a test makes sure that folder never imports the database or web framework.
 
+## Browse endpoints (BAC-41)
+
+`GET /v1/items` (the caller's items, newest first by first capture, a page at a time) and `GET /v1/items/{itemId}` (one item with its description), as in the contract. Routes in `app/api/browse_routes.py`, rules in `app/services/search_service.py`, the page cursor in `app/browse_cursor.py`. Spec: `docs/specs/BAC-41-browse-endpoints/`.
+
+- **Filters:** `from`/`to` match the first capture (`capturedAt`) only, half-open `[from, to)`, the same rule as deleting a range; `contentType`; `limit` 1 to 100 (default 25). `q` and `topicId` answer `422` until search (BAC-55) and topics (BAC-57) exist.
+- **Paging:** follow `nextCursor` until it is `null`. Ordered by `captured_at` then `id`, served by the index from migration `005`.
+- **Decryption:** the user's key is opened once per request, and only if there is a row to decrypt. A row that fails to decrypt answers `500` and logs only its item ID. Another user's item ID answers `404`, the same as an unknown one.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?limit=5"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?limit=5&cursor=<nextCursor>"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items/<id>"
+```
+
 Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, and the key backend (see *Encryption*): `TOPICTRAIL_KEK_BACKEND` (`local`, the default, or `gcp-kms`), `TOPICTRAIL_KMS_KEY_RING` for `gcp-kms`, and `TOPICTRAIL_LOCAL_KEK_DIR` for `local` (default `.keys`; synthetic data only).
 
 ## Chunks and embeddings (BAC-45)
