@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-44: spec for the data export
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** GDPR Art. 15 and 20 require that the user can get all their data as a readable, machine-readable file, and the dashboard's "Export my data" button (BAC-59) stays disabled until `GET /v1/export` exists. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-44-data-export/` with `requirement.md` (R-1 to R-16), `plan.md` (7 steps, 4 h), `validation.md` and `CHANGELOG.md`.
+- Decisions proposed, for Habib to confirm: a synchronous export; one JSON document built in memory and sent in chunks (past Cloud Run's 32 MiB cap on non-streamed responses); items with events, settings, consent history and the account's email and creation date included, keys, keyed hashes, retry IDs and embeddings left out; one read-only snapshot without the settings lock, so the generation isn't raised; `200` with `topictrail-export-YYYY-MM-DD.json` and no redirect; a `formatVersion` field; no rate limiter in the app. The `openapi.yaml` changes (`500`/`503` responses, `Content-Disposition`, `formatVersion`, what is left out) are made with the code, in the same pull request as the endpoint.
+- `OVERVIEW.md`: BAC-44 added to the spec list; new to-do to check the Hosting rewrite with a large export (BAC-54).
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
 
 **Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
