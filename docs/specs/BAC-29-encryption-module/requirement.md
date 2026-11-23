@@ -32,7 +32,7 @@ A server-side Python module in `server/` that encrypts each user's captured cont
 |---|---|
 | Writing to or reading from PostgreSQL; creating the `users` row | BAC-28 (schema), BAC-31 / BAC-33 (account creation, uploads) |
 | URL normalization itself | BAC-33 (the module takes an already-normalized URL) |
-| The real Cloud KMS adapter and its IAM setup | Deployment issue (to be created). The interface is shaped so it fits (R-12). |
+| The real Cloud KMS adapter and its IAM setup | BAC-47 (`docs/specs/BAC-47-cloud-kms-backend/`). The interface is shaped so it fits (R-12). |
 | `DELETE /account` endpoint | Privacy endpoints issue (later) |
 | Encrypting chunks and embeddings in practice | Embedding / search issue (uses the same `encrypt_bytes`) |
 
@@ -60,7 +60,7 @@ A server-side Python module in `server/` that encrypts each user's captured cont
 ### Crypto-shredding
 
 - **R-11** `destroy_user_key(kms_key_name)` destroys the user's KEK. Afterwards, unwrapping that user's `wrapped_data_key` fails, so none of their ciphertexts (including copies in backups) can be decrypted, while other users are unaffected.
-- **R-12** The KEK interface only uses operations Cloud KMS offers: create a key, encrypt/decrypt (wrap/unwrap), destroy. Cloud KMS destruction is scheduled, not instant, so `destroy_user_key` counts as done once the key can no longer unwrap (the real adapter disables the key version first).
+- **R-12** The KEK interface only uses operations Cloud KMS offers: create a key, encrypt/decrypt (wrap/unwrap), destroy. Cloud KMS destruction is scheduled, not instant, so `destroy_user_key` counts as done once the key can no longer unwrap. (Updated 2026-11-15 by BAC-47: the Cloud KMS backend doesn't disable the version first. KMS already refuses a version as soon as its destruction is scheduled, and disabling would need `cryptoKeyVersions.update`, which the server's role deliberately lacks. See `docs/specs/BAC-47-cloud-kms-backend/`.)
 - **R-13** The module keeps no unwrapped data keys after a call returns (no cache in this issue). Any cache added later must be cleared by `destroy_user_key`; the plan records this rule. A `UserCipher` the caller already holds keeps working until the caller drops it, because the unwrapped data keys are in its memory: destruction guarantees that data at rest and backups can no longer be opened, not that a live request is interrupted. Callers must not keep a cipher beyond one request (decision to confirm with the team if a stricter guarantee is wanted).
 
 ### Quality
