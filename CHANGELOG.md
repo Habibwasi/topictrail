@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-49: spec for article capture
+
+**Who:** Samuel; Habib reviews in the pull request and confirms the decisions.
+
+**Why:** Linear BAC-49: articles captured in the extension using the BAC-9 rule. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-49-webpage-capture/` with `requirement.md` (R-1 to R-25, ten proposed decisions), `plan.md` (7 steps, 8 h), `validation.md` and `CHANGELOG.md`. It reuses the BAC-8 capture pipeline and the BAC-9 probe; no contract change is needed (`WEB`, `ARTICLE`, `DWELL`, `SCROLL_DEPTH` already exist in `openapi.yaml`).
+- `OVERVIEW.md`: BAC-49 added to the spec list.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
 
 **Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
