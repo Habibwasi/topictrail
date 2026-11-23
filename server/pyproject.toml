@@ -6,10 +6,16 @@ requires-python = ">=3.12"
 dependencies = [
     "firebase-admin>=7.0,<8",
     "fastapi>=0.115",
+    "google-auth[requests]>=2.30,<3",  # Cloud Tasks REST calls and OIDC checks (BAC-45)
+    "google-cloud-kms>=3.0,<4",
+    "google-crc32c>=1.5,<2",
+    "numpy>=2.1,<3",
+    "onnxruntime>=1.20,<2",
     "psycopg[binary]>=3.2,<4",
     "psycopg-pool>=3.2,<4",
     "uvicorn[standard]>=0.32",
     "tink>=1.16",
+    "tokenizers>=0.20,<1",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +34,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+"app.embedding" = ["e5_centre.f32"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -37,3 +46,4 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["model: needs the real embedding model (set TOPICTRAIL_MODEL_DIR)"]

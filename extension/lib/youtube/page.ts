@@ -51,27 +51,69 @@ export function isLive(video: HTMLVideoElement): boolean {
   );
 }
 
-/** The video title without "(3) " and " - YouTube" (R-11); null if there is none. */
-export function readTitle(doc: Document = document): string | null {
-  const fromTitle = doc.title
+/** `document.title` without "(3) " and " - YouTube"; '' when it is only "YouTube". */
+function titleFromDocument(doc: Document): string {
+  const title = doc.title
     .replace(/^\(\d+\+?\)\s*/, '')
     .replace(/\s*-\s*YouTube\s*$/, '')
     .trim();
-  const heading = doc.querySelector('ytd-watch-metadata h1')?.textContent?.trim() ?? '';
-  const title = fromTitle && fromTitle !== 'YouTube' ? fromTitle : heading;
+  return title === 'YouTube' ? '' : title;
+}
+
+function watchHeading(doc: Document): string {
+  return doc.querySelector('ytd-watch-metadata h1')?.textContent?.trim() ?? '';
+}
+
+/** The video title without "(3) " and " - YouTube" (R-11); null if there is none. */
+export function readTitle(doc: Document = document): string | null {
+  const title = titleFromDocument(doc) || watchHeading(doc);
   return title ? title.slice(0, MAX_TITLE) : null;
 }
 
-/**
- * The meta description, but only if it belongs to `videoId` (R-12). YouTube changes
- * videos without reloading and leaves the first page's meta tags in place, so the
- * description is used only when `og:url` names the same video.
- */
-export function readDescription(videoId: string, doc: Document = document): string | undefined {
+/** Collapses spaces and tabs, keeps line breaks (at most one blank line), cuts to 5000. */
+function cleanDescription(text: string | null | undefined): string | undefined {
+  const clean = (text ?? '')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return clean ? clean.slice(0, MAX_DESCRIPTION) : undefined;
+}
+
+/** The meta description when `og:url` names `videoId` (BAC-72 R-1). */
+function metaDescription(videoId: string, doc: Document): string | undefined {
   const ogUrl = doc.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content ?? '';
   if (youtubeVideoId(ogUrl) !== videoId) return undefined;
-  const text = doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content?.trim();
-  return text ? text.slice(0, MAX_DESCRIPTION) : undefined;
+  return cleanDescription(doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content);
+}
+
+/**
+ * The watch page's description box, only when the page shows it belongs to `videoId`
+ * (BAC-72 R-2): `ytd-watch-flexy[video-id]` names the video and the heading equals the
+ * page title. YouTube can update `video-id` before it redraws the box, so both are needed.
+ * The full text is in `#expanded` once "…more" was clicked, otherwise in the snippet
+ * (seen on YouTube 2026-11-18). Only the text is read, not the views/date line (R-4).
+ */
+function pageDescription(videoId: string, doc: Document): string | undefined {
+  if (doc.location.pathname !== '/watch') return undefined;
+  if (doc.querySelector('ytd-watch-flexy')?.getAttribute('video-id') !== videoId) return undefined;
+  const title = titleFromDocument(doc).replace(/\s+/g, ' ');
+  if (!title || watchHeading(doc).replace(/\s+/g, ' ') !== title) return undefined;
+  const box = doc.querySelector('ytd-watch-metadata #description-inline-expander');
+  return (
+    cleanDescription(box?.querySelector('#expanded yt-attributed-string')?.textContent) ??
+    cleanDescription(box?.querySelector('#attributed-snippet-text')?.textContent)
+  );
+}
+
+/**
+ * The description of `videoId`, or undefined; never another video's (BAC-8 R-12, BAC-72).
+ * YouTube changes videos without reloading and leaves the first page's meta tags in place,
+ * so the meta description is used only when `og:url` names the same video; after in-app
+ * navigation the watch page's own description box is used instead.
+ */
+export function readDescription(videoId: string, doc: Document = document): string | undefined {
+  return metaDescription(videoId, doc) ?? pageDescription(videoId, doc);
 }
 
 /** Calls `cb` when YouTube moves to another page without reloading (R-9). */
