@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-45: PR #48 review fixes and merge of `main`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #48 conflicted with `main` (BAC-9 and the dashboard fix), and Copilot's review found four bugs in the embeddings job.
+
+**What changed:** Merged `main` (this changelog kept both entry sets). Fixed: long descriptions are chunked to their end, the overlap never starts inside a long word (`chunker-2`, so stored chunks are rebuilt), the upload refuses blank titles (`docs/design/api/openapi.yaml`), and items the job can never embed are marked so the sweep skips them (migration `004`, `content_items.embeddingSkippedVersion`, added to the data schema diagram as storage-only). Details in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
 ## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
 
 **Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
@@ -34,6 +42,26 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-16 — BAC-45: throughput with the database
+
+**Who:** Habib (with Claude Code).
+
+**Why:** It was the last unticked item in BAC-45's definition of done.
+
+**What changed:** `server/scripts/bench_embeddings.py --database` times the real job, database included, with one synthetic user that is deleted afterwards. In Docker on the laptop: 848–950 items/min on all threads and 393 items/min on 1 thread. The database adds about 6–9 ms per item. Recorded in `docs/specs/BAC-45-chunking-and-embeddings/validation.md` §4, with detail in that feature's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-16 — BAC-45: the API container logs job lines
+
+**Who:** Habib (with Claude Code).
+
+**Why:** The app's INFO logs (job names, outcomes, counts) never reached the container log, because only uvicorn's loggers were configured. Manual check M3 relies on them.
+
+**What changed:** `server/logging.json` (new) and `server/Dockerfile` start uvicorn with that log config. New test `server/tests/test_logging_config.py`. BAC-45 manual checks M1–M5 were then run in Docker with real sign-in from the extension, and all passed (`docs/specs/BAC-45-chunking-and-embeddings/validation.md` §4). Detail in `docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
@@ -42,6 +70,35 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** Kept both sets of changelog entries when merging `main`.
 
+## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
+
+**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+
+**Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - `ContentChunk` gains `textOrigin: TITLE | DESCRIPTION` (Decision 6: it is part of the API's `matchedChunk`).
+  - The background-work note says embedding jobs are queued after the upload commits, through Cloud Tasks in production and a worker thread in development.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`, `content_chunks`:
+  - The unique keys are `(userId, contentItemId, position)` and `(userId, id)`.
+  - `contentFingerprint` is marked as an HMAC under the user's key.
+  - `embeddingBin` is taken after subtracting a fixed centre vector.
+- `server/README.md`: a section on chunks, embeddings, the job queue and their environment variables.
+- `server/Dockerfile` bakes in the model at build time, with each file's SHA-256 checked.
+- `compose.yaml` sets the local queue.
+- `.github/workflows/ci.yml`: the smoke test checks for `content_chunks` and loads the model inside the image with networking switched off.
+- `OVERVIEW.md` to-dos: what BAC-54 and BAC-56 need from this work.
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
+
+**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+
+**Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
+
+**What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
 ## 2026-11-15 — BAC-43: NFR-8 date-range wording
 
 **Who:** Habib (with Claude Code); Samuel reviews in pull request #50.

@@ -16,6 +16,7 @@ services:
       retries: 20
   api:
     build: ./server
+    image: topictrail-api:local  # a fixed name, so CI can run the built image directly
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -23,5 +24,6 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL using the local database credentials}
+      TOPICTRAIL_JOB_QUEUE: local  # BAC-45: embed jobs run on a thread in this container
 volumes:
   topictrail_pg:
