@@ -37,7 +37,7 @@ docs/design/api/openapi.yaml          # R-19: q/topicId notes (Decision 3)
 
 ### Step 2 – Query parameters, test first (1 h)
 
-Query parameters declared one by one on the route in `browse_routes.py` (as built; a query model would report `from` ≥ `to` at location `query` instead of `query.from`): `q`, `mode` (enum), `from` (alias, `AwareDatetime`), `to` (`AwareDatetime`), `contentType` (enum), `topicId` (UUID), `limit` (1–100, default 25), `cursor` (string). The route rejects `from` ≥ `to` at `query.from`. The route raises the R-8 `422` for `q` or `topicId` (location `query.q` / `query.topicId`, fixed message), never echoing the value. Checks that the existing problem handler turns query errors into `query.<name>` locations without the value. (R-2, R-4, R-5, R-8, R-16)
+Query parameters declared one by one on the route in `browse_routes.py` (as built; a query model would report `from` ≥ `to` at location `query` instead of `query.from`): `q`, `mode` (enum), `from` (alias, `AwareDatetime`), `to` (`AwareDatetime`), `contentType` (enum), `topicId` (UUID), `limit` (1–100, default 25), `cursor` (string). The route converts `from` and `to` to UTC, turning an `OverflowError` into a `422`, and rejects values outside `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]` (location `query.from` / `query.to`, fixed message "Date out of range"); it then rejects `from` ≥ `to` at `query.from`. The repository only ever receives UTC values inside those bounds, so psycopg can't overflow either. The route raises the R-8 `422` for `q` or `topicId` (location `query.q` / `query.topicId`, fixed message), never echoing the value. Checks that the existing problem handler turns query errors into `query.<name>` locations without the value. (R-2, R-4, R-5, R-8, R-16)
 
 ### Step 3 – Migration and repository, test first against PostgreSQL (2 h)
 
@@ -51,12 +51,12 @@ Query parameters declared one by one on the route in `browse_routes.py` (as buil
 ### Step 4 – Service, test first (2 h)
 
 `services/search_service.py`:
-- `list_items(conn, user_id, query, cipher_factory) -> (items_json, next_cursor)`: decodes `cursor`, calls `list_page` with `limit + 1`, sets `nextCursor` from the `limit`-th row if a `limit + 1`-th exists. Opens the cipher through `cipher_factory` only if the page has rows (R-11). Decrypts `source_url` and `title` with `table="content_items"`, the row's ID and the field name used at upload (BAC-33).
+- `list_items(conn, user_id, query, cipher_factory) -> (items_json, next_cursor)`: decodes `cursor`, calls `list_page` with `limit + 1`, sets `nextCursor` from the `limit`-th row if a `limit + 1`-th exists. Opens the cipher through `cipher_factory` only if the page has rows (R-11). Decrypts with `table="content_items"`, `row_id` = the row's ID and the same `field` literals that `sync_service._store` seals with at upload (BAC-33): `"source_url"` and `"title"` here, `"description"` in `get_item`. The three literals are module constants in `search_service.py`, and a test decrypts rows uploaded through `POST /v1/sync/items`, so a mismatch fails that test instead of answering R-14's `500` on every row.
 - `get_item(conn, user_id, item_id, cipher_factory) -> item_json`: `ApiError(404, NOT_FOUND)` before opening the cipher when the row is missing (R-10); otherwise also decrypts `description`.
 - The service returns `BrowsedItem` (row plus plaintext); `item_json(item, *, with_description)` in `browse_routes.py` builds the JSON: R-7 fields, `rfc3339()` times (imported from `routes.py`, kept where it is), rounded score (R-12).
 - `DecryptionError` → log `outcome=decrypt_failed operation=<op> item=<id>` at error level, then `ApiError(500, INTERNAL)` (R-14, Decision 4).
 
-Each page is one `SELECT`, so it comes from one snapshot without an explicit transaction. (R-6)
+Each endpoint runs a single `SELECT`, which sees one snapshot by itself; no explicit transaction is needed. Paging stability (R-6) comes from the keyset cursor, not from a snapshot spanning pages.
 
 ### Step 5 – Routes and contract (1.5 h)
 
@@ -65,6 +65,8 @@ Each page is one `SELECT`, so it comes from one snapshot without an explicit tra
 `openapi.yaml`:
 - `from`/`to` keep their rule ("captured at or after" / "captured before", meaning `capturedAt`); add "Same rule as deleting by date range" to both.
 - `q`: "Not available yet: answered with `422` until BAC-55." `topicId`: "Not available yet: answered with `422` until BAC-57."
+- `getItem`: add a `'422'` response (the contract's existing validation-error response) for a path that isn't a UUID (R-10).
+- `from`/`to`: add "Between 1970-01-01T00:00:00Z and 9999-01-01T00:00:00Z." (R-4)
 - Lint with the CI command. (R-19)
 
 Contract tests: a real list response and a real get response validate against `ItemPage` and `ContentItem`. (R-7, R-9, R-19)

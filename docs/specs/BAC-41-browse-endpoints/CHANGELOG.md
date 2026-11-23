@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-11-23 — Code: `from`/`to` date bounds (PR #57 review)
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #57.
+
+**Why:** The review found that R-4's bounds, added to the spec in PR #56, weren't implemented: `browse_routes.py` passed the raw `AwareDatetime` values to `list_page`, so an extreme offset could overflow and answer `500`.
+
+**What changed:** `browse_routes.py` gets `_utc_in_bounds(value, name)`: converts to UTC (an `OverflowError` becomes the `422`) and rejects values outside `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]` at `query.from` / `query.to` with the fixed message "Date out of range", before the `from` ≥ `to` check. Still route parameters, not a `BrowseQuery` model (plan step 2 says why). `openapi.yaml` states the bounds on `from` and `to`. Tests in `test_browse_query.py` for each edge from `validation.md`.
+
 ## 2026-11-23 — Merged `main`; migration renumbered to 005
 
 **Who:** Habib (with Claude Code).
@@ -9,6 +17,14 @@ Newest first.
 **Why:** PR #57 conflicted with `main`, which now has BAC-43 (delete endpoints), BAC-45 (`004_embedding_skipped`), BAC-54 (`create_app`, no-store) and BAC-72.
 
 **What changed:** Merged `origin/main`. `main.py` keeps `create_app()` and registers the browse router after the privacy router; `repo/items.py`, `test_api_contract.py` and `test_migrations.py` keep both sides. The migration is now `005_items_browse_index` (`004` is taken on `main`); `plan.md` follows. BAC-45's two downgrade tests step down to a named version (`down_through`) instead of assuming their migration is the newest. The deployed database recorded the index as `004_items_browse_index`, so it needs a one-time `schema_migrations` fix before the next deploy.
+
+## 2026-11-23 — Review fixes (PR #56)
+
+**Who:** Habib (with Claude Code), after Samuel's review.
+
+**Why:** Samuel requested changes: the contract lacked `422` on `getItem`, extreme `from`/`to` values could answer `500`, and the associated-data field names weren't stated.
+
+**What changed:** Requirement: R-4 bounds `from`/`to` to `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]` after UTC conversion (outside, or not convertible, is `422`); R-19 includes `422` on `getItem`; "What the request missed" items 9 and 10. Plan: step 2 converts to UTC and checks the bounds; step 4 names the `field` literals (`source_url`, `title`, `description`, as in `sync_service._store`); the "read-only transaction, one snapshot" line replaced by what actually holds (one `SELECT` per endpoint; paging stability comes from the cursor); step 5 adds `422` to `getItem` and the bounds to `from`/`to` in `openapi.yaml`. Validation: bounds tests, the `422` checked against the contract, and the done-list says the spec's top-level changelog entry already exists.
 
 ## 2026-11-17 — Trial merge with the integration branch
 
@@ -45,6 +61,7 @@ Newest first.
 **Checks (Windows laptop, PostgreSQL 16 in Docker):** `ruff check` and `ruff format --check` clean. `pytest`: 215 passed, 2 failed; the 2 are the `test_crypto_kek.py` file-permission tests that fail the same way on unchanged code on Windows. Redocly lint of `openapi.yaml`: valid.
 
 **Still open:** R-13 (`no-store`) and the `503` part of R-16 need BAC-54's `no_store.py` and BAC-47's key-service error, which aren't on `main`. Their tests are in `test_browse_pg.py` and skip until that code is on the branch; they run after merging into `habib/bac-54-integration`. Found on the way: the shared `server/.venv` is an editable install of the main checkout, so modules this branch lacks were imported from whatever branch that checkout had. This worktree now has its own `.venv` (ignored by git); the counts above are from it. Manual checks M1 to M8.
+
 
 ## 2026-11-17 — Decision 1 changed: first capture only, in the list and the range delete
 

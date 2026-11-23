@@ -3,6 +3,7 @@
 Kept apart from `routes.py` so keyword search (BAC-55) can extend this file alone (R-18).
 """
 
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -27,6 +28,25 @@ User = Annotated[UserRow, Depends(current_user)]
 Conn = Annotated[psycopg.Connection, Depends(get_conn)]
 Kek = Annotated[KeyEncryptionKeys, Depends(get_kek)]
 Mode = Literal["KEYWORD", "SEMANTIC", "HYBRID"]
+
+# R-4: `from` and `to` must lie in this range once converted to UTC. Outside it, or when the
+# conversion itself overflows (e.g. `9999-12-31T23:00:00-12:00`), the request is a `422`,
+# never a `500` from Python or psycopg.
+EARLIEST = datetime(1970, 1, 1, tzinfo=UTC)
+LATEST = datetime(9999, 1, 1, tzinfo=UTC)
+
+
+def _utc_in_bounds(value: datetime | None, name: str) -> datetime | None:
+    """`value` in UTC, or a `422` at `query.<name>` with a fixed message (never the value)."""
+    if value is None:
+        return None
+    try:
+        utc = value.astimezone(UTC)
+    except OverflowError:
+        utc = None
+    if utc is None or not EARLIEST <= utc <= LATEST:
+        raise validation_error(("query", name), "Date out of range")
+    return utc
 
 
 def item_json(item: BrowsedItem, *, with_description: bool) -> dict[str, Any]:
@@ -68,6 +88,9 @@ def search_items(
         raise validation_error(("query", "q"), "Search is not available yet")
     if topic_id is not None:
         raise validation_error(("query", "topicId"), "Topics are not available yet")
+    # Bounds first: comparing two aware values with extreme offsets can overflow as well.
+    from_ = _utc_in_bounds(from_, "from")
+    to = _utc_in_bounds(to, "to")
     if from_ is not None and to is not None and from_ >= to:
         raise validation_error(("query", "from"), "from must be earlier than to")
     page, next_cursor = search_service.list_items(

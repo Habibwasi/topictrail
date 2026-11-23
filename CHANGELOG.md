@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #57.
+
+**Why:** The spec fix agreed in PR #56 (R-4: `from`/`to` converted to UTC and bounded to `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]`) wasn't in the code, so an extreme offset date-time could still overflow and answer `500`.
+
+**What changed:** `server/app/api/browse_routes.py` converts `from` and `to` to UTC and answers `422` at `query.from` / `query.to` with the fixed message "Date out of range" when a value overflows or lies outside the bounds. `openapi.yaml` states the bounds. New tests from `validation.md`. Details in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — BAC-41 code: merged `main`, migration renumbered to 005
 
 **Who:** Habib (with Claude Code).
@@ -11,6 +23,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** PR #57 conflicted with `main` (BAC-43, BAC-45, BAC-54, BAC-72 had landed), and `004` is now taken by `004_embedding_skipped`.
 
 **What changed:** Conflicts resolved keeping both sides (`main.py`, `repo/items.py`, two test files, `OVERVIEW.md`, this file). The browse index migration is now `005_items_browse_index`; BAC-45's downgrade tests step down to a named version. The production database recorded it as `004_items_browse_index` and needs a one-time fix before the next deploy. Details in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-41 spec: review fixes
+
+**Who:** Habib (with Claude Code), after Samuel's review of PR #56.
+
+**Why:** The review found three gaps: no `422` on `getItem` in the contract, `from`/`to` values that overflow and answer `500`, and associated-data field names that weren't stated.
+
+**What changed:** `docs/specs/BAC-41-browse-endpoints/`: `from`/`to` must lie between 1970-01-01 and 9999-01-01 UTC (else `422`); the code pull request adds `422` to `getItem` in `openapi.yaml`; the plan names the `field` literals used at upload; the snapshot claim is corrected; validation gains the matching tests. Details in the spec's `CHANGELOG.md`.
 
 **Backup:** Git history.
 
@@ -33,6 +57,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+
 ## 2026-11-17 — BAC-41: browse endpoints (code)
 
 **Who:** Habib (with Claude Code).
@@ -42,6 +67,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `GET /v1/items` (newest first by first capture, cursor paging, `from`/`to` on `capturedAt`, `contentType`; `q` and `topicId` answer `422` for now) and `GET /v1/items/{itemId}` (with the description; another user's item is `404`). New `server/app/api/browse_routes.py`, `server/app/services/search_service.py`, `server/app/browse_cursor.py`, migration `004_items_browse_index`, 50 new tests. `openapi.yaml` notes for `q`, `topicId`, `from` and `to`; `server/README.md` section. Details and test results in `docs/specs/BAC-41-browse-endpoints/CHANGELOG.md`.
 
 **Backup:** Git history.
+
+---
 
 ## 2026-11-17 — BAC-41 spec: browse endpoints (list items, get one item)
 

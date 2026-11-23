@@ -34,6 +34,8 @@ Must never happen: one user seeing another user's item, or learning that it exis
 6. **One broken row must not be invisible.** A row that fails decryption means a bug or a key mix-up. The answer must say so without the ciphertext or plaintext ending up anywhere (Decision 4, R-14).
 7. **An empty page needs no key.** Opening the cipher unwraps the user's key through Cloud KMS; a user with no items (or a page past the end) shouldn't pay that call (R-11).
 8. **Migration numbers collide.** `003` is used by both BAC-42 (`003_account_deletion`) and BAC-45 (`003_content_chunks`) on open branches. This spec's index takes the next free number when the code is merged (plan risk table).
+9. **The contract lacks `422` on `getItem`.** R-10 answers a path that isn't a UUID with `422`, and FastAPI does so anyway, but `openapi.yaml` lists only `200`, `401` and `404` for `getItem`. The code pull request adds `422` there (R-19).
+10. **Extreme dates can crash the request.** An offset date-time such as `9999-12-31T23:00:00-12:00` is valid RFC 3339 but overflows when converted to UTC (or when psycopg sends it), which would answer `500` instead of `422`. `from` and `to` get bounds (R-4).
 
 ## 3. In scope
 
@@ -63,7 +65,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 - **R-1** Without `q`, answers `200` with an `ItemPage` of the caller's items, ordered by `capturedAt` descending and then `id` descending (a fixed tie-break, so items captured in the same microsecond keep one order).
 - **R-2** `limit` is 1 to 100, default 25; anything else is `422 VALIDATION_FAILED`. A page holds at most `limit` items.
 - **R-3** `nextCursor` is set when more items follow and `null` on the last page. It is opaque to clients: the server encodes the last item's `(captured_at, id)` with a version prefix. A cursor the server can't decode is `422 VALIDATION_FAILED`.
-- **R-4** `from` and `to` are RFC 3339 date-times with an offset; a date-time without one, or `from` ≥ `to`, is `422`. Either may be given alone. The range is half-open: `from` inclusive, `to` exclusive. Only the first capture is matched (Decision 1): an item is in the range if its `capturedAt`, the date the list shows and sorts by, falls in `[from, to)`. BAC-43's date-range delete uses the same rule, so a range lists exactly the items that deleting it removes.
+- **R-4** `from` and `to` are RFC 3339 date-times with an offset; a date-time without one, or `from` ≥ `to`, is `422`. Each, converted to UTC, must lie in `[1970-01-01T00:00:00Z, 9999-01-01T00:00:00Z]`; a value outside that range, or one that can't be converted to UTC, is `422` at `query.from` / `query.to` with a fixed message that doesn't repeat the value. Either may be given alone. The range is half-open: `from` inclusive, `to` exclusive. Only the first capture is matched (Decision 1): an item is in the range if its `capturedAt`, the date the list shows and sorts by, falls in `[from, to)`. BAC-43's date-range delete uses the same rule, so a range lists exactly the items that deleting it removes.
 - **R-5** `contentType` (`VIDEO` or `ARTICLE`) keeps only items of that type; any other value is `422`.
 - **R-6** Paging is stable: if nothing is uploaded or deleted between requests, following `nextCursor` with the same filters returns every matching item exactly once, in the R-1 order. Items uploaded meanwhile appear on the first page of a new listing, not in the middle of an old one.
 - **R-7** List items carry `id`, `platform`, `platformItemId`, `sourceUrl`, `title`, `contentType`, `engagementScore`, `capturedAt`, `lastCapturedAt`. They leave out `description` (contract), `score` and `matchedChunk` (no `q`), and `topicIds` (Decision 5).
@@ -90,7 +92,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 
 - **R-17** A migration adds the index `content_items (user_id, captured_at DESC, id DESC)`, with a down migration that drops it.
 - **R-18** Routes in a new module `app/api/browse_routes.py` (so BAC-55 can extend it without touching sync or delete routes); query rules in `app/services/search_service.py` (`SearchService` in the class diagram); SQL in `app/repo/items.py`; the cursor in its own small module `app/browse_cursor.py`.
-- **R-19** `openapi.yaml` matches the endpoints after Decision 3; CI's OpenAPI lint passes.
+- **R-19** `openapi.yaml` matches the endpoints after Decision 3, including `422` on `getItem` (R-10); CI's OpenAPI lint passes.
 - **R-20** Lint (`ruff`), tests (including the PostgreSQL job) and the dashboard build pass in CI.
 
 ## 6. Decisions (agreed 2026-11-17)

@@ -315,10 +315,14 @@ paths:
           description: |
             Only items first captured (`capturedAt`) at or after this time. Same rule as
             deleting by date range, so a range lists exactly what deleting it removes.
+            Converted to UTC, it must lie between `1970-01-01T00:00:00Z` and
+            `9999-01-01T00:00:00Z`; otherwise `422`.
           schema: { type: string, format: date-time }
         - name: to
           in: query
-          description: Only items first captured (`capturedAt`) before this time. `from` must be earlier.
+          description: |
+            Only items first captured (`capturedAt`) before this time. `from` must be earlier.
+            Same UTC range as `from`; otherwise `422`.
           schema: { type: string, format: date-time }
         - name: contentType
           in: query
@@ -355,6 +359,7 @@ paths:
               schema: { $ref: '#/components/schemas/ContentItem' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
     delete:
       tags: [Privacy]
       operationId: deleteItem
