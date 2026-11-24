@@ -1,6 +1,7 @@
-// EngagementDetector (class diagram v3): the BAC-7 watch-ratio rule for videos.
-// Plain TypeScript, no DOM or browser API (BAC-8 R-16).
+// EngagementDetector (class diagram v3): the BAC-7 watch-ratio rule for videos and the
+// dwell-and-scroll rule for web pages. Plain TypeScript, no DOM or browser API (BAC-8 R-16).
 import type { CaptureFields, EngagementEventInput } from './types';
+import { PROVISIONAL_RULE } from './webpage/engagementProbe';
 
 export const WATCH_RATIO_RULE = 'watch-ratio-v1';
 
@@ -108,5 +109,67 @@ export function buildVideoItem(c: VideoCapture): CaptureFields {
     contentType: 'VIDEO',
     capturedAt: occurredAt,
     events: [event],
+  };
+}
+
+// ---- Web pages (BAC-49) ----
+
+/** BAC-7 R-8 `web-dwell-scroll-v1`, taken from the probe so there is one source (R-7, R-18). */
+export const WEB_DWELL_SCROLL_RULE: Readonly<{ version: string; minimumDwellSeconds: number; minimumScrollDepth: number }> =
+  Object.freeze({
+    version: PROVISIONAL_RULE.version,
+    minimumDwellSeconds: PROVISIONAL_RULE.minimumDwellSeconds,
+    minimumScrollDepth: PROVISIONAL_RULE.minimumScrollDepth,
+  });
+
+/** At least 30 s of active dwell and 25 % scroll depth (R-7, R-18). */
+export function isArticleEngaged(activeDwellSeconds: number, scrollDepthRatio: number): boolean {
+  return (
+    Number.isFinite(activeDwellSeconds) &&
+    Number.isFinite(scrollDepthRatio) &&
+    scrollDepthRatio <= 1 &&
+    activeDwellSeconds >= WEB_DWELL_SCROLL_RULE.minimumDwellSeconds &&
+    scrollDepthRatio >= WEB_DWELL_SCROLL_RULE.minimumScrollDepth
+  );
+}
+
+export interface ArticleCapture {
+  sourceUrl: string;
+  title: string;
+  description?: string;
+  activeDwellSeconds: number;
+  scrollDepthRatio: number;
+  at: Date;
+}
+
+/** The queued item for a qualifying web page: `DWELL` and `SCROLL_DEPTH` (R-12). */
+export function buildArticleItem(c: ArticleCapture): CaptureFields {
+  const occurredAt = c.at.toISOString();
+  const ruleVersion = WEB_DWELL_SCROLL_RULE.version;
+  return {
+    platform: 'WEB',
+    sourceUrl: c.sourceUrl,
+    title: c.title,
+    ...(c.description ? { description: c.description } : {}),
+    contentType: 'ARTICLE',
+    capturedAt: occurredAt,
+    events: [
+      {
+        occurredAt,
+        metric: 'DWELL',
+        observedValue: c.activeDwellSeconds,
+        thresholdValue: WEB_DWELL_SCROLL_RULE.minimumDwellSeconds,
+        ruleVersion,
+        activeDwellSeconds: c.activeDwellSeconds,
+      },
+      {
+        occurredAt,
+        metric: 'SCROLL_DEPTH',
+        observedValue: c.scrollDepthRatio,
+        thresholdValue: WEB_DWELL_SCROLL_RULE.minimumScrollDepth,
+        ruleVersion,
+        scrollDepthRatio: c.scrollDepthRatio,
+      },
+    ],
   };
 }

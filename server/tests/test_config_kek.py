@@ -19,7 +19,7 @@ from app.crypto import (
     gcp_kms,
 )
 from app.main import app, lifespan
-from app.repo import users
+from app.repo import deleted_identities, users
 
 RING = "projects/tt-test/locations/europe-west1/keyRings/topictrail-test"
 
@@ -126,7 +126,9 @@ class _Conn:
 def test_lost_race_with_kms_down_logs_the_orphaned_key(monkeypatch, tmp_path, caplog):
     identity = FirebaseIdentity(uid="u1", issuer="iss", email="a@example.test", email_verified=True)
     monkeypatch.setattr(users, "find_by_identity", lambda *a: None)
-    monkeypatch.setattr(users, "insert_user", lambda *a: False)  # another request won
+    monkeypatch.setattr(deleted_identities, "exists", lambda *a: False)  # not deleted (BAC-42)
+    monkeypatch.setattr(deleted_identities, "lock", lambda *a: None)
+    monkeypatch.setattr(users, "insert_user", lambda *a: None)  # another request won
     kek = _DownOnDestroy(tmp_path / "keys")
     with pytest.raises(KeyServiceUnavailableError):
         accounts.get_or_create_user(_Conn(), kek, identity)

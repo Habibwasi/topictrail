@@ -1,7 +1,7 @@
 import { AuthNotConfigured, createAuth, type AuthBackend } from '../lib/auth';
 import { refreshBadge } from '../lib/badge';
-import { handleCapture, isCaptureRequest, isYouTubeSender } from '../lib/captureHandler';
-import { loadConfig, type AppConfig } from '../lib/config';
+import { handleCapture, isCaptureRequest, isSenderAllowed } from '../lib/captureHandler';
+import { loadConfig, ownOrigins, type AppConfig } from '../lib/config';
 import { createDevTokenBackend } from '../lib/devTokenBackend';
 import { ExtensionStorage } from '../lib/extensionStorage';
 import { createFirebaseBackend } from '../lib/firebaseBackend';
@@ -46,6 +46,7 @@ export default defineBackground(() => {
   const config = safeConfig();
   const auth = createAuth(createBackend(config));
   const apiBaseUrl = config.apiBaseUrl;
+  const captureContext = { ownOrigins: ownOrigins() };
 
   const scheduler = createSyncScheduler({
     now: () => Date.now(),
@@ -125,11 +126,13 @@ export default defineBackground(() => {
 
   browser.runtime.onMessage.addListener((request: unknown, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id) return false;
-    // Messages from a tab come from the YouTube content script and may only capture (BAC-8 R-14).
+    // Messages from a tab come from a content script and may only capture (BAC-8 R-14). Article
+    // messages must come from the article script, video messages from www.youtube.com (BAC-49 R-17).
     if (sender.tab) {
-      if (!isCaptureRequest(request) || !isYouTubeSender(sender, browser.runtime.id)) return false;
+      if (!isCaptureRequest(request) || !isSenderAllowed(request, sender, browser.runtime.id)) return false;
+      const context = { ...captureContext, senderOrigin: new URL(sender.url!).origin };
       // Wait for the session restore: capture must not run against a not-yet-restored account.
-      void ready.then(() => handleCapture(request)).then(sendResponse, () => sendResponse(null));
+      void ready.then(() => handleCapture(request, context)).then(sendResponse, () => sendResponse(null));
       return true;
     }
     void handle(request as BackgroundRequest).then(sendResponse, () =>

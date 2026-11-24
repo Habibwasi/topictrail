@@ -36,6 +36,9 @@ export default defineConfig({
       ...(apiPermission ? { host_permissions: [apiPermission] } : {}),
       // A fixed key keeps the extension ID, and so the OAuth redirect URI, stable.
       ...(key ? { key } : {}),
+      // BAC-49 R-5: capture never runs in an incognito window; the background also refuses
+      // incognito senders, so a port of this check is not the only barrier.
+      incognito: 'not_allowed',
     };
   },
 });
