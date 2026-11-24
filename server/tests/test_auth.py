@@ -89,8 +89,8 @@ def test_verifier_uses_admin_sdk_project_and_revocation_check(monkeypatch):
         initialize_calls.append((options, name))
         return fake_app
 
-    def verify_id_token(token, *, app, check_revoked):
-        verify_calls.append((token, app, check_revoked))
+    def verify_id_token(token, *, app, check_revoked, clock_skew_seconds):
+        verify_calls.append((token, app, check_revoked, clock_skew_seconds))
         return {"uid": "verified-user", "iss": "https://securetoken.google.com/expected-project"}
 
     import firebase_admin.auth
@@ -105,7 +105,7 @@ def test_verifier_uses_admin_sdk_project_and_revocation_check(monkeypatch):
 
     assert claims["uid"] == "verified-user"
     assert initialize_calls == [({"projectId": "expected-project"}, "topictrail-api-auth")]
-    assert verify_calls == [("signed-token", fake_app, True)]
+    assert verify_calls == [("signed-token", fake_app, True, 10)]
 
 
 def test_admin_sdk_token_rejection_becomes_authentication_failure(monkeypatch):
