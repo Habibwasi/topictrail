@@ -4,6 +4,31 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-59: spec review fixes (extension respects a dashboard withdrawal)
+
+**Who:** Habib.
+
+**Why:** PR #61 review found that withdrawing consent in the dashboard wouldn't hold: the extension never reads the server's consent, keeps its queue, and re-sends its consent after a `403`, which reverses the withdrawal. An offline pause choice in the extension also overwrote a later dashboard change.
+
+**What changed:**
+- `docs/specs/BAC-59-dashboard-privacy-settings/`: new R-22 to R-24 (extension changes, now in this issue's scope, +2 h) and R-25 (list reload keeps the stale-response guard); host parsing, singular message and site order made exact; plan step 7 and the matching tests and manual checks (M4 rewritten, M16 to M18 added; a stale resume from the extension can never undo a pause, and a pause applied over a dashboard change is shown in the popup); feature `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-23 — BAC-59: spec for the dashboard privacy settings
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Linear BAC-59 (pause, excluded sites, delete, export and delete account from the dashboard). Spec-driven: agreed before code. The settings, consent and delete endpoints it uses (BAC-33, BAC-43) are merged.
+
+**What changed:**
+- New `docs/specs/BAC-59-dashboard-privacy-settings/` with `requirement.md` (R-1 to R-21, ten proposed decisions, three open questions), `plan.md` (8 steps, 8 h), `validation.md` and `CHANGELOG.md`.
+- Proposed: the page renders only what the server returns (no optimistic updates); export and account deletion are shown disabled until BAC-44 and BAC-42 (PR #52) merge, and their behaviour is added to the spec then; the per-item delete button waits for `GET /v1/items` (BAC-41) for its manual check. No contract change.
+- Open question for Habib: pausing doesn't raise `archiveGeneration`, so items the extension captures before it sees a dashboard pause (up to 5 minutes) are uploaded after resume.
+- `OVERVIEW.md`: BAC-59 added to the spec list; that open question added to the to-dos.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — BAC-49: manual checks M1–M15 passed
 
 **Who:** Habib.
