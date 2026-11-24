@@ -86,7 +86,7 @@ Must never happen:
 ### Modes and comparison (FR-5)
 
 - **R-11** All three modes go through one function, `SearchService.search(user_id, q, mode, filters, limit, cursor)`, that builds the candidate set (R-3), asks the mode's ranker for a ranked item list, and then does the same paging, decryption and response building for every mode. `mode` changes only which ranker runs.
-- **R-12** A ranker takes the request context (connection, cipher, user id, `q`, filters, `depth`) and returns at most `depth` `RankedItem(item_id, score, matched_chunk | None)`, best first, ties by item id, containing only item ids from the candidate set. `depth` is `MAX_RESULTS` for every mode. BAC-55 implements `keyword_rank` against this interface; the semantic ranker is `semantic_rank`.
+- **R-12** A ranker takes the request context (connection, cipher, user id, `q`, filters, `depth`) and returns at most `depth` `RankedItem(item_id, score, matched_chunk | None)`, best first, ties by item id, containing only item ids from the candidate set. `depth` is `MAX_RESULTS` for every mode. BAC-55 implements `keyword_rank` against this interface; the semantic ranker is `semantic_rank`. `keyword_rank` may return `matched_chunk` `None`, or the chunk its words matched (*agreed by Habib, 2026-11-24*).
 - **R-13** `fuse_rrf(rankings, k=60)` (*proposed*) combines ranked lists by Reciprocal Rank Fusion: an item's score is the sum of `1 / (k + rank)` over the lists it appears in (rank from 1). Ties by item id. `search` cuts the fused list to `depth` (R-12), so `HYBRID` never holds more than `MAX_RESULTS` items. `matchedChunk` comes from the semantic list when the item is in it. It is a pure function with unit tests now; `HYBRID` = `fuse_rrf([keyword_rank, semantic_rank])` once BAC-55 exists.
 - **R-14** `score` keeps the contract's meaning (higher is better, comparable only within one response). The evaluation compares modes by rank metrics, never by raw scores across modes.
 
@@ -110,7 +110,7 @@ Must never happen:
 
 ## 6. Decisions (proposed, for review)
 
-Proposed by Samuel; Habib reviews in the spec PR. Decisions 1 and 2 touch BAC-55 and BAC-41, which are Habib's, so they need his agreement before code. Habib agreed Decisions 1 and 2 on 2026-11-24; the R-12 interface is still open.
+Proposed by Samuel; Habib reviews in the spec PR. Decisions 1 and 2 touch BAC-55 and BAC-41, which are Habib's, so they need his agreement before code. Habib agreed Decisions 1 and 2 and the R-12 interface on 2026-11-24.
 
 1. **`HYBRID` and `KEYWORD` answer `422` until BAC-55 merges** (R-2), while RRF fusion and the ranker interface are built and tested now (R-12, R-13). Switching `HYBRID` on is then one line plus tests. Rejected: `HYBRID` falls back to semantic alone while keyword is missing. That would give two modes with identical results under different names and make FR-5's comparison meaningless without anyone noticing. Rejected: BAC-56 builds a minimal keyword ranker itself. That duplicates BAC-55, which has its own assignee. *Agreed by Habib, 2026-11-24.*
 2. **A search without `mode` is `422` until BAC-55** (R-2), because the contract's default is `HYBRID`. Callers (the dashboard, the evaluation script) send `mode=SEMANTIC` explicitly in the meantime. Rejected: treat a missing `mode` as `SEMANTIC` for now. It is friendlier, but the same URL would change meaning when BAC-55 lands, and results recorded before and after couldn't be told apart. *Agreed by Habib, 2026-11-24.*

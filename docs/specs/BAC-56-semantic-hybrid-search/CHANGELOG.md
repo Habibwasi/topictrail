@@ -1,12 +1,12 @@
 # BAC-56 – Semantic and hybrid search: change log
 
-## 2026-11-24 — Review fixes (PR #64), Decisions 1 and 2 agreed
+## 2026-11-24 — Review fixes (PR #64), Decisions 1 and 2 and the R-12 interface agreed
 
-**Who:** Habib (with Claude Code), on Samuel's PR #64.
+**Who:** Habib, on Samuel's PR #64.
 
 **Why:** Review of the spec. BAC-41 (#56, #57) merged on 2026-11-23, so the "not merged yet" lines were out of date. Step 1 keeps the best `K` chunks, not items, so a search could end below `MAX_RESULTS` without the spec saying so. The fused `HYBRID` list had no length limit. R-2 replaces BAC-41 R-8 for `q`, but only BAC-45's spec was due a note.
 
-**What changed:** `requirement.md`: BAC-41 marked merged; R-9 says a search can return fewer than `MAX_RESULTS` items; R-13 cuts the fused list to `depth`; R-22 also records the distinct items the `K` candidates reach; Decisions 1 and 2 marked agreed (the R-12 interface is still open). `plan.md`: BAC-41 merged, its risk row removed, `items.find_by_ids` is new, step 7 records items reached, step 8 adds a BAC-41 R-8 note. `validation.md`: a test for results ending below `MAX_RESULTS`, an "after BAC-55" test for the `HYBRID` length, an "Items reached" column in §4, the BAC-41 note in the definition of done.
+**What changed:** `requirement.md`: BAC-41 marked merged; R-9 says a search can return fewer than `MAX_RESULTS` items; R-13 cuts the fused list to `depth`; R-22 also records the distinct items the `K` candidates reach; Decisions 1 and 2 and the R-12 interface marked agreed. `validation.md` definition of done: decisions ticked. `plan.md`: BAC-41 merged, its risk row removed, `items.find_by_ids` is new, step 7 records items reached, step 8 adds a BAC-41 R-8 note. `validation.md`: a test for results ending below `MAX_RESULTS`, an "after BAC-55" test for the `HYBRID` length, an "Items reached" column in §4, the BAC-41 note in the definition of done.
 
 ## 2026-11-23 — Spec first written
 

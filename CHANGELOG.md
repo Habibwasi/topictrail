@@ -4,13 +4,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-24 — BAC-56 spec: review fixes, Decisions 1 and 2 agreed
+## 2026-11-24 — BAC-56 spec: review fixes, Decisions 1 and 2 and the ranker interface agreed
 
-**Who:** Habib (with Claude Code), on Samuel's PR #64.
+**Who:** Habib, on Samuel's PR #64.
 
 **Why:** Review of the BAC-56 spec: BAC-41 had merged since it was written, results could end below `MAX_RESULTS` without the spec saying so, the fused `HYBRID` list had no length limit, and BAC-41's R-8 needed a note like BAC-45's R-23.
 
-**What changed:** `docs/specs/BAC-56-semantic-hybrid-search/` `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md` (details there). Decisions 1 and 2 (`KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55) agreed by Habib; the R-12 ranker interface is still open.
+**What changed:** `docs/specs/BAC-56-semantic-hybrid-search/` `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md` (details there). Decisions 1 and 2 (`KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55) and the R-12 ranker interface agreed by Habib. `keyword_rank` (BAC-55) may return `matched_chunk` `None`, or later the chunk its words matched.
 
 ---
 

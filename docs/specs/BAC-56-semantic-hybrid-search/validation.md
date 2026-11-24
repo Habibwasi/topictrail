@@ -113,7 +113,7 @@ Machine, Python and onnxruntime versions, and the corpus seed go with the table.
 
 ## 5. Definition of done
 
-- [ ] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface)
+- [x] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface, 2026-11-24)
 - [ ] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
 - [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md`
 - [ ] §4 filled in; Decision 4's `K` settled
