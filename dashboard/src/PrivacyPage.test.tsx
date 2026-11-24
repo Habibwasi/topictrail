@@ -213,6 +213,20 @@ test('withdrawing consent calls DELETE /v1/consent, reloads consent and shows pa
   expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull()
 })
 
+test('a withdrawal that succeeded shows no consent even when the consent reload fails', async () => {
+  route('GET /v1/settings', json({ ...baseSettings, trackingPaused: false }))
+  route('GET /v1/consent', json({ active: activeConsent }), problem(500, 'INTERNAL', 'db down'))
+  route('DELETE /v1/consent', json({ ...baseSettings, trackingPaused: true, archiveGeneration: 987655 }))
+  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Withdraw consent' }))
+  confirmIn('Withdraw consent')
+  expect((await screen.findByRole('status')).textContent).toBe('Consent withdrawn. Tracking is paused.')
+  expect(screen.getByRole('alert').textContent).toBe('Something went wrong. Try again.')
+  expect(screen.getByText(/No active consent/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull()
+  expect(document.body.textContent).not.toMatch(/db down/)
+})
+
 test('with no active consent there is no withdraw button and the page points to the extension', async () => {
   route('GET /v1/consent', json({ active: null }))
   await renderPage()

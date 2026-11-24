@@ -1,5 +1,20 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Code review fixes (PR #68): extension changes, host rule, withdrawal state
+
+**Who:** Habib.
+
+**Why:** PR #68 review. The code had no extension changes (R-22 to R-24), so a dashboard withdrawal could still be undone by the extension. `normalizeHost` read `user@bank.com` and `mailto:x@bank.com` as `bank.com` and accepted `ftp://` URLs (R-5). If `DELETE /v1/consent` worked but the consent reload failed, the page kept showing an active consent. `loadItems` showed new messages for `422` and `429` (R-20).
+
+**What changed:**
+- Extension (plan step 7): `syncAll` checks `GET /v1/consent` when the local consent is active and synced, and `withdrawnElsewhere()` applies a withdrawal locally in one locked step (consent revoked and synced, paused without a push, queue and "couldn't upload" list emptied) (R-22). A `403 CONSENT_REQUIRED` on upload or settings push runs that check instead of marking the consent unsynced, and `sendConsent` never sends a synced consent (R-23). An unpushed pause choice is decided after `GET /v1/settings`: a pause is always pushed, a resume only when the server's `updatedAt` equals the one stored with the choice; the popup shows the R-24 notice with a Close button. After a local withdrawal is sent, the server's pause counts as the push, so no false notice appears.
+- `requirement.md` R-24, `plan.md` step 7, `validation.md`: a choice made before the device's first settings fetch has nothing to order against and is pushed (the first-run consent-then-resume flow needs this); any server settings change counts, including a delete's generation raise.
+- Dashboard: `normalizeHost` follows R-5 exactly; the withdrawal shows no consent as soon as the `DELETE` succeeded; `loadItems` keeps its earlier messages.
+- Tests: R-22 to R-24 cases from `validation.md` in `syncClient.test.ts`, the popup notice, the refused host inputs, the failed consent reload, `loadItems` for `422`/`429`/`500`. The mock API now raises `updatedAt` on every settings change, as the server does.
+- BAC-32 `requirement.md` R-14, R-16, R-17 point to R-22 to R-24 here.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Review fixes: the extension must respect a dashboard withdrawal
 
 **Who:** Habib.

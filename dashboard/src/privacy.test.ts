@@ -50,6 +50,8 @@ test.each([
   ['https://user:pw@Example.com:8443/a?b#c', 'example.com'],
   ['bücher.de', 'xn--bcher-kva.de'],
   ['sub.example.co.uk', 'sub.example.co.uk'],
+  ['example.com:8443', 'example.com'],
+  ['http://example.com/path', 'example.com'],
 ])('normalizeHost(%j) → %s', (input, host) => {
   expect(normalizeHost(input)).toEqual({ host })
 })
@@ -63,6 +65,10 @@ test.each([
   `${'a'.repeat(64)}.com`,
   `${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(61)}.e`,
   'javascript:alert(1)',
+  'javascript://bank.com',
+  'mailto:x@bank.com',
+  'user@bank.com',
+  'ftp://example.com',
 ])('normalizeHost refuses %j', (input) => {
   expect(normalizeHost(input)).toEqual({ error: 'invalid' })
 })

@@ -197,9 +197,16 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
       ),
       confirmLabel: 'Withdraw consent',
       run: async (idToken) => {
-        showSettings(await revokeConsent(idToken))
-        const consentState = await getConsent(idToken)
-        if (alive.current) setData((previous) => previous && { ...previous, consent: consentState.active })
+        const settings = await revokeConsent(idToken)
+        // The withdrawal is committed: show it even if the consent reload below fails,
+        // so the page never shows an active consent the server no longer has.
+        if (alive.current) setData((previous) => previous && { settings, consent: null })
+        try {
+          const consentState = await getConsent(idToken)
+          if (alive.current) setData((previous) => previous && { ...previous, consent: consentState.active })
+        } catch (error) {
+          if (alive.current) setAlert(messageFor(error))
+        }
         return 'Consent withdrawn. Tracking is paused.'
       },
     })

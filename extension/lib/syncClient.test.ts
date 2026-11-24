@@ -8,6 +8,7 @@ import { ConsentManager } from './consentManager';
 import { ExtensionStorage } from './extensionStorage';
 import { createSyncClient } from './syncClient';
 import type { CaptureFields } from './types';
+import type { ServerUserSettings } from './apiTypes';
 
 const TOKEN = 'token-alice';
 let api: MockApi;
@@ -209,15 +210,29 @@ test('429 passes Retry-After on', async () => {
   await expect(client().uploadPending()).rejects.toMatchObject({ retryAfterSec: 120 });
 });
 
-test('CONSENT_REQUIRED marks the consent for sending again', async () => {
+test('CONSENT_REQUIRED on upload checks consent and never re-sends it (BAC-59 R-23)', async () => {
   await readyToUpload();
   await queue(1);
   api.user(ALICE.uid).consent = null;
   await expect(client().uploadPending()).rejects.toMatchObject({ syncCode: 'CONSENT_REQUIRED' });
-  expect((await ExtensionStorage.getConsent())!.synced).toBe(false);
+  expect(api.requests('GET', '/v1/consent')).toHaveLength(1);
+  const consent = (await ExtensionStorage.getConsent())!;
+  expect(consent.synced).toBe(true);
+  expect(consent.record.revokedAt).toBeTruthy();
   await client().syncAll();
-  expect(api.requests('POST', '/v1/consent')).toHaveLength(1);
-  expect(await queuedIds()).toEqual([]);
+  expect(api.requests('POST', '/v1/consent')).toHaveLength(0);
+  expect(api.requests('DELETE', '/v1/consent')).toHaveLength(0);
+  expect(api.user(ALICE.uid).consent).toBeNull();
+});
+
+test('CONSENT_REQUIRED while the server still has consent keeps the queue and the consent (BAC-59 R-23)', async () => {
+  await readyToUpload();
+  const ids = await queue(2);
+  api.failNext({ status: 403, code: 'CONSENT_REQUIRED' }, 1, '/v1/sync/items');
+  await expect(client().uploadPending()).rejects.toMatchObject({ syncCode: 'CONSENT_REQUIRED' });
+  expect(api.requests('GET', '/v1/consent')).toHaveLength(1);
+  expect(await queuedIds()).toEqual(ids);
+  expect(await ExtensionStorage.getConsent()).toMatchObject({ synced: true, record: { revokedAt: null } });
 });
 
 // ---- 413 and 422 (R-15) ----
@@ -315,7 +330,8 @@ test('a failed push keeps the flag and is retried on the next sync', async () =>
   await expect(client().syncAll()).rejects.toMatchObject({ syncCode: 'NETWORK' });
   expect((await ExtensionStorage.getSyncState()).settingsDirty).toBe(true);
   await client().syncAll();
-  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(2);
+  // The first attempt failed at the GET that comes before the push (BAC-59 R-24).
+  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(1);
   expect(api.user(ALICE.uid).settings.trackingPaused).toBe(false);
 });
 
@@ -394,4 +410,174 @@ test('withdrawing consent during a batch stops the remaining batches', async () 
   await client().uploadPending();
   expect(uploads()).toHaveLength(1);
   expect(await ExtensionStorage.loadPending()).toEqual([]);
+});
+
+// ---- Changes made in the dashboard (BAC-59 R-22 to R-24) ----
+
+/** A change made elsewhere (the dashboard): the server's settings change and get a new `updatedAt`. */
+function changeOnServer(change: Partial<ServerUserSettings>, at = '2026-12-01T00:00:00Z') {
+  const u = api.user(ALICE.uid);
+  u.settings = { ...u.settings, ...change, updatedAt: at };
+}
+
+function withdrawInDashboard() {
+  const u = api.user(ALICE.uid);
+  u.consent = null;
+  changeOnServer({ trackingPaused: true, archiveGeneration: u.settings.archiveGeneration + 1 });
+}
+
+test('R-22: a withdrawal made in the dashboard is applied locally without sending anything', async () => {
+  await readyToUpload();
+  await queue(3);
+  await ExtensionStorage.forAccount(ALICE.uid).moveToFailed([(await queuedIds())[0]!]);
+  withdrawInDashboard();
+  expect(await client().syncAll()).toBeNull();
+  const consent = (await ExtensionStorage.getConsent())!;
+  expect(consent).toMatchObject({ synced: true });
+  expect(consent.record.revokedAt).toBeTruthy();
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  expect((await ExtensionStorage.getSyncState()).settingsDirty).toBe(false);
+  expect(await queuedIds()).toEqual([]);
+  expect(await ExtensionStorage.loadFailed()).toEqual([]);
+  expect(api.requests('POST', '/v1/consent')).toHaveLength(0);
+  expect(api.requests('DELETE', '/v1/consent')).toHaveLength(0);
+  expect(uploads()).toHaveLength(0);
+  // Later syncs send no consent either.
+  await client().syncAll();
+  expect(api.requests('POST', '/v1/consent')).toHaveLength(0);
+});
+
+test('R-22: with an active consent on the server nothing changes and the upload runs', async () => {
+  await readyToUpload();
+  await queue(2);
+  await client().syncAll();
+  expect(api.requests('GET', '/v1/consent')).toHaveLength(1);
+  expect(await queuedIds()).toEqual([]);
+  expect((await ExtensionStorage.getConsent())!.record.revokedAt).toBeNull();
+});
+
+test('R-22: the check changes only the account it was made for', async () => {
+  await readyToUpload();
+  await queue(1);
+  withdrawInDashboard();
+  const fetchThenSwitch: typeof fetch = async (input, init) => {
+    const res = await api.fetch(input, init);
+    if (String(input).endsWith('/v1/consent')) await signInAs(BOB);
+    return res;
+  };
+  const c = createSyncClient({ baseUrl: BASE_URL, fetch: fetchThenSwitch, getIdToken: async () => TOKEN, store: ExtensionStorage.forAccount(ALICE.uid) });
+  await expect(c.syncAll()).rejects.toThrow();
+  expect(await ExtensionStorage.forAccount(BOB.uid).getConsent()).toBeNull();
+  expect(await ExtensionStorage.forAccount(ALICE.uid).loadPending()).toHaveLength(1);
+});
+
+test('R-23: PATCH /v1/settings answered CONSENT_REQUIRED checks consent instead of re-sending it', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await client().syncAll();
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  api.log.length = 0;
+  // Consent is withdrawn elsewhere just as the resume is pushed.
+  const patchRefused: typeof fetch = async (input, init) => {
+    if (init?.method !== 'PATCH') return api.fetch(input, init);
+    api.user(ALICE.uid).consent = null;
+    return new Response(JSON.stringify({ type: 'about:blank', title: 'x', status: 403, code: 'CONSENT_REQUIRED' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/problem+json' },
+    });
+  };
+  const c = createSyncClient({ baseUrl: BASE_URL, fetch: patchRefused, getIdToken: async () => TOKEN, store: ExtensionStorage.forAccount(ALICE.uid) });
+  await expect(c.syncAll()).rejects.toMatchObject({ syncCode: 'CONSENT_REQUIRED' });
+  expect(api.requests('GET', '/v1/consent')).toHaveLength(2); // start of sync, then after the 403
+  const consent = (await ExtensionStorage.getConsent())!;
+  expect(consent.synced).toBe(true);
+  expect(consent.record.revokedAt).toBeTruthy();
+  await client().syncAll();
+  expect(api.requests('POST', '/v1/consent')).toHaveLength(0);
+});
+
+test('R-23: a consent given on this device and not synced yet is sent once, as before', async () => {
+  await ConsentManager.requestOptIn(['ARTICLE']);
+  await client().syncAll();
+  await client().syncAll();
+  expect(api.requests('POST', '/v1/consent')).toHaveLength(1);
+});
+
+test('R-24: an unpushed pause is pushed and the notice set when the server changed since', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true }); // offline pause
+  changeOnServer({ excludedSites: ['mail.google.com', 'example.org'] });
+  await client().syncAll();
+  expect(api.requests('PATCH', '/v1/settings').map((r) => r.body)).toEqual([{ trackingPaused: true }]);
+  expect(api.user(ALICE.uid).settings).toMatchObject({ trackingPaused: true, excludedSites: ['mail.google.com', 'example.org'] });
+  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(true);
+  // Resuming (or pausing again) closes the notice.
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
+});
+
+test('R-24: an unpushed pause with the server unchanged is pushed without the notice', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await client().syncAll();
+  expect(api.requests('PATCH', '/v1/settings').map((r) => r.body)).toEqual([{ trackingPaused: true }]);
+  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
+});
+
+test('R-24: the notice can be closed', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  changeOnServer({ trackingPaused: false });
+  await client().syncAll();
+  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(true);
+  await ExtensionStorage.dismissPauseNotice();
+  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+});
+
+test('R-24: an unpushed resume with the server unchanged is pushed', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await client().syncAll();
+  api.log.length = 0;
+  await ExtensionStorage.updateSettings({ trackingPaused: false }); // offline resume
+  await client().syncAll();
+  expect(api.requests('PATCH', '/v1/settings').map((r) => r.body)).toEqual([{ trackingPaused: false }]);
+  expect(api.user(ALICE.uid).settings.trackingPaused).toBe(false);
+});
+
+test('R-24: an unpushed resume is dropped when the server changed since; the server value is kept', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await client().syncAll();
+  api.log.length = 0;
+  await ExtensionStorage.updateSettings({ trackingPaused: false }); // offline resume
+  // Meanwhile in the dashboard: resume, then pause again.
+  changeOnServer({ trackingPaused: false }, '2026-12-01T00:00:00Z');
+  changeOnServer({ trackingPaused: true }, '2026-12-01T00:01:00Z');
+  await queue(1);
+  expect(await client().syncAll()).toBeNull();
+  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(0);
+  expect(uploads()).toHaveLength(0);
+  expect((await ExtensionStorage.getSyncState()).settingsDirty).toBe(false);
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  expect(api.user(ALICE.uid).settings.trackingPaused).toBe(true);
+});
+
+test.each([-3_600_000, 3_600_000])('R-24: a device clock off by %i ms changes nothing', async (offset) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + offset);
+  try {
+    await readyToUpload();
+    await ExtensionStorage.updateSettings({ trackingPaused: true });
+    await client().syncAll();
+    api.log.length = 0;
+    await ExtensionStorage.updateSettings({ trackingPaused: false });
+    changeOnServer({ trackingPaused: true });
+    await client().syncAll();
+    expect(api.requests('PATCH', '/v1/settings')).toHaveLength(0);
+    expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });

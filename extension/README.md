@@ -56,7 +56,7 @@ lib/                   plain TypeScript, no React (ESLint enforces it)
   firebaseBackend.ts     launchWebAuthFlow + Firebase signInWithCredential
   googleOAuth.ts         Google URL and ID-token check for launchWebAuthFlow
   devTokenBackend.ts     dev-only test-token sign-in
-  syncClient.ts          SyncClient: uploadPending, fetchSettings, sendConsent, updateSettings
+  syncClient.ts          SyncClient: uploadPending, fetchSettings, sendConsent, checkConsent, updateSettings; a withdrawal or pause change made in the dashboard is picked up on the next sync (BAC-59)
   syncScheduler.ts       when syncs run, backoff, one sync at a time
   engagement.ts          EngagementDetector rule: WatchTracker, isEngaged (watch ratio + 5 s gate), buildVideoItem
   urlRules.ts            excluded sites, never-captured paths, YouTube video IDs, article URL rules (pure, used by the content script)

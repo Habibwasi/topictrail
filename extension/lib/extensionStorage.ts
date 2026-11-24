@@ -1,4 +1,5 @@
 import { storage, type StorageItemKey } from 'wxt/utils/storage';
+import type { ServerUserSettings } from './apiTypes';
 import type { Account, CaptureFields, FailedItem, PendingItem, PendingSwitch, StoredConsent, SyncState, UserSettings } from './types';
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -15,6 +16,9 @@ export const DEFAULT_SYNC_STATE: SyncState = {
   nextAttemptAt: null,
   lastSyncAt: null,
   lastError: null,
+  serverUpdatedAt: null,
+  settingsBaseUpdatedAt: null,
+  pauseOverrodeRemote: false,
 };
 
 /** Thrown when something needs an account but nobody is signed in (BAC-32 R-8). */
@@ -98,11 +102,25 @@ function accountStore(uid: string) {
     await set(uid, 'pendingItems', [...queue, item]);
     return item;
   };
+  /**
+   * Inside the lock: a pause choice made on this device, marked for the settings push
+   * together with the server version it was made against (BAC-32 R-17, BAC-59 R-24).
+   * A new choice also closes the "pause applied over a change made elsewhere" notice.
+   */
+  const markPauseChoice = async () => {
+    const state = await readSyncState();
+    await set(uid, 'syncState', {
+      ...state,
+      settingsDirty: true,
+      settingsBaseUpdatedAt: state.serverUpdatedAt,
+      pauseOverrodeRemote: false,
+    });
+  };
   /** Inside the lock: `trackingPaused` on, marked for the settings push. */
   const pauseTracking = async () => {
     const before = await readSettings();
     await set(uid, 'settings', { ...before, trackingPaused: true });
-    await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
+    await markPauseChoice();
     if (!before.trackingPaused) await bumpEpoch();
   };
   const readPending = () => get<PendingItem[]>(uid, 'pendingItems', []);
@@ -123,20 +141,20 @@ function accountStore(uid: string) {
         const next = { ...before, ...partial };
         await set(uid, 'settings', next);
         if (permissionsOf(next) !== permissionsOf(before)) await bumpEpoch();
-        if ('trackingPaused' in partial) {
-          await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
-        }
+        if ('trackingPaused' in partial) await markPauseChoice();
         return next;
       });
     },
 
     /**
      * Settings from the server (BAC-32 R-18). The local `trackingPaused` wins while
-     * a local change is not pushed yet (BAC-26 decision 4).
+     * a local change is not pushed yet (BAC-26 decision 4). Remembers the server's
+     * `updatedAt` (BAC-59 R-24).
      */
-    applyServerSettings(server: UserSettings): Promise<UserSettings> {
+    applyServerSettings(server: UserSettings & Partial<Pick<ServerUserSettings, 'updatedAt'>>): Promise<UserSettings> {
       return write(uid, async () => {
         const [local, state] = await Promise.all([readSettings(), readSyncState()]);
+        if (server.updatedAt) await set(uid, 'syncState', { ...state, serverUpdatedAt: server.updatedAt });
         const next: UserSettings = {
           engagementThreshold: server.engagementThreshold,
           continuationTimeSec: server.continuationTimeSec,
@@ -160,6 +178,24 @@ function accountStore(uid: string) {
       });
     },
 
+    /**
+     * Drops an unpushed pause choice in favour of the server's value (BAC-59 R-24),
+     * unless the user changed it again since `sent` was read.
+     */
+    dropPauseChoice(sent: Pick<UserSettings, 'trackingPaused'>): Promise<void> {
+      return write(uid, async () => {
+        const [local, state] = await Promise.all([readSettings(), readSyncState()]);
+        if (local.trackingPaused === sent.trackingPaused) {
+          await set(uid, 'syncState', { ...state, settingsDirty: false });
+        }
+      });
+    },
+
+    /** Closes the popup's "pause applied over a change made elsewhere" notice (BAC-59 R-24). */
+    dismissPauseNotice(): Promise<void> {
+      return write(uid, async () => set(uid, 'syncState', { ...(await readSyncState()), pauseOverrodeRemote: false }));
+    },
+
     /** Pause, then new consent, in one locked step on this account (no switch can slip in between). */
     giveConsent(consent: StoredConsent): Promise<void> {
       return write(uid, async () => {
@@ -180,6 +216,30 @@ function accountStore(uid: string) {
         }
         await set(uid, 'pendingItems', []);
         await set(uid, 'failedItems', []);
+      });
+    },
+
+    /**
+     * Consent was withdrawn on the server from elsewhere (the dashboard, BAC-59 R-22).
+     * In one locked step: consent revoked and already synced (nothing is sent), tracking
+     * paused without a push (the server is paused already), queue and "couldn't upload"
+     * list deleted. `sent` is the consent the check started from; a consent given again
+     * meanwhile is left alone.
+     */
+    withdrawnElsewhere(sent: StoredConsent): Promise<boolean> {
+      return write(uid, async () => {
+        const stored = await get<StoredConsent | null>(uid, 'consent', null);
+        if (!stored || JSON.stringify(stored.record) !== JSON.stringify(sent.record)) return false;
+        const before = await readSettings();
+        await set(uid, 'settings', { ...before, trackingPaused: true });
+        await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: false, pauseOverrodeRemote: false });
+        if (!stored.record.revokedAt) {
+          await set(uid, 'consent', { record: { ...stored.record, revokedAt: new Date().toISOString() }, synced: true });
+        }
+        await bumpEpoch();
+        await set(uid, 'pendingItems', []);
+        await set(uid, 'failedItems', []);
+        return true;
       });
     },
 
@@ -434,5 +494,9 @@ export const ExtensionStorage = {
   async getSyncState(): Promise<SyncState> {
     const store = await activeStore();
     return store ? store.getSyncState() : { ...DEFAULT_SYNC_STATE };
+  },
+
+  async dismissPauseNotice(): Promise<void> {
+    return (await requireActive()).dismissPauseNotice();
   },
 };

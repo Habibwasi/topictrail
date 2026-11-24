@@ -17,7 +17,8 @@ interface Props {
 const SYNC_PROBLEMS: Record<SyncErrorCode, string> = {
   NOT_CONFIGURED: 'Uploading is not set up in this version of TopicTrail.',
   SESSION_EXPIRED: 'Your session has ended. Sign in again.',
-  CONSENT_REQUIRED: 'Sending your consent to TopicTrail again. Will try again shortly.',
+  // The extension checks the server's consent instead of re-sending it (BAC-59 R-23).
+  CONSENT_REQUIRED: 'TopicTrail has no consent on record for this account. Checking again shortly.',
   TRACKING_PAUSED: 'TopicTrail has tracking paused for this account. Will try again.',
   RATE_LIMITED: 'Too many uploads at once. Will try again later.',
   SERVER: 'TopicTrail is having problems. Will try again.',
@@ -102,6 +103,15 @@ function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncSt
         Track what I watch and read
       </label>
       <p aria-live="polite">{trackingPaused ? 'Tracking is paused' : 'Tracking is on'}</p>
+      {syncState.pauseOverrodeRemote && (
+        // BAC-59 R-24: a pause from this device won over a change made elsewhere (the dashboard).
+        <p role="status">
+          Your pause from this device was applied after tracking was changed elsewhere. Resume if you want tracking on.{' '}
+          <button type="button" onClick={() => void ExtensionStorage.dismissPauseNotice()}>
+            Close
+          </button>
+        </p>
+      )}
       <p aria-live="polite">{syncStatusText(pendingCount, syncState)}</p>
       <FailedItems items={failedItems} />
       <button type="button" onClick={openPrivacySettings}>

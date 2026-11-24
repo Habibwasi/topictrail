@@ -99,6 +99,7 @@ and the same four in `extension/`.
 | Unpushed resume, server `updatedAt` unchanged → `PATCH { trackingPaused: false }` sent | R-24 |
 | Unpushed resume, server `updatedAt` changed (paused and resumed and paused again elsewhere) → no `PATCH`, dirty flag cleared, local value paused | R-24 |
 | The device clock set an hour ahead or behind changes none of the three results above | R-24 |
+| A pause or resume chosen before the device's first settings fetch (no stored `updatedAt`) is pushed | R-24 |
 | The withdrawal-elsewhere write and an account switch at the same time: only the account that was synced is changed | R-22 |
 
 ## 3. Manual checks (Docker Compose, dashboard dev server, real Google sign-in, test data only)

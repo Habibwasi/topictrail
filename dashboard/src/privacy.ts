@@ -73,13 +73,19 @@ const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
 export function normalizeHost(input: string): { host: string } | { error: 'invalid' } {
   const trimmed = input.trim()
   if (!trimmed) return { error: 'invalid' }
-  let host: string
+  // Scheme detection is the literal `://`, so `example.com:8443` is a host and port.
+  // Without a scheme an `@` is refused: `user@bank.com` or `mailto:x@bank.com` is not `bank.com`.
+  const isUrl = trimmed.includes('://')
+  if (!isUrl && trimmed.includes('@')) return { error: 'invalid' }
+  let url: URL
   try {
-    // URL gives a lower-case ASCII host without credentials, port, path, query or fragment.
-    host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`).hostname
+    url = new URL(isUrl ? trimmed : `http://${trimmed}`)
   } catch {
     return { error: 'invalid' }
   }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return { error: 'invalid' }
+  // URL gives a lower-case ASCII host without credentials, port, path, query or fragment.
+  let host = url.hostname
   host = host.replace(/\.+$/, '')
   if (!host || host.length > 253 || !host.split('.').every((label) => LABEL.test(label))) return { error: 'invalid' }
   return { host }

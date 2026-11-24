@@ -1,4 +1,4 @@
-import { ApiError, apiRequest, messageFor } from './api'
+import { ApiError, apiRequest } from './api'
 
 export interface CapturedItem {
   id: string
@@ -13,13 +13,13 @@ export async function loadItems(idToken: string): Promise<CapturedItem[]> {
     const page = await apiRequest(idToken, '/items?limit=50', { guard: isItemPage })
     return page.items
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'BAD_RESPONSE' && !error.notJson) {
-      throw new Error('The server returned an unexpected item list.')
+    // R-20: the messages loadItems had before BAC-59, unchanged.
+    if (error instanceof ApiError) {
+      if (error.code === 'NETWORK') throw new Error('Could not reach the API server. Is it running on localhost:8000?')
+      if (error.status === 401) throw new Error('Your session has expired. Sign in again.')
+      if (error.code === 'BAD_RESPONSE' && !error.notJson) throw new Error('The server returned an unexpected item list.')
     }
-    throw new Error(messageFor(error, {
-      network: 'Could not reach the API server. Is it running on localhost:8000?',
-      fallback: 'Could not load captured items.',
-    }))
+    throw new Error('Could not load captured items.')
   }
 }
 

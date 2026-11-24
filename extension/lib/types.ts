@@ -103,4 +103,10 @@ export interface SyncState {
   nextAttemptAt: number | null;
   lastSyncAt: string | null;
   lastError: SyncErrorCode | null;
+  /** The server settings' `updatedAt` last seen by this device (BAC-59 R-24). */
+  serverUpdatedAt: string | null;
+  /** `serverUpdatedAt` when the unpushed pause choice was made; null if the device had never seen the server's settings. */
+  settingsBaseUpdatedAt: string | null;
+  /** A pause from this device was pushed although the server's settings changed meanwhile; the popup says so (BAC-59 R-24). */
+  pauseOverrodeRemote: boolean;
 }
