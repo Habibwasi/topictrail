@@ -1,5 +1,23 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-24 — Code: PR #69 review fixes (one decryption helper, peak memory)
+
+**Who:** Samuel, after Habib's review of PR #69.
+
+**Why:** BAC-41 merged with its own copy of the item decryption (`search_service._open`), so the `item_crypto.py` docstring ("one shared helper") and the 2026-11-23 entry below ("BAC-41 isn't on `main` yet") were no longer true. Habib also asked for the peak memory of the R-11 measurement.
+
+**What changed:**
+- `server/app/services/search_service.py`: `_open` decrypts through `item_crypto.open_item` and maps the result to `BrowsedItem`, so browse, search and export bind `(user, content_items, row id, field)` in one place (R-15). A failed field still answers `500` with only the item ID logged. Its local `TABLE` constant is gone.
+- **Peak memory** (`/usr/bin/time -l`, same machine as below, PostgreSQL 16 in Docker): `test_large_archive_export` peaks at 414 MiB resident (433 864 704 bytes), against 114 MiB for a one-item export in the same file, so about 300 MiB for the 5 000-item worst case. That is an upper bound: the same process also builds the 5 000-item fixture and the test client reads the whole 43 MiB response. With 2 GiB per instance and about 1 GiB for the loaded model, about three worst-case exports fit on one instance at once.
+
+**Checks:** `ruff check` clean; `pytest` against PostgreSQL 16 (timezone UTC): 555 passed, 11 skipped.
+
+**Not done yet:** the manual checks M1 to M9.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — Spec review: decisions confirmed, stale references updated
 
 **Who:** Habib, reviewing PR #62.

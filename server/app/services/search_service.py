@@ -27,10 +27,10 @@ from ..repo import chunks, items
 from ..repo.items import ItemRow
 from ..search import hamming, snippet
 from ..search.rank import MatchedChunk, RankedItem, ScoredChunk, best_per_item, cosine
+from .item_crypto import open_item
 
 log = logging.getLogger("topictrail.search")
 
-TABLE = "content_items"
 CipherFactory = Callable[[], UserCipher]
 
 
@@ -88,20 +88,14 @@ def get_item(
 
 
 def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
-    def plain(value: bytes | None, field: str) -> str | None:
-        return cipher.decrypt_str(value, table=TABLE, row_id=row.id, field=field)
-
+    # The same decryption as the export (BAC-44 R-15), so the field binding lives in one place.
     try:
-        return BrowsedItem(
-            row,
-            plain(row.source_url, "source_url"),  # type: ignore[arg-type]
-            plain(row.title, "title"),  # type: ignore[arg-type]
-            plain(row.description, "description"),
-        )
+        plain = open_item(cipher, row)
     except DecryptionError:
         # Decision 4: fail loudly. The item ID is ours, not captured content (R-14).
         log.error("outcome=decrypt_failed operation=%s item=%s", operation, row.id)
         raise ApiError(500, "INTERNAL") from None
+    return BrowsedItem(row, plain.source_url, plain.title, plain.description)
 
 
 # --- Search (BAC-56) ---

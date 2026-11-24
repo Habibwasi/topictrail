@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-44 code: PR #69 review fixes
+
+**Who:** Samuel, after Habib's review of PR #69.
+
+**Why:** Browse and search kept their own copy of the item decryption after BAC-41 merged; the review also asked for the export's peak memory.
+
+**What changed:** `search_service._open` now uses `item_crypto.open_item`, so all three endpoints decrypt items the same way. Peak memory of the 5 000-item export (414 MiB process peak, about 300 MiB above a one-item export) recorded in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-44: spec review (PR #62)
 
 **Who:** Habib, reviewing Samuel's spec.
