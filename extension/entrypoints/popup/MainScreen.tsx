@@ -17,7 +17,8 @@ interface Props {
 const SYNC_PROBLEMS: Record<SyncErrorCode, string> = {
   NOT_CONFIGURED: 'Uploading is not set up in this version of TopicTrail.',
   SESSION_EXPIRED: 'Your session has ended. Sign in again.',
-  CONSENT_REQUIRED: 'Sending your consent to TopicTrail again. Will try again shortly.',
+  // The extension checks the server's consent instead of re-sending it (BAC-59 R-23).
+  CONSENT_REQUIRED: 'TopicTrail has no consent on record for this account. Checking again shortly.',
   TRACKING_PAUSED: 'TopicTrail has tracking paused for this account. Will try again.',
   RATE_LIMITED: 'Too many uploads at once. Will try again later.',
   SERVER: 'TopicTrail is having problems. Will try again.',
