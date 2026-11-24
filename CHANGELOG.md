@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-49 code: never capture the Firebase auth domain
+
+**Who:** Habib.
+
+**Why:** BAC-49 Decision 10 (confirmed in #59) lists `topictrail.firebaseapp.com` among the extension's own origins.
+
+**What changed:** `extension/lib/config.ts` `ownOrigins()` now also returns `https://` + `WXT_FIREBASE_AUTH_DOMAIN`, with tests; README and `.env.example` updated. Details in `docs/specs/BAC-49-webpage-capture/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — BAC-49 spec: review fixes, decisions confirmed
 
 **Who:** Habib.

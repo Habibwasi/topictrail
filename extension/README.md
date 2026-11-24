@@ -27,7 +27,7 @@ Copy `.env.example` to `.env.local` (git-ignored) and fill in what you have. Wit
 
 - `WXT_API_BASE_URL`: the API. `https` only; `http://localhost` / `127.0.0.1` work in `npm run dev`.
 - `WXT_FIREBASE_*` and `WXT_GOOGLE_OAUTH_CLIENT_ID`: real Google sign-in with the Firebase project `topictrail` (BAC-32 `requirement.md` section 6). Ask Habib for the values; your Google account must be a test user.
-- `WXT_DASHBOARD_URL`: the dashboard origin; pages on it (and on the API origin) are never captured as articles (BAC-49 Decision 10).
+- `WXT_DASHBOARD_URL`: the dashboard origin; pages on it, on the API origin and on `https://` + `WXT_FIREBASE_AUTH_DOMAIN` (e.g. `topictrail.firebaseapp.com`) are never captured as articles (BAC-49 Decision 10).
 - `WXT_EXTENSION_KEY`: fixes the extension ID so the OAuth redirect URI `https://<id>.chromiumapp.org/` is stable.
 - `WXT_DEV_TEST_ID_TOKEN`: `npm run dev` only. Signs in with this Firebase ID token instead of Google. Production builds never contain it.
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { ConfigError, parseApiBaseUrl, parseOwnOrigins } from './config';
+import { authDomainUrl, ConfigError, parseApiBaseUrl, parseOwnOrigins } from './config';
 
 test('https URLs are accepted and lose a trailing slash', () => {
   expect(parseApiBaseUrl('https://api.topictrail.eu/', false)).toBe('https://api.topictrail.eu');
@@ -48,4 +48,15 @@ test('own origins come from the API and dashboard URLs; unset or invalid values 
   ]);
   expect(parseOwnOrigins(undefined, '  ')).toEqual([]);
   expect(parseOwnOrigins('not a url', 'https://app.topictrail.eu')).toEqual(['https://app.topictrail.eu']);
+});
+
+// BAC-49 Decision 10: the Firebase auth domain (Firebase's second Hosting domain) is an own origin too.
+test('the Firebase auth domain becomes an https origin', () => {
+  expect(authDomainUrl('topictrail.firebaseapp.com')).toBe('https://topictrail.firebaseapp.com');
+  expect(authDomainUrl(' https://topictrail.firebaseapp.com ')).toBe('https://topictrail.firebaseapp.com');
+  expect(authDomainUrl(undefined)).toBeUndefined();
+  expect(authDomainUrl('  ')).toBeUndefined();
+  expect(
+    parseOwnOrigins('https://topictrail.web.app', undefined, authDomainUrl('topictrail.firebaseapp.com')),
+  ).toEqual(['https://topictrail.web.app', 'https://topictrail.firebaseapp.com']);
 });

@@ -83,7 +83,22 @@ export function parseOwnOrigins(...raw: Array<string | undefined>): string[] {
   });
 }
 
-/** The extension's own API and dashboard origins: never captured as articles (BAC-49 R-2). */
+/** `WXT_FIREBASE_AUTH_DOMAIN` is a bare host (`topictrail.firebaseapp.com`); as a URL for `parseOwnOrigins`. */
+export function authDomainUrl(domain: string | undefined): string | undefined {
+  const d = domain?.trim();
+  if (!d) return undefined;
+  return d.includes('://') ? d : `https://${d}`;
+}
+
+/**
+ * The extension's own origins, never captured as articles (BAC-49 R-2, Decision 10): the API,
+ * the dashboard and the Firebase Authentication domain (in production `topictrail.web.app` and
+ * `topictrail.firebaseapp.com`).
+ */
 export function ownOrigins(): string[] {
-  return parseOwnOrigins(import.meta.env.WXT_API_BASE_URL, import.meta.env.WXT_DASHBOARD_URL);
+  return parseOwnOrigins(
+    import.meta.env.WXT_API_BASE_URL,
+    import.meta.env.WXT_DASHBOARD_URL,
+    authDomainUrl(import.meta.env.WXT_FIREBASE_AUTH_DOMAIN),
+  );
 }

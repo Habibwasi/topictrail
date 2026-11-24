@@ -1,5 +1,15 @@
 # BAC-49 – Article capture with the BAC-9 rule: change log
 
+## 2026-11-24 — Code: the Firebase auth domain is an own origin
+
+**Who:** Habib.
+
+**Why:** Decision 10 as confirmed in #59: `topictrail.firebaseapp.com` (Firebase's second Hosting domain, which also serves the sign-in pages) must never be captured.
+
+**What changed:** `extension/lib/config.ts`: new `authDomainUrl()`; `ownOrigins()` also returns `https://` + `WXT_FIREBASE_AUTH_DOMAIN`. Tests in `config.test.ts` and `urlRules.test.ts`; `extension/README.md` and `.env.example` mention it.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Review: decisions confirmed, references and BAC-41 status fixed
 
 **Who:** Habib.

@@ -81,7 +81,7 @@ describe('isSearchResultPage (R-3, Decision 7)', () => {
 });
 
 describe('isArticleUrlAllowed (R-2, Decision 10)', () => {
-  const own = ['https://app.topictrail.eu', 'https://api.topictrail.eu'];
+  const own = ['https://app.topictrail.eu', 'https://api.topictrail.eu', 'https://topictrail.firebaseapp.com'];
   test('false for excluded hosts, never-captured paths, YouTube, search pages and our own origins', () => {
     expect(isArticleUrlAllowed('https://blog.ex.com/a', ['ex.com'], own)).toBe(false);
     expect(isArticleUrlAllowed('https://ex.com/a', ['ex.com'], own)).toBe(false);
@@ -90,6 +90,7 @@ describe('isArticleUrlAllowed (R-2, Decision 10)', () => {
     expect(isArticleUrlAllowed('https://www.google.com/search?q=x', [], own)).toBe(false);
     expect(isArticleUrlAllowed('https://app.topictrail.eu/topics', [], own)).toBe(false);
     expect(isArticleUrlAllowed('https://api.topictrail.eu/v1/items', [], own)).toBe(false);
+    expect(isArticleUrlAllowed('https://topictrail.firebaseapp.com/__/auth/handler', [], own)).toBe(false);
     expect(isArticleUrlAllowed('chrome://settings', [], own)).toBe(false);
   });
 
