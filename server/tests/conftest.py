@@ -30,6 +30,24 @@ class RecordingKek(LocalKeyEncryptionKeys):
         super().destroy(key_name)
 
 
+class FakeFirebase:
+    """Stands in for Firebase account deletion (BAC-42). `deleted` lists uids in call order;
+    `keys_destroyed_before` records how many keys were destroyed when each call came, to check
+    the step order. Set `fail` to make the next calls raise it."""
+
+    def __init__(self, kek: RecordingKek) -> None:
+        self._kek = kek
+        self.deleted: list[str] = []
+        self.keys_destroyed_before: list[int] = []
+        self.fail: Exception | None = None
+
+    def delete_user(self, uid: str) -> None:
+        if self.fail is not None:
+            raise self.fail
+        self.deleted.append(uid)
+        self.keys_destroyed_before.append(len(self._kek.destroyed))
+
+
 class RecordingQueue:
     """Job queue for API tests (BAC-45 R-7, R-8). Records each `enqueue_embed` call and
     whether the item was already committed then: visible from a separate connection."""
@@ -97,6 +115,7 @@ def api(pg, tmp_path, monkeypatch):
     from app.main import app
 
     kek = RecordingKek(tmp_path / "keys")
+    firebase = FakeFirebase(kek)
     queue = RecordingQueue(pg)
 
     def connection():
@@ -118,10 +137,12 @@ def api(pg, tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "verify_firebase_id_token", verify)
     app.dependency_overrides[db.get_conn] = connection
     app.dependency_overrides[config.get_kek] = lambda: kek
+    app.dependency_overrides[config.get_firebase_accounts] = lambda: firebase
     app.dependency_overrides[get_queue] = lambda: queue
     client = TestClient(app)
     client.kek = kek
     client.queue = queue
+    client.firebase = firebase
     client.pg = pg
     yield client
     app.dependency_overrides.clear()
