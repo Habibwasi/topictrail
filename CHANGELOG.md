@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-60: spec for dashboard search
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Semantic search (BAC-56) is merged and deployed, so the dashboard search box is unblocked. Spec-driven: requirements, plan and validation before code.
+
+**What changed:** New `docs/specs/BAC-60-dashboard-search/` (`requirement.md` R-1 to R-13 with five proposed decisions, `plan.md`, `validation.md`, `CHANGELOG.md`). The search runs on submit with `mode=SEMANTIC` until keyword search (BAC-55) lands, the search text never goes into the dashboard URL, browser storage or the console, and the code waits for BAC-59 (#68). No code, diagram or API change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-56 deployed; production migration history corrected; M5 passed
 
 **Who:** Habib.
