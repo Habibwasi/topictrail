@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { messageFor } from './api'
+import { ConfirmDialog } from './ConfirmDialog'
 import {
   auth,
   firebaseConfigured,
@@ -9,34 +11,55 @@ import {
   type User,
 } from './firebase'
 import { loadItems, type CapturedItem } from './items'
+import { PrivacyPage } from './PrivacyPage'
+import { deleteItem } from './privacy'
+
+type View = 'library' | 'privacy'
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
+  const [view, setView] = useState<View>('library')
   const [items, setItems] = useState<CapturedItem[]>([])
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [toDelete, setToDelete] = useState<CapturedItem | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [rowStatus, setRowStatus] = useState('')
+  const [rowAlert, setRowAlert] = useState('')
+  // Raised on every account change and every list request; an answer for an older value is dropped (R-1).
+  const generation = useRef(0)
+  const account = useRef(0)
 
   useEffect(() => {
     if (!auth) return
     return onAuthStateChanged(auth, (nextUser) => {
+      generation.current += 1
+      account.current += 1
       setUser(nextUser)
+      setView('library')
       setItems([])
       setMessage('')
+      setToDelete(null)
+      setDeleting(false)
+      setRowStatus('')
+      setRowAlert('')
       setLoading(Boolean(nextUser))
     })
   }, [])
 
+  const reloadItems = useCallback((forUser: User) => {
+    const request = ++generation.current
+    const isCurrent = () => generation.current === request
+    void forUser.getIdToken()
+      .then(loadItems)
+      .then((result) => { if (isCurrent()) { setItems(result); setMessage('') } })
+      .catch((error: unknown) => { if (isCurrent()) setMessage(error instanceof Error ? error.message : 'Could not load captured items.') })
+      .finally(() => { if (isCurrent()) setLoading(false) })
+  }, [])
+
   useEffect(() => {
-    let current = true
-    if (user) {
-      void user.getIdToken()
-        .then(loadItems)
-        .then((result) => { if (current) setItems(result) })
-        .catch((error: unknown) => { if (current) setMessage(error instanceof Error ? error.message : 'Could not load captured items.') })
-        .finally(() => { if (current) setLoading(false) })
-    }
-    return () => { current = false }
-  }, [user])
+    if (user) reloadItems(user)
+  }, [user, reloadItems])
 
   async function handleSignIn() {
     if (!auth) return
@@ -46,6 +69,30 @@ function App() {
     } catch {
       setMessage('Sign-in failed. Check your details and try again.')
     }
+  }
+
+  function askDelete(item: CapturedItem) {
+    setRowStatus('')
+    setRowAlert('')
+    setToDelete(item)
+  }
+
+  // R-9: delete one item, then reload the list from the server whatever the answer.
+  async function confirmDelete() {
+    if (!user || !toDelete || deleting) return
+    const forAccount = account.current
+    const isCurrent = () => account.current === forAccount
+    setDeleting(true)
+    try {
+      await deleteItem(await user.getIdToken(), toDelete.id)
+      if (isCurrent()) setRowStatus('Item deleted.')
+    } catch (error) {
+      if (isCurrent()) setRowAlert(messageFor(error, { notFound: 'This item was already deleted.' }))
+    }
+    if (!isCurrent()) return
+    setDeleting(false)
+    setToDelete(null)
+    reloadItems(user)
   }
 
   if (!firebaseConfigured || !auth) {
@@ -62,24 +109,54 @@ function App() {
     )
   }
 
+  const privacy = view === 'privacy'
+
   return (
     <main className="shell">
       <header className="library-header">
-        <div><p className="eyebrow">YOUR PERSONAL LIBRARY</p><h1>Captured items</h1><p>Signed in as {user.email ?? 'your account'}</p></div>
-        <button className="secondary" onClick={() => void signOut(auth)}>Sign out</button>
+        <div>
+          <p className="eyebrow">YOUR PERSONAL LIBRARY</p>
+          <h1>{privacy ? 'Privacy settings' : 'Captured items'}</h1>
+          <p>Signed in as {user.email ?? 'your account'}</p>
+        </div>
+        <nav className="header-actions">
+          <button className="secondary" onClick={() => setView(privacy ? 'library' : 'privacy')}>{privacy ? 'Library' : 'Privacy'}</button>
+          <button className="secondary" onClick={() => void signOut(auth)}>Sign out</button>
+        </nav>
       </header>
-      {loading && <p role="status">Loading your items…</p>}
-      {message && <p role="alert">{message}</p>}
-      {!loading && !message && items.length === 0 && <p>No captured items yet.</p>}
-      <ul className="items">
-        {items.map((item) => (
-          <li key={item.id}>
-            <h2>{item.title}</h2>
-            <p>{item.platform} · {new Date(item.capturedAt).toLocaleDateString()}</p>
-            {isWebUrl(item.sourceUrl) && <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
-          </li>
-        ))}
-      </ul>
+      {privacy
+        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} />
+        : (
+          <>
+            {loading && <p role="status">Loading your items…</p>}
+            {!loading && rowStatus && <p role="status">{rowStatus}</p>}
+            {message && <p role="alert">{message}</p>}
+            {rowAlert && <p role="alert">{rowAlert}</p>}
+            {!loading && !message && items.length === 0 && <p>No captured items yet.</p>}
+            <ul className="items">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <h2>{item.title}</h2>
+                  <p>{item.platform} · {new Date(item.capturedAt).toLocaleDateString()}</p>
+                  <div className="row">
+                    {isWebUrl(item.sourceUrl) && <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
+                    <button className="secondary" aria-label={`Delete ${item.title}`} disabled={deleting} onClick={() => askDelete(item)}>Delete</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete this item?"
+          body={<p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p>}
+          confirmLabel="Delete item"
+          busy={deleting}
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => setToDelete(null)}
+        />
+      )}
     </main>
   )
 }

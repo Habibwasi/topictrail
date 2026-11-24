@@ -1,7 +1,7 @@
 // SyncClient (class diagram v3): talks to the TopicTrail API for one account.
 // Plain TypeScript with `fetch` and the token passed in, so tests need neither a
 // browser nor Firebase (BAC-32 R-24). Nothing here writes to the console (R-11).
-import type { ConsentInput, Problem, ProblemCode, ServerUserSettings, UploadResponse, UserSettingsUpdate } from './apiTypes';
+import type { ConsentInput, ConsentState, Problem, ProblemCode, ServerUserSettings, UploadResponse, UserSettingsUpdate } from './apiTypes';
 import { SessionEnded } from './auth';
 import { isActive } from './consentManager';
 import type { AccountStore } from './extensionStorage';
@@ -148,8 +148,46 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     return store.applyServerSettings(server);
   }
 
-  /** Gives (`POST`) or revokes (`DELETE`) consent on the server, then marks it synced (R-16). */
+  /**
+   * `PATCH /v1/settings`; a `403 CONSENT_REQUIRED` runs the consent check instead of
+   * re-sending consent (BAC-59 R-23). The error is still thrown so the backoff applies.
+   */
+  async function pushSettings(partial: UserSettingsUpdate): Promise<UserSettings> {
+    try {
+      return await updateSettings(partial);
+    } catch (e) {
+      await checkConsentAfter(e);
+      throw e;
+    }
+  }
+
+  /**
+   * `GET /v1/consent` (BAC-59 R-22). When the server has no active consent although this
+   * device's synced consent says active, it was withdrawn elsewhere (the dashboard): apply
+   * that locally. Returns false when consent turned out to be withdrawn.
+   */
+  async function checkConsent(): Promise<boolean> {
+    const consent = await store.getConsent();
+    if (!consent?.synced || !isActive(consent)) return isActive(consent);
+    const state = await request<ConsentState>('GET', '/v1/consent');
+    if (state.active) return true;
+    return !(await store.withdrawnElsewhere(consent));
+  }
+
+  /** After a `CONSENT_REQUIRED`: the R-22 check, at once (BAC-59 R-23). Other errors pass. */
+  async function checkConsentAfter(e: unknown): Promise<void> {
+    signal?.throwIfAborted();
+    if (!(e instanceof ApiError && e.kind === 'CONSENT_REQUIRED')) return;
+    // The original error is what the caller reports; a failed check is retried next sync.
+    await checkConsent().catch(() => undefined);
+  }
+
+  /**
+   * Gives (`POST`) or revokes (`DELETE`) consent on the server, then marks it synced (R-16).
+   * Only a consent not yet synced is ever sent; a synced one is never sent again (BAC-59 R-23).
+   */
   async function sendConsent(consent: StoredConsent): Promise<void> {
+    if (consent.synced) return;
     if (consent.record.revokedAt) {
       const server = await request<ServerUserSettings>('DELETE', '/v1/consent');
       await store.markConsentSynced(consent);
@@ -208,12 +246,8 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
         if (generation !== null) newestGeneration = Math.max(newestGeneration, generation);
       }
     } catch (e) {
-      signal?.throwIfAborted();
-      // The server says it has no consent: send ours again on the next sync (R-14).
-      if (e instanceof ApiError && e.kind === 'CONSENT_REQUIRED') {
-        const consent = await store.getConsent();
-        if (consent?.synced) await store.setConsent({ ...consent, synced: false });
-      }
+      // The server says it has no consent: check it, never re-send ours (BAC-59 R-23).
+      await checkConsentAfter(e);
       throw e;
     }
     if (newestGeneration > (await store.getSettings()).archiveGeneration) await fetchSettings();
@@ -227,17 +261,19 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
   async function syncAll(): Promise<UploadResult | null> {
     const consent = await store.getConsent();
     if (consent && !consent.synced) await sendConsent(consent);
+    // A synced, active consent may have been withdrawn in the dashboard (BAC-59 R-22).
+    else if (isActive(consent) && !(await checkConsent())) return null;
 
     const [settings, state] = await Promise.all([store.getSettings(), store.getSyncState()]);
     const current = state.settingsDirty
-      ? await updateSettings({ trackingPaused: settings.trackingPaused })
+      ? await pushSettings({ trackingPaused: settings.trackingPaused })
       : await fetchSettings();
 
     if (!isActive(consent) || current.trackingPaused) return null;
     return uploadPending();
   }
 
-  return { fetchSettings, updateSettings, sendConsent, uploadPending, syncAll };
+  return { fetchSettings, updateSettings, sendConsent, checkConsent, uploadPending, syncAll };
 }
 
 export type SyncClient = ReturnType<typeof createSyncClient>;

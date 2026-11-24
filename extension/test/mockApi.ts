@@ -62,6 +62,9 @@ export function createMockApi(): MockApi {
   const users = new Map<string, MockUser>();
   const failures: Array<{ failure: Failure; path?: string }> = [];
   const log: LoggedRequest[] = [];
+  // The server sets `updatedAt = now()` on every settings change; a counter keeps it strictly increasing.
+  let clock = Date.parse(DEFAULT_SERVER_SETTINGS.updatedAt);
+  const touch = (s: ServerUserSettings): ServerUserSettings => ({ ...s, updatedAt: new Date((clock += 1000)).toISOString() });
 
   const user = (uid: string): MockUser => {
     let u = users.get(uid);
@@ -117,7 +120,7 @@ export function createMockApi(): MockApi {
         case 'PATCH /v1/settings': {
           const bad = invalid('UserSettingsUpdate');
           if (bad) return bad;
-          u.settings = { ...u.settings, ...(body as object) };
+          u.settings = touch({ ...u.settings, ...(body as object) });
           return json(u.settings);
         }
         case 'GET /v1/consent':
@@ -132,7 +135,7 @@ export function createMockApi(): MockApi {
         case 'DELETE /v1/consent':
           if (u.consent) {
             u.consent = null;
-            u.settings = { ...u.settings, trackingPaused: true, archiveGeneration: u.settings.archiveGeneration + 1 };
+            u.settings = touch({ ...u.settings, trackingPaused: true, archiveGeneration: u.settings.archiveGeneration + 1 });
           }
           return json(u.settings);
         case 'POST /v1/sync/items': {
