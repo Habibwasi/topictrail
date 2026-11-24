@@ -77,7 +77,7 @@ Capture only test videos and pages. Use a fresh test account, never a personal o
 
 ## 4. Definition of done
 
-- [ ] Decisions in `requirement.md` confirmed by Habib
+- [x] Decisions in `requirement.md` confirmed by Habib (2026-11-24)
 - [x] All automated tests in section 2 written and passing
 - [ ] Manual checks run and recorded in `CHANGELOG.md`
 - [x] `openapi.yaml` has the `exportData` and `Export` changes (plan step 6); `server/README.md` lists the endpoint
