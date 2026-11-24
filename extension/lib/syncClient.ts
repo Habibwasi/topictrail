@@ -191,8 +191,6 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     if (consent.record.revokedAt) {
       const server = await request<ServerUserSettings>('DELETE', '/v1/consent');
       await store.markConsentSynced(consent);
-      // The server paused with the withdrawal: the local pause needs no push of its own.
-      if (server.trackingPaused) await store.markSettingsPushed({ trackingPaused: true });
       await store.applyServerSettings(server);
       return;
     }
@@ -257,27 +255,6 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
   }
 
   /**
-   * An unpushed pause choice (BAC-59 R-24), decided against the server's current settings.
-   * A pause is always pushed. A resume is pushed only when the server's settings are
-   * unchanged since the choice was made; otherwise the server's value is kept. Only server
-   * timestamps are compared, never the device clock.
-   */
-  async function pushPauseChoice(): Promise<UserSettings> {
-    const [settings, state] = await Promise.all([store.getSettings(), store.getSyncState()]);
-    const server = await request<ServerUserSettings>('GET', '/v1/settings');
-    // Never seen the server's settings on this device (first sync): nothing to order against.
-    const changedElsewhere = state.settingsBaseUpdatedAt !== null && server.updatedAt !== state.settingsBaseUpdatedAt;
-    if (settings.trackingPaused) {
-      const current = await pushSettings({ trackingPaused: true });
-      if (changedElsewhere) await store.updateSyncState({ pauseOverrodeRemote: true });
-      return current;
-    }
-    if (!changedElsewhere) return pushSettings({ trackingPaused: false });
-    await store.dropPauseChoice({ trackingPaused: false });
-    return store.applyServerSettings(server);
-  }
-
-  /**
    * One full sync: consent first, then the settings push or fetch, then the upload.
    * Uploads only with active consent and tracking on; the server would refuse otherwise.
    */
@@ -287,8 +264,10 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     // A synced, active consent may have been withdrawn in the dashboard (BAC-59 R-22).
     else if (isActive(consent) && !(await checkConsent())) return null;
 
-    const state = await store.getSyncState();
-    const current = state.settingsDirty ? await pushPauseChoice() : await fetchSettings();
+    const [settings, state] = await Promise.all([store.getSettings(), store.getSyncState()]);
+    const current = state.settingsDirty
+      ? await pushSettings({ trackingPaused: settings.trackingPaused })
+      : await fetchSettings();
 
     if (!isActive(consent) || current.trackingPaused) return null;
     return uploadPending();

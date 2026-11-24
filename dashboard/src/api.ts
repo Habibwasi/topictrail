@@ -67,7 +67,7 @@ export interface MessageOverrides {
 }
 
 const GENERIC = 'Something went wrong. Try again.'
-export const CONSENT_REQUIRED_MESSAGE = 'Give consent in the TopicTrail extension first, then resume tracking.'
+export const CONSENT_REQUIRED_MESSAGE = 'Give consent in the TopicTrail extension first.'
 
 /** R-15: a friendly message by problem `code`, falling back on the HTTP status. */
 export function messageFor(error: unknown, overrides: MessageOverrides = {}): string {

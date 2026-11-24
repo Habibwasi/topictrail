@@ -12,9 +12,10 @@ The current skeleton signs in with Google through Firebase Authentication and re
 
 The "Privacy" button in the signed-in header switches to the privacy page (BAC-59, spec in `docs/specs/BAC-59-dashboard-privacy-settings/`). There is no router: the view is state in `App`, and signing out or switching account always returns to the library and drops anything loaded for the previous account.
 
+Pausing and resuming tracking are not on this page: they live only in the extension (BAC-59 Decision 12).
+
 | Section | What it does | Calls |
 |---|---|---|
-| Tracking | Pause or resume. The extension picks up a pause within 5 minutes. Resuming without active consent is refused by the server; the page says to give consent in the extension. | `PATCH /v1/settings { trackingPaused }` |
 | Excluded sites | Add a host or URL (normalized in the browser the way the server does), remove a site. Always sends the whole new list; at most 500 sites. | `PATCH /v1/settings { excludedSites }` |
 | Consent | Shows the active consent, if any, and lets the user withdraw it. Giving consent stays in the extension. | `GET`/`DELETE /v1/consent` |
 | Delete data | Delete items first captured in a range of local calendar days, or everything (the user types `DELETE` to confirm). | `POST /v1/items/delete` |

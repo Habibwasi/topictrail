@@ -4,13 +4,13 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
-## 2026-11-24 — R-14, R-16, R-17 changed by BAC-59
+## 2026-11-24 — R-14 and R-16 changed by BAC-59
 
 **Who:** Habib.
 
-**Why:** BAC-59 adds consent withdrawal and pause to the dashboard. A `403 CONSENT_REQUIRED` that re-sent the extension's consent would undo a withdrawal made there, and an unpushed resume could overwrite a pause made there.
+**Why:** BAC-59 adds consent withdrawal and pause to the dashboard. A `403 CONSENT_REQUIRED` that re-sent the extension's consent would undo a withdrawal made there.
 
-**What changed:** `requirement.md` R-14, R-16 and R-17 each carry a pointer to BAC-59 R-22 to R-24, which replace their `CONSENT_REQUIRED` and push rules. Code in `extension/lib/syncClient.ts` and `extensionStorage.ts` (BAC-59 PR #68).
+**What changed:** `requirement.md` R-14 and R-16 each carry a pointer to BAC-59 R-22 and R-23, which replace their `CONSENT_REQUIRED` rules. R-17 (the pause push) is unchanged: BAC-59 has no pause in the dashboard (its Decision 12). Code in `extension/lib/syncClient.ts` and `extensionStorage.ts` (BAC-59 PR #68).
 
 **Backup:** Git history.
 

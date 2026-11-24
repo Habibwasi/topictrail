@@ -330,8 +330,7 @@ test('a failed push keeps the flag and is retried on the next sync', async () =>
   await expect(client().syncAll()).rejects.toMatchObject({ syncCode: 'NETWORK' });
   expect((await ExtensionStorage.getSyncState()).settingsDirty).toBe(true);
   await client().syncAll();
-  // The first attempt failed at the GET that comes before the push (BAC-59 R-24).
-  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(1);
+  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(2);
   expect(api.user(ALICE.uid).settings.trackingPaused).toBe(false);
 });
 
@@ -412,7 +411,7 @@ test('withdrawing consent during a batch stops the remaining batches', async () 
   expect(await ExtensionStorage.loadPending()).toEqual([]);
 });
 
-// ---- Changes made in the dashboard (BAC-59 R-22 to R-24) ----
+// ---- A withdrawal made in the dashboard (BAC-59 R-22, R-23) ----
 
 /** A change made elsewhere (the dashboard): the server's settings change and get a new `updatedAt`. */
 function changeOnServer(change: Partial<ServerUserSettings>, at = '2026-12-01T00:00:00Z') {
@@ -501,83 +500,4 @@ test('R-23: a consent given on this device and not synced yet is sent once, as b
   await client().syncAll();
   await client().syncAll();
   expect(api.requests('POST', '/v1/consent')).toHaveLength(1);
-});
-
-test('R-24: an unpushed pause is pushed and the notice set when the server changed since', async () => {
-  await readyToUpload();
-  await ExtensionStorage.updateSettings({ trackingPaused: true }); // offline pause
-  changeOnServer({ excludedSites: ['mail.google.com', 'example.org'] });
-  await client().syncAll();
-  expect(api.requests('PATCH', '/v1/settings').map((r) => r.body)).toEqual([{ trackingPaused: true }]);
-  expect(api.user(ALICE.uid).settings).toMatchObject({ trackingPaused: true, excludedSites: ['mail.google.com', 'example.org'] });
-  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(true);
-  // Resuming (or pausing again) closes the notice.
-  await ExtensionStorage.updateSettings({ trackingPaused: false });
-  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
-});
-
-test('R-24: an unpushed pause with the server unchanged is pushed without the notice', async () => {
-  await readyToUpload();
-  await ExtensionStorage.updateSettings({ trackingPaused: true });
-  await client().syncAll();
-  expect(api.requests('PATCH', '/v1/settings').map((r) => r.body)).toEqual([{ trackingPaused: true }]);
-  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
-});
-
-test('R-24: the notice can be closed', async () => {
-  await readyToUpload();
-  await ExtensionStorage.updateSettings({ trackingPaused: true });
-  changeOnServer({ trackingPaused: false });
-  await client().syncAll();
-  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(true);
-  await ExtensionStorage.dismissPauseNotice();
-  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
-  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
-});
-
-test('R-24: an unpushed resume with the server unchanged is pushed', async () => {
-  await readyToUpload();
-  await ExtensionStorage.updateSettings({ trackingPaused: true });
-  await client().syncAll();
-  api.log.length = 0;
-  await ExtensionStorage.updateSettings({ trackingPaused: false }); // offline resume
-  await client().syncAll();
-  expect(api.requests('PATCH', '/v1/settings').map((r) => r.body)).toEqual([{ trackingPaused: false }]);
-  expect(api.user(ALICE.uid).settings.trackingPaused).toBe(false);
-});
-
-test('R-24: an unpushed resume is dropped when the server changed since; the server value is kept', async () => {
-  await readyToUpload();
-  await ExtensionStorage.updateSettings({ trackingPaused: true });
-  await client().syncAll();
-  api.log.length = 0;
-  await ExtensionStorage.updateSettings({ trackingPaused: false }); // offline resume
-  // Meanwhile in the dashboard: resume, then pause again.
-  changeOnServer({ trackingPaused: false }, '2026-12-01T00:00:00Z');
-  changeOnServer({ trackingPaused: true }, '2026-12-01T00:01:00Z');
-  await queue(1);
-  expect(await client().syncAll()).toBeNull();
-  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(0);
-  expect(uploads()).toHaveLength(0);
-  expect((await ExtensionStorage.getSyncState()).settingsDirty).toBe(false);
-  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
-  expect(api.user(ALICE.uid).settings.trackingPaused).toBe(true);
-});
-
-test.each([-3_600_000, 3_600_000])('R-24: a device clock off by %i ms changes nothing', async (offset) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + offset);
-  try {
-    await readyToUpload();
-    await ExtensionStorage.updateSettings({ trackingPaused: true });
-    await client().syncAll();
-    api.log.length = 0;
-    await ExtensionStorage.updateSettings({ trackingPaused: false });
-    changeOnServer({ trackingPaused: true });
-    await client().syncAll();
-    expect(api.requests('PATCH', '/v1/settings')).toHaveLength(0);
-    expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
-  } finally {
-    vi.useRealTimers();
-  }
 });
