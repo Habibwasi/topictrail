@@ -47,6 +47,7 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 | The cipher is opened once per request (counting `open_user`) | R-17 |
 | `MAX_RESULTS` = 5 with 8 chunked items and `limit=3`: page 1 has 3 items, page 2 has 2 and `nextCursor` `null` | R-9 |
 | Paging: `limit=2` over 5 results returns each once in R-7 order | R-9 |
+| `K` = 4, items A and B each with two chunks nearer the query than any other chunk: results are A and B only, `nextCursor` `null` | R-6, R-9 |
 | A tampered chunk ciphertext → `500 INTERNAL`, log has error type and route only | R-19 |
 
 ### `tests/test_search_api.py`
@@ -57,6 +58,7 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 | `?q=%20%20` → `422`; 501-char `q` → `422` | R-1 |
 | `?q=rust&mode=KEYWORD`, `&mode=HYBRID` and no `mode` → `422` with the fixed message, body doesn't contain `rust` *(until BAC-55)* | R-2 |
 | `?q=rust` without `mode` → `200` with fused results; `mode=KEYWORD` → `200` without `matchedChunk` *(after BAC-55, replaces the row above)* | R-11, R-13 |
+| `HYBRID` with disjoint keyword and semantic lists of `MAX_RESULTS` items each holds `MAX_RESULTS` items in total *(after BAC-55)* | R-13 |
 | List cursor with `q`, search cursor without `q`, garbage cursor → `422` | R-9 |
 | Decoded search cursor contains only the prefix and an integer | R-10 |
 | Embedder raises `ModelUnavailableError` → `503 UNAVAILABLE`, fixed message; list mode on the same app → `200` | R-19 |
@@ -102,10 +104,10 @@ To fill in during plan steps 6 and 7.
 
 ### Two-step recall and latency (`scripts/bench_search.py`)
 
-| Chunks | K | Float top-10 found | Hamming ms | Cosine ms | Total ms |
-|---|---|---|---|---|---|
-| 1 000 / 5 000 / 25 000 | 50 / 100 / 200 / 400 | | | | |
-| same | all floats, no Hamming | 1.00 | – | | |
+| Chunks | K | Float top-10 found | Items reached | Hamming ms | Cosine ms | Total ms |
+|---|---|---|---|---|---|---|
+| 1 000 / 5 000 / 25 000 | 50 / 100 / 200 / 400 | | | | | |
+| same | all floats, no Hamming | 1.00 | all | – | | |
 
 Machine, Python and onnxruntime versions, and the corpus seed go with the table.
 
@@ -115,6 +117,6 @@ Machine, Python and onnxruntime versions, and the corpus seed go with the table.
 - [ ] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
 - [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md`
 - [ ] §4 filled in; Decision 4's `K` settled
-- [ ] `openapi.yaml`, BAC-45 R-23 note, `server/README.md`, `OVERVIEW.md` updated
+- [ ] `openapi.yaml`, BAC-45 R-23 note, BAC-41 R-8 note, `server/README.md`, `OVERVIEW.md` updated
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

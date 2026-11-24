@@ -1,7 +1,7 @@
 # BAC-56 – Semantic and hybrid search: plan
 
 Requirements: `requirement.md` (R-1 … R-23). Proof: `validation.md`.
-Estimate: about 12 h. Code starts after BAC-41 (PRs #56/#57) merges, on a branch from `main`. Each step ends with `ruff check`, `ruff format --check` and `pytest` green.
+Estimate: about 12 h. BAC-41 (PRs #56/#57) merged on 2026-11-23; the code goes on a branch from `main`. Each step ends with `ruff check`, `ruff format --check` and `pytest` green.
 
 ## 1. Target layout
 
@@ -30,6 +30,7 @@ server/
     test_search_model.py              # marked `model`
 docs/design/api/openapi.yaml          # R-2, R-19
 docs/specs/BAC-45-chunking-and-embeddings/requirement.md  # R-20 note on R-23
+docs/specs/BAC-41-browse-endpoints/requirement.md        # R-2 note on R-8
 ```
 
 ## 2. Steps
@@ -46,7 +47,7 @@ Settle the decisions in `requirement.md` §6 with Habib, especially 1 and 2 (the
 ### Step 2 – Repository reads, test first against PostgreSQL (1.5 h) — R-3, R-5, R-15
 - `chunks.bins_for_search(conn, user_id, model_version, filters)`: `SELECT c.id, c.content_item_id, c.embedding_bin FROM content_chunks c JOIN content_items i ON (i.user_id, i.id) = (c.user_id, c.content_item_id) WHERE c.user_id = %s AND c.embedding_model_version = %s` plus BAC-41's `captured_at` and `content_type` conditions.
 - `chunks.embeddings_for(conn, user_id, chunk_ids)` and `chunks.texts_for(conn, user_id, chunk_ids)` (both with `user_id = %s AND id = ANY(%s)`).
-- `items.find_by_ids(conn, user_id, ids)` for the page's item fields, if BAC-41 doesn't already have one.
+- `items.find_by_ids(conn, user_id, ids)` for the page's item fields (new: BAC-41 has only `list_page` and `find_one`).
 - Tests: two users, same title; a chunk with an old model version; filters exclude items before the scan.
 
 ### Step 3 – Semantic ranker and `SearchService.search` (2.5 h) — R-4 … R-12, R-17
@@ -66,10 +67,10 @@ A search with a recognisable query (`"zebra-quokka-7731"`) and recognisable stor
 `tests/fixtures/search_eval/`: about 120 synthetic items (titles and descriptions, English and Danish, several near-topics so ranking matters) and 30 queries with 1–5 relevant item ids each, written by hand, no captured data. `scripts/eval_search.py` loads them for a throw-away user in a test database, runs each available mode through `SearchService.search`, and prints recall@10, MRR and nDCG@10 per mode. With the fake embedder it runs in CI as a smoke test (numbers meaningless); with `TOPICTRAIL_MODEL_DIR` it gives the real numbers.
 
 ### Step 7 – Recall and latency measurement (1.5 h) — R-22, Decision 4
-`scripts/bench_search.py`: synthetic corpora of 1 000 / 5 000 / 25 000 chunks for one throw-away user, real model, local KEK. For each `K`: two-step top-10 vs full-float top-10 overlap over the eval queries, and timings per step. Also time "decrypt all floats, cosine". Record in `validation.md` §4 and settle `K` in Decision 4.
+`scripts/bench_search.py`: synthetic corpora of 1 000 / 5 000 / 25 000 chunks for one throw-away user, real model, local KEK. For each `K`: two-step top-10 vs full-float top-10 overlap over the eval queries, and timings per step, and the number of distinct items the `K` chunks belong to (R-9). Also time "decrypt all floats, cosine". Record in `validation.md` §4 and settle `K` in Decision 4.
 
 ### Step 8 – Docs and wrap-up (0.5 h) — R-20, R-23
-BAC-45 `requirement.md` R-23: add "(changed by BAC-56 R-20: the first semantic search may also load it)" and a BAC-45 `CHANGELOG.md` line. `server/README.md`: search section and `TOPICTRAIL_SEARCH_CANDIDATES`. `OVERVIEW.md` to-dos: replace the BAC-56 list with what remains for BAC-55 (implement `keyword_rank`, switch `HYBRID` on, run `eval_search.py`). Top-level and feature `CHANGELOG.md`.
+BAC-45 `requirement.md` R-23: add "(changed by BAC-56 R-20: the first semantic search may also load it)" and a BAC-45 `CHANGELOG.md` line. BAC-41 `requirement.md` R-8: add "(for `q`, replaced by BAC-56 R-2)" and a BAC-41 `CHANGELOG.md` line. `server/README.md`: search section and `TOPICTRAIL_SEARCH_CANDIDATES`. `OVERVIEW.md` to-dos: replace the BAC-56 list with what remains for BAC-55 (implement `keyword_rank`, switch `HYBRID` on, run `eval_search.py`). Top-level and feature `CHANGELOG.md`.
 
 ### Later – Switching `HYBRID` on (after BAC-55, about 0.5 h)
 Add `KEYWORD: [keyword_rank]` and `HYBRID: fuse_rrf([keyword_rank, semantic_rank])` to the mode table, drop the R-2 `422` and the contract notes, run the "after BAC-55" tests in `validation.md` and `eval_search.py` for all three modes. Done in whichever PR merges second.
@@ -78,7 +79,6 @@ Add `KEYWORD: [keyword_rank]` and `HYBRID: fuse_rrf([keyword_rank, semantic_rank
 
 | Risk | Handling |
 |---|---|
-| BAC-41 changes before merging (module names, cursor format) | Steps 2–4 follow whatever BAC-41 merges; the requirements name behaviour, not file contents |
 | BAC-55 designs a different interface | Step 0 agrees `RankedItem` with Habib; the interface is small enough to adapt in the switch-on PR |
 | Per-row decryption of every `embedding_bin` is slow at 25 000 chunks | Step 7 measures it against a target of 500 ms per search (*proposed*). Fewer AEAD calls would need a schema change (one blob per user), so if the target is missed, a short per-user cache or that schema change becomes a follow-up issue |
 | First search after a cold start is slow (model load) | Decision 3 accepts it; BAC-54 can set minimum instances |
