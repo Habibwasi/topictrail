@@ -249,8 +249,10 @@ test('R-4: results keep server order, show snippet and heading as text, never th
   submitSearch(unsafe)
   await answer(await nextRequest(requests, 1), page([row('z', `Zeta ${unsafe}`, `snippet ${unsafe}`), row('a', 'Alpha', 'alpha snippet'), row('m', 'Mu')]))
 
-  const titles = (await screen.findAllByRole('heading', { level: 2 })).map((heading) => heading.textContent)
-  expect(titles).toEqual([`Results for “${unsafe}”`, `Zeta ${unsafe}`, 'Alpha', 'Mu'])
+  expect((await screen.findByRole('heading', { level: 2 })).textContent).toBe(`Results for “${unsafe}”`)
+  const titles = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+  expect(titles).toEqual([`Zeta ${unsafe}`, 'Alpha', 'Mu'])
+  expect(screen.getByRole('status').textContent).toBe('3 results shown.')
   expect(screen.getByText(`snippet ${unsafe}`)).toBeTruthy()
   expect(screen.getByText('alpha snippet')).toBeTruthy()
   expect(container.querySelector('img')).toBeNull()
@@ -280,7 +282,7 @@ test('R-5: while pending, "Searching…", Search disabled, earlier results busy;
 
   await answer(pending, page([row('r2', 'Later result')]))
   await screen.findByText('Later result')
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('1 result shown.')
   expect((searchButton() as HTMLButtonElement).disabled).toBe(false)
   expect(container.querySelector('.items')?.hasAttribute('aria-busy')).toBe(false)
 })
@@ -380,9 +382,31 @@ test('R-8: the search text never reaches the URL, history, storage, cookies or t
   await screen.findByText('Something went wrong. Try again.')
   check()
 
+  submitSearch(`${marker} 422`)
+  await answer(await nextRequest(requests, 3), problemResponse(422, 'VALIDATION_FAILED'))
+  await screen.findByText('Search text must be 1 to 500 characters.')
+  check()
+
+  submitSearch(`${marker} network`)
+  const offline = await nextRequest(requests, 4)
+  await act(async () => offline.reject(new TypeError('Failed to fetch')))
+  await screen.findByText('Could not reach the API server.')
+  check()
+
+  submitSearch(`${marker} unavailable`)
+  await answer(await nextRequest(requests, 5), problemResponse(503, 'UNAVAILABLE'))
+  await screen.findByText('Search isn\'t available right now. Your items are still listed.')
+  check()
+
+  // A shown search and an unsent draft are both gone after sign-out.
+  submitSearch(`${marker} shown`)
+  await answer(await nextRequest(requests, 6), page([row('s', 'Shown result')]))
+  await screen.findByText('Shown result')
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toContain(marker)
   fireEvent.change(field(), { target: { value: `${marker} draft` } })
   act(() => harness.listener?.(null))
   expect(document.body.textContent).not.toContain(marker)
+  expect(screen.queryByText('Shown result')).toBeNull()
   check()
 })
 
@@ -414,7 +438,7 @@ test('R-9: Load more appends the next page without duplicates; a 422 keeps page 
   await answer(second, page([row('b', 'Item B'), row('c', 'Item C')], 'cursor-3'))
   await screen.findByText('Item C')
   expect(screen.getAllByText('Item B')).toHaveLength(1)
-  expect(screen.getAllByRole('listitem').map((item) => item.querySelector('h2')?.textContent)).toEqual(['Item A', 'Item B', 'Item C'])
+  expect(screen.getAllByRole('listitem').map((item) => item.querySelector('h3')?.textContent)).toEqual(['Item A', 'Item B', 'Item C'])
 
   fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
   await answer(await nextRequest(requests, 3), problemResponse(422, 'VALIDATION_FAILED'))
@@ -491,4 +515,83 @@ test.each([
   } else {
     expect(harness.loaders).toHaveLength(1)
   }
+})
+
+test('R-5, R-6, R-10: a delete confirmed while the first search is pending re-runs that search, and the form ends busy', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }, { id: 'b', title: 'Other video' }])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Listed video' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  const deleteRequest = await nextRequest(requests, 1)
+  submitSearch('climate')
+  const firstSearch = await nextRequest(requests, 2)
+  expect(isSearch(firstSearch)).toBe(true)
+
+  await answer(deleteRequest, new Response(null, { status: 204 }))
+  const rerun = await nextRequest(requests, 3)
+  expect(rerun.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+  expect(harness.loaders).toHaveLength(1)
+
+  await answer(firstSearch, page([row('a', 'Listed video')]))
+  await answer(rerun, page([row('b', 'Other video')]))
+  expect(await screen.findByText('1 result shown.')).toBeTruthy()
+  expect(screen.queryByText(/Searching/)).toBeNull()
+  expect((searchButton() as HTMLButtonElement).disabled).toBe(false)
+  expect(screen.queryByText('Listed video')).toBeNull()
+})
+
+test('R-10: a delete confirmed while a newer search is pending re-runs the newer search', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  submitSearch('first')
+  await answer(await nextRequest(requests, 1), page([row('a', 'First result')]))
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete First result' }))
+  submitSearch('second')
+  await nextRequest(requests, 2)
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 3), new Response(null, { status: 204 }))
+
+  const rerun = await nextRequest(requests, 4)
+  expect(queryOf(rerun).get('q')).toBe('second')
+  await answer(rerun, page([row('b', 'Second result')]))
+  expect((await screen.findByRole('heading', { level: 2 })).textContent).toBe('Results for “second”')
+  expect(screen.getByText('Second result')).toBeTruthy()
+})
+
+test('R-6, R-7: a search that fails before the first list answer reloads the list instead of showing an empty archive', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  act(() => harness.listener?.(account('me@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(1))
+
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), problemResponse(500, 'INTERNAL'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.')
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+  expect(screen.queryByText('No captured items yet.')).toBeNull()
+  expect(screen.getByText('Loading your items…')).toBeTruthy()
+
+  // The first list answer was superseded by the search and is dropped; the reload is applied.
+  act(() => harness.loaders[0]([row('old', 'Dropped answer')]))
+  act(() => harness.loaders[1]([row('a', 'Listed video')]))
+  expect(await screen.findByText('Listed video')).toBeTruthy()
+  expect(screen.queryByText('Dropped answer')).toBeNull()
+  expect(screen.queryByText('Loading your items…')).toBeNull()
+})
+
+test('Clear keeps keyboard focus in the search field', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), page([row('r', 'Result')]))
+  const clear = await screen.findByRole('button', { name: 'Clear' })
+  clear.focus()
+  fireEvent.click(clear)
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+  expect(document.activeElement).toBe(field())
 })
