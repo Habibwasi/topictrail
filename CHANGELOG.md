@@ -12,6 +12,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** New `docs/specs/BAC-60-dashboard-search/` (`requirement.md` R-1 to R-13 with five proposed decisions, `plan.md`, `validation.md`, `CHANGELOG.md`). The search runs on submit with `mode=SEMANTIC` until keyword search (BAC-55) lands, the search text never goes into the dashboard URL, browser storage or the console, and the code waits for BAC-59 (#68). No code, diagram or API change.
 
+---
+
+## 2026-11-24 — BAC-59: dashboard privacy settings code, with the extension changes
+
+**Who:** Samuel (dashboard code); Habib (review fixes).
+
+**Why:** BAC-59 code (PR #68). Review found the extension half of the spec (R-22 to R-24) missing, so a withdrawal made in the dashboard could still be reversed by the extension.
+
+**What changed:**
+- `dashboard/`: privacy page (excluded sites, consent, delete a range or everything, account), per-item delete in the library list, one request helper `api.ts`, export and account deletion disabled behind `features.ts`.
+- `extension/`: checks the server's consent on each sync and applies a withdrawal made elsewhere; never re-sends a synced consent.
+- Decision 12 (Habib): no pause or resume in the dashboard; tracking is changed only in the extension. R-4 and R-24 removed from `docs/specs/BAC-59-dashboard-privacy-settings/`; BAC-32 R-14 and R-16 point to BAC-59. Details in the spec's `CHANGELOG.md`.
+
 **Backup:** Git history.
 
 ---

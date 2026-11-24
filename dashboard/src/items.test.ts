@@ -18,3 +18,8 @@ test('a valid item page returns the items', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ items })))
   await expect(loadItems('token')).resolves.toEqual(items)
 })
+
+test.each([422, 429, 500])('a %i keeps the "could not load" message (BAC-59 R-20)', async (status) => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ status, code: 'X' }), { status, headers: { 'Content-Type': 'application/problem+json' } })))
+  await expect(loadItems('token')).rejects.toThrow('Could not load captured items.')
+})

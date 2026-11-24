@@ -1,0 +1,357 @@
+// The privacy page (BAC-59 R-2 to R-14): excluded sites, consent, delete data, account.
+// No tracking control: pausing and resuming live only in the extension (R-4, removed 2026-11-24).
+// Every change is confirmed first and the page renders what the server answered (Decision 1).
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { messageFor, type MessageOverrides } from './api'
+import { ConfirmDialog } from './ConfirmDialog'
+import { ACCOUNT_DELETE_AVAILABLE, EXPORT_AVAILABLE } from './features'
+import { auth, signOut, type User } from './firebase'
+import {
+  DEFAULT_EXCLUDED_SITES,
+  MAX_EXCLUDED_SITES,
+  dayRangeToInstants,
+  deleteItems,
+  getConsent,
+  getSettings,
+  normalizeHost,
+  revokeConsent,
+  updateSettings,
+  type ConsentRecord,
+  type DeleteRequest,
+  type UserSettings,
+} from './privacy'
+
+export type PrivacyUser = Pick<User, 'email' | 'getIdToken'>
+
+interface PrivacyPageProps {
+  user: PrivacyUser
+  /** Called after a delete so the library list can be reloaded (R-12). */
+  onItemsChanged: () => void
+}
+
+interface PendingAction {
+  title: string
+  body: ReactNode
+  confirmLabel: string
+  requirePhrase?: string
+  /** Runs the request and returns the status line to show. */
+  run: (idToken: string) => Promise<string>
+  overrides?: MessageOverrides
+}
+
+interface Loaded {
+  settings: UserSettings
+  consent: ConsentRecord | null
+}
+
+const SITE_OVERRIDES: MessageOverrides = { validation: 'The server didn\'t accept this site.' }
+
+export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
+  const [data, setData] = useState<Loaded | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [loadKey, setLoadKey] = useState(0)
+  const [pending, setPending] = useState<PendingAction | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const [alert, setAlert] = useState('')
+  const [siteInput, setSiteInput] = useState('')
+  const [siteError, setSiteError] = useState('')
+  const [fromDay, setFromDay] = useState('')
+  const [toDay, setToDay] = useState('')
+  const [rangeError, setRangeError] = useState('')
+  // Drops answers that arrive after the page was closed or the account changed (R-1).
+  const alive = useRef(true)
+  const ids = { site: useId(), siteError: useId(), sitesFull: useId(), from: useId(), to: useId(), rangeError: useId(), exportReason: useId(), accountReason: useId() }
+
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    void user.getIdToken()
+      .then((idToken) => Promise.all([getSettings(idToken), getConsent(idToken)]))
+      .then(([settings, consentState]) => { if (current) setData({ settings, consent: consentState.active }) })
+      .catch((error: unknown) => { if (current) setLoadError(messageFor(error)) })
+    return () => { current = false }
+  }, [user, loadKey])
+
+  function retry() {
+    setLoadError('')
+    setLoadKey((key) => key + 1)
+  }
+
+  function ask(action: PendingAction) {
+    setStatus('')
+    setAlert('')
+    setPending(action)
+  }
+
+  async function confirmPending() {
+    if (!pending || busy) return
+    setBusy(true)
+    try {
+      const idToken = await user.getIdToken()
+      const message = await pending.run(idToken)
+      if (alive.current) setStatus(message)
+    } catch (error) {
+      if (alive.current) setAlert(messageFor(error, pending.overrides))
+    } finally {
+      if (alive.current) {
+        setBusy(false)
+        setPending(null)
+      }
+    }
+  }
+
+  const showSettings = (settings: UserSettings) => {
+    if (alive.current) setData((previous) => previous && { ...previous, settings })
+  }
+
+  if (loadError) {
+    return (
+      <section className="privacy">
+        <p role="alert">{loadError}</p>
+        <button onClick={retry}>Try again</button>
+      </section>
+    )
+  }
+  if (!data) return <section className="privacy"><p role="status">Loading your privacy settings…</p></section>
+
+  const { settings, consent } = data
+  const sites = settings.excludedSites
+  const sitesFull = sites.length >= MAX_EXCLUDED_SITES
+
+  // Excluded sites (R-5 to R-7)
+  function submitSite(event: FormEvent) {
+    event.preventDefault()
+    const result = normalizeHost(siteInput)
+    if ('error' in result) {
+      setSiteError('Enter a site like example.com.')
+      return
+    }
+    const { host } = result
+    if (sites.includes(host)) {
+      setSiteError(`${host} is already excluded.`)
+      return
+    }
+    setSiteError('')
+    ask({
+      title: 'Exclude this site?',
+      body: <p>The extension won't capture pages on {host}.</p>,
+      confirmLabel: 'Exclude site',
+      overrides: SITE_OVERRIDES,
+      run: async (idToken) => {
+        showSettings(await updateSettings(idToken, { excludedSites: [...sites, host] }))
+        if (alive.current) setSiteInput('')
+        return `${host} is now excluded.`
+      },
+    })
+  }
+
+  function askRemoveSite(host: string) {
+    ask({
+      title: 'Remove this site?',
+      body: (
+        <>
+          <p>The extension may capture pages on {host} again.</p>
+          {DEFAULT_EXCLUDED_SITES.includes(host) && <p>It was excluded by default because it is sensitive.</p>}
+        </>
+      ),
+      confirmLabel: 'Remove site',
+      overrides: SITE_OVERRIDES,
+      run: async (idToken) => {
+        showSettings(await updateSettings(idToken, { excludedSites: sites.filter((site) => site !== host) }))
+        return `${host} is no longer excluded.`
+      },
+    })
+  }
+
+  // Consent (R-8)
+  function askWithdraw() {
+    ask({
+      title: 'Withdraw consent?',
+      body: (
+        <ul>
+          <li>Tracking is paused.</li>
+          <li>Items the extension captured but hasn't uploaded yet are discarded.</li>
+          <li>Items already stored stay until you delete them.</li>
+          <li>You can give consent again in the TopicTrail extension.</li>
+        </ul>
+      ),
+      confirmLabel: 'Withdraw consent',
+      run: async (idToken) => {
+        const settings = await revokeConsent(idToken)
+        // The withdrawal is committed: show it even if the consent reload below fails,
+        // so the page never shows an active consent the server no longer has.
+        if (alive.current) setData((previous) => previous && { settings, consent: null })
+        try {
+          const consentState = await getConsent(idToken)
+          if (alive.current) setData((previous) => previous && { ...previous, consent: consentState.active })
+        } catch (error) {
+          if (alive.current) setAlert(messageFor(error))
+        }
+        return 'Consent withdrawn. Tracking is paused.'
+      },
+    })
+  }
+
+  // Delete data (R-10 to R-12)
+  async function runDelete(idToken: string, request: DeleteRequest, emptyMessage: string) {
+    const { deletedCount } = await deleteItems(idToken, request)
+    const reload = getSettings(idToken)
+    if (alive.current) onItemsChanged()
+    try {
+      showSettings(await reload)
+    } catch (error) {
+      if (alive.current) setAlert(messageFor(error))
+    }
+    if (deletedCount === 0) return emptyMessage
+    return `Deleted ${deletedCount} ${deletedCount === 1 ? 'item' : 'items'}.`
+  }
+
+  function submitRange(event: FormEvent) {
+    event.preventDefault()
+    const range = dayRangeToInstants(fromDay, toDay)
+    if ('error' in range) {
+      setRangeError(range.error === 'missing' ? 'Choose both days.' : 'The first day must not be after the last day.')
+      return
+    }
+    setRangeError('')
+    const words = fromDay === toDay ? `on ${formatDay(fromDay)}` : `from ${formatDay(fromDay)} to ${formatDay(toDay)}`
+    ask({
+      title: 'Delete items in this range?',
+      body: (
+        <>
+          <p>Items first captured {words} are deleted, with their topics and summaries. This can't be undone.</p>
+          <p>Only items first captured on those days are deleted. Older items you watched or read again in that range stay.</p>
+        </>
+      ),
+      confirmLabel: 'Delete items',
+      overrides: { validation: 'The server didn\'t accept this range.' },
+      run: (idToken) => runDelete(idToken, range, 'No items were first captured in that range.'),
+    })
+  }
+
+  function askDeleteAll() {
+    ask({
+      title: 'Delete all data?',
+      body: (
+        <>
+          <p>Every captured item, topic and summary is deleted. This can't be undone.</p>
+          <p>Your account, settings and consent history stay.</p>
+        </>
+      ),
+      confirmLabel: 'Delete all data',
+      requirePhrase: 'DELETE',
+      run: (idToken) => runDelete(idToken, { all: true }, 'Deleted 0 items.'),
+    })
+  }
+
+  return (
+    <section className="privacy">
+      {status && <p role="status">{status}</p>}
+      {alert && <p role="alert">{alert}</p>}
+
+      <section className="panel" aria-labelledby={`${ids.site}-sites`}>
+        <h2 id={`${ids.site}-sites`}>Excluded sites</h2>
+        <p>The extension never captures pages on these sites.</p>
+        <form className="row" onSubmit={submitSite} noValidate>
+          <label htmlFor={ids.site}>Add site</label>
+          <input
+            id={ids.site}
+            value={siteInput}
+            placeholder="example.com"
+            autoComplete="off"
+            disabled={sitesFull}
+            aria-invalid={Boolean(siteError)}
+            aria-describedby={[siteError && ids.siteError, sitesFull && ids.sitesFull].filter(Boolean).join(' ') || undefined}
+            onChange={(event) => { setSiteInput(event.target.value); setSiteError('') }}
+          />
+          <button type="submit" disabled={busy || sitesFull}>Add site</button>
+        </form>
+        {siteError && <p id={ids.siteError} className="field-error">{siteError}</p>}
+        {sitesFull && <p id={ids.sitesFull} className="hint">You can exclude at most {MAX_EXCLUDED_SITES} sites. Remove one to add another.</p>}
+        {sites.length === 0
+          ? <p>No sites are excluded.</p>
+          : (
+            <ul className="sites">
+              {sites.map((host) => (
+                <li key={host}>
+                  <span>{host}</span>
+                  <button className="secondary" aria-label={`Remove ${host}`} disabled={busy} onClick={() => askRemoveSite(host)}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
+
+      <section className="panel" aria-labelledby={`${ids.site}-consent`}>
+        <h2 id={`${ids.site}-consent`}>Consent</h2>
+        {consent
+          ? (
+            <>
+              <p>You consented on {formatDate(consent.givenAt)} to capturing: {consent.allowedTypes.map((type) => type.toLowerCase()).join(', ')}.</p>
+              <button disabled={busy} onClick={askWithdraw}>Withdraw consent</button>
+            </>
+          )
+          : <p>No active consent. Consent is given in the TopicTrail extension.</p>}
+      </section>
+
+      <section className="panel" aria-labelledby={`${ids.site}-delete`}>
+        <h2 id={`${ids.site}-delete`}>Delete data</h2>
+        <h3>Delete a date range</h3>
+        <form className="row" onSubmit={submitRange} noValidate>
+          <label htmlFor={ids.from}>First captured from</label>
+          <input id={ids.from} type="date" value={fromDay} onChange={(event) => { setFromDay(event.target.value); setRangeError('') }} />
+          <label htmlFor={ids.to}>to (inclusive)</label>
+          <input id={ids.to} type="date" value={toDay} onChange={(event) => { setToDay(event.target.value); setRangeError('') }} />
+          <button type="submit" disabled={busy}>Delete range</button>
+        </form>
+        {rangeError && <p id={ids.rangeError} className="field-error">{rangeError}</p>}
+        <h3>Delete everything</h3>
+        <p>Deletes every item, topic and summary. Your account and settings stay.</p>
+        <button disabled={busy} onClick={askDeleteAll}>Delete all data</button>
+      </section>
+
+      <section className="panel" aria-labelledby={`${ids.site}-account`}>
+        <h2 id={`${ids.site}-account`}>Account</h2>
+        <p>Signed in as {user.email ?? 'your account'}</p>
+        <div className="row">
+          <button className="secondary" onClick={() => { if (auth) void signOut(auth) }}>Sign out</button>
+        </div>
+        <div className="row">
+          <button className="secondary" disabled={!EXPORT_AVAILABLE} aria-describedby={ids.exportReason}>Export my data</button>
+          <span id={ids.exportReason} className="hint">Export is not available yet.</span>
+        </div>
+        <div className="row">
+          <button className="secondary" disabled={!ACCOUNT_DELETE_AVAILABLE} aria-describedby={ids.accountReason}>Delete my account</button>
+          <span id={ids.accountReason} className="hint">Account deletion is not available yet.</span>
+        </div>
+      </section>
+
+      {pending && (
+        <ConfirmDialog
+          title={pending.title}
+          body={pending.body}
+          confirmLabel={pending.confirmLabel}
+          requirePhrase={pending.requirePhrase}
+          busy={busy}
+          onConfirm={() => void confirmPending()}
+          onCancel={() => setPending(null)}
+        />
+      )}
+    </section>
+  )
+}
+
+function formatDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+function formatDate(instant: string): string {
+  const date = new Date(instant)
+  return Number.isNaN(date.getTime()) ? 'an unknown date' : date.toLocaleDateString()
+}

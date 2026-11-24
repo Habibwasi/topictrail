@@ -1,5 +1,36 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Decision 12: no pause or resume in the dashboard
+
+**Who:** Habib.
+
+**Why:** Decided during the manual checks: tracking belongs to the capturing device, so it is paused and resumed only in the extension. That also removes the need for R-24, which only existed to order an offline extension against a pause or resume made in the dashboard.
+
+**What changed:**
+- `requirement.md`: R-4 and R-24 marked removed; Decision 12 added; goal, section 2 points 3 and 9, scope, R-2, R-3, R-15 (the `CONSENT_REQUIRED` message is now "Give consent in the TopicTrail extension first."), Decision 7, Decision 11 and open questions 1 and 2 follow. R-22 and R-23 stay: a withdrawal made in the dashboard still pauses on the server, and the extension must still apply it and never re-send its consent.
+- `plan.md` and `validation.md`: tracking steps, R-24 rows and the M2, M16, M17 and M18 checks removed; M3 and M10 no longer resume or pause; a row for the failed consent reload after a withdrawal.
+- Code: the Tracking section and its tests are gone from the dashboard; the R-24 code is gone from the extension (the pause push is BAC-32 R-17 again), along with the popup notice. The dialog-rules test now uses "Remove site".
+- Manual checks so far, against Docker Compose with a fresh database, checked against the database: **M1 passed** (sites in server order and consent match). **M5 passed** (`HTTPS://Example.COM/path` added as `example.com` with one `PATCH`; the duplicate and `not a host!` showed inline messages and sent nothing). **M6 passed** (removing sent one `PATCH` per confirmed removal; the dialog for `mail.google.com` showed the default-list line; Cancel is covered by the automated test). M2, M16, M17 and M18 were removed with Decision 12.
+- **Still to run before merging:** M3, M4, M7 to M15. Also open: during M7 the popup reported its two test items as uploaded, but this API received no upload or `PATCH` and has 0 items. Not yet explained; the first thing to check is whether a second copy of the extension (same ID) in another Chrome profile was syncing to another server.
+- Found while setting up the checks: the API refused brand-new Firebase tokens with "Token used too early", because the local clock ran 1–3 s behind Google's and `verify_id_token` allows no clock skew by default. The extension uses a new token immediately, so it was signed out at once. Worked around in the test container with `clock_skew_seconds=10`; the server fix belongs in a separate pull request.
+
+**Backup:** Git history.
+
+## 2026-11-24 — Code review fixes (PR #68): extension changes, host rule, withdrawal state
+
+**Who:** Habib.
+
+**Why:** PR #68 review. The code had no extension changes (R-22 to R-24), so a dashboard withdrawal could still be undone by the extension. `normalizeHost` read `user@bank.com` and `mailto:x@bank.com` as `bank.com` and accepted `ftp://` URLs (R-5). If `DELETE /v1/consent` worked but the consent reload failed, the page kept showing an active consent. `loadItems` showed new messages for `422` and `429` (R-20).
+
+**What changed:**
+- Extension (plan step 7): `syncAll` checks `GET /v1/consent` when the local consent is active and synced, and `withdrawnElsewhere()` applies a withdrawal locally in one locked step (consent revoked and synced, paused without a push, queue and "couldn't upload" list emptied) (R-22). A `403 CONSENT_REQUIRED` on upload or settings push runs that check instead of marking the consent unsynced, and `sendConsent` never sends a synced consent (R-23). An unpushed pause choice is decided after `GET /v1/settings`: a pause is always pushed, a resume only when the server's `updatedAt` equals the one stored with the choice; the popup shows the R-24 notice with a Close button. After a local withdrawal is sent, the server's pause counts as the push, so no false notice appears.
+- `requirement.md` R-24, `plan.md` step 7, `validation.md`: a choice made before the device's first settings fetch has nothing to order against and is pushed (the first-run consent-then-resume flow needs this); any server settings change counts, including a delete's generation raise.
+- Dashboard: `normalizeHost` follows R-5 exactly; the withdrawal shows no consent as soon as the `DELETE` succeeded; `loadItems` keeps its earlier messages.
+- Tests: R-22 to R-24 cases from `validation.md` in `syncClient.test.ts`, the popup notice, the refused host inputs, the failed consent reload, `loadItems` for `422`/`429`/`500`. The mock API now raises `updatedAt` on every settings change, as the server does.
+- BAC-32 `requirement.md` R-14, R-16, R-17 point to R-22 to R-24 here.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Review fixes: the extension must respect a dashboard withdrawal
 
 **Who:** Habib.

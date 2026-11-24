@@ -35,6 +35,11 @@ export type UserSettingsUpdate = Partial<Omit<UserSettings, 'archiveGeneration'>
 /** `ConsentInput`. */
 export type ConsentInput = Pick<ConsentRecord, 'consentVersion' | 'allowedTypes'>;
 
+/** The response of `getConsent`: the active record, or null when there is none (BAC-59 R-22). */
+export interface ConsentState {
+  active: (ConsentRecord & { id: string }) | null;
+}
+
 export type RejectReason = 'STALE_GENERATION' | 'CONTENT_TYPE_NOT_ALLOWED' | 'SITE_EXCLUDED';
 
 /** `UploadResponse`. */
