@@ -301,11 +301,19 @@ paths:
         - name: q
           in: query
           description: |
-            Search text. Leave out to list items. Not available yet: answered with `422`
-            ("Search is not available yet") until keyword search lands (BAC-55).
+            Search text. Leave out to list items. Trimmed; blank text is `422`. With `q`,
+            results are ranked best first and capped at 100 items; each page re-runs the
+            search, so follow `nextCursor` with the same `q`, `mode` and filters. Items not
+            embedded yet (seconds after upload, or after a model change) don't appear in
+            semantic results until their embedding job has run.
           schema: { type: string, minLength: 1, maxLength: 500 }
         - name: mode
           in: query
+          description: |
+            How `q` is matched. Only `SEMANTIC` is available yet: `KEYWORD`, `HYBRID` and a
+            search without `mode` (the default is `HYBRID`) answer `422` ("Keyword and hybrid
+            search are not available yet; use mode=SEMANTIC") until keyword search lands
+            (BAC-55). Without `q`, `mode` is validated and has no effect.
           schema:
             type: string
             enum: [KEYWORD, SEMANTIC, HYBRID]
@@ -343,6 +351,13 @@ paths:
               schema: { $ref: '#/components/schemas/ItemPage' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: |
+            `UNAVAILABLE`: semantic search can't run right now (the embedding model can't be
+            loaded). Listing without `q` still works.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /v1/items/{itemId}:
     parameters:
@@ -874,7 +889,7 @@ components:
                     description: Relevance, only when searching with `q`. Higher is better; only comparable within one response.
                   matchedChunk:
                     type: object
-                    description: The part of the item that matched best (semantic or hybrid search).
+                    description: The best-scoring chunk of the item's title or description, which gave it its `score` (semantic or hybrid search). `snippet` is that chunk's text, cut at a word boundary with "…" when longer than 300 characters.
                     required: [position, textOrigin, snippet]
                     properties:
                       position: { type: integer, minimum: 0 }

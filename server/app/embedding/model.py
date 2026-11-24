@@ -111,7 +111,9 @@ _embedder: E5Embedder | None = None
 
 
 def get_embedder() -> E5Embedder:
-    """The process's embedder, loaded on first use (R-23). Only job code calls this."""
+    """The process's embedder, loaded once, on first use (R-23 as changed by BAC-56 R-20):
+    by the first embedding job or the first semantic search. List requests, `/health` and
+    other routes never call this."""
     global _embedder
     with _lock:
         if _embedder is None:
