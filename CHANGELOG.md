@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-56 deployed; production migration history corrected; M5 passed
+
+**Who:** Habib.
+
+**Why:** BAC-56's last manual check (M5) runs on the deployed service. The first deploy of `main` stopped at the migrations: production had been migrated on 2026-11-17 from `habib/bac-54-integration`, where the browse index was `004_items_browse_index`. On `main` that same file (identical bytes) is `005_items_browse_index`, and `004_embedding_skipped` (a nullable column) had never run in production.
+
+**What changed:**
+- Production database, in one transaction run through the `topictrail-migrate` job after checking the rows were exactly 001–003 plus `004_items_browse_index`: `004_embedding_skipped`'s SQL (`ALTER TABLE content_items ADD COLUMN embedding_skipped_version text`), the `004_items_browse_index` row renamed to `005_items_browse_index` (its checksum already matched), and a `004_embedding_skipped` row with that file's checksum. The migrate job then ran cleanly.
+- `main` at `9d38223` deployed: revision `topictrail-api-00003-k8h` (rollback target: `topictrail-api-00002-z2b`). The sweep was run once by hand to re-embed the existing items with the current model version.
+- BAC-56 M5 passed; details and screenshot in `docs/specs/BAC-56-semantic-hybrid-search/`. `validation.md` definition of done complete.
+- `OVERVIEW.md`: the M5 to-do is gone; new to-do: migration checksums depend on line endings (production's come from CRLF checkouts).
+
+**Backup:** Git history. The database change is recorded above; it can be undone with `004_embedding_skipped.down.sql` and the reverse row changes.
+
+---
+
 ## 2026-11-24 — BAC-56: `K` = 400 agreed, manual checks M1–M4 passed
 
 **Who:** Habib, on Samuel's PR #70.
