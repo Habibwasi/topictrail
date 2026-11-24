@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-49 spec: review fixes, decisions confirmed
+
+**Who:** Habib.
+
+**Why:** Review of the BAC-49 spec in pull request #59 before the code (PR #67) is merged.
+
+**What changed:** `docs/specs/BAC-49-webpage-capture/`: the ten decisions confirmed and the three open questions answered (`WXT_DASHBOARD_URL` yes; search pages in the contract stay a follow-up; the 5 s re-check stays); a *Known limitation* on search terms in titles outside the R-3 list; R-2's decision references corrected; the manual checks now use BAC-41's `GET /v1/items` and the dashboard list, since BAC-41 is merged. Details in the feature's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-23 — BAC-49: spec for article capture
 
 **Who:** Samuel; Habib reviews in the pull request and confirms the decisions.

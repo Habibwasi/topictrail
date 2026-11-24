@@ -1,5 +1,18 @@
 # BAC-49 – Article capture with the BAC-9 rule: change log
 
+## 2026-11-24 — Review: decisions confirmed, references and BAC-41 status fixed
+
+**Who:** Habib.
+
+**Why:** Spec review in pull request #59, so the code (PR #67) can follow.
+
+**What changed:**
+- `requirement.md`: the ten decisions are confirmed (section 6 heading). The three open questions are answered: `WXT_DASHBOARD_URL` yes; search pages in the contract's never-captured list stay a follow-up; the 5 s re-check stays. Decision 10 notes that production's dashboard and API share `https://topictrail.web.app` and that `topictrail.firebaseapp.com` is not excluded by default. New *Known limitation*: search terms can still reach a title on search pages outside the R-3 list. R-2 now cites Decision 6 (YouTube) and Decision 7 (search pages) instead of 5 and 6. Out of scope: BAC-41 is merged.
+- `plan.md`: decisions marked confirmed; the BAC-41 risk row now uses `GET /v1/items` and the dashboard list.
+- `validation.md`: manual checks use `GET /v1/items` and the dashboard list (BAC-41 merged); M1 also expects the article in the dashboard list; the "decisions confirmed" item is ticked.
+
+**Backup:** Git history.
+
 ## 2026-11-23 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.

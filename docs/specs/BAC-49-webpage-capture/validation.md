@@ -98,11 +98,11 @@ All four must pass (R-25).
 
 ## 3. Manual checks (Chrome, Docker Compose stack, dev token or test Google account)
 
-Use only test pages or public articles the tester chose; no other person's browsing. Run the extension from this branch (`npm run dev`, `WXT_API_BASE_URL=http://127.0.0.1:8000`, `WXT_DASHBOARD_URL=http://localhost:5173`). Until BAC-41's `GET /v1/items` is merged, "listed" means `SELECT count(*) FROM content_items WHERE platform = 'WEB'` (and the same for `engagement_events` by metric) in the Compose database; after it lands, also check the article appears in `GET /v1/items`.
+Use only test pages or public articles the tester chose; no other person's browsing. Run the extension from this branch (`npm run dev`, `WXT_API_BASE_URL=http://127.0.0.1:8000`, `WXT_DASHBOARD_URL=http://localhost:5173`). "Listed" means the article appears in `GET /v1/items` (BAC-41, merged) and in the dashboard list; the counts come from `SELECT count(*) FROM content_items WHERE platform = 'WEB'` (and the same for `engagement_events` by metric) in the Compose database.
 
 | # | Do this | Expected | Requirement |
 |---|---|---|---|
-| M1 | Signed in, consent with `ARTICLE`, tracking on. Read a long article: scroll past a quarter, stay active ≥ 30 s. Sync. | One new `WEB`/`ARTICLE` row, one `DWELL` and one `SCROLL_DEPTH` event with thresholds 30 and 0.25; the stored URL has no query or fragment | R-1, R-7, R-12, R-13 |
+| M1 | Signed in, consent with `ARTICLE`, tracking on. Read a long article: scroll past a quarter, stay active ≥ 30 s. Sync. | One new `WEB`/`ARTICLE` row, one `DWELL` and one `SCROLL_DEPTH` event with thresholds 30 and 0.25; the stored URL has no query or fragment; the article appears in the dashboard list | R-1, R-7, R-12, R-13 |
 | M2 | Open an article, scroll to 50 %, then switch tabs for 2 min and come back without input | Not captured until 30 s of active time are reached after returning | R-6 |
 | M3 | Reload a half-read article without touching it (scroll restoration) and wait 60 s | Not captured | R-6, R-7 |
 | M4 | Capture the same article again after a reload | Still one row; a second pair of events; `last_captured_at` moved | R-10 |
@@ -120,7 +120,7 @@ Use only test pages or public articles the tester chose; no other person's brows
 
 ## 4. Definition of done
 
-- [ ] Decisions in `requirement.md` confirmed by Habib
+- [x] Decisions in `requirement.md` confirmed by Habib (2026-11-24, PR #59)
 - [ ] All automated tests in section 2 written and passing
 - [ ] Manual checks run and recorded in `CHANGELOG.md`
 - [ ] `extension/README.md` describes the article script and `WXT_DASHBOARD_URL`

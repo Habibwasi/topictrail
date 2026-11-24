@@ -52,7 +52,7 @@ Must never happen: anything saved without a signed-in account, active consent fo
 | Iframes, PDFs opened in the browser viewer, `file://` pages | Later, if needed |
 | Editing `excludedSites` in the popup | Privacy settings issue (later) |
 | Privacy notice wording for the install warning | BAC-30 (follow-up, Decision 8) |
-| Browse endpoints to list captured articles | BAC-41; until it lands, the manual check counts rows in the database |
+| Browse endpoints to list captured articles | BAC-41 (merged); the manual check uses its `GET /v1/items` and the dashboard list |
 | Uploading | Already done by BAC-32's sync |
 
 ## 5. Requirements
@@ -60,7 +60,7 @@ Must never happen: anything saved without a signed-in account, active consent fo
 ### When to capture
 
 - **R-1** An article is saved only when all of these hold at the moment it is saved: a user is signed in, consent is active and its `allowedTypes` include `ARTICLE`, tracking is not paused, and the URL is allowed (R-2). The background checks this with `decideCapture(url, 'ARTICLE')` before the page is observed and again inside `savePendingIf` when saving. The background's answer is authoritative; the content script's own URL checks only save work.
-- **R-2** A URL is allowed for an article when it passes `isUrlAllowed` (BAC-8 R-2: `excludedSites` hosts and subdomains, never-captured first path segments) **and** its host is not `youtube.com` or a subdomain (Decision 5) **and** it is not a search-result page (R-3, Decision 6) **and** its origin is not the extension's own dashboard or API (Decision 10).
+- **R-2** A URL is allowed for an article when it passes `isUrlAllowed` (BAC-8 R-2: `excludedSites` hosts and subdomains, never-captured first path segments) **and** its host is not `youtube.com` or a subdomain (Decision 6) **and** it is not a search-result page (R-3, Decision 7) **and** its origin is not the extension's own dashboard or API (Decision 10).
 - **R-3** Search-result pages are never captured: `google.<tld>/search`, `www.bing.com/search`, `duckduckgo.com/` with a query, `search.yahoo.com/search`, `www.ecosia.org/search`, `www.startpage.com/sp/search` and `www.startpage.com/do/search`, `search.brave.com/search`. The list lives in one constant in `lib/urlRules.ts` and is checked on the URL before its query is stripped.
 - **R-4** Before observing a page, the content script asks the background (`capture-check` with `contentType: 'ARTICLE'`) and gets `{ allowed, uid, epoch }`. If not allowed, it observes nothing; while the page stays visible and the user gives input, it asks again at most every 5 s, so consenting or resuming tracking takes effect without a reload.
 - **R-5** No capture in incognito: the manifest declares `incognito: "not_allowed"`, and the background also refuses any capture message whose `sender.tab.incognito` is true (Decision 5).
@@ -102,7 +102,7 @@ Must never happen: anything saved without a signed-in account, active consent fo
 - **R-24** Names follow the class diagram: the article script is a `ContentCaptureScript`, the rule check is `EngagementDetector`. `ARTICLE` and `WEB` already exist in the class diagram and schema, so no diagram change is expected; if the diagram lacks the dwell/scroll rule on `EngagementDetector`, it is added in the same pull request with a changelog entry.
 - **R-25** `npm run lint`, `compile`, `test` and `build` pass (CI).
 
-## 6. Decisions (proposed, Habib confirms in the spec pull request)
+## 6. Decisions (confirmed by Habib on 2026-11-24 in pull request #59)
 
 1. **Any qualifying page is an `ARTICLE`.** The rule measures reading, not page kind; classifying pages would need page text or a site list. Rejected: only pages with `og:type=article` (many blogs and docs don't set it).
 2. **Canonical URL only same-origin, and only before any in-page navigation** (R-13). A cross-origin canonical could make one site's page claim another site's URL and pass a different exclusion check; after an in-page navigation the tag may still name the first page. The same staleness rule drops `og:title` and the description after an in-page navigation (R-14, R-15). Rejected: always use the canonical; never use it.
@@ -113,4 +113,14 @@ Must never happen: anything saved without a signed-in account, active consent fo
 7. **Search-result pages are never captured** (R-3), because their titles contain the search terms. Checked in the extension only; adding them to the contract's *Pages never captured* list so the server also rejects them is a possible follow-up, not part of this issue.
 8. **Accept the "all websites" install warning.** Capturing articles needs a content script everywhere; no `tabs` or `scripting` permission is added. Follow-up for BAC-30: the privacy notice explains the warning and what is (and isn't) read.
 9. **BAC-7 values as they are**: 30 s, 25 %, 30 s idle, `web-dwell-scroll-v1`. If they change after BAC-9's real-article checks, that is a new rule version, not an edit of this one. **No title means no capture** (R-14), as for videos (BAC-8 R-11).
-10. **The extension's own dashboard and API origins are never captured** (R-2). Both come from the build's environment (`WXT_API_BASE_URL` exists; a new `WXT_DASHBOARD_URL`), so a local or staging dashboard is excluded too. Rejected: rely on the user adding them to `excludedSites`.
+10. **The extension's own dashboard and API origins are never captured** (R-2). Both come from the build's environment (`WXT_API_BASE_URL` exists; a new `WXT_DASHBOARD_URL`), so a local or staging dashboard is excluded too. Rejected: rely on the user adding them to `excludedSites`. In production the dashboard and the API share `https://topictrail.web.app`, so `WXT_API_BASE_URL` already covers it; Firebase's second default domain `topictrail.firebaseapp.com` is not excluded unless the build sets `WXT_DASHBOARD_URL` to it (accepted: the dashboard is not served from there).
+
+### Open questions, answered (2026-11-24)
+
+- **New `WXT_DASHBOARD_URL` build variable:** yes, as in Decision 10.
+- **Search-result pages in the contract's *Pages never captured* list:** not in this issue; a follow-up (Decision 7).
+- **5 s re-check after a not-allowed answer:** kept (R-4). It only runs on user input while the page is visible.
+
+### Known limitation
+
+The search-page list (R-3) covers the named engines only. Other hosts of the same engines (for example `bing.com` without `www`, `html.duckduckgo.com`) and a site's own search pages (shops, wikis) can still put search terms in a captured title. Accepted for the MVP and noted for the report's limitations; the list is one constant and `excludedSites` covers anything the user names.

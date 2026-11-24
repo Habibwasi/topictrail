@@ -1,7 +1,7 @@
 # BAC-49 – Article capture with the BAC-9 rule: plan
 
 Requirements: `requirement.md` (R-1 … R-25). Proof: `validation.md`.
-Estimate: 8 h. Branch `samuel/bac-49-webpage-capture`, from `main`. Spec pull request first; the code follows once Habib has confirmed the decisions.
+Estimate: 8 h. Branch `samuel/bac-49-webpage-capture`, from `main`. Spec pull request first; the code follows once Habib has confirmed the decisions (confirmed 2026-11-24).
 Each step ends with `npm run lint && npm run compile && npm test` green in `extension/`. Reuse the BAC-8 pipeline and the BAC-9 probe; don't rebuild them.
 
 ## 1. Target layout
@@ -75,7 +75,7 @@ Run `validation.md` section 3 in Chrome against the Docker stack; record results
 | The install warning alarms users | Decision 8; BAC-30 wording follow-up. |
 | BAC-9 real-article checks change the thresholds | New rule version (Decision 9); `WEB_DWELL_SCROLL_RULE` is the one place to change. |
 | Search-engine list incomplete | One constant, easy to extend; `excludedSites` covers anything else the user names. |
-| BAC-41 (browse) not merged yet for the manual check | M1 counts `content_items` rows with `platform = 'WEB'` in PostgreSQL instead. |
+| The manual check needs the article to show up somewhere | BAC-41 is merged: M1 checks `GET /v1/items` and the dashboard list, plus the `content_items` row in PostgreSQL. |
 
 ## 4. Done means
 
