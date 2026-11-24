@@ -78,6 +78,8 @@ test.each([200, 401])('switching accounts during a settings request (HTTP %s) ca
   expect(await scheduler.run('popup')).toEqual({ status: 'signed-out' });
   expect(await bobSync).toMatchObject({ status: 'done' });
   expect(api.log.map((r) => [r.method, r.path, r.headers.authorization])).toEqual([
+    // Alice's synced consent is checked first (BAC-59 R-22).
+    ['GET', '/v1/consent', `Bearer token-${ALICE.uid}`],
     ['GET', '/v1/settings', `Bearer token-${ALICE.uid}`],
     ['GET', '/v1/settings', `Bearer token-${BOB.uid}`],
   ]);
