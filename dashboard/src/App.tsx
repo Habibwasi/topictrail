@@ -98,11 +98,13 @@ function App() {
     reloadItems(user)
   }
 
-  // R-29: the server accepted the deletion; signing out discards everything loaded for the account.
-  function accountDeleted() {
-    if (!auth) return
+  // R-29: the server accepted the deletion of account `uid`. Signing out discards everything loaded
+  // for it, but only if it is still the signed-in account. A failed sign-out rejects, so the dialog
+  // can say so; the notice is set only once the sign-out worked.
+  async function accountDeleted(uid: string) {
+    if (!auth || auth.currentUser?.uid !== uid) return
+    await signOut(auth)
     setNotice('Your account was deleted.')
-    void signOut(auth)
   }
 
   if (!firebaseConfigured || !auth) {

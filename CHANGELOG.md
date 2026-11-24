@@ -16,6 +16,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `dashboard/src/PrivacyPage.tsx`, `ConfirmDialog.tsx`, `App.tsx`: export download and status line; email and "Member since" from `/v1/me`; delete-account dialog with the account email typed in any case, token refresh before the request, "couldn't confirm" on a network error or `5xx`, and "Your account was deleted." on the signed-out screen.
 - `dashboard/src/features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` stays off until #69 merges (R-31).
 - Tests for the `validation.md` rows of R-26 to R-31; `dashboard/README.md` updated. Details in the spec's `CHANGELOG.md`.
+- Review fixes (PR #82): a token refresh failing with `auth/user-not-found` counts as deleted (covers a lost `202`); only `202` is accepted; the result reaches `App` with the uid even after the page closed, and `App` signs out only that account; the page behind a dialog is `inert`; the export must be JSON and its filename is capped and ends in `.json`.
 
 **Backup:** Git history.
 

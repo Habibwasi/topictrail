@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi, type Mock, type MockInstance } from 'vitest'
-import { DELETE_UNCONFIRMED, EXPORT_PREPARING, EXPORT_SAVED, ME_SESSION_ENDED, PrivacyPage, SESSION_ENDED } from './PrivacyPage'
+import { DELETE_UNCONFIRMED, DELETING_ACCOUNT, EXPORT_PREPARING, EXPORT_SAVED, ME_SESSION_ENDED, PrivacyPage, SESSION_ENDED, SIGN_OUT_FAILED } from './PrivacyPage'
 import { dayRangeToInstants } from './privacy'
 import { signOut } from './firebase'
 
@@ -11,7 +11,7 @@ const flags = vi.hoisted(() => ({ EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILA
 vi.mock('./features', () => flags)
 
 const TOKEN = 'token-SECRET-123'
-let user: { email: string; getIdToken: Mock<(forceRefresh?: boolean) => Promise<string>> }
+let user: { uid: string; email: string; getIdToken: Mock<(forceRefresh?: boolean) => Promise<string>> }
 
 const baseSettings = {
   engagementThreshold: 0.1, continuationTimeSec: 5, trackingPaused: true, archiveGeneration: 987654,
@@ -34,7 +34,7 @@ const callsTo = (key: string) => calls.filter((call) => `${call.method} ${call.u
 
 beforeEach(() => {
   Object.assign(flags, { EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false })
-  user = { email: 'me@example.test', getIdToken: vi.fn(async () => TOKEN) }
+  user = { uid: 'uid-me', email: 'me@example.test', getIdToken: vi.fn(async () => TOKEN) }
   routes = new Map()
   calls = []
   route('GET /v1/settings', json(baseSettings))
@@ -65,7 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function renderPage(onItemsChanged = vi.fn(), onAccountDeleted = vi.fn()) {
+async function renderPage(onItemsChanged = vi.fn(), onAccountDeleted = vi.fn<(uid: string) => Promise<void>>(async () => undefined)) {
   const view = render(<PrivacyPage user={user} onItemsChanged={onItemsChanged} onAccountDeleted={onAccountDeleted} />)
   await screen.findByRole('heading', { name: 'Excluded sites' })
   return { ...view, onItemsChanged, onAccountDeleted }
@@ -85,7 +85,7 @@ test('loads settings and consent together and shows them', async () => {
 
 test('a failed load shows a friendly alert and Try again, and no controls', async () => {
   route('GET /v1/settings', problem(500, 'INTERNAL', 'stack trace here'), json(baseSettings))
-  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn()} />)
+  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn(async () => undefined)} />)
   expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.')
   expect(screen.queryByText('stack trace here')).toBeNull()
   for (const name of [/Add site/, /Remove/, /Delete/, /Withdraw/]) {
@@ -193,7 +193,7 @@ test('withdrawing consent calls DELETE /v1/consent, reloads consent and shows pa
   route('GET /v1/settings', json({ ...baseSettings, trackingPaused: false }))
   route('GET /v1/consent', json({ active: activeConsent }), json({ active: null }))
   route('DELETE /v1/consent', json({ ...baseSettings, trackingPaused: true, archiveGeneration: 987655 }))
-  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn()} />)
+  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn(async () => undefined)} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Withdraw consent' }))
   expect(dialog().textContent).toMatch(/hasn't uploaded yet are discarded/)
   confirmIn('Withdraw consent')
@@ -208,7 +208,7 @@ test('a withdrawal that succeeded shows no consent even when the consent reload 
   route('GET /v1/settings', json({ ...baseSettings, trackingPaused: false }))
   route('GET /v1/consent', json({ active: activeConsent }), problem(500, 'INTERNAL', 'db down'))
   route('DELETE /v1/consent', json({ ...baseSettings, trackingPaused: true, archiveGeneration: 987655 }))
-  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn()} />)
+  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn(async () => undefined)} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Withdraw consent' }))
   confirmIn('Withdraw consent')
   expect((await screen.findByRole('status')).textContent).toBe('Consent withdrawn. Tracking is paused.')
@@ -483,39 +483,110 @@ test('the email to type is fixed when the dialog opens; a /v1/me answer arriving
   expect(within(dialog()).getByText('Type server@example.test to confirm')).toBeTruthy()
 })
 
-test('a failed token refresh shows the session message and sends no DELETE', async () => {
-  flags.ACCOUNT_DELETE_AVAILABLE = true
-  user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
-    if (forceRefresh) throw new Error('auth/user-token-expired')
-    return TOKEN
-  })
-  const { onAccountDeleted } = await renderPage()
+const firebaseError = (code: string) => Object.assign(new Error('Firebase error'), { code })
+
+/** Opens the delete-account dialog, types the email and confirms. */
+function confirmAccountDeletion() {
   const { phrase, confirm } = openAccountDialog()
   fireEvent.change(phrase, { target: { value: 'me@example.test' } })
   fireEvent.click(confirm)
-  expect((await within(dialog()).findByRole('alert')).textContent).toBe(SESSION_ENDED)
-  expect(user.getIdToken).toHaveBeenCalledWith(true)
+  return confirm
+}
+
+test('a refresh failing for any reason but user-not-found shows the session message and sends no DELETE', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  for (const failure of [firebaseError('auth/user-token-expired'), firebaseError('auth/network-request-failed'), new Error('no code')]) {
+    user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
+      if (forceRefresh) throw failure
+      return TOKEN
+    })
+    const { onAccountDeleted } = await renderPage()
+    confirmAccountDeletion()
+    expect((await within(dialog()).findByRole('alert')).textContent).toBe(SESSION_ENDED)
+    expect(user.getIdToken).toHaveBeenCalledWith(true)
+    expect(onAccountDeleted).not.toHaveBeenCalled()
+    cleanup()
+  }
   expect(callsTo('DELETE /v1/account')).toHaveLength(0)
-  expect(onAccountDeleted).not.toHaveBeenCalled()
 })
 
-test('202 or a later 401 refreshes the token first and reports the deletion once', async () => {
+test('a refresh failing with user-not-found means the account is gone: reported as deleted without a DELETE', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
+    if (forceRefresh) throw firebaseError('auth/user-not-found')
+    return TOKEN
+  })
+  const { onAccountDeleted } = await renderPage()
+  confirmAccountDeletion()
+  await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledWith('uid-me'))
+  expect(callsTo('DELETE /v1/account')).toHaveLength(0)
+})
+
+test('after a lost 202, the retry\'s user-not-found refresh ends as deleted', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  route('DELETE /v1/account', () => { throw new TypeError('Failed to fetch') })
+  const { onAccountDeleted } = await renderPage()
+  const confirm = confirmAccountDeletion()
+  expect((await within(dialog()).findByRole('alert')).textContent).toBe(DELETE_UNCONFIRMED)
+  // The server deleted the Firebase user before the answer was lost.
+  user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
+    if (forceRefresh) throw firebaseError('auth/user-not-found')
+    return TOKEN
+  })
+  fireEvent.click(confirm)
+  await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1))
+  expect(callsTo('DELETE /v1/account')).toHaveLength(1)
+})
+
+test('202 or a later 401 refreshes the token first and reports the deletion once, with the uid', async () => {
   flags.ACCOUNT_DELETE_AVAILABLE = true
   for (const answer of [() => new Response(null, { status: 202 }), problem(401, 'UNAUTHENTICATED')]) {
     route('DELETE /v1/account', answer)
     user.getIdToken.mockClear()
     const { onAccountDeleted } = await renderPage()
-    const { phrase, confirm } = openAccountDialog()
-    fireEvent.change(phrase, { target: { value: 'me@example.test' } })
-    fireEvent.click(confirm)
+    confirmAccountDeletion()
     await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1))
+    expect(onAccountDeleted).toHaveBeenCalledWith('uid-me')
     expect(user.getIdToken).toHaveBeenLastCalledWith(true)
     cleanup()
   }
   expect(callsTo('DELETE /v1/account')).toHaveLength(2)
 })
 
-test('a network error or 5xx keeps the dialog open with "couldn\'t confirm"; retrying is safe and a double click sends one DELETE', async () => {
+test('only 202 counts: 200 and 204 are "couldn\'t confirm"', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  for (const status of [200, 204]) {
+    route('DELETE /v1/account', () => new Response(null, { status }))
+    const { onAccountDeleted } = await renderPage()
+    confirmAccountDeletion()
+    expect((await within(dialog()).findByRole('alert')).textContent).toBe(DELETE_UNCONFIRMED)
+    expect(onAccountDeleted).not.toHaveBeenCalled()
+    cleanup()
+  }
+})
+
+test('429, 403, 404 and 405 are a clear "not deleted"; any other 4xx is "couldn\'t confirm"', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  for (const [status, code, message] of [
+    [429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.'],
+    [403, 'FORBIDDEN', 'Something went wrong. Try again.'],
+    [404, 'NOT_FOUND', 'Something went wrong. Try again.'],
+    [405, '', 'Something went wrong. Try again.'],
+    [408, '', DELETE_UNCONFIRMED],
+    [499, '', DELETE_UNCONFIRMED],
+    [409, 'CONFLICT', DELETE_UNCONFIRMED],
+  ] as const) {
+    route('DELETE /v1/account', problem(status, code, 'DETAIL-MARKER'))
+    const { onAccountDeleted } = await renderPage()
+    confirmAccountDeletion()
+    expect((await within(dialog()).findByRole('alert')).textContent).toBe(message)
+    expect(document.body.textContent).not.toContain('DETAIL-MARKER')
+    expect(onAccountDeleted).not.toHaveBeenCalled()
+    cleanup()
+  }
+})
+
+test('a network error or 5xx keeps the dialog open with "couldn\'t confirm"; retrying is safe; the run is announced', async () => {
   flags.ACCOUNT_DELETE_AVAILABLE = true
   let release: (response: Response) => void = () => undefined
   route('DELETE /v1/account',
@@ -523,10 +594,7 @@ test('a network error or 5xx keeps the dialog open with "couldn\'t confirm"; ret
     problem(500, 'INTERNAL', 'DETAIL-MARKER'),
     () => new Promise<Response>((resolve) => { release = resolve }))
   const { onAccountDeleted } = await renderPage()
-  const { phrase, confirm } = openAccountDialog()
-  fireEvent.change(phrase, { target: { value: 'me@example.test' } })
-
-  fireEvent.click(confirm)
+  const confirm = confirmAccountDeletion()
   expect((await within(dialog()).findByRole('alert')).textContent).toBe(DELETE_UNCONFIRMED)
   fireEvent.click(confirm)
   await waitFor(() => expect(callsTo('DELETE /v1/account')).toHaveLength(2))
@@ -535,11 +603,92 @@ test('a network error or 5xx keeps the dialog open with "couldn\'t confirm"; ret
   expect(document.body.textContent).not.toContain('DETAIL-MARKER')
 
   fireEvent.click(confirm)
-  fireEvent.click(confirm)
   await waitFor(() => expect(callsTo('DELETE /v1/account')).toHaveLength(3))
   expect(confirm.disabled).toBe(true)
+  expect(within(dialog()).getByRole('status').textContent).toBe(DELETING_ACCOUNT)
   await act(async () => release(new Response(null, { status: 202 })))
   await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1))
-  expect(callsTo('DELETE /v1/account')).toHaveLength(3)
-  expect(onAccountDeleted).toHaveBeenCalledTimes(1)
+})
+
+test('two clicks before React re-renders send one DELETE (the in-flight guard, not the disabled button)', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  let release: (response: Response) => void = () => undefined
+  route('DELETE /v1/account', () => new Promise<Response>((resolve) => { release = resolve }))
+  const { onAccountDeleted } = await renderPage()
+  const { phrase, confirm } = openAccountDialog()
+  fireEvent.change(phrase, { target: { value: 'me@example.test' } })
+  act(() => {
+    confirm.click()
+    expect(confirm.disabled).toBe(false)
+    confirm.click()
+  })
+  await waitFor(() => expect(callsTo('DELETE /v1/account')).toHaveLength(1))
+  await act(async () => release(new Response(null, { status: 202 })))
+  await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1))
+  expect(callsTo('DELETE /v1/account')).toHaveLength(1)
+  expect(user.getIdToken.mock.calls.filter(([force]) => force === true)).toHaveLength(1)
+})
+
+test('a result that arrives after the page closed is still reported with the uid', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  let release: (response: Response) => void = () => undefined
+  route('DELETE /v1/account', () => new Promise<Response>((resolve) => { release = resolve }))
+  const { onAccountDeleted, unmount } = await renderPage()
+  confirmAccountDeletion()
+  await waitFor(() => expect(callsTo('DELETE /v1/account')).toHaveLength(1))
+  unmount()
+  await act(async () => release(new Response(null, { status: 202 })))
+  await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledWith('uid-me'))
+})
+
+test('a failed sign-out after the deletion says so and lets the user try again', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  route('DELETE /v1/account', () => new Response(null, { status: 202 }))
+  const onAccountDeleted = vi.fn<(uid: string) => Promise<void>>()
+    .mockRejectedValueOnce(new Error('sign-out failed'))
+    .mockResolvedValue(undefined)
+  await renderPage(vi.fn(), onAccountDeleted)
+  const confirm = confirmAccountDeletion()
+  expect((await within(dialog()).findByRole('alert')).textContent).toBe(SIGN_OUT_FAILED)
+  expect(confirm.disabled).toBe(false)
+  fireEvent.click(confirm)
+  await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(2))
+})
+
+test('"Delete my account" announces its dialog and is disabled while an export runs or another dialog is open', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  flags.EXPORT_AVAILABLE = true
+  stubDownload()
+  let release: (response: Response) => void = () => undefined
+  route('GET /v1/export', () => new Promise<Response>((resolve) => { release = resolve }))
+  await renderPage()
+  const deleteButton = () => screen.getByRole('button', { name: 'Delete my account' }) as HTMLButtonElement
+  expect(deleteButton().getAttribute('aria-haspopup')).toBe('dialog')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove example.org' }))
+  expect(deleteButton().disabled).toBe(true)
+  fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+  expect(deleteButton().disabled).toBe(false)
+
+  fireEvent.click(exportButton())
+  expect(deleteButton().disabled).toBe(true)
+  await waitFor(() => expect(callsTo('GET /v1/export')).toHaveLength(1))
+  await act(async () => release(exportFile()))
+  await screen.findByText(EXPORT_SAVED)
+  expect(deleteButton().disabled).toBe(false)
+})
+
+test('an export that arrives after the page closed is not saved', async () => {
+  flags.EXPORT_AVAILABLE = true
+  const { createObjectURL, clicks } = stubDownload()
+  let release: (response: Response) => void = () => undefined
+  route('GET /v1/export', () => new Promise<Response>((resolve) => { release = resolve }))
+  const { unmount } = await renderPage()
+  fireEvent.click(exportButton())
+  await waitFor(() => expect(callsTo('GET /v1/export')).toHaveLength(1))
+  unmount()
+  await act(async () => release(exportFile()))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(createObjectURL).not.toHaveBeenCalled()
+  expect(clicks).toHaveLength(0)
 })

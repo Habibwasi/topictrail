@@ -1,5 +1,5 @@
 // Privacy API calls and the pure rules behind the privacy page (BAC-59 R-2, R-5 to R-12, R-26 to R-29).
-import { ApiError, apiDownload, apiRequest } from './api'
+import { ApiError, apiDownload, apiRequest, apiStatus } from './api'
 
 export interface Account {
   id: string
@@ -56,17 +56,19 @@ export const exportData = (idToken: string) => apiDownload(idToken, '/export', E
 export const getMe = (idToken: string) => apiRequest(idToken, '/me', { guard: isAccount })
 
 /**
- * R-29: `DELETE /v1/account`, decided by the status alone. `202` is accepted whatever the body;
- * a `401` after a fresh token means the account is already marked or deleted, so it counts as
- * deleted too. Any other failure is thrown.
+ * R-29: `DELETE /v1/account`, decided by the status alone. Only `202` is accepted (whatever the
+ * body); a `401` after a fresh token means the account is already marked or deleted, so it counts
+ * as deleted too. Any other 2xx (e.g. a misrouted `200`) is thrown as `UNEXPECTED_STATUS`.
  */
 export async function deleteAccount(idToken: string): Promise<void> {
+  let status: number
   try {
-    await apiRequest(idToken, '/account', { method: 'DELETE' })
+    status = await apiStatus(idToken, '/account', 'DELETE')
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return
     throw error
   }
+  if (status !== 202) throw new ApiError(status, 'UNEXPECTED_STATUS')
 }
 
 type Fields = Record<string, unknown>

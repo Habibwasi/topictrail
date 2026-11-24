@@ -100,8 +100,8 @@ test('call sites can override the not-found and network messages', async () => {
 })
 
 // R-26: apiDownload
-const file = (disposition: string | null, body = '{"formatVersion":1}') =>
-  new Response(body, { status: 200, headers: disposition === null ? {} : { 'Content-Disposition': disposition } })
+const file = (disposition: string | null, body = '{"formatVersion":1}', contentType = 'application/json') =>
+  new Response(body, { status: 200, headers: { 'Content-Type': contentType, ...(disposition === null ? {} : { 'Content-Disposition': disposition }) } })
 
 test('apiDownload sends the bearer token and returns the body as a Blob with the server filename', async () => {
   const fetchMock = vi.fn(async () => file('attachment; filename="topictrail-export-2026-11-24.json"'))
@@ -113,17 +113,37 @@ test('apiDownload sends the bearer token and returns the body as a Blob with the
   expect(filename).toBe('topictrail-export-2026-11-24.json')
 })
 
-test('apiDownload falls back to the given name for a missing or odd Content-Disposition and strips unsafe characters', async () => {
+test('apiDownload falls back for a missing or odd Content-Disposition; names are cleaned, capped and end in .json', async () => {
+  const long = 'a'.repeat(1000)
   for (const [header, expected] of [
     [null, 'fallback.json'],
     ['attachment', 'fallback.json'],
     ['attachment; filename=unquoted.json', 'fallback.json'],
     ['attachment; filename=""', 'fallback.json'],
     ['attachment; filename="../.."', 'fallback.json'],
-    ['attachment; filename="../../etc/pass wd.json"', '....etcpasswd.json'],
+    ['attachment; filename=".json"', 'fallback.json'],
+    ['attachment; filename="../../etc/pass wd.json"', 'etcpasswd.json'],
+    ['attachment; filename=".hidden.json"', 'hidden.json'],
+    ['attachment; filename="x.html"', 'x.html.json'],
+    ['attachment; filename="Export.JSON"', 'Export.json'],
+    [`attachment; filename="${long}.json"`, `${'a'.repeat(95)}.json`],
   ] as const) {
     vi.stubGlobal('fetch', vi.fn(async () => file(header)))
-    expect((await apiDownload('tok', '/export', 'fallback.json')).filename).toBe(expected)
+    const { filename } = await apiDownload('tok', '/export', 'fallback.json')
+    expect(filename).toBe(expected)
+    expect(filename.length).toBeLessThanOrEqual(100)
+  }
+})
+
+test('apiDownload accepts application/json with parameters and refuses any other 200 as a bad response', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => file(null, '{}', 'application/json; charset=utf-8')))
+  await expect(apiDownload('tok', '/export', 'f.json')).resolves.toMatchObject({ filename: 'f.json' })
+
+  for (const contentType of ['text/html', 'application/problem+json', '']) {
+    vi.stubGlobal('fetch', vi.fn(async () => file('attachment; filename="x.json"', '<!doctype html>', contentType)))
+    const error = await failureOf(apiDownload('tok', '/export', 'f.json'))
+    expect(error.code).toBe('BAD_RESPONSE')
+    expect(messageFor(error)).toBe('Something went wrong. Try again.')
   }
 })
 

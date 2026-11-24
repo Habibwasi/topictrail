@@ -3,17 +3,24 @@ import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { signOut } from './firebase'
 
+type TestUser = { uid?: string; email: string; getIdToken: () => Promise<string> }
+
 const harness = vi.hoisted(() => ({
-  listener: null as ((user: { email: string; getIdToken: () => Promise<string> } | null) => void) | null,
+  listener: null as ((user: TestUser | null) => void) | null,
   loaders: [] as Array<(items: Array<{ id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }>) => void>,
+  // Stands in for Firebase's `auth`: `currentUser` follows every auth change the test sends.
+  auth: { currentUser: null as TestUser | null },
 }))
 
 vi.mock('./firebase', () => ({
-  auth: {},
+  auth: harness.auth,
   firebaseConfigured: true,
   GoogleAuthProvider: class {},
-  onAuthStateChanged: (_auth: unknown, listener: typeof harness.listener) => {
-    harness.listener = listener
+  onAuthStateChanged: (_auth: unknown, listener: (user: TestUser | null) => void) => {
+    harness.listener = (user) => {
+      harness.auth.currentUser = user
+      listener(user)
+    }
     return () => undefined
   },
   signInWithPopup: vi.fn(),
@@ -197,4 +204,60 @@ test('row delete answered 404 says the item was already deleted and reloads the 
   act(() => harness.loaders[1]([]))
   await screen.findByText('No captured items yet.')
   expect(document.body.textContent).not.toContain('DETAIL-MARKER')
+})
+
+/** Signs in, opens the privacy page and confirms the account deletion; returns the pending DELETE. */
+async function startAccountDeletion(email: string) {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithItems(email, [])
+  fireEvent.click(await screen.findByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => {
+    requests[0].resolve(Response.json(settings([])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/^Type /), { target: { value: email } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete my account' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  return requests[2]
+}
+
+test('a 202 for account A that arrives after account B signed in does not sign B out', async () => {
+  const pending = await startAccountDeletion('a@example.test')
+  await signInWithItems('b@example.test', [{ id: 'b', title: 'B video' }])
+  await act(async () => pending.resolve(new Response(null, { status: 202 })))
+  expect(signOut).not.toHaveBeenCalled()
+  expect(screen.getByText('B video')).toBeTruthy()
+  expect(screen.queryByText('Your account was deleted.')).toBeNull()
+})
+
+test('a 202 that arrives after the privacy page closed still signs that account out', async () => {
+  const pending = await startAccountDeletion('a@example.test')
+  // Bypasses the dialog's inert backdrop on purpose: the page must not lose the result if it closes.
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await act(async () => pending.resolve(new Response(null, { status: 202 })))
+  await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+  act(() => harness.listener?.(null))
+  expect((await screen.findByRole('status')).textContent).toBe('Your account was deleted.')
+})
+
+test('the page behind an open dialog is inert, and focus returns to the opener when it closes', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithItems('me@example.test', [{ id: 'x', title: 'A video' }])
+  const opener = await screen.findByRole('button', { name: 'Delete A video' })
+  opener.focus()
+  fireEvent.click(opener)
+  const dialog = screen.getByRole('dialog')
+  expect(dialog.getAttribute('aria-describedby') && document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toMatch(/can't be undone/)
+  expect(opener.closest('[inert]')).not.toBeNull()
+  expect(dialog.closest('[inert]')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(document.querySelector('[inert]')).toBeNull()
+  expect(document.activeElement).toBe(opener)
 })

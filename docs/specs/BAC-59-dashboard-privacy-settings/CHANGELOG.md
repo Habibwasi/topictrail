@@ -1,5 +1,21 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Plan step 10: review fixes (PR #82)
+
+**Who:** Samuel.
+
+**Why:** The PR #82 review found 3 major and 9 minor issues. The worst: a retry after a lost `202` could never end as deleted, because the server deletes the Firebase user first, so the retry's token refresh fails. The deletion result was also lost if the page closed while the request ran, and any 2xx counted as deleted.
+
+**What changed:**
+- Deletion outcome (R-29, follows the R-29 change in PR #77): a token refresh failing with `auth/user-not-found` means the account is gone and ends as deleted, whether or not this dialog already sent a `DELETE` (covers M24's curl case). Any other refresh failure still shows "Your session has ended. Sign in again." and sends nothing. Only `202` counts as accepted; any other 2xx is "couldn't confirm". `403`, `404`, `405` and `429` are a clear "not deleted" with their R-15 message; any other 4xx except `401` is "couldn't confirm".
+- `onAccountDeleted(uid)` is called even after the page closed. `App` signs out only if `auth.currentUser?.uid` is that uid, and sets the notice only after the sign-out worked. A failed sign-out shows "Your account was deleted, but signing out failed. Try again." in the dialog; trying again ends as deleted through the `user-not-found` refresh.
+- `ConfirmDialog`: rendered at the end of `<body>`, with everything else `inert` while it is open; `aria-describedby` points at the body; focus returns to the opener on close; a `busyText` status line ("Deleting your account…").
+- "Delete my account" has `aria-haspopup="dialog"` and is disabled while another confirmation is open or an export runs.
+- Export file: the response must be `application/json` (otherwise the generic error and nothing is saved); the filename is capped at 100 characters, loses leading dots and always ends in `.json`.
+- Tests: refresh failures (`user-not-found` with and without an earlier `DELETE`, other codes); `200`/`204`; each clear 4xx and `408`/`409`/`499`; two clicks in one render (fails if the in-flight guard is removed); a result after the page closed; a failed sign-out; account switch during a pending `DELETE` (App); an export answered after the page closed; `inert` and focus return; filename and content-type rules.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Plan step 10: export, account details and account deletion (code)
 
 **Who:** Samuel.

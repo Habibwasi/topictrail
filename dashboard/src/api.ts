@@ -47,12 +47,17 @@ export interface Download {
   filename: string
 }
 
+const MAX_FILENAME = 100
+
 /**
- * R-26: a `GET` whose body is a file. Same token header and error mapping as `apiRequest`,
- * but the body is returned as a `Blob`, never parsed or inspected.
+ * R-26: a `GET` whose body is a JSON file. Same token header and error mapping as `apiRequest`,
+ * but the body is returned as a `Blob`, never parsed or inspected. A response that isn't
+ * `application/json` (e.g. an HTML fallback page) is a `BAD_RESPONSE`, not a file.
  */
 export async function apiDownload(idToken: string, path: string, fallbackName: string): Promise<Download> {
   const response = await send(idToken, path, 'GET')
+  const mediaType = (response.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase()
+  if (mediaType !== 'application/json') throw new ApiError(response.status, 'BAD_RESPONSE', true)
   let blob: Blob
   try {
     blob = await response.blob()
@@ -62,11 +67,23 @@ export async function apiDownload(idToken: string, path: string, fallbackName: s
   return { blob, filename: downloadName(response.headers.get('Content-Disposition'), fallbackName) }
 }
 
-/** `filename="…"` from `Content-Disposition`, keeping only letters, digits, `.`, `-` and `_`. */
+/**
+ * `filename="…"` from `Content-Disposition`: only letters, digits, `.`, `-` and `_` kept, no
+ * leading dots, always ending in `.json`, at most 100 characters; otherwise `fallbackName`.
+ */
 function downloadName(header: string | null, fallbackName: string): string {
   const quoted = /filename="([^"]*)"/i.exec(header ?? '')
-  const name = quoted ? quoted[1].replace(/[^A-Za-z0-9._-]/g, '') : ''
-  return /[A-Za-z0-9]/.test(name) ? name : fallbackName
+  const base = (quoted ? quoted[1] : '')
+    .replace(/[^A-Za-z0-9._-]/g, '')
+    .replace(/\.json$/i, '')
+    .replace(/^\.+/, '')
+    .slice(0, MAX_FILENAME - '.json'.length)
+  return /[A-Za-z0-9]/.test(base) ? `${base}.json` : fallbackName
+}
+
+/** A request whose answer is only its status (R-29). Errors as in `apiRequest`. */
+export async function apiStatus(idToken: string, path: string, method: NonNullable<RequestOptions['method']>): Promise<number> {
+  return (await send(idToken, path, method)).status
 }
 
 /** The fetch every call shares: a thrown fetch is `NETWORK`, a non-2xx status an `ApiError`. */

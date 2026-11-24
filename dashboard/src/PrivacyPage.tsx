@@ -25,14 +25,17 @@ import {
   type UserSettings,
 } from './privacy'
 
-export type PrivacyUser = Pick<User, 'email' | 'getIdToken'>
+export type PrivacyUser = Pick<User, 'uid' | 'email' | 'getIdToken'>
 
 interface PrivacyPageProps {
   user: PrivacyUser
   /** Called after a delete so the library list can be reloaded (R-12). */
   onItemsChanged: () => void
-  /** Called once the server accepted the account deletion; the caller signs out (R-29). */
-  onAccountDeleted: () => void
+  /**
+   * Called with the deleted account's uid once the deletion is accepted; the caller signs out if
+   * that account is still signed in, and rejects if signing out failed (R-29).
+   */
+  onAccountDeleted: (uid: string) => Promise<void>
 }
 
 export const EXPORT_PREPARING = 'Preparing your export…'
@@ -40,6 +43,11 @@ export const EXPORT_SAVED = 'Your export was saved to your downloads. It contain
 export const ME_SESSION_ENDED = 'Your session has ended. Sign in again. If you deleted your account, signing in starts a new, empty one.'
 export const SESSION_ENDED = 'Your session has ended. Sign in again.'
 export const DELETE_UNCONFIRMED = 'We couldn\'t confirm whether your account was deleted. Try again.'
+export const DELETING_ACCOUNT = 'Deleting your account…'
+export const SIGN_OUT_FAILED = 'Your account was deleted, but signing out failed. Try again.'
+// Answers that come before the deletion handler runs, so the account was certainly not deleted.
+// Any other status (a proxy 408 or 499, an unexpected 2xx, a 5xx) may follow a deletion (R-29).
+const CLEAR_REFUSALS = new Set([403, 404, 405, 429])
 // The object URL is revoked in a later task than the click, so no browser cancels the download (R-26).
 const REVOKE_DELAY_MS = 1000
 
@@ -329,22 +337,31 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
       setAccountError(message)
     }
 
-    let idToken: string
+    let idToken: string | null = null
     try {
       idToken = await user.getIdToken(true)
-    } catch {
-      fail(SESSION_ENDED)
-      return
-    }
-    try {
-      await deleteAccount(idToken)
     } catch (error) {
-      // A 4xx other than 401 is a clear answer; anything else may have deleted the account.
-      const clearAnswer = error instanceof ApiError && error.status >= 400 && error.status < 500
-      fail(clearAnswer ? messageFor(error) : DELETE_UNCONFIRMED)
-      return
+      // The server deletes the Firebase user first (BAC-42 R-5): after a lost `202`, or a deletion
+      // made elsewhere, the refresh fails with `user-not-found`. Any other failure sends nothing.
+      if (firebaseCode(error) !== 'auth/user-not-found') {
+        fail(SESSION_ENDED)
+        return
+      }
     }
-    if (alive.current) onAccountDeleted()
+    if (idToken !== null) {
+      try {
+        await deleteAccount(idToken)
+      } catch (error) {
+        fail(isClearRefusal(error) ? messageFor(error) : DELETE_UNCONFIRMED)
+        return
+      }
+    }
+    // Reported even if the page closed meanwhile; App signs out only if this account is still signed in.
+    try {
+      await onAccountDeleted(user.uid)
+    } catch {
+      fail(SIGN_OUT_FAILED)
+    }
   }
 
   return (
@@ -433,7 +450,11 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </div>
         <div className="row">
           {ACCOUNT_DELETE_AVAILABLE
-            ? <button className="secondary" disabled={busy || accountBusy} onClick={askDeleteAccount}>Delete my account</button>
+            ? (
+              <button className="secondary" aria-haspopup="dialog" disabled={busy || accountBusy || exporting || pending !== null} onClick={askDeleteAccount}>
+                Delete my account
+              </button>
+            )
             : (
               <>
                 <button className="secondary" disabled aria-describedby={ids.accountReason}>Delete my account</button>
@@ -460,6 +481,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
           phraseIgnoresCase
           error={accountError}
           busy={accountBusy}
+          busyText={DELETING_ACCOUNT}
           onConfirm={() => void confirmDeleteAccount()}
           onCancel={closeAccountDialog}
         />
@@ -479,6 +501,11 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
     </section>
   )
 }
+
+const isClearRefusal = (error: unknown) => error instanceof ApiError && CLEAR_REFUSALS.has(error.status)
+
+const firebaseCode = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : ''
 
 /** Saves through a temporary object URL and an `<a download>` in the document (R-26). */
 function saveFile(blob: Blob, filename: string) {
