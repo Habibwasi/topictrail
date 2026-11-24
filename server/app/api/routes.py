@@ -1,4 +1,5 @@
-"""`/v1/settings`, `/v1/consent` and `/v1/sync/items` as in `openapi.yaml`."""
+"""`/v1/me`, `/v1/account`, `/v1/settings`, `/v1/consent` and `/v1/sync/items` as in
+`openapi.yaml`."""
 
 import logging
 from datetime import UTC, datetime
@@ -7,10 +8,11 @@ from typing import Annotated, Any
 import psycopg
 from fastapi import APIRouter, Depends, status
 
-from ..accounts import current_user, open_cipher
-from ..config import get_kek
+from ..accounts import current_user, current_user_for_deletion, open_cipher
+from ..config import get_firebase_accounts, get_kek, identity_pepper
 from ..crypto import KeyEncryptionKeys
 from ..db import get_conn
+from ..firebase_accounts import FirebaseAccounts
 from ..jobs.queue import JobQueue
 from ..jobs.runtime import get_queue
 from ..repo.consent import ConsentRow
@@ -52,6 +54,26 @@ def consent_json(c: ConsentRow) -> dict[str, Any]:
         "givenAt": rfc3339(c.given_at),
         "revokedAt": rfc3339(c.revoked_at) if c.revoked_at else None,
     }
+
+
+@router.get("/me", operation_id="getMe")
+def get_me(user: User) -> dict[str, Any]:
+    """BAC-42 R-1."""
+    if user.created_at is None:  # every row has one; not an assert, which -O removes
+        raise RuntimeError("users row without created_at")
+    return {"id": str(user.id), "email": user.email, "createdAt": rfc3339(user.created_at)}
+
+
+@router.delete("/account", operation_id="deleteAccount", status_code=status.HTTP_202_ACCEPTED)
+def delete_account(
+    user: Annotated[UserRow, Depends(current_user_for_deletion)],
+    conn: Conn,
+    kek: Kek,
+    firebase: Annotated[FirebaseAccounts, Depends(get_firebase_accounts)],
+) -> dict[str, Any]:
+    """BAC-42 R-2 to R-7."""
+    requested_at = privacy_service.delete_account(conn, kek, firebase, identity_pepper(), user.id)
+    return {"deletionRequestedAt": rfc3339(requested_at)}
 
 
 @router.get("/settings", operation_id="getSettings")

@@ -1,9 +1,16 @@
 """Runtime configuration from environment variables. Nothing secret is committed."""
 
+import logging
 import os
 from functools import lru_cache
 
 from .crypto import CloudKmsKeyEncryptionKeys, KeyEncryptionKeys, LocalKeyEncryptionKeys, gcp_kms
+from .firebase_accounts import AdminSdkFirebaseAccounts, FirebaseAccounts
+
+log = logging.getLogger("topictrail.config")
+
+# Development only: without a real pepper the tombstone hash is a plain hash of the identity.
+_DEV_PEPPER = b"topictrail-dev-identity-pepper"
 
 _BACKEND = "TOPICTRAIL_KEK_BACKEND"
 _KEY_RING = "TOPICTRAIL_KMS_KEY_RING"
@@ -65,6 +72,22 @@ def clear_kek_cache() -> None:
     """Forget the cached backends (tests)."""
     _local_kek.cache_clear()
     _kms_kek.cache_clear()
+
+
+def get_firebase_accounts() -> FirebaseAccounts:
+    """FastAPI dependency: Firebase account deletion (BAC-42 R-15); tests override it."""
+    return AdminSdkFirebaseAccounts()
+
+
+@lru_cache(maxsize=1)
+def identity_pepper() -> bytes:
+    """Key for the deleted-identity tombstones (BAC-42 R-9). Set `TOPICTRAIL_IDENTITY_PEPPER`
+    in every deployment; losing or changing it only reopens the 24 h race window once."""
+    value = os.environ.get("TOPICTRAIL_IDENTITY_PEPPER", "")
+    if not value:
+        log.warning("TOPICTRAIL_IDENTITY_PEPPER is not set; using the development pepper")
+        return _DEV_PEPPER
+    return value.encode()
 
 
 SEARCH_CANDIDATES = 400  # BAC-56 Decision 4, settled by R-22's measurement
