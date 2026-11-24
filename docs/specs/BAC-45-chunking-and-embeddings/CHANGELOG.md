@@ -4,6 +4,14 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-23 — R-23 changed by BAC-56
+
+**Who:** Samuel, in the BAC-56 code pull request (#70).
+
+**Why:** Semantic search embeds the query inside the request, so the API process may now load the model (BAC-56 R-20, Decision 3).
+
+**What changed:** `requirement.md` R-23 notes the change; `get_embedder`'s docstring in `app/embedding/model.py` says the first semantic search may load the model. Nothing else in BAC-45 changes.
+
 ## 2026-11-17 — PR #48 review fixes
 
 **Who:** Habib (with Claude Code).

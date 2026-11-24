@@ -133,10 +133,10 @@ def test_content_type_must_be_known(client) -> None:
     assert client.calls[-1]["content_type"] == "VIDEO"
 
 
-def test_search_text_is_refused_without_echo(client) -> None:
+def test_search_without_an_available_mode_is_refused_without_echo(client) -> None:
+    """BAC-56 R-2 replaces BAC-41 R-8 for `q`: only `mode=SEMANTIC` searches until BAC-55."""
     response = client.get("/v1/items?q=secretword")
-    body = problem(response, 422, "query.q")
-    assert body["errors"][0]["message"] == "Search is not available yet"
+    problem(response, 422, "query.mode")
     assert "secretword" not in response.text
     assert client.calls == []
 
