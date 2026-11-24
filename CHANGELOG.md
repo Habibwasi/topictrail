@@ -17,6 +17,37 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-11-24 — BAC-44: spec review (PR #62)
+
+**Who:** Habib, reviewing Samuel's spec.
+
+**Why:** The data export spec has to be agreed before its code (PR #69) is reviewed, and BAC-41 and BAC-47 merged after it was written.
+
+**What changed:**
+- `docs/specs/BAC-44-data-export/`: the seven decisions confirmed as proposed and the three open questions answered (`requirement.md`); references to BAC-41 and BAC-47 as "not on `main` yet" updated, including that a Cloud KMS outage is already `503` (`requirement.md`, `plan.md`); "decisions confirmed" ticked in `validation.md`; entry in the spec's `CHANGELOG.md`.
+- Merged `main` into the branch; `CHANGELOG.md` and `OVERVIEW.md` keep both sets of entries.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-44: spec for the data export
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** GDPR Art. 15 and 20 require that the user can get all their data as a readable, machine-readable file, and the dashboard's "Export my data" button (BAC-59) stays disabled until `GET /v1/export` exists. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-44-data-export/` with `requirement.md` (R-1 to R-16), `plan.md` (7 steps, 4 h), `validation.md` and `CHANGELOG.md`.
+- Decisions proposed, for Habib to confirm: a synchronous export; one JSON document built in memory and sent in chunks (past Cloud Run's 32 MiB cap on non-streamed responses); items with events, settings, consent history and the account's email and creation date included, keys, keyed hashes, retry IDs and embeddings left out; one read-only snapshot without the settings lock, so the generation isn't raised; `200` with `topictrail-export-YYYY-MM-DD.json` and no redirect; a `formatVersion` field; no rate limiter in the app. The `openapi.yaml` changes (`500`/`503` responses, `Content-Disposition`, `formatVersion`, what is left out) are made with the code, in the same pull request as the endpoint.
+- `OVERVIEW.md`: BAC-44 added to the spec list; new to-do to check the Hosting rewrite with a large export (BAC-54).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-59: spec review fixes (extension respects a dashboard withdrawal)
 
 **Who:** Habib.
