@@ -78,13 +78,12 @@ Tests run with a fixed time zone: set `TZ=Europe/Copenhagen` in `vitest.config.t
 - `OVERVIEW.md`: to-dos if open question 1 is not settled in review.
 
 ### Step 9 – Manual checks (1 h)
-Run `validation.md` section 3 against Docker Compose with the dashboard dev server (`npm run dev`, Vite proxy to `localhost:8000`) and real Google sign-in; record results in this folder's `CHANGELOG.md`. M8 waits for BAC-41 if it isn't merged yet.
+Run `validation.md` section 3 against Docker Compose with the dashboard dev server (`npm run dev`, Vite proxy to `localhost:8000`) and real Google sign-in; record results in this folder's `CHANGELOG.md`.
 
 ## 3. Risks
 
 | Risk | Handling |
 |---|---|
-| BAC-41 (`GET /v1/items`) is not merged, so the list is empty against the real server | Row delete is covered by component tests with a mocked list; M8 runs after BAC-41 merges (open question 3). Range and delete-all are checked by counting rows in the database, as BAC-43 did. |
 | PR #52 or BAC-44 change the account or export contract | Only disabled buttons and constants depend on them now; their behaviour is specified later (Decision 2). |
 | Two tabs edit excluded sites at the same time; the last `PATCH` wins | Each change starts from the list last returned to that tab and the page shows what the server returned. Accepted for a single-user archive; noted in the README. |
 | Client and server host rules drift apart | The server is authoritative (its `422` is shown, its returned list rendered). The bare-host examples from `server/tests/test_sync_urls.py` (`" MyBank.COM. "`, `bücher.example`, `-bad.com`, `a b.com`) are reused and must give the same result; URL-shaped inputs are browser-only and tested separately. Known difference: `ß` and a few other non-ASCII characters (IDNA 2003 on the server, UTS-46 in the browser); the page shows the server's form. |

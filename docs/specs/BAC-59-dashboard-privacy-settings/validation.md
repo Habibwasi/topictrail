@@ -114,7 +114,7 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 | M5 | Add `HTTPS://Example.COM/path`, then add `example.com` again, then add `not a host!` | First: list shows `example.com`, one `PATCH` in Network. Second and third: inline message, no request | R-5, R-6 |
 | M6 | Remove `example.com`; then remove `mail.google.com` and cancel | First: gone, curl agrees. Second: the dialog mentions the default list; Cancel sends nothing | R-6, R-7 |
 | M7 | Capture two items, delete a range covering today | "Deleted 2 items."; database count for the user is 0; curl shows the generation raised by 1 | R-10, R-12 |
-| M8 | (After BAC-41 merges) Delete one item from the library list | Item gone after the reload; curl shows the generation raised | R-9, R-12 |
+| M8 | Delete one item from the library list | Item gone after the reload; curl shows the generation raised | R-9, R-12 |
 | M9 | Capture an item, open "Delete all data", try the button before and after typing `DELETE` | Disabled until typed; then "Deleted 1 item."; `users`, `user_settings` and `consent_records` rows kept | R-11 |
 | M10 | Stop the API container, pause tracking | "Could not reach the API server." only; no stack trace or HTML on the page | R-15 |
 | M11 | Sign out in another tab (token revoked) or wait for expiry, then act | "Your session has expired. Sign in again." | R-15 |
@@ -130,7 +130,7 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 
 - [ ] Decisions in `requirement.md` confirmed by Habib
 - [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks run and recorded in `CHANGELOG.md` (M8 after BAC-41)
+- [ ] Manual checks run and recorded in `CHANGELOG.md`
 - [ ] `dashboard/README.md` describes the privacy page and the disabled controls; `extension/README.md` the dashboard changes it picks up
 - [ ] BAC-32 `requirement.md` points R-14, R-16 and R-17 at R-22 to R-24 here
 - [ ] Feature, dashboard, extension and top-level `CHANGELOG.md` entries written

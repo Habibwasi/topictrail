@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { schemaErrors } from '../test/openapi';
-import { buildVideoItem, isEngaged, type PlaybackReading, ratio, WatchTracker } from './engagement';
+import {
+  buildArticleItem,
+  buildVideoItem,
+  isArticleEngaged,
+  isEngaged,
+  type PlaybackReading,
+  ratio,
+  WatchTracker,
+  WEB_DWELL_SCROLL_RULE,
+} from './engagement';
+import { PROVISIONAL_RULE } from './webpage/engagementProbe';
 
 const RULE = { threshold: 0.1, continuationTimeSec: 5 };
 const on: Omit<PlaybackReading, 'position'> = { playing: true, visible: true, adShowing: false };
@@ -187,4 +197,71 @@ test('buildVideoItem leaves out a missing description', () => {
     at: new Date(),
   });
   expect('description' in item).toBe(false);
+});
+
+// BAC-49: the BAC-7 web rule, one source with the probe.
+describe('web-dwell-scroll-v1 (BAC-49 R-7, R-12)', () => {
+  test('constants come from the probe rule', () => {
+    expect(WEB_DWELL_SCROLL_RULE).toEqual({ version: 'web-dwell-scroll-v1', minimumDwellSeconds: 30, minimumScrollDepth: 0.25 });
+    expect(WEB_DWELL_SCROLL_RULE.version).toBe(PROVISIONAL_RULE.version);
+    expect(WEB_DWELL_SCROLL_RULE.minimumDwellSeconds).toBe(PROVISIONAL_RULE.minimumDwellSeconds);
+    expect(WEB_DWELL_SCROLL_RULE.minimumScrollDepth).toBe(PROVISIONAL_RULE.minimumScrollDepth);
+  });
+
+  test('isArticleEngaged needs 30 s and 25 %', () => {
+    expect(isArticleEngaged(30, 0.25)).toBe(true);
+    expect(isArticleEngaged(29.9, 1)).toBe(false);
+    expect(isArticleEngaged(300, 0.24)).toBe(false);
+    expect(isArticleEngaged(Number.NaN, 1)).toBe(false);
+    expect(isArticleEngaged(30, Number.NaN)).toBe(false);
+    expect(isArticleEngaged(30, 1.2)).toBe(false);
+  });
+
+  test('buildArticleItem gives a WEB/ARTICLE item with two events that matches the API spec', () => {
+    const item = buildArticleItem({
+      sourceUrl: 'https://ex.com/a',
+      title: 'A post',
+      description: 'About things',
+      activeDwellSeconds: 42,
+      scrollDepthRatio: 0.5,
+      at: new Date('2026-11-23T12:00:00Z'),
+    });
+    expect(item).toEqual({
+      platform: 'WEB',
+      sourceUrl: 'https://ex.com/a',
+      title: 'A post',
+      description: 'About things',
+      contentType: 'ARTICLE',
+      capturedAt: '2026-11-23T12:00:00.000Z',
+      events: [
+        {
+          occurredAt: '2026-11-23T12:00:00.000Z',
+          metric: 'DWELL',
+          observedValue: 42,
+          thresholdValue: 30,
+          ruleVersion: 'web-dwell-scroll-v1',
+          activeDwellSeconds: 42,
+        },
+        {
+          occurredAt: '2026-11-23T12:00:00.000Z',
+          metric: 'SCROLL_DEPTH',
+          observedValue: 0.5,
+          thresholdValue: 0.25,
+          ruleVersion: 'web-dwell-scroll-v1',
+          scrollDepthRatio: 0.5,
+        },
+      ],
+    });
+    expect('platformItemId' in item).toBe(false);
+    const upload = { items: [{ ...item, clientItemId: crypto.randomUUID(), archiveGeneration: 0 }] };
+    expect(schemaErrors('UploadRequest', upload)).toBeNull();
+    const noDescription = buildArticleItem({
+      sourceUrl: 'https://ex.com/a',
+      title: 'A post',
+      activeDwellSeconds: 42,
+      scrollDepthRatio: 0.5,
+      at: new Date(),
+    });
+    expect(noDescription).not.toHaveProperty('description');
+  });
 });

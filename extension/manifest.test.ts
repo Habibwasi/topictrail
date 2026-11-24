@@ -38,12 +38,31 @@ test('no tabs, activeTab or scripting permission; no content scripts declared in
   expect(m.content_scripts).toBeUndefined();
 });
 
-// BAC-8 R-17: WXT adds content scripts from entrypoints; the only one is for www.youtube.com.
-test('the only content script runs on www.youtube.com only', async () => {
+// BAC-8 R-17 and BAC-49 R-21: WXT adds content scripts from entrypoints; the video one is
+// for www.youtube.com, the article one covers http(s) pages except YouTube, top frame only.
+test('content scripts: YouTube watch pages and articles everywhere else', async () => {
   const entries = import.meta.glob('./entrypoints/*.content.ts');
-  expect(Object.keys(entries)).toEqual(['./entrypoints/youtube.content.ts']);
-  const script = (await import('./entrypoints/youtube.content')).default as { matches: string[] };
-  expect(script.matches).toEqual(['https://www.youtube.com/*']);
+  expect(Object.keys(entries).sort()).toEqual([
+    './entrypoints/article.content.ts',
+    './entrypoints/youtube.content.ts',
+  ]);
+  const youtube = (await import('./entrypoints/youtube.content')).default as { matches: string[] };
+  expect(youtube.matches).toEqual(['https://www.youtube.com/*']);
+  const article = (await import('./entrypoints/article.content')).default as {
+    matches: string[];
+    excludeMatches: string[];
+    allFrames: boolean;
+    runAt: string;
+  };
+  expect(article.matches).toEqual(['http://*/*', 'https://*/*']);
+  expect(article.excludeMatches).toEqual(['*://*.youtube.com/*']);
+  expect(article.allFrames).toBe(false);
+  expect(article.runAt).toBe('document_idle');
+});
+
+// BAC-49 R-5: no capture in incognito, in the manifest and enforced in the background.
+test('incognito is not allowed', () => {
+  expect(manifestWith({}).incognito).toBe('not_allowed');
 });
 
 test('a key from the environment fixes the extension ID', () => {

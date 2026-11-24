@@ -2,7 +2,7 @@
 
 Linear: BAC-59 "Dashboard privacy settings" (8 h in Linear, 10 h with the extension changes in R-22 to R-24; assignee Samuel): pause, excluded sites, delete, export and delete account from the dashboard. Habib reviews this spec in the pull request before any code is written.
 Builds on: BAC-27 (dashboard skeleton: Firebase sign-in, `loadItems` in `dashboard/src/items.ts`), BAC-33 (`GET`/`PATCH /v1/settings`, `GET`/`POST`/`DELETE /v1/consent`), BAC-43 (`DELETE /v1/items/{itemId}`, `POST /v1/items/delete`), all merged.
-Waits for: BAC-41 (`GET /v1/items`, not on `main` yet), BAC-42 in PR #52 (`GET /v1/me`, `DELETE /v1/account`), BAC-44 (`GET /v1/export`, spec not written yet). See section 4.
+Builds on BAC-41 too (`GET /v1/items`, merged 2026-11-23, PR #57). Waits for: BAC-42 in PR #52 (`GET /v1/me`, `DELETE /v1/account`), BAC-44 (`GET /v1/export`, spec not written yet). See section 4.
 Companion files: `plan.md` (how to build it), `validation.md` (how to prove it works).
 
 ## 1. Goal
@@ -20,7 +20,7 @@ Must never happen: a change sent before the user confirmed it; the page claiming
 | BAC-33 spec | R-5 (`PATCH` semantics), R-6 (server stores `excludedSites` trimmed, lower-case, without scheme, path or trailing dot, deduplicated; an invalid host is `422`), R-7 (unpausing without consent is `403`), R-10 (revoking pauses and raises the generation; not an error with no active consent). |
 | `server/app/sync/urls.py` `normalize_host` | The server's host rule: IDNA to ASCII, at most 253 characters, every label a valid DNS label. |
 | BAC-43 spec | R-4 (a range matches the first capture only, `[from, to)`), R-5 (`all` keeps the account, settings and consent history; deletes topics and summaries), R-6 (`404` for unknown or other users' items), Decision 2 (a `404` doesn't raise the generation). |
-| `server/app/api/` on `main` | Implemented: `getSettings`, `updateSettings`, `getConsent`, `saveConsent`, `revokeConsent`, `uploadItems`, `deleteItem`, `deleteItems`. **Not** implemented: `searchItems` (`GET /v1/items`), `getItem`, `getMe`, `deleteAccount`, `exportData`. |
+| `server/app/api/` on `main` | Implemented: `getSettings`, `updateSettings`, `getConsent`, `saveConsent`, `revokeConsent`, `uploadItems`, `deleteItem`, `deleteItems`, `searchItems` (`GET /v1/items`), `getItem`. **Not** implemented: `getMe`, `deleteAccount`, `exportData`. |
 | Dashboard code (`App.tsx`, `items.ts`, tests) | One view, no router. `loadItems(idToken)` with friendly messages for an unreachable server, `401` and a non-JSON body; a shape guard on the response; titles rendered as React text; `App.test.tsx` checks that a late response for a previous account is dropped. Vite proxies `/v1` to `localhost:8000` in development. |
 | Extension `lib/syncClient.ts`, `lib/extensionStorage.ts` | `syncAll`: consent first (`POST`/`DELETE` only when unsynced), then `PATCH` of an unpushed pause or `GET /v1/settings`, then upload only with active consent and tracking on. A `403 CONSENT_REQUIRED` on upload marks consent unsynced (re-sent next sync). `GET /v1/consent` is never called. `withdrawConsent()` pauses and deletes the queue in one locked step. |
 | Class diagram v3 | `WebApp.openSettings()`; `PrivacyService.updateSettings`, `deleteItems`, `exportData`, `deleteAccount`; `ConsentManager.revoke()`. The arrow `WebApp` → server already reads "HTTPS: settings, delete, export". No diagram change needed. |
@@ -33,7 +33,7 @@ Must never happen: a change sent before the user confirmed it; the page claiming
 4. **No count before a range delete.** `GET /v1/items` returns pages without a total, so the page can't say "this will delete 12 items" without paging through everything. The count is shown after the delete, from `deletedCount` (Decision 4).
 5. **Users pick days; the API wants instants.** `from` and `to` need a UTC offset. A range picked as "1 to 7 October" has to become `[1 October 00:00, 8 October 00:00)` in the user's own time zone, then UTC (R-10, Decision 5).
 6. **A range only matches the first capture** (BAC-43 R-4). An older video watched again inside the range stays. The confirmation has to say so, or "clear this week" looks broken (R-10).
-7. **Per-item delete needs item IDs,** which only `GET /v1/items` (BAC-41) provides. That endpoint is not on `main` yet, so the per-item button can be built and unit-tested now but only checked by hand after BAC-41 merges (R-9).
+7. **Per-item delete needs item IDs,** which only `GET /v1/items` (BAC-41) provides. That endpoint merged on 2026-11-23 (PR #57), so the per-item button is checked by hand like the rest (R-9, M8).
 8. **The extension doesn't notice a withdrawal made in the dashboard, and can undo it.** The server raises `archiveGeneration` on withdrawal (BAC-33 R-10), but the queued items never reach the generation check: the server checks consent and pause first (`403`/`409`), and the extension doesn't upload while settings say paused. So the queue would stay on the device indefinitely. The extension never reads `GET /v1/consent`, so it keeps showing consent as active, and resuming there fails with `403`. Worse, a `403 CONSENT_REQUIRED` on upload makes the extension mark its consent unsynced and `POST` it again on the next sync (BAC-32 R-14, R-16), which silently reverses the withdrawal (GDPR Art. 7(3)). So this issue also changes the extension: it checks the server's consent and applies a withdrawal made elsewhere locally, and it never re-sends a consent the server already had (R-22, R-23).
 9. **The extension can overwrite a pause or resume set in the dashboard.** A pause choice made in the extension while offline is pushed with `PATCH` on the next sync (BAC-32 R-17), even if the user changed it in the dashboard after that. The dangerous case is a stale resume turning tracking back on after a dashboard pause; that must not happen. When the two can't be ordered, paused wins (R-24).
 10. **A disabled button can't show a tooltip to keyboard or screen-reader users.** The reason export and account deletion are unavailable is shown as visible text tied to the button, not only as a `title` tooltip (R-14).
@@ -56,7 +56,7 @@ Must never happen: a change sent before the user confirmed it; the page claiming
 |---|---|
 | Export (`GET /v1/export`): what it contains, how the download works | BAC-44 (Samuel); this page shows a disabled button until it merges (Decision 2) |
 | Account deletion (`DELETE /v1/account`) and `GET /v1/me` | BAC-42, PR #52; disabled button until it merges (Decision 2) |
-| `GET /v1/items` (the list the per-item delete button sits on) | BAC-41 |
+| Search, filters and paging on the library list | BAC-41 (merged) and the search views |
 | Giving or changing consent, consent text | Extension (BAC-32) and BAC-30 |
 | Selecting several items and deleting them in one call (`ids` with more than one ID) | Later, with the search and topic views (Decision 3) |
 | Engagement threshold and continuation time settings | Not in BAC-59; the contract allows them, the page doesn't show them |
@@ -144,4 +144,4 @@ Must never happen: a change sent before the user confirmed it; the page claiming
 
 1. **Should pausing raise `archiveGeneration`?** Today items captured between a dashboard pause and the extension's next settings refresh (up to 5 minutes) stay queued and are uploaded after resume (section 2, point 3). Raising the generation on pause would drop them, at the cost of also dropping items captured just before the pause. Server change, outside BAC-59.
 2. **Confirm pause and add-site, or one click?** See Decision 7.
-3. **Order of merges.** If BAC-41 merges after this, the per-item delete is merged untested by hand and checked (M8) when BAC-41 lands.
+3. ~~Order of merges with BAC-41.~~ Settled: BAC-41 merged on 2026-11-23 (PR #57), so M8 runs with the other manual checks.

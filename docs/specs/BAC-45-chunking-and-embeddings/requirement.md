@@ -106,7 +106,7 @@ Must never happen:
 - **R-20** The chunker, quantization and fingerprint live in `app/embedding/` as plain functions with no database, network or model imports. A test checks the imports, as in BAC-33's `app/sync/`.
 - **R-21** The queue is an interface (`JobQueue.enqueue_embed(user_id, item_id)`). `LocalJobQueue` runs jobs on one background worker thread in the same process. `CloudTasksJobQueue` creates an HTTP task for the internal endpoint. The implementation is chosen by configuration (`TOPICTRAIL_JOB_QUEUE=local|cloudtasks`).
 - **R-22** The internal endpoints (`POST /internal/jobs/embed-item`, `POST /internal/jobs/sweep-embeddings`) exist only when the queue is `cloudtasks`. They accept only a Google-signed OIDC token for the configured service account and audience, and answer 401 or 403 otherwise. They are not part of the public API contract.
-- **R-23** The model is loaded once per process, lazily on the first job, and only by the worker path. API requests that don't run jobs never load it.
+- **R-23** The model is loaded once per process, lazily on the first job, and only by the worker path. API requests that don't run jobs never load it. (Changed by BAC-56 R-20: the first semantic search may also load it; list requests, `/health` and other routes still never do.)
 - **R-24** CI tests use a deterministic fake embedder with the real interface. Tests of the real model are marked `model` and skipped unless `TOPICTRAIL_MODEL_DIR` is set.
 - **R-25** Lint (`ruff check`, `ruff format --check`), tests and the Docker build pass in CI, including the PostgreSQL job and the Compose smoke test. The smoke test also checks that `content_chunks` exists.
 

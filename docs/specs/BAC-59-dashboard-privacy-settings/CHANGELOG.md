@@ -9,6 +9,7 @@
 **What changed:**
 - `requirement.md`: section 2 points 8 and 9 rewritten, point 11 added; R-2 (sites in server order), R-3 (singular), R-5 (exact parsing rules, `@` without `://` refused, non-ASCII difference stated), R-8 (queue discarded on the extension's next sync), R-10, R-11; new R-22 to R-24 (extension checks `GET /v1/consent`, applies a withdrawal made elsewhere, never re-sends a synced consent, an unpushed pause is always pushed, an unpushed resume only if the server's settings are unchanged since, compared by server `updatedAt`, never the device clock; when a pause is applied over a change made elsewhere the popup says so) and R-25 (`reloadItems` keeps the stale-response guard); Decision 10 rewritten, Decision 11 added; estimate 10 h.
 - `plan.md`: new step 7 (extension, 2 h), `normalizeHost` and `reloadItems` details, three new risks.
+- BAC-41 (`GET /v1/items`, `getItem`) merged on 2026-11-23 (PR #57): the "not on `main` yet" notes, the M8 wait, the BAC-41 risk and open question 3 are updated.
 - `validation.md`: extension tests, `normalizeHost` tests split into server-shared and browser-only cases, singular and order tests, the account-switch test for `reloadItems`, M4 rewritten, M16 to M18 added.
 
 **Backup:** Git history.
