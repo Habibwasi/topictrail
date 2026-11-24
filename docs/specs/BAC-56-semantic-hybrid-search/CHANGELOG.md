@@ -1,5 +1,16 @@
 # BAC-56 – Semantic and hybrid search: change log
 
+## 2026-11-24 — Deployed; manual check M5 passed
+
+**Who:** Habib.
+
+**Why:** M5 needs the code on the deployed service.
+
+**What changed:**
+- `main` at `9d38223` deployed with `server/deploy/deploy.sh`: revision `topictrail-api-00003-k8h`, 100 % of traffic. The first run stopped at the migrations because production had been migrated from `habib/bac-54-integration`, where the browse index was `004`; production's `schema_migrations` was corrected first (see the top-level `CHANGELOG.md`).
+- After the deploy, the 5 existing items of the test account still had chunks from the older model version, so a semantic search found nothing (R-5, as specified). Running the `topictrail-sweep` Scheduler job re-embedded them.
+- **M5 passed.** One `mode=SEMANTIC` search through `https://topictrail.web.app` with a signed-in account: `200` in 544 ms (the first, cold request took 22 s, the model load of Decision 3), 5 results with `score` and `matchedChunk`, `cache-control: private, no-store`. Cloud Logging since the first request: the app's access lines read `GET /v1/items 200` without a query string; the request log kept no `/v1/items` entry, because the `run-requests-with-query` exclusion (BAC-54) drops entries whose URL has a query; the query words appear 0 times. Screenshot: `evidence/M5-deployed-search-logs.png` (titles and snippets left out, since they are the account's own captures).
+
 ## 2026-11-24 — Decision 4 settled (`K` = 400); manual checks M1–M4
 
 **Who:** Habib, on Samuel's PR #70.
