@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
+
+**Who:** Habib, on Samuel's PR #63.
+
+**Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
 ## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
 
 **Who:** Samuel.
