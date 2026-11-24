@@ -1,20 +1,28 @@
 """`PrivacyService.updateSettings`, `SyncService.getSettings`/`saveConsent`,
 `ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21), `PrivacyService.deleteItems`
-(BAC-43) and `PrivacyService.exportData` (BAC-44)."""
+(BAC-43), `PrivacyService.deleteAccount` (BAC-42) and `PrivacyService.exportData` (BAC-44)."""
 
 import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 import psycopg
 
 from ..api import export_json
 from ..api.schemas import ConsentInput, DeleteItemsRequest, UserSettingsUpdate
-from ..crypto import DecryptionError, UserCipher
+from ..crypto import (
+    DecryptionError,
+    KeyEncryptionKeys,
+    UnknownKeyError,
+    UserCipher,
+    destroy_user_key,
+)
+from ..firebase_accounts import FirebaseAccounts
 from ..problems import ApiError
-from ..repo import consent, items, users
+from ..repo import consent, deleted_identities, items, users
 from ..repo.consent import ConsentRow
 from ..repo.items import EventRow
 from ..repo.users import SettingsRow
@@ -174,3 +182,68 @@ def export_data(
         round((time.perf_counter() - started) * 1000),
     )
     return ExportResult(body, export_json.filename(exported_at), len(plain), len(events))
+
+
+def delete_account(
+    conn: psycopg.Connection,
+    kek: KeyEncryptionKeys,
+    firebase: FirebaseAccounts,
+    pepper: bytes,
+    user_id: UUID,
+) -> datetime:
+    """`PrivacyService.deleteAccount()` (BAC-42 R-2 to R-7). Returns `deletionRequestedAt`.
+
+    The mark commits first and makes the account unusable. The other steps are tried at once;
+    if one fails, the marked row stays and the reconciler finishes the deletion (R-6, R-8).
+    """
+    with conn.transaction():
+        requested_at = users.mark_for_deletion(conn, user_id)
+    try:
+        finish_deletion(conn, kek, firebase, pepper, user_id)
+    except Exception:
+        pass  # already logged by step name; the mark is durable (R-6)
+    return requested_at
+
+
+def finish_deletion(
+    conn: psycopg.Connection,
+    kek: KeyEncryptionKeys,
+    firebase: FirebaseAccounts,
+    pepper: bytes,
+    user_id: UUID,
+) -> bool:
+    """Steps (a) to (c) of R-5 for one marked account. Safe to run again after any failure.
+
+    The row lock (`SKIP LOCKED`) is held throughout, so a retried request and reconcilers
+    never work on the same account at once (R-8). False if there was nothing to do.
+    Logs only step names and the user ID (R-15).
+    """
+    step = "claim"
+    try:
+        with conn.transaction():
+            marked = users.claim_marked(conn, user_id)
+            if marked is None:
+                return False
+            step = "firebase"  # (a): every token stops working (R-13)
+            firebase.delete_user(marked.oauth_subject)
+            step = "key"  # (b): crypto-shredding, backups included (R-12)
+            try:
+                destroy_user_key(kek, marked.kms_key_name)
+            except UnknownKeyError:
+                log.warning("account deletion: no key to destroy for user %s", user_id)
+            step = "rows"  # (c): tombstone and cascade in one transaction (R-9)
+            digest = deleted_identities.identity_hash(
+                pepper, marked.oauth_provider, marked.oauth_subject
+            )
+            # The same lock account creation takes, so a first request for this identity
+            # can't insert a new account after the row is gone without seeing the tombstone.
+            deleted_identities.lock(conn, digest)
+            deleted_identities.insert(conn, digest)
+            users.delete_user(conn, marked.id)
+    except Exception as exc:
+        log.error(
+            "account deletion step %s failed for user %s (%s)", step, user_id, type(exc).__name__
+        )
+        raise
+    log.info("account deleted: user %s", user_id)
+    return True

@@ -96,7 +96,9 @@ paths:
       tags: [Account]
       operationId: getMe
       summary: The signed-in user
-      description: Returns the user from the login token (creates the user on first sign-in).
+      description: |
+        Returns the user from the login token (creates the user on first sign-in).
+        `401` if the account has been deleted or its deletion has been requested.
       responses:
         '200':
           description: The user.
@@ -115,6 +117,12 @@ paths:
         schedules destruction of the user's Cloud KMS key, and deletes the Firebase account.
         Once the key is destroyed, old backups can't be decrypted either. Answers `202`
         because KMS key destruction completes after its scheduled-destruction period.
+
+        The account is first marked (`deletionRequestedAt`). From then on every other route
+        answers `401`, and nothing more is stored for it. If a later step fails, the server
+        still answers `202` and finishes the deletion later. Calling this again before the
+        deletion has finished is safe and returns the same `deletionRequestedAt`.
+        A sign-in with the same Google account afterwards creates a new, empty account.
       responses:
         '202':
           description: Deletion accepted. The token stops working immediately.
