@@ -82,7 +82,7 @@ Run `validation.md` section 3 against Docker Compose with the dashboard dev serv
 ### Step 10 – Export, account details and account deletion (2 h, added 2026-11-24)
 
 1. `api.ts`: `apiDownload(idToken, path)` returning `{ blob, filename }`, sharing the token header and `ApiError` mapping with `apiRequest`; `filename` parsed from `Content-Disposition` (`filename="…"` only, characters other than letters, digits, `.`, `-` and `_` dropped; fallback `topictrail-export.json`). Tests first.
-2. `privacy.ts`: `exportData`, `getMe` (guard for `id`, `email`, `createdAt`), `deleteAccount` (status only: `202` or `401` → deleted, R-29; the body is not checked).
+2. `privacy.ts`: `exportData`, `getMe` (guard for `id`, `email`, `createdAt`), `deleteAccount` (status only: `202` or `401` → deleted, another `2xx` → not confirmed, R-29; the body is not checked; a refresh failing with `auth/user-not-found` → deleted).
 3. `PrivacyPage.tsx`: export button and status, anchor added to the document and the object URL revoked in a later task (R-26); account section from `getMe` (R-27); delete-account dialog with the email phrase fixed when it opens, `getIdToken(true)` before the request (R-28 to R-30). `ConfirmDialog` gets a case-insensitive option for the phrase.
 4. `App.tsx`: `onAccountDeleted` sets a separate `notice` state, then signs out; the signed-out screen shows it; the auth listener leaves `notice` alone and the next sign-in clears it (R-29).
 5. `features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` per R-31.

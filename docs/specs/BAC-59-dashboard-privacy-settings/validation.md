@@ -86,7 +86,8 @@ and the same four in `extension/`.
 | `getMe` success shows email and "Member since"; failure keeps the Firebase email without a date; `401` shows the R-27 message | R-27 |
 | Delete-account dialog: confirm disabled until the email is typed (case and surrounding spaces ignored); a wrong email keeps it disabled; the text names the R-28 and R-30 points | R-28, R-30 |
 | Email to type: the `/v1/me` email when loaded, else the Firebase email; a `/v1/me` answer arriving while the dialog is open doesn't change it | R-28 |
-| Token refresh fails → session message, no `DELETE` sent | R-29 |
+| Token refresh fails with `auth/user-not-found` → handled as deleted, no `DELETE` sent; any other refresh failure → session message, no `DELETE` sent | R-29 |
+| `200` or `204` → "couldn't confirm", no sign-out; `408` → "couldn't confirm"; `429` → its normal message | R-29 |
 | `202` (with an empty or odd body) and `401` → Firebase `signOut` called once and the signed-out screen shows "Your account was deleted."; the notice survives the auth change and is gone after the next sign-in | R-29 |
 | Network error and `500` → the "couldn't confirm" message, dialog open; a second confirm sends a second `DELETE`; while one is pending the button is disabled and a double click sends one request | R-29 |
 | With each constant off, no call to its endpoint is made (spy on `fetch`) | R-14, R-31 |
@@ -139,7 +140,7 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 | M21 | Open "Delete my account", type a wrong email, then the right one in capitals | Disabled, then enabled; the dialog text matches R-28 and R-30 | R-28, R-30 |
 | M22 | With a throwaway Google account that has captured items: confirm the deletion | Signed-out screen with the deletion message; curl with the old token gets `401`; `users` row gone and a tombstone written (BAC-42 M-checks); signing in again starts an empty account | R-29 |
 | M23 | Stop the API, confirm the deletion; start it, confirm again | First: the "couldn't confirm" message, dialog open; second: deleted as in M22 | R-29 |
-| M24 | Throwaway account, dialog open with the email typed: delete the account with curl first (`DELETE /v1/account` with the same token, standing in for a lost `202`), then confirm in the dashboard | The dashboard gets `401` and still ends at "Your account was deleted." | R-29 |
+| M24 | Throwaway account, dialog open with the email typed: delete the account with curl first (`DELETE /v1/account` with the same token, standing in for a lost `202`), then confirm in the dashboard | The token refresh fails with `user-not-found` (or, if the refresh won the race, the `DELETE` gets `401`); either way the dashboard ends at "Your account was deleted." | R-29 |
 | M25 | After M22, open the extension on that computer | It shows the session as ended; its queue is still there; removing the extension deletes it (matches R-30's wording) | R-30 |
 
 ## 4. Definition of done

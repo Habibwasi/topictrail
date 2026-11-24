@@ -1,5 +1,15 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — R-29: a retry after a lost `202` (code review of #82)
+
+**Who:** Samuel.
+
+**Why:** The review of the step 10 code (#82) found that R-29's "a retry after a lost `202` gets `401`" can't happen: the server deletes the Firebase account first, so the retry's `getIdToken(true)` fails with `auth/user-not-found` before any request, and the dashboard would say the session ended instead of confirming the deletion. M24 would fail the same way. The review also found that any `2xx` counted as deleted, and that a proxy `4xx` was read as "not deleted".
+
+**What changed:** `requirement.md` R-29: a refresh failing with `auth/user-not-found` is handled as deleted; only `202` (or `401`) counts as deleted, another `2xx` as "couldn't confirm"; `4xx` other than `401`, `403`, `404`, `405` and `429` as "couldn't confirm"; sign-out only for the account that was deleted. `plan.md` step 10 and `validation.md` (R-29 rows, M24) follow.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — R-14 test row scoped to a switched-off button
 
 **Who:** Samuel.
