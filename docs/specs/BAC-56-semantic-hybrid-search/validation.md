@@ -126,18 +126,18 @@ One-chunk synthetic items built from the labelled set's vocabulary (shuffled tit
 | 25 000 | 400 | 0.960 | 0.30 | 400 | 631.8 | 16.7 | 664.7 |
 | 25 000 | all floats, no Hamming | 1.00 | 1.00 | all (= chunks) | – | 990.5 | 1155.4 |
 
-What the numbers say (for Decision 4, still to be agreed in review):
+What the numbers say (Decision 4, agreed by Habib 2026-11-24: `K` = 400):
 - **Keep the Hamming step.** At 25 000 chunks the two-step search takes 656 ms against 1 155 ms for decrypting every float embedding; at 1 000 chunks the two are close (40 vs 52 ms).
-- **The Hamming step is almost all of the time** (about 25 µs per chunk: fetching and decrypting each 48-byte copy), and it doesn't depend on `K`. Raising `K` from 200 to 400 costs about 8 ms and lifts recall at 25 000 chunks from 0.92 to 0.96. Recommendation: `K` = 400. The default stays 200 (`TOPICTRAIL_SEARCH_CANDIDATES`) until the review agrees.
-- **The 500 ms target (plan, risks) is missed at 25 000 chunks** on this machine. Per-row decryption is the cost, as `requirement.md` §2 point 4 expected. A follow-up issue should weigh a short per-user cache of decrypted bits against one encrypted blob of bits per user (a schema change).
+- **The Hamming step is almost all of the time** (about 25 µs per chunk: fetching and decrypting each 48-byte copy), and it doesn't depend on `K`. Raising `K` from 200 to 400 costs about 8 ms and lifts recall at 25 000 chunks from 0.92 to 0.96. So `K` = 400 is the default (`TOPICTRAIL_SEARCH_CANDIDATES`).
+- **The 500 ms target (plan, risks) is missed at 25 000 chunks** on this machine. Per-row decryption is the cost, as `requirement.md` §2 point 4 expected. BAC-76 weighs a short per-user cache of decrypted bits against one encrypted blob of bits per user (a schema change).
 - The worst-query shares are low because the synthetic corpus is made of shuffled near-duplicates, so many chunks tie near the 10th place; the means are the useful figure. A self-test on our own captures (plan risks) should confirm them.
 
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface, 2026-11-24)
 - [x] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
-- [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md`
-- [ ] §4 filled in; Decision 4's `K` settled (filled in 2026-11-23; `K` = 400 recommended, waiting for review)
+- [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md` (M1–M4 passed 2026-11-24, screenshots in `evidence/`; M5 after deployment)
+- [x] §4 filled in; Decision 4's `K` settled (`K` = 400, agreed 2026-11-24)
 - [x] `openapi.yaml`, BAC-45 R-23 note, BAC-41 R-8 note, `server/README.md`, `OVERVIEW.md` updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

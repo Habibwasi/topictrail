@@ -1,5 +1,20 @@
 # BAC-56 – Semantic and hybrid search: change log
 
+## 2026-11-24 — Decision 4 settled (`K` = 400); manual checks M1–M4
+
+**Who:** Habib, on Samuel's PR #70.
+
+**Why:** R-22's numbers were in: `K` = 400 finds 0.96 of the float top-10 at 25 000 chunks against 0.92 at 200, for about 8 ms more. The manual checks were still open.
+
+**What changed:**
+- `server/app/config.py`: `SEARCH_CANDIDATES` = 400. `requirement.md` R-6 and Decision 4, `validation.md` §4 and §5, `server/README.md` say 400. The 500 ms target missed at 25 000 chunks goes to BAC-76.
+- Manual checks, run on 2026-11-24 with Docker Compose from this branch (local KEK, real model in the image, real Firebase sign-in, synthetic items from `tests/fixtures/search_eval/` only). Screenshots of each check's output are in `evidence/` (`M1-semantic-search.png` … `M4-logs-without-query.png`), taken on a fresh run at 07:00 UTC after resetting the local data:
+  - **M1 passed.** 10 items uploaded and chunked. `rust borrow checker` → the three Rust items first (0.902, 0.819, 0.817), readable snippets, scores descending. The Danish query `hvordan sparer man penge til et hus` → `Sådan sparer du op til en bolig` first (0.893).
+  - **M2 passed.** `mode=HYBRID`, no `mode` and `mode=KEYWORD` → `422` at `query.mode` with the fixed R-2 message; the body doesn't contain the query.
+  - **M3 passed.** 500 more items uploaded; 20 searches ran while the job embedded them (273 of 510 items chunked when the searches ended). All `200`; median 346 ms, max 417 ms. About 300 ms of each request is the Firebase token check with `check_revoked` (the `422`s of M2 take as long), not search.
+  - **M4 passed.** `docker compose logs api`: the 25 search requests appear as `GET /v1/items 200` / `422` without query strings; no query text, titles or snippets in the 314 log lines since the data was reset.
+  - **M5 open:** needs this code deployed (BAC-54); to run after the merge.
+
 ## 2026-11-24 — Code brought in line with the reviewed spec
 
 **Who:** Habib, on Samuel's PR #70.

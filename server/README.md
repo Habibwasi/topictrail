@@ -53,7 +53,7 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?q=rust%20
 
 | Variable | Meaning |
 |---|---|
-| `TOPICTRAIL_SEARCH_CANDIDATES` | `K`: chunks the Hamming step keeps for the cosine step (default 200) |
+| `TOPICTRAIL_SEARCH_CANDIDATES` | `K`: chunks the Hamming step keeps for the cosine step (default 400) |
 
 ## Chunks and embeddings (BAC-45)
 

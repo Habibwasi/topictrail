@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-56: `K` = 400 agreed, manual checks M1–M4 passed
+
+**Who:** Habib, on Samuel's PR #70.
+
+**Why:** Decision 4 was waiting for review, and the manual checks hadn't been run.
+
+**What changed:** The Hamming step's default `K` (`TOPICTRAIL_SEARCH_CANDIDATES`) is 400 instead of 200 (`server/app/config.py`, the BAC-56 spec, `server/README.md`). M1–M4 ran with Docker Compose on synthetic data and passed, with screenshots in `docs/specs/BAC-56-semantic-hybrid-search/evidence/`; M5 waits for deployment. Results in `docs/specs/BAC-56-semantic-hybrid-search/CHANGELOG.md`. The missed 500 ms target at 25 000 chunks is BAC-76.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-56 code: brought in line with the reviewed spec
 
 **Who:** Habib, on Samuel's PR #70.
