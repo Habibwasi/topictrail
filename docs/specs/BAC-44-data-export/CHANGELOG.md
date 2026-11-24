@@ -1,5 +1,13 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-24 — Spec review: decisions confirmed, stale references updated
+
+**Who:** Habib, reviewing PR #62.
+
+**Why:** The spec is agreed before the code (PR #69). Since it was written, BAC-41 and BAC-47 have merged, so a few statements about what is "not on `main` yet" were out of date.
+
+**What changed:** `requirement.md`: all seven decisions confirmed as proposed; the three open questions answered (the export finishes if the account is deleted meanwhile; Firebase sign-in data stays out of the export and goes in the BAC-30 privacy text; the stale `DeleteItemsRequest` wording is fixed in a separate pull request); BAC-41 and BAC-47 moved to "Builds on"; R-13 says a Cloud KMS outage is already `503`; R-15 reuses BAC-41's helper from `main` through one shared module. `plan.md`: steps 1–3 and the risk table updated the same way. `validation.md`: the "decisions confirmed" item ticked.
+
 ## 2026-11-23 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.

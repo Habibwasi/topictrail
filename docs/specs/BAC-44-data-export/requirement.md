@@ -1,8 +1,8 @@
 # BAC-44 – Data export: requirements
 
 Linear: BAC-44 "Data export": all of a user's data as one decrypted JSON file (GDPR Art. 15 and 20). 4 h, assignee Samuel. Habib reviews this spec in the pull request before any code is written.
-Builds on: BAC-29 (encryption module, `UserCipher`), BAC-31 (token check), BAC-33 (sync endpoints, settings, consent), BAC-43 (delete endpoints, `privacy_routes.py`), all merged.
-Runs alongside: BAC-41 (browse endpoints: the item row type and decrypt helper, not on `main` yet), BAC-42 in PR #52 (`GET /v1/me`, reads the same `users` columns), BAC-54 (`Cache-Control: no-store` on `/v1`, deployment).
+Builds on: BAC-29 (encryption module, `UserCipher`), BAC-31 (token check), BAC-33 (sync endpoints, settings, consent), BAC-41 (browse endpoints: `ItemRow`, `search_service._open`, `browse_routes.item_json`), BAC-43 (delete endpoints, `privacy_routes.py`), BAC-47 (Cloud KMS backend, `KeyServiceUnavailableError` → `503`), all merged.
+Runs alongside: BAC-42 in PR #52 (`GET /v1/me`, reads the same `users` columns), BAC-54 (`Cache-Control: no-store` on `/v1`, deployment).
 Unblocks: the disabled "Export my data" button in the dashboard (BAC-59 R-14, Decision 2).
 Companion files: `plan.md` (how to build it), `validation.md` (how to prove it works).
 
@@ -21,7 +21,7 @@ Must never happen: another user's data in the file; ciphertext, key material or 
 | Class diagram v3 | `PrivacyService.exportData(userId)`; the arrow `WebApp` → server reads "HTTPS: settings, delete, export". No new concept, so no diagram change. |
 | Schema (migrations `001`, `002`) | `users` (`email`, `created_at`, plus `oauth_provider`, `oauth_subject`, `wrapped_data_key`, `kms_key_name`); `user_settings`; `consent_records` (all rows, revoked ones kept); `content_items` (`source_url`, `title`, `description` encrypted; `url_hash` keyed hash; `client_item_id`; plain `platform`, `platform_item_id`, `content_type`, `engagement_score` `real`, `captured_at`, `last_captured_at`); `engagement_events` (all plain); `upload_receipts`. |
 | BAC-29 spec / `app/crypto/cipher.py` | Associated data binds each ciphertext to `(user, table, row id, field)`, so a row of another user can't decrypt under this user's key. One `UserCipher` per request, dropped afterwards (R-13). |
-| BAC-41 spec (branch, not merged) | R-11 (open the cipher once per request and only if there is a row), R-12 (RFC 3339 UTC with `Z`, `engagementScore` rounded to 6 decimals), R-14 and Decision 4 (a row that fails to decrypt fails the request with `500`; the log names only the item ID), Decision 5 (`topicIds` left out until BAC-57). `search_service._open` and `browse_routes.item_json` do the per-item decrypt and JSON. |
+| BAC-41 spec (merged) | R-11 (open the cipher once per request and only if there is a row), R-12 (RFC 3339 UTC with `Z`, `engagementScore` rounded to 6 decimals), R-14 and Decision 4 (a row that fails to decrypt fails the request with `500`; the log names only the item ID), Decision 5 (`topicIds` left out until BAC-57). `search_service._open` and `browse_routes.item_json` do the per-item decrypt and JSON. |
 | BAC-33 spec | R-21 (every write to settings, consent or the generation takes the `user_settings` row lock), R-23 (user ID only from the token), R-24/R-25 (problem details; no captured content in logs or errors). |
 | BAC-43 spec | R-12 and its test: an endpoint that needs no key never opens one. Rate limiting left to Cloud Run or a gateway. |
 | BAC-59 spec | R-14 and Decision 2: "Export my data" is shown disabled until this endpoint merges; its behaviour is then added to BAC-59. R-15 maps `RATE_LIMITED` and other codes to messages. The dashboard calls same-origin `/v1` with a Bearer token. |
@@ -94,17 +94,17 @@ Must never happen: another user's data in the file; ciphertext, key material or 
 ### Isolation, errors and privacy
 
 - **R-12** Every query filters on the `user_id` from the verified token (BAC-33 R-23). No query parameter, header or body selects whose data is exported; an unknown query parameter is ignored.
-- **R-13** Errors are `application/problem+json` with the contract's codes: `401 UNAUTHENTICATED` (no or bad token), `500 INTERNAL` (decryption failure, unexpected error), `503 UNAVAILABLE` (database unreachable; Cloud KMS unreachable once BAC-47 maps that error, until then it is a `500`). `429 RATE_LIMITED` stays in the contract for a gateway limit (Decision 7). The contract gets the `500` and `503` responses.
+- **R-13** Errors are `application/problem+json` with the contract's codes: `401 UNAUTHENTICATED` (no or bad token), `500 INTERNAL` (decryption failure, unexpected error), `503 UNAVAILABLE` (database or Cloud KMS unreachable; `problems.py` maps `psycopg.OperationalError` and, since BAC-47, `KeyServiceUnavailableError`). `429 RATE_LIMITED` stays in the contract for a gateway limit (Decision 7). The contract gets the `500` and `503` responses.
 - **R-14** No URL, title, description or event value appears in a log record or error body. The service logs one line per export with counts only: `outcome=exported items=<n> events=<n> bytes=<n> ms=<n>`.
 
 ### Code
 
-- **R-15** The route goes in `app/api/privacy_routes.py` (next to the delete routes, `PrivacyService`); the rules in `app/services/privacy_service.py` (`export_data`); SQL in `app/repo/items.py`, `app/repo/users.py`, `app/repo/consent.py`. Item decryption reuses BAC-41's helper if it is on `main` by then, otherwise one shared helper is added and BAC-41 rebases on it (plan risk table).
+- **R-15** The route goes in `app/api/privacy_routes.py` (next to the delete routes, `PrivacyService`); the rules in `app/services/privacy_service.py` (`export_data`); SQL in `app/repo/items.py`, `app/repo/users.py`, `app/repo/consent.py`. Item decryption reuses BAC-41's helper (`search_service._open`, on `main`), moved to one shared module that browse and export both import, so the two can't drift (plan risk table).
 - **R-16** Lint (`ruff`), tests (including the PostgreSQL job), the contract test and the OpenAPI lint pass in CI.
 
-## 6. Decisions (proposed, Habib confirms in the spec pull request)
+## 6. Decisions (confirmed by Habib in the spec pull request, 2026-11-24)
 
-Each entry gives the proposed choice and the rejected alternatives.
+Each entry gives the chosen option and the rejected alternatives. All seven were confirmed as proposed.
 
 1. **Synchronous, one request** (R-1, R-11). A personal archive is a few thousand items; BAC-43 measured deleting 5 000 items with events in under a second, and reading and decrypting them is the same order. No Cloud Storage bucket or job queue exists for exports. Rejected for now: a Cloud Tasks job writing the file to Cloud Storage and answering `202` with a signed URL later. It is the path if archives grow past the R-11 bound, and the contract can add it as a new operation without breaking this one.
 2. **One JSON document, built in memory, sent in chunks** (R-10, R-11). It matches the contract's `Export` schema, opens in any JSON tool and needs no special reader, which is what Art. 20 asks for. Building it first means a decryption failure is a clean `500`, never a truncated file. Sending the bytes in chunks gets past Cloud Run's 32 MiB cap at no extra complexity. Memory is about twice the file size, a few MB for a typical archive. Rejected: NDJSON (one item per line; streams naturally, but isn't one document, needs a second format for settings and consent, and few users' tools open it); streaming items as they are decrypted (lower memory, but a failure after the first byte leaves a broken file with a `200` status); one non-streamed `Response` (simplest, but fails at 32 MiB).
@@ -114,7 +114,9 @@ Each entry gives the proposed choice and the rejected alternatives.
 6. **Add `formatVersion: 1` to the document** (R-2, R-5). A reader can tell layouts apart once topics and summaries arrive. A one-line, additive contract change. Rejected: no version (readers must guess from the fields present); versioning through the URL (`/v2/export`) for a file format.
 7. **No rate limiter in the app** (R-13). Each export costs one KMS call and a few queries, a user exports rarely, and an in-process limiter doesn't work across Cloud Run instances. The dashboard disables the button while an export runs. `429` stays in the contract for a limit at Cloud Run or a gateway later, and the dashboard already maps it (BAC-59 R-15). Rejected: a per-user limit stored in the database (a new column and migration for a 4 h task); an in-memory limit per instance.
 
-## 7. Open questions
+## 7. Open questions (answered 2026-11-24)
+
+Answers: (1) the export finishes and sends the file; it is the user's data and the token was valid when the request started. (2) Left out of the export; the privacy text (BAC-30) says Google holds this data and how to get it. (3) Fixed in a small separate pull request, not in this issue.
 
 1. **Should the `REPEATABLE READ` snapshot also cover BAC-42's account deletion?** If an account is deleted while an export runs, the snapshot still finishes and sends the file to the user who asked for it. That seems right (it is their data, and the token was valid at the start), but Habib may prefer the export to fail.
 2. **Firebase Authentication data.** Firebase holds the sign-in provider, creation and last sign-in times for the account. They are personal data under Art. 15, but not stored by us. Proposed: say in the privacy text (BAC-30) that this data is with Google and how to get it, and leave it out of the export. Alternative: add an `authentication` object read through the Admin SDK (one more external call per export).

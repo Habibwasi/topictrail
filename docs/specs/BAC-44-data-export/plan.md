@@ -30,23 +30,23 @@ The route joins the delete routes in `privacy_routes.py`: both are `PrivacyServi
 ## 2. Steps
 
 ### Step 1 – Export document, test first (0.75 h)
-`app/api/export_json.py`: `export_document(exported_at, user, settings, consents, items, events_by_item) -> dict`, using `settings_json` and `consent_json` from `routes.py` and the same `rfc3339` and 6-decimal rounding (R-7). `event_json` leaves out unstored optional fields (R-4). Item JSON: reuse BAC-41's `item_json(..., with_description=True)` if it is on `main`, otherwise write it here and let BAC-41 import it when it rebases (risk table). `filename(exported_at)` → `topictrail-export-YYYY-MM-DD.json` (UTC date). `encode(document) -> bytes`: `json.dumps(..., ensure_ascii=False, indent=2).encode("utf-8")` (R-10). `formatVersion: 1`, `topics: []`, `summaries: []` (R-2, R-5).
+`app/api/export_json.py`: `export_document(exported_at, user, settings, consents, items, events_by_item) -> dict`, using `settings_json` and `consent_json` from `routes.py` and the same `rfc3339` and 6-decimal rounding (R-7). `event_json` leaves out unstored optional fields (R-4). Item JSON: reuse BAC-41's `item_json(..., with_description=True)` from `browse_routes.py` (on `main`); if importing it from a routes module is awkward, move it with the other JSON helpers to a shared module and let `browse_routes.py` import it from there. `filename(exported_at)` → `topictrail-export-YYYY-MM-DD.json` (UTC date). `encode(document) -> bytes`: `json.dumps(..., ensure_ascii=False, indent=2).encode("utf-8")` (R-10). `formatVersion: 1`, `topics: []`, `summaries: []` (R-2, R-5).
 
 ### Step 2 – Repository functions (0.5 h)
 All filtered on `user_id`, none returning `url_hash`, `client_item_id` or key columns (R-6, R-12):
 - `users.get_profile(conn, user_id) -> ProfileRow(id, email, created_at)`. If BAC-42 (PR #52) has merged a function for `GET /v1/me` that returns these, use it instead.
 - `consent.all_records(conn, user_id)`: `ORDER BY given_at, id`.
-- `items.all_items(conn, user_id)`: the encrypted `source_url`, `title`, `description` and the plain columns, `ORDER BY captured_at, id`. Reuse BAC-41's `ItemRow` if merged.
+- `items.all_items(conn, user_id)`: the encrypted `source_url`, `title`, `description` and the plain columns, `ORDER BY captured_at, id`. Reuse BAC-41's `ItemRow` (`repo/items.py`, on `main`).
 - `items.all_events(conn, user_id)`: every event of the user in one query, `ORDER BY content_item_id, occurred_at, id`, grouped into a dict by item in Python. One query instead of one per item.
 
 ### Step 3 – Service (0.75 h)
 `privacy_service.export_data(conn, user_id, open_cipher) -> ExportResult(document_bytes, filename, counts)`:
 1. `with conn.transaction():` after `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY` as the first statement (R-8). `exported_at` = `now()` from the database, the snapshot's own clock (`SELECT now()`). No `lock_settings`, no writes.
 2. Read profile, settings (`users.get_settings`), consent records, items, events.
-3. If there are items, open the cipher once (R-9) and decrypt each row's three fields with `associated_data` for `content_items`; on `DecryptionError` log `outcome=decrypt_failed operation=exportData item=<id>` and raise `ApiError(500, "INTERNAL")`. Reuse BAC-41's `_open` if merged (moved to a shared spot, e.g. `services/item_crypto.py`), otherwise add that shared helper here.
+3. If there are items, open the cipher once (R-9) and decrypt each row's three fields with `associated_data` for `content_items`; on `DecryptionError` log `outcome=decrypt_failed operation=exportData item=<id>` and raise `ApiError(500, "INTERNAL")`. Reuse BAC-41's `search_service._open` (on `main`), moved to a shared module, e.g. `services/item_crypto.py`, that search and export both import.
 4. Build and encode the document (step 1), log `outcome=exported items=… events=… bytes=… ms=…` (R-14), return.
 
-On `main`, `problems.py` maps only a database outage (`psycopg.OperationalError`) to `503`; anything else, a Cloud KMS outage included, ends in `CatchAll` as `500 INTERNAL`. The KMS backend and its outage error come with BAC-47. This issue adds nothing there: the export gets `503` for free once BAC-47 maps its error, and the contract lists both codes now.
+On `main`, `problems.py` maps a database outage (`psycopg.OperationalError`) and, since BAC-47, a Cloud KMS outage (`KeyServiceUnavailableError`) to `503 UNAVAILABLE`; anything else ends in `CatchAll` as `500 INTERNAL`. This issue adds nothing there: the export gets both `503` cases for free, and the contract lists both codes.
 
 ### Step 4 – Route (0.5 h)
 `GET /v1/export`, `operation_id="exportData"`, dependencies `current_user`, `get_conn`, `get_kek`. Calls the service with `lambda: open_cipher(kek, user)`, then returns a `StreamingResponse` over the finished bytes in 1 MiB chunks (R-11) with `media_type="application/json"`, `Content-Disposition: attachment; filename="…"` and `Cache-Control: private, no-store` (R-10). No query parameters declared (R-12).
@@ -70,7 +70,7 @@ Run `validation.md` section 3 against Docker Compose with the dev token; record 
 
 | Risk | Handling |
 |---|---|
-| BAC-41 merges first with `ItemRow`, `_open` and `item_json` | Rebase on `main` before the PR and reuse them (R-15); the decrypt helper moves to one shared module so browse and export can't drift. If BAC-44 merges first, BAC-41 rebases onto the shared helper instead. Either way only one copy remains. |
+| Browse and export drift apart (BAC-41's `ItemRow`, `_open` and `item_json` are on `main`) | Reuse them (R-15); the decrypt helper moves to one shared module so only one copy remains, and the browse tests keep passing after the move. |
 | BAC-42 (PR #52) adds a user-profile read for `GET /v1/me` | Use it if merged; otherwise `users.get_profile` here and PR #52 reuses it. Both read the same two columns. |
 | The file is larger than expected (long descriptions, many events per item) | The 5 000-item test records bytes and time (R-11); worst-case item size is in the test too. If it ends near Cloud Run's memory limit, Decision 1's async path becomes its own issue. |
 | Firebase Hosting rewrite limits the response size or time | Check with BAC-54 when the rewrite is set up; in development Vite proxies `/v1` and there is no limit. |

@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-44: spec review (PR #62)
+
+**Who:** Habib, reviewing Samuel's spec.
+
+**Why:** The data export spec has to be agreed before its code (PR #69) is reviewed, and BAC-41 and BAC-47 merged after it was written.
+
+**What changed:**
+- `docs/specs/BAC-44-data-export/`: the seven decisions confirmed as proposed and the three open questions answered (`requirement.md`); references to BAC-41 and BAC-47 as "not on `main` yet" updated, including that a Cloud KMS outage is already `503` (`requirement.md`, `plan.md`); "decisions confirmed" ticked in `validation.md`; entry in the spec's `CHANGELOG.md`.
+- Merged `main` into the branch; `CHANGELOG.md` and `OVERVIEW.md` keep both sets of entries.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — BAC-44: spec for the data export
 
 **Who:** Samuel; Habib reviews in the pull request.
