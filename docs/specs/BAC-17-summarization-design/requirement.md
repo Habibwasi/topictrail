@@ -95,7 +95,7 @@ Must never happen:
 - **R-15** (NFR-6) Model calls go only to the configured Hugging Face endpoint operated under our own account. There is no fallback to any other provider. Its access token is read only by the server (Secret Manager in production). The endpoint's region follows the `hf-endpoint-region` proposal once agreed.
 - **R-16** One model call contains exactly one user's one topic. Items are loaded through `(userId, topicId)` with the same-owner keys. No prompt or output is cached or batched across users. Few-shot examples, if any, are synthetic and fixed in code. Captured content is never used to train or fine-tune a model.
 - **R-17** Task payloads carry only `{ "userId", "topicId" }`. No prompt, model output, title or description is logged, and endpoint errors are logged with status and timing only.
-- **R-18** As long as there is no DPA with Hugging Face, the summary job runs only for the team's own self-testing accounts (switch in config), as `hf-endpoint-region` point 5 proposes.
+- **R-18** As long as there is no DPA with Hugging Face, the summary job runs only for the team's own self-testing accounts (switch in config), as `hf-endpoint-region` point 5 says (agreed in the PR #72 review, 2026-11-24).
 
 ### Evaluation
 
@@ -128,5 +128,5 @@ Proposed by Samuel; Habib reviews in the spec pull request.
 7. **Output language** for topics that mix English and Danish items. Proposed: the language of most of the topic's items.
 8. **Judge model** for RAGAS: the summarizing model itself (simpler, but it judges its own output) or a second open-weight model on our endpoint?
 9. **Spot-check size and raters.** 20 summaries plus every injection case, rated by both students. Should the supervisor rate a subset too?
-10. **Endpoint region and DPA** (`hf-endpoint-region`): until agreed, track 1 can still run on the offline set, but no summary of captured data is made outside self-testing (R-18).
+10. ~~Endpoint region and DPA.~~ Settled in the PR #72 review (2026-11-24): AWS `eu-west-1`, no DPA for the prototype, so summaries of captured data run only for self-testing (R-18). Track 1 runs on the offline set either way. The endpoint itself is not created yet (BAC-46).
 11. **A new `PROMPT_VERSION`:** does it mark all summaries stale for rebuilding, or only change new ones? Proposed: only new ones, since every rebuild costs GPU time.
