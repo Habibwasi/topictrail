@@ -24,6 +24,8 @@ export function observeCurrentPage(
   doc: Document = document,
   win: Window = window,
   now: () => number = Date.now,
+  /** Called on the existing 1 s timer, after the snapshot, e.g. to check the URL (BAC-49 R-9). */
+  onTick?: () => void,
 ): PageObservation {
   const probe = new EngagementProbe(rule, now());
   const scrollingElement = doc.scrollingElement;
@@ -88,6 +90,7 @@ export function observeCurrentPage(
   const timer = setInterval(() => {
     const t = now();
     publish(scrollingElement ? probe.recordGeometry(...geometry(), t) : probe.sample(t));
+    onTick?.();
   }, SAMPLE_INTERVAL_MS);
 
   const stop = (): void => {

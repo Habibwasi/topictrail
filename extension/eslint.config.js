@@ -22,10 +22,15 @@ export default tseslint.config(
     // storage or consent modules (writes go through the background).
     files: [
       'entrypoints/youtube.content.ts',
+      'entrypoints/article.content.ts',
       'lib/contentCaptureScript.ts',
+      'lib/articleCapture.ts',
       'lib/engagement.ts',
       'lib/urlRules.ts',
       'lib/youtube/page.ts',
+      'lib/webpage/page.ts',
+      'lib/webpage/engagementProbe.ts',
+      'lib/webpage/browserAdapter.ts',
     ],
     ignores: ['**/*.test.ts'],
     rules: {
