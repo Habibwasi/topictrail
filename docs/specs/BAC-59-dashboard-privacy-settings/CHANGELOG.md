@@ -1,5 +1,25 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Plan step 10: export, account details and account deletion (code)
+
+**Who:** Samuel.
+
+**Why:** R-26 to R-31 (spec in PR #77). BAC-42 is on `main`; the export endpoint (BAC-44) is in PR #69.
+
+**What changed:**
+- `api.ts`: `apiDownload(idToken, path, fallbackName)` returns `{ blob, filename }`. The body is never parsed. The filename is taken from `filename="…"` only, keeping letters, digits, `.`, `-` and `_`; a missing header, an unquoted name or a name with no letter or digit left gives `topictrail-export.json`. `apiRequest` and `apiDownload` share one `send` helper, so the token header and error mapping are the same.
+- `privacy.ts`: `exportData`, `getMe` (guard for `id`, `email` and a parseable `createdAt`), `deleteAccount` (status only: `202` or `401` → deleted; anything else is thrown).
+- `PrivacyPage.tsx` (R-26): "Preparing your export…" with the button disabled, then a hidden `<a download>` added to the document, clicked and removed; the object URL is revoked 1 s later in a timer, so never in the click's task. The blob is not kept in state. If the page closed (sign-out, account switch) before the file arrived, nothing is saved.
+- `PrivacyPage.tsx` (R-27): `GET /v1/me` loads when the page opens, separately from settings and consent, so its failure doesn't block the page; only a `401` shows a message.
+- `PrivacyPage.tsx` (R-28 to R-30): the delete-account dialog lists the R-28 points and the R-30 sentence. The email to type is fixed when the dialog opens. Confirming calls `getIdToken(true)` first (a failure shows "Your session has ended. Sign in again." and sends nothing), then `DELETE /v1/account`. A ref blocks a second request while one is running. A network error, a `5xx` or any non-HTTP failure shows the "couldn't confirm" message and keeps the dialog open; another `4xx` (e.g. `429`) shows its R-15 message.
+- `ConfirmDialog.tsx`: `phraseIgnoresCase` (trim and compare case-insensitively), `error` (an alert inside the dialog, which stays open). An empty phrase never matches, so a missing email can't enable the button.
+- `App.tsx`: `notice` state, set by `onAccountDeleted` before `signOut`, shown on the signed-out screen, left alone by the auth listener on sign-out and cleared on the next sign-in.
+- `features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` off until #69 merges (R-31). With export off, M19 runs when #69 lands.
+- Tests: `apiDownload` (token, blob, filename and fallbacks, `401`/`500`/`503`/network); export (pending state, anchor added, clicked and removed, revoke after the click's task with fake timers, saved status, failure; a marker in the body is not in the DOM, the console, `localStorage`, `sessionStorage` or IndexedDB); `/v1/me` (success, failure, `401`); the dialog (text, email matching, email fixed at open, failed refresh, `202`/`401`, network and `500` then retry, double click). `App.test.tsx`: for `202` with an empty or odd body and for `401`, `signOut` is called once and the notice shows until the next sign-in. Both test files mock `features.ts`; every flag-off test checks that no request went to a switched-off endpoint.
+- Not yet run: manual checks M19 to M25.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Decision 12: no pause or resume in the dashboard
 
 **Who:** Habib.

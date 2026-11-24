@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-59: export and account deletion on the privacy page (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-59 plan step 10. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) is on `main` and BAC-44 (`GET /v1/export`) is in PR #69, so the export and delete-account buttons can do what R-26 to R-31 specify (spec change in PR #77).
+
+**What changed:**
+- `dashboard/src/api.ts`: `apiDownload` reads a file response as a `Blob` with the filename from `Content-Disposition`, sharing the token header and error mapping with `apiRequest`.
+- `dashboard/src/privacy.ts`: `exportData`, `getMe`, `deleteAccount` (`202` or `401` count as deleted).
+- `dashboard/src/PrivacyPage.tsx`, `ConfirmDialog.tsx`, `App.tsx`: export download and status line; email and "Member since" from `/v1/me`; delete-account dialog with the account email typed in any case, token refresh before the request, "couldn't confirm" on a network error or `5xx`, and "Your account was deleted." on the signed-out screen.
+- `dashboard/src/features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` stays off until #69 merges (R-31).
+- Tests for the `validation.md` rows of R-26 to R-31; `dashboard/README.md` updated. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-59: dashboard privacy settings code, with the extension changes
 
 **Who:** Samuel (dashboard code); Habib (review fixes).

@@ -26,6 +26,8 @@ function App() {
   const [deleting, setDeleting] = useState(false)
   const [rowStatus, setRowStatus] = useState('')
   const [rowAlert, setRowAlert] = useState('')
+  // Kept apart from `message`, which every auth change clears; cleared at the next sign-in (R-29).
+  const [notice, setNotice] = useState('')
   // Raised on every account change and every list request; an answer for an older value is dropped (R-1).
   const generation = useRef(0)
   const account = useRef(0)
@@ -44,6 +46,7 @@ function App() {
       setRowStatus('')
       setRowAlert('')
       setLoading(Boolean(nextUser))
+      if (nextUser) setNotice('')
     })
   }, [])
 
@@ -95,6 +98,13 @@ function App() {
     reloadItems(user)
   }
 
+  // R-29: the server accepted the deletion; signing out discards everything loaded for the account.
+  function accountDeleted() {
+    if (!auth) return
+    setNotice('Your account was deleted.')
+    void signOut(auth)
+  }
+
   if (!firebaseConfigured || !auth) {
     return <main className="shell"><h1>TopicTrail</h1><p>Sign-in is not configured. Set the Firebase dashboard environment values to continue.</p></main>
   }
@@ -103,6 +113,7 @@ function App() {
     return (
       <main className="shell">
         <header><p className="eyebrow">YOUR PERSONAL LIBRARY</p><h1>TopicTrail</h1><p>Sign in to view the pages and videos you captured.</p></header>
+        {notice && <p role="status">{notice}</p>}
         <button onClick={() => void handleSignIn()}>Continue with Google</button>
         {message && <p role="alert">{message}</p>}
       </main>
@@ -125,7 +136,7 @@ function App() {
         </nav>
       </header>
       {privacy
-        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} />
+        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
         : (
           <>
             {loading && <p role="status">Loading your items…</p>}

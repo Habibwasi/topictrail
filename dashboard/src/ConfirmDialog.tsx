@@ -6,13 +6,19 @@ interface ConfirmDialogProps {
   confirmLabel: string
   /** When set, the confirm button stays disabled until this exact text is typed (R-11). */
   requirePhrase?: string
+  /** Compare the typed phrase after trimming and ignoring case (the account email, R-28). */
+  phraseIgnoresCase?: boolean
+  /** Shown in the dialog, which stays open (R-29). */
+  error?: string
   busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
+const canonical = (text: string, ignoreCase: boolean) => (ignoreCase ? text.trim().toLowerCase() : text)
+
 /** In-page confirmation (BAC-59 R-3): Cancel is focused on open, Escape cancels. */
-export function ConfirmDialog({ title, body, confirmLabel, requirePhrase, busy = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, body, confirmLabel, requirePhrase, phraseIgnoresCase = false, error, busy = false, onConfirm, onCancel }: ConfirmDialogProps) {
   const headingId = useId()
   const phraseId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -28,7 +34,9 @@ export function ConfirmDialog({ title, body, confirmLabel, requirePhrase, busy =
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [busy, onCancel])
 
-  const phraseOk = requirePhrase === undefined || typed === requirePhrase
+  // An empty phrase never matches, so a missing email can't enable the button.
+  const phraseOk = requirePhrase === undefined
+    || (requirePhrase !== '' && canonical(typed, phraseIgnoresCase) === canonical(requirePhrase, phraseIgnoresCase))
 
   return (
     <div className="dialog-backdrop">
@@ -41,6 +49,7 @@ export function ConfirmDialog({ title, body, confirmLabel, requirePhrase, busy =
             <input id={phraseId} value={typed} autoComplete="off" onChange={(event) => setTyped(event.target.value)} />
           </p>
         )}
+        {error && <p role="alert">{error}</p>}
         <div className="actions">
           <button ref={cancelRef} className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
           <button disabled={busy || !phraseOk} onClick={onConfirm}>{confirmLabel}</button>

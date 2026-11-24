@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { signOut } from './firebase'
 
 const harness = vi.hoisted(() => ({
   listener: null as ((user: { email: string; getIdToken: () => Promise<string> } | null) => void) | null,
@@ -22,6 +23,10 @@ vi.mock('./firebase', () => ({
 vi.mock('./items', () => ({
   loadItems: () => new Promise((resolve) => harness.loaders.push(resolve)),
 }))
+
+// The R-14/R-31 switches, all off unless a test turns one on.
+const flags = vi.hoisted(() => ({ EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false }))
+vi.mock('./features', () => flags)
 
 test('isolates account changes and shows captured titles as text without unsafe links', async () => {
   const { container } = render(<App />)
@@ -66,7 +71,50 @@ async function signInWithItems(email: string, items: Array<{ id: string; title: 
 afterEach(() => {
   cleanup()
   harness.loaders.length = 0
+  Object.assign(flags, { EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false })
+  vi.mocked(signOut).mockClear()
   vi.unstubAllGlobals()
+})
+
+const accepted = [
+  ['202 with an empty body', () => new Response(null, { status: 202 })],
+  ['202 with an odd body', () => new Response('not json', { status: 202 })],
+  ['401 (already marked or deleted)', () => new Response(JSON.stringify({ code: 'UNAUTHENTICATED', status: 401 }), {
+    status: 401, headers: { 'Content-Type': 'application/problem+json' },
+  })],
+] as const
+
+test.each(accepted)('account deletion answered %s signs out once and the signed-out screen says so until the next sign-in', async (_name, answer) => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithItems('gone@example.test', [{ id: 'a', title: 'Deleted account video' }])
+  fireEvent.click(await screen.findByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => {
+    requests[0].resolve(Response.json(settings(['deleted-account-site.test'])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/^Type /), { target: { value: 'GONE@example.test' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete my account' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  expect(`${requests[2].method} ${requests[2].url}`).toBe('DELETE /v1/account')
+  await act(async () => requests[2].resolve(answer()))
+  await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+
+  act(() => harness.listener?.(null))
+  expect((await screen.findByRole('status')).textContent).toBe('Your account was deleted.')
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+  expect(document.body.textContent).not.toMatch(/deleted-account-site|Deleted account video/)
+
+  await signInWithItems('new@example.test', [])
+  act(() => harness.listener?.(null))
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+  expect(screen.queryByText('Your account was deleted.')).toBeNull()
+  expect(signOut).toHaveBeenCalledTimes(1)
 })
 
 test('Privacy switches views; an account switch returns to the library and drops the old settings', async () => {

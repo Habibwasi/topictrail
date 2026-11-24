@@ -1,5 +1,11 @@
-// Privacy API calls and the pure rules behind the privacy page (BAC-59 R-2, R-4 to R-12).
-import { apiRequest } from './api'
+// Privacy API calls and the pure rules behind the privacy page (BAC-59 R-2, R-5 to R-12, R-26 to R-29).
+import { ApiError, apiDownload, apiRequest } from './api'
+
+export interface Account {
+  id: string
+  email: string
+  createdAt: string
+}
 
 export interface UserSettings {
   trackingPaused: boolean
@@ -44,6 +50,25 @@ export const deleteItem = (idToken: string, itemId: string) =>
 export const deleteItems = (idToken: string, request: DeleteRequest) =>
   apiRequest(idToken, '/items/delete', { method: 'POST', body: request, guard: isDeleteResult })
 
+// Export and account (R-26 to R-29)
+export const EXPORT_FALLBACK_NAME = 'topictrail-export.json'
+export const exportData = (idToken: string) => apiDownload(idToken, '/export', EXPORT_FALLBACK_NAME)
+export const getMe = (idToken: string) => apiRequest(idToken, '/me', { guard: isAccount })
+
+/**
+ * R-29: `DELETE /v1/account`, decided by the status alone. `202` is accepted whatever the body;
+ * a `401` after a fresh token means the account is already marked or deleted, so it counts as
+ * deleted too. Any other failure is thrown.
+ */
+export async function deleteAccount(idToken: string): Promise<void> {
+  try {
+    await apiRequest(idToken, '/account', { method: 'DELETE' })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return
+    throw error
+  }
+}
+
 type Fields = Record<string, unknown>
 const isRecord = (value: unknown): value is Fields => typeof value === 'object' && value !== null
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((entry) => typeof entry === 'string')
@@ -65,6 +90,11 @@ function isConsentState(value: unknown): value is { active: ConsentRecord | null
 function isDeleteResult(value: unknown): value is DeleteResult {
   return isRecord(value) && Number.isInteger(value.deletedCount) && (value.deletedCount as number) >= 0
     && Number.isInteger(value.archiveGeneration)
+}
+
+function isAccount(value: unknown): value is Account {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.email === 'string'
+    && typeof value.createdAt === 'string' && !Number.isNaN(Date.parse(value.createdAt))
 }
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/

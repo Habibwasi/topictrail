@@ -1,21 +1,25 @@
-// The privacy page (BAC-59 R-2 to R-14): excluded sites, consent, delete data, account.
+// The privacy page (BAC-59 R-2 to R-14, R-26 to R-31): excluded sites, consent, delete data, account.
 // No tracking control: pausing and resuming live only in the extension (R-4, removed 2026-11-24).
 // Every change is confirmed first and the page renders what the server answered (Decision 1).
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { messageFor, type MessageOverrides } from './api'
+import { ApiError, messageFor, type MessageOverrides } from './api'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ACCOUNT_DELETE_AVAILABLE, EXPORT_AVAILABLE } from './features'
+import { ACCOUNT_DELETE_AVAILABLE, EXPORT_AVAILABLE, ME_AVAILABLE } from './features'
 import { auth, signOut, type User } from './firebase'
 import {
   DEFAULT_EXCLUDED_SITES,
   MAX_EXCLUDED_SITES,
   dayRangeToInstants,
+  deleteAccount,
   deleteItems,
+  exportData,
   getConsent,
+  getMe,
   getSettings,
   normalizeHost,
   revokeConsent,
   updateSettings,
+  type Account,
   type ConsentRecord,
   type DeleteRequest,
   type UserSettings,
@@ -27,7 +31,17 @@ interface PrivacyPageProps {
   user: PrivacyUser
   /** Called after a delete so the library list can be reloaded (R-12). */
   onItemsChanged: () => void
+  /** Called once the server accepted the account deletion; the caller signs out (R-29). */
+  onAccountDeleted: () => void
 }
+
+export const EXPORT_PREPARING = 'Preparing your export…'
+export const EXPORT_SAVED = 'Your export was saved to your downloads. It contains your captured pages and videos unencrypted, so keep it somewhere safe.'
+export const ME_SESSION_ENDED = 'Your session has ended. Sign in again. If you deleted your account, signing in starts a new, empty one.'
+export const SESSION_ENDED = 'Your session has ended. Sign in again.'
+export const DELETE_UNCONFIRMED = 'We couldn\'t confirm whether your account was deleted. Try again.'
+// The object URL is revoked in a later task than the click, so no browser cancels the download (R-26).
+const REVOKE_DELAY_MS = 1000
 
 interface PendingAction {
   title: string
@@ -46,7 +60,7 @@ interface Loaded {
 
 const SITE_OVERRIDES: MessageOverrides = { validation: 'The server didn\'t accept this site.' }
 
-export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
+export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyPageProps) {
   const [data, setData] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState('')
   const [loadKey, setLoadKey] = useState(0)
@@ -59,6 +73,15 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
   const [fromDay, setFromDay] = useState('')
   const [toDay, setToDay] = useState('')
   const [rangeError, setRangeError] = useState('')
+  const [me, setMe] = useState<Account | null>(null)
+  const [meError, setMeError] = useState('')
+  const [exporting, setExporting] = useState(false)
+  /** The email to type, fixed when the delete-account dialog opens (R-28); null while closed. */
+  const [accountPhrase, setAccountPhrase] = useState<string | null>(null)
+  const [accountBusy, setAccountBusy] = useState(false)
+  const [accountError, setAccountError] = useState('')
+  // Set synchronously, so a double click sends one DELETE (R-29).
+  const accountRequest = useRef(false)
   // Drops answers that arrive after the page was closed or the account changed (R-1).
   const alive = useRef(true)
   const ids = { site: useId(), siteError: useId(), sitesFull: useId(), from: useId(), to: useId(), rangeError: useId(), exportReason: useId(), accountReason: useId() }
@@ -76,6 +99,17 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
       .catch((error: unknown) => { if (current) setLoadError(messageFor(error)) })
     return () => { current = false }
   }, [user, loadKey])
+
+  // R-27: the account's email and creation date; on failure the Firebase email stays, without a date.
+  useEffect(() => {
+    if (!ME_AVAILABLE) return
+    let current = true
+    void user.getIdToken()
+      .then(getMe)
+      .then((account) => { if (current) setMe(account) })
+      .catch((error: unknown) => { if (current && error instanceof ApiError && error.status === 401) setMeError(ME_SESSION_ENDED) })
+    return () => { current = false }
+  }, [user])
 
   function retry() {
     setLoadError('')
@@ -249,6 +283,70 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
     })
   }
 
+  // Export (R-26): the file goes straight to the downloads; nothing of it is kept or shown.
+  async function startExport() {
+    if (!EXPORT_AVAILABLE || exporting) return
+    setAlert('')
+    setStatus(EXPORT_PREPARING)
+    setExporting(true)
+    try {
+      const { blob, filename } = await exportData(await user.getIdToken())
+      if (!alive.current) return
+      saveFile(blob, filename)
+      setStatus(EXPORT_SAVED)
+    } catch (error) {
+      if (alive.current) {
+        setStatus('')
+        setAlert(messageFor(error))
+      }
+    } finally {
+      if (alive.current) setExporting(false)
+    }
+  }
+
+  // Account deletion (R-28 to R-30)
+  function askDeleteAccount() {
+    setStatus('')
+    setAlert('')
+    setAccountError('')
+    setAccountPhrase(me?.email ?? user.email ?? '')
+  }
+
+  function closeAccountDialog() {
+    setAccountPhrase(null)
+    setAccountError('')
+  }
+
+  async function confirmDeleteAccount() {
+    if (!ACCOUNT_DELETE_AVAILABLE || accountRequest.current) return
+    accountRequest.current = true
+    setAccountBusy(true)
+    setAccountError('')
+    const fail = (message: string) => {
+      accountRequest.current = false
+      if (!alive.current) return
+      setAccountBusy(false)
+      setAccountError(message)
+    }
+
+    let idToken: string
+    try {
+      idToken = await user.getIdToken(true)
+    } catch {
+      fail(SESSION_ENDED)
+      return
+    }
+    try {
+      await deleteAccount(idToken)
+    } catch (error) {
+      // A 4xx other than 401 is a clear answer; anything else may have deleted the account.
+      const clearAnswer = error instanceof ApiError && error.status >= 400 && error.status < 500
+      fail(clearAnswer ? messageFor(error) : DELETE_UNCONFIRMED)
+      return
+    }
+    if (alive.current) onAccountDeleted()
+  }
+
   return (
     <section className="privacy">
       {status && <p role="status">{status}</p>}
@@ -317,19 +415,55 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
 
       <section className="panel" aria-labelledby={`${ids.site}-account`}>
         <h2 id={`${ids.site}-account`}>Account</h2>
-        <p>Signed in as {user.email ?? 'your account'}</p>
+        <p>Signed in as {me?.email ?? user.email ?? 'your account'}</p>
+        {me && <p>Member since {formatDate(me.createdAt)}</p>}
+        {meError && <p role="alert">{meError}</p>}
         <div className="row">
           <button className="secondary" onClick={() => { if (auth) void signOut(auth) }}>Sign out</button>
         </div>
         <div className="row">
-          <button className="secondary" disabled={!EXPORT_AVAILABLE} aria-describedby={ids.exportReason}>Export my data</button>
-          <span id={ids.exportReason} className="hint">Export is not available yet.</span>
+          {EXPORT_AVAILABLE
+            ? <button className="secondary" disabled={exporting} onClick={() => void startExport()}>Export my data</button>
+            : (
+              <>
+                <button className="secondary" disabled aria-describedby={ids.exportReason}>Export my data</button>
+                <span id={ids.exportReason} className="hint">Export is not available yet.</span>
+              </>
+            )}
         </div>
         <div className="row">
-          <button className="secondary" disabled={!ACCOUNT_DELETE_AVAILABLE} aria-describedby={ids.accountReason}>Delete my account</button>
-          <span id={ids.accountReason} className="hint">Account deletion is not available yet.</span>
+          {ACCOUNT_DELETE_AVAILABLE
+            ? <button className="secondary" disabled={busy || accountBusy} onClick={askDeleteAccount}>Delete my account</button>
+            : (
+              <>
+                <button className="secondary" disabled aria-describedby={ids.accountReason}>Delete my account</button>
+                <span id={ids.accountReason} className="hint">Account deletion is not available yet.</span>
+              </>
+            )}
         </div>
       </section>
+
+      {accountPhrase !== null && (
+        <ConfirmDialog
+          title="Delete your account?"
+          body={(
+            <ul>
+              <li>Your account and every item, topic, summary, setting and consent record are deleted from TopicTrail. They can't be recovered.</li>
+              <li>Encrypted backups become unreadable when the scheduled destruction of your account's key completes.</li>
+              <li>Signing in again on any device starts a new, empty account.</li>
+              <li>Export your data first if you want to keep a copy.</li>
+              <li>Captured items the TopicTrail extension hasn't uploaded yet, and its stored settings, stay on that computer. Remove the extension from Chrome to delete them.</li>
+            </ul>
+          )}
+          confirmLabel="Delete my account"
+          requirePhrase={accountPhrase}
+          phraseIgnoresCase
+          error={accountError}
+          busy={accountBusy}
+          onConfirm={() => void confirmDeleteAccount()}
+          onCancel={closeAccountDialog}
+        />
+      )}
 
       {pending && (
         <ConfirmDialog
@@ -344,6 +478,19 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
       )}
     </section>
   )
+}
+
+/** Saves through a temporary object URL and an `<a download>` in the document (R-26). */
+function saveFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.hidden = true
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
 }
 
 function formatDay(day: string): string {

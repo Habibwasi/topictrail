@@ -19,11 +19,11 @@ Pausing and resuming tracking are not on this page: they live only in the extens
 | Excluded sites | Add a host or URL (normalized in the browser the way the server does), remove a site. Always sends the whole new list; at most 500 sites. | `PATCH /v1/settings { excludedSites }` |
 | Consent | Shows the active consent, if any, and lets the user withdraw it. Giving consent stays in the extension. | `GET`/`DELETE /v1/consent` |
 | Delete data | Delete items first captured in a range of local calendar days, or everything (the user types `DELETE` to confirm). | `POST /v1/items/delete` |
-| Account | Firebase email and "Sign out". "Export my data" and "Delete my account" are shown disabled with the reason. | none |
+| Account | Email and "Member since" date, "Sign out". "Export my data" downloads one JSON file (unencrypted; nothing of it is kept or shown on the page). "Delete my account" asks for the account email (any case), refreshes the token, then deletes; `202` or a later `401` signs out with "Your account was deleted.". | `GET /v1/me`, `GET /v1/export`, `DELETE /v1/account` |
 
 Every change asks for confirmation in an in-page dialog first, and the page shows what the server returned, never what it sent. Error messages are chosen by the problem `code` (`src/api.ts`); a problem's `title`, `detail` and any response body are never shown or logged. If two tabs edit the excluded sites at the same time, the last change wins; each tab shows the list the server returned to it.
 
-Export (`GET /v1/export`, BAC-44) and account deletion (`DELETE /v1/account`, BAC-42) are switched off in `src/features.ts` until their endpoints are merged; while a switch is `false` the dashboard never calls that endpoint. `GET /v1/me` is behind the same file; until then the account section uses the Firebase email.
+Each of these three endpoints has a switch in `src/features.ts`; while a switch is `false` the dashboard never calls that endpoint and shows the button disabled with the reason. `GET /v1/me` and `DELETE /v1/account` (BAC-42) are on. Export (`GET /v1/export`, BAC-44, PR #69) stays off until that pull request is on `main` (BAC-59 R-31); without `/v1/me` the account section uses the Firebase email.
 
 Code: `src/api.ts` (request helper and error messages), `src/privacy.ts` (API calls, host normalization, day range), `src/ConfirmDialog.tsx`, `src/PrivacyPage.tsx`. Tests run with `TZ=Europe/Copenhagen` (set in `vitest.config.ts`) so the day-range tests give the same result on a UTC CI runner.
 
