@@ -1,6 +1,6 @@
 # BAC-9 webpage engagement probe
 
-This is an isolated TypeScript proof of concept. It is not registered as a WXT entrypoint and is not part of the extension build. `browserAdapter.ts` observes trusted input events, page visibility, window focus and scroll geometry for one page. It does not read the URL, title, text or other page content, and it has no storage or network calls. Results exist only in memory and are delivered to the caller.
+The probe itself (`engagementProbe.ts`, `browserAdapter.ts` and their tests) moved to `extension/lib/webpage/` for BAC-49, where the article content script uses it. This folder keeps only the manual harness (`harness.ts`) and this description. The harness is not registered as a WXT entrypoint and is not part of the extension build. `browserAdapter.ts` observes trusted input events, page visibility, window focus and scroll geometry for one page. It does not read the URL, title, text or other page content, and it has no storage or network calls. Results exist only in memory and are delivered to the caller.
 
 The default rule is BAC-7's `web-dwell-scroll-v1` (`docs/specs/BAC-7-engagement-thresholds/`): 30 seconds of active dwell, 25% maximum downward scroll depth and a 30-second idle cutoff. BAC-7 marks these values as proposed.
 
@@ -16,10 +16,10 @@ The deterministic tests use synthetic time and geometry:
 
 ```sh
 cd extension
-npx vitest run poc/webpage-engagement
+npx vitest run lib/webpage
 ```
 
-No real-article validation has been performed. The required 5–10 article checks remain open before any threshold decision or production integration. Besides visible-idle and background-tab cases, they should check that scrollbar dragging, keyboard scrolling and touch momentum are credited, and that reloading a half-read page is not.
+No real-article validation has been performed. The required 5–10 article checks remain open before any threshold decision. Besides visible-idle and background-tab cases, they should check that scrollbar dragging, keyboard scrolling and touch momentum are credited, and that reloading a half-read page is not.
 
 ## Manual checks on real articles
 

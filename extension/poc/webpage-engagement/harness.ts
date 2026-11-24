@@ -1,8 +1,8 @@
 // Manual test harness for the BAC-9 real-article checks (R5). Bundle it (see
 // README.md), then paste the bundle into the DevTools console on an article.
 // It shows the probe's live snapshot in an overlay. Nothing is stored or sent.
-import { observeCurrentPage, type PageObservation } from './browserAdapter';
-import type { EngagementSnapshot } from './engagementProbe';
+import { observeCurrentPage, type PageObservation } from '../../lib/webpage/browserAdapter';
+import type { EngagementSnapshot } from '../../lib/webpage/engagementProbe';
 
 declare global {
   interface Window { __bac9?: { stop: () => void; trace: () => unknown; log: unknown[] } }

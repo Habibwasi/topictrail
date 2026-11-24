@@ -180,4 +180,16 @@ describe('BAC-9 browser adapter', () => {
     advance(5_000);
     expect(snapshots.length).toBe(count);
   });
+
+  it('calls onTick once per 1 s timer tick and not after stop (BAC-49 R-9)', () => {
+    const page = fakePage(5_000);
+    let ticks = 0;
+    const { stop } = observeCurrentPage(() => {}, undefined, page.doc, page.win, () => t, () => { ticks += 1; });
+    expect(ticks).toBe(0);
+    advance(3_000);
+    expect(ticks).toBe(3);
+    stop();
+    advance(3_000);
+    expect(ticks).toBe(3);
+  });
 });
