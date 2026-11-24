@@ -24,6 +24,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — Proposal: Hugging Face endpoint region and processor terms
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** PR #65 (BAC-46 check) found that Hugging Face endpoints on Google Cloud run only in `us-east4`, so "on Google Cloud" and "in the EU" can't both hold, and that a DPA needs an Enterprise Hub subscription. Running the model ourselves on a Cloud Run GPU was considered and not chosen: Habib and Samuel keep the managed endpoint (#38).
+
+**What changed:** New `docs/proposals/hf-endpoint-region/` with `README.md` (options, proposal: AWS `eu-west-1`, protected endpoint with scale to zero, no DPA for the prototype and self-testing only, the list of documents to update) and `REVIEW.md` (keeping Hugging Face agreed; the rest proposed). `OVERVIEW.md` lists the folder and its to-do replaces the old "create an endpoint on Google Cloud" line. No design document is changed until the region is agreed.
+
+---
+
 ## 2026-11-24 — BAC-56 deployed; production migration history corrected; M5 passed
 
 **Who:** Habib.
