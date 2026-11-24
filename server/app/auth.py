@@ -63,6 +63,13 @@ def _firebase_app(project_id: str) -> Any:
     return app
 
 
+# Tokens are stamped with Google's clock. A server clock a few seconds behind (common
+# in Docker on a laptop) would otherwise reject a fresh token as "used too early" and
+# sign the user out right after signing in. Ten seconds is well inside the token's
+# one-hour lifetime; the Admin SDK allows up to 60.
+TOKEN_CLOCK_SKEW_SECONDS = 10
+
+
 def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
     """Verify signature, expiry, issuer and audience using Firebase Admin SDK."""
     project_id = os.environ.get("FIREBASE_PROJECT_ID", "").strip()
@@ -78,7 +85,9 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
 
     try:
         app = _firebase_app(project_id)
-        return auth.verify_id_token(id_token, app=app, check_revoked=True)
+        return auth.verify_id_token(
+            id_token, app=app, check_revoked=True, clock_skew_seconds=TOKEN_CLOCK_SKEW_SECONDS
+        )
     except (
         auth.InvalidIdTokenError,
         auth.UserDisabledError,

@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — Server: 10 s clock tolerance when verifying sign-in tokens
+
+**Who:** Habib.
+
+**Why:** Found in the BAC-49 manual checks: with the server clock ~2.5 s behind Google, a fresh Firebase ID token was rejected as "used too early" (401) and the extension signed the user out right after sign-in. Firebase Admin's default tolerance is 0 s.
+
+**What changed:** `server/app/auth.py` verifies tokens with `clock_skew_seconds=10`; test updated; BAC-31 R-2, validation and changelog updated.
+
+---
+
 ## 2026-11-24 — BAC-42: merged `main` again, migration renumbered to 006
 
 **Who:** Habib (with Claude Code).
