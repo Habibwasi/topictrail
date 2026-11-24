@@ -101,3 +101,16 @@ def test_upload_title_needs_a_non_space_character(title: str, ok: bool) -> None:
     else:
         with pytest.raises(ValidationError):
             UploadItem.model_validate(item)
+
+
+@pytest.mark.parametrize(
+    ("operation_id", "method", "path"),
+    [("searchItems", "get", "/v1/items"), ("getItem", "get", "/v1/items/{itemId}")],
+)
+def test_browse_operations_match_the_contract(operation_id: str, method: str, path: str) -> None:
+    """BAC-41 R-19: the server registers each operation under the contract's method and path."""
+    from app.main import app
+
+    assert API["paths"][path][method]["operationId"] == operation_id
+    served = app.openapi()["paths"]
+    assert served[path][method]["operationId"] == operation_id

@@ -56,7 +56,7 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 
 | Test | Requirement |
 |---|---|
-| `005` up creates `deleted_identities`; down removes it | R-9 |
+| `006` up creates `deleted_identities`; down removes it | R-9 |
 
 ## 3. Manual checks (Docker PostgreSQL, Firebase project `topictrail`, a throwaway Google account)
 

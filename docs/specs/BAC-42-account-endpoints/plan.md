@@ -18,7 +18,7 @@ server/
     services/sync_service.py    # deletion check under the lock (R-4)
     api/routes.py            # GET /v1/me, DELETE /v1/account (R-1, R-2, R-7)
   migrations/
-    005_account_deletion.up.sql / .down.sql   # deleted_identities table (R-9)
+    006_account_deletion.up.sql / .down.sql   # deleted_identities table (R-9)
   tests/
     test_account_pg.py       # NEW: PostgreSQL tests for R-1 to R-14
     test_firebase_accounts.py  # NEW: adapter maps "user not found" to done (R-5a)
@@ -29,7 +29,7 @@ docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio  # deleted_identities 
 ## 2. Steps
 
 ### Step 1 – Migration and repository, test first (2 h)
-`005_account_deletion`: `deleted_identities (identity_hash bytea PRIMARY KEY, deleted_at timestamptz NOT NULL DEFAULT now())`. `repo/users.py`: widen `UserRow` (`email`, `created_at`, `deletion_requested_at`); `mark_for_deletion` (sets the timestamp only if it is null, returns it); `delete_user`; `find_marked_for_update_skip_locked`. `repo/deleted_identities.py`: `insert`, `exists`, `purge_older_than`. The migration test covers up and down. (R-1, R-3, R-5c, R-8, R-9)
+`006_account_deletion`: `deleted_identities (identity_hash bytea PRIMARY KEY, deleted_at timestamptz NOT NULL DEFAULT now())`. `repo/users.py`: widen `UserRow` (`email`, `created_at`, `deletion_requested_at`); `mark_for_deletion` (sets the timestamp only if it is null, returns it); `delete_user`; `find_marked_for_update_skip_locked`. `repo/deleted_identities.py`: `insert`, `exists`, `purge_older_than`. The migration test covers up and down. (R-1, R-3, R-5c, R-8, R-9)
 
 ### Step 2 – Firebase adapter (1 h)
 `FirebaseAccounts` protocol with `delete_user(uid)`. The Admin SDK adapter treats `UserNotFoundError` as success and raises on anything else. `config.get_firebase_accounts` is a FastAPI dependency, overridden with a fake in tests. The Admin SDK app is created with `httpTimeout` 10 s, so a hung call can't hold the row lock and connection for long. (R-5a, R-15)

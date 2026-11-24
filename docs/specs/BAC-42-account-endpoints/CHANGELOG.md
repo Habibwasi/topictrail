@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-24 — BAC-42: merged `main` again, migration renumbered to 006
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #52 conflicted with `main` after BAC-41 (PR #57, migration `005_items_browse_index`) and BAC-47 (PR #53, Cloud KMS backend) landed.
+
+**What changed:** The tombstone migration is now `006_account_deletion`; its test steps down by name (`down_through`). Conflicts resolved keeping both sides: `app/config.py` (KMS backend choice and the identity pepper), `app/accounts.py` (BAC-47's logged destruction of unused keys is also used when a tombstone stops account creation), `server/README.md` (one environment line, both sections), `notice-draft.md` (BAC-47's bracketed deletion sentence followed by BAC-42's tombstone sentence), `test_migrations.py` and this file. A KMS outage during deletion is a failed step: the request still answers `202` and the reconciler finishes it. Spec `plan.md` and `validation.md` name `006`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — Review fixes: identity lock against the resurrection race, Firebase timeout, merge of `main`
 
 **Who:** Habib (with Claude Code).

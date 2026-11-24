@@ -16,7 +16,14 @@ from fastapi import Depends
 
 from .auth import FirebaseIdentity, require_firebase_identity
 from .config import get_kek, identity_pepper
-from .crypto import KeyEncryptionKeys, UserCipher, destroy_user_key, open_user, provision_user
+from .crypto import (
+    KeyEncryptionKeys,
+    KeyServiceUnavailableError,
+    UserCipher,
+    destroy_user_key,
+    open_user,
+    provision_user,
+)
 from .db import get_conn
 from .problems import ApiError
 from .repo import deleted_identities, users
@@ -27,6 +34,15 @@ log = logging.getLogger("topictrail.accounts")
 
 class _Tombstoned(Exception):
     """The identity was deleted while this request was creating its account."""
+
+
+def _destroy_unused_key(kek: KeyEncryptionKeys, key_name: str) -> None:
+    """Destroy a key that belongs to no account; if the key service is down, log it."""
+    try:
+        destroy_user_key(kek, key_name)
+    except KeyServiceUnavailableError:
+        log.error("could not destroy unused key; possible orphaned key %s", key_name)
+        raise
 
 
 def get_or_create_user(
@@ -67,12 +83,12 @@ def get_or_create_user(
                 users.insert_default_settings(conn, user_id)
     except _Tombstoned:
         # Raised inside the transaction, so it rolled back: the key belongs to no account.
-        destroy_user_key(kek, key_name)
+        _destroy_unused_key(kek, key_name)
         raise account_gone() from None
     except psycopg.errors.UniqueViolation:
         # Raised by the INSERT itself, so the transaction certainly rolled back: the new key
         # belongs to no account. Identity conflicts DO NOTHING, so this is the `email` index.
-        destroy_user_key(kek, key_name)
+        _destroy_unused_key(kek, key_name)
         # A concurrent first request for the same identity can also end here: ON CONFLICT
         # only covers the identity index, and PostgreSQL may report the clash on the email
         # index first. Then the account now exists and is ours (R-2).
@@ -92,7 +108,7 @@ def get_or_create_user(
     if created_at is None:
         # A concurrent first request created the user. Our transaction committed without
         # using the key, so it is certainly unused (R-2).
-        destroy_user_key(kek, key_name)
+        _destroy_unused_key(kek, key_name)
         winner = users.find_by_identity(conn, identity.issuer, identity.uid)
         if winner is None:
             # The winner's account was deleted in between (BAC-42 R-10).
