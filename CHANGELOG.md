@@ -11,10 +11,10 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** `validation.md` §3 and the definition of done: manual checks recorded here.
 
 **What changed:** Run on the local Docker stack (this branch merged with `main` and #68), with real Google sign-in on the dashboard (adjabeng.sam test account), real Firebase token verification and synthetic data. Three items (two videos, one article, titles with marker strings) were uploaded through `POST /v1/sync/items` in place of extension captures, because the extension wasn't signed in yet.
-- M1: `200`, `Content-Disposition: attachment; filename="topictrail-export-2026-11-24.json"`, `Cache-Control: private, no-store`. **Partial:** items uploaded through the API, not captured by the extension.
+- M1: passes. `200`, `Content-Disposition: attachment; filename="topictrail-export-2026-11-24.json"`, `Cache-Control: private, no-store`. A second run included two real extension captures (a YouTube video watched to the end and a Wikipedia article read for 39 s and scrolled to about 32 %), uploaded by the extension's development build with a test token (BAC-32 R-20).
 - M2: passes. The file parses, is indented, and the three titles and the article URL are readable. Top-level keys: `formatVersion`, `exportedAt`, `user`, `settings`, `consentRecords`, `items`, `topics`, `summaries`.
 - M3: passes. No match for `wrapped|kms|urlHash|url_hash|clientItemId|embedding|oauth`.
-- M4: **not run yet**; needs a second Google account.
+- M4: passes. A second Google account (gigwebs) signed in on the dashboard: its list started empty, its export held only its own marker item, and none of the first account's titles, URLs or email appeared; semantic search returned only its own item. In the other direction, the first account's export (5 items) and search held nothing of the second account's.
 - M5: passes. `archiveGeneration` and `updatedAt` are unchanged by the export.
 - M6: passes, with consent withdrawn through `DELETE /v1/consent` rather than the extension. `200`, same three items, one consent record with `revokedAt` set.
 - M7: passes. `401 application/problem+json`.
