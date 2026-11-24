@@ -1,5 +1,24 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-24 — BAC-44: manual checks on the local stack
+
+**Who:** Samuel.
+
+**Why:** `validation.md` §3 and the definition of done: manual checks recorded here.
+
+**What changed:** Run on the local Docker stack (this branch merged with `main` and #68), with real Google sign-in on the dashboard (adjabeng.sam test account), real Firebase token verification and synthetic data. Three items (two videos, one article, titles with marker strings) were uploaded through `POST /v1/sync/items` in place of extension captures, because the extension wasn't signed in yet.
+- M1: `200`, `Content-Disposition: attachment; filename="topictrail-export-2026-11-24.json"`, `Cache-Control: private, no-store`. **Partial:** items uploaded through the API, not captured by the extension.
+- M2: passes. The file parses, is indented, and the three titles and the article URL are readable. Top-level keys: `formatVersion`, `exportedAt`, `user`, `settings`, `consentRecords`, `items`, `topics`, `summaries`.
+- M3: passes. No match for `wrapped|kms|urlHash|url_hash|clientItemId|embedding|oauth`.
+- M4: **not run yet**; needs a second Google account.
+- M5: passes. `archiveGeneration` and `updatedAt` are unchanged by the export.
+- M6: passes, with consent withdrawn through `DELETE /v1/consent` rather than the extension. `200`, same three items, one consent record with `revokedAt` set.
+- M7: passes. `401 application/problem+json`.
+- M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
+- M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Code: PR #69 review fixes (one decryption helper, peak memory)
 
 **Who:** Samuel, after Habib's review of PR #69.
