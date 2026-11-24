@@ -98,11 +98,13 @@ function accountStore(uid: string) {
     await set(uid, 'pendingItems', [...queue, item]);
     return item;
   };
+  /** Inside the lock: a pause choice made on this device, marked for the settings push (BAC-32 R-17). */
+  const markPauseChoice = async () => set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
   /** Inside the lock: `trackingPaused` on, marked for the settings push. */
   const pauseTracking = async () => {
     const before = await readSettings();
     await set(uid, 'settings', { ...before, trackingPaused: true });
-    await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
+    await markPauseChoice();
     if (!before.trackingPaused) await bumpEpoch();
   };
   const readPending = () => get<PendingItem[]>(uid, 'pendingItems', []);
@@ -123,9 +125,7 @@ function accountStore(uid: string) {
         const next = { ...before, ...partial };
         await set(uid, 'settings', next);
         if (permissionsOf(next) !== permissionsOf(before)) await bumpEpoch();
-        if ('trackingPaused' in partial) {
-          await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: true });
-        }
+        if ('trackingPaused' in partial) await markPauseChoice();
         return next;
       });
     },
@@ -180,6 +180,30 @@ function accountStore(uid: string) {
         }
         await set(uid, 'pendingItems', []);
         await set(uid, 'failedItems', []);
+      });
+    },
+
+    /**
+     * Consent was withdrawn on the server from elsewhere (the dashboard, BAC-59 R-22).
+     * In one locked step: consent revoked and already synced (nothing is sent), tracking
+     * paused without a push (the server is paused already), queue and "couldn't upload"
+     * list deleted. `sent` is the consent the check started from; a consent given again
+     * meanwhile is left alone.
+     */
+    withdrawnElsewhere(sent: StoredConsent): Promise<boolean> {
+      return write(uid, async () => {
+        const stored = await get<StoredConsent | null>(uid, 'consent', null);
+        if (!stored || JSON.stringify(stored.record) !== JSON.stringify(sent.record)) return false;
+        const before = await readSettings();
+        await set(uid, 'settings', { ...before, trackingPaused: true });
+        await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: false });
+        if (!stored.record.revokedAt) {
+          await set(uid, 'consent', { record: { ...stored.record, revokedAt: new Date().toISOString() }, synced: true });
+        }
+        await bumpEpoch();
+        await set(uid, 'pendingItems', []);
+        await set(uid, 'failedItems', []);
+        return true;
       });
     },
 

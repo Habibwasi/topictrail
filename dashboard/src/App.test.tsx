@@ -1,5 +1,5 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
 
 const harness = vi.hoisted(() => ({
@@ -41,4 +41,112 @@ test('isolates account changes and shows captured titles as text without unsafe 
   act(() => harness.loaders[0]([{ id: 'one', title: 'stale first-account item', platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T11:00:00Z' }]))
   await waitFor(() => expect(screen.queryByText('stale first-account item')).toBeNull())
   expect(screen.getByText(unsafeTitle)).toBeTruthy()
+})
+
+// BAC-59: privacy view and per-row delete. `fetch` serves the privacy calls; `loadItems` stays mocked above.
+type Pending = { method: string; url: string; resolve: (response: Response) => void }
+
+function stubFetch() {
+  const requests: Pending[] = []
+  vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) =>
+    new Promise<Response>((resolve) => requests.push({ method: init.method ?? 'GET', url, resolve }))))
+  return requests
+}
+
+const settings = (excludedSites: string[]) => ({ trackingPaused: false, excludedSites, archiveGeneration: 1, updatedAt: '2026-11-20T10:00:00Z' })
+const account = (email: string) => ({ uid: email, email, getIdToken: async () => `token-${email}` })
+
+async function signInWithItems(email: string, items: Array<{ id: string; title: string }>) {
+  const before = harness.loaders.length
+  act(() => harness.listener?.(account(email)))
+  await waitFor(() => expect(harness.loaders).toHaveLength(before + 1))
+  act(() => harness.loaders[before](items.map((item) => ({ ...item, platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T12:00:00Z' }))))
+}
+
+afterEach(() => {
+  cleanup()
+  harness.loaders.length = 0
+  vi.unstubAllGlobals()
+})
+
+test('Privacy switches views; an account switch returns to the library and drops the old settings', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithItems('first@example.test', [{ id: 'a', title: 'First account video' }])
+  await screen.findByText('First account video')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual(['GET /v1/settings', 'GET /v1/consent']))
+  expect(screen.queryByText('First account video')).toBeNull()
+  await act(async () => {
+    requests[0].resolve(Response.json(settings(['first-account-site.test'])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+  await screen.findByText('first-account-site.test')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.getByText('First account video')).toBeTruthy()
+  expect(screen.queryByText('first-account-site.test')).toBeNull()
+
+  // Open the privacy page again, then switch account before its settings arrive.
+  fireEvent.click(screen.getByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(4))
+  await signInWithItems('second@example.test', [{ id: 'b', title: 'Second account video' }])
+  await act(async () => {
+    requests[2].resolve(Response.json(settings(['late-first-account-site.test'])))
+    requests[3].resolve(Response.json({ active: null }))
+  })
+
+  expect(await screen.findByText('Second account video')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Captured items' })).toBeTruthy()
+  expect(screen.queryByText('First account video')).toBeNull()
+  expect(screen.queryByText(/first-account-site\.test/)).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(6))
+  expect(screen.queryByText(/first-account-site\.test/)).toBeNull()
+})
+
+test('row delete shows the title as text, sends DELETE /v1/items/<id> and reloads the list', async () => {
+  const requests = stubFetch()
+  const unsafeTitle = '<img src=x onerror=alert(1)>'
+  const { container } = render(<App />)
+  await signInWithItems('me@example.test', [{ id: 'item-1', title: unsafeTitle }, { id: 'item-2', title: 'Kept' }])
+
+  fireEvent.click(await screen.findByRole('button', { name: `Delete ${unsafeTitle}` }))
+  const dialog = screen.getByRole('dialog')
+  expect(dialog.textContent).toContain(unsafeTitle)
+  expect(dialog.textContent).toMatch(/can't be undone/)
+  expect(container.querySelector('img')).toBeNull()
+  expect(requests).toHaveLength(0)
+
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete item' }))
+  await waitFor(() => expect(requests).toHaveLength(1))
+  expect(`${requests[0].method} ${requests[0].url}`).toBe('DELETE /v1/items/item-1')
+  expect(screen.getByText(unsafeTitle, { selector: 'h2' })).toBeTruthy()
+
+  await act(async () => requests[0].resolve(new Response(null, { status: 204 })))
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+  act(() => harness.loaders[1]([{ id: 'item-2', title: 'Kept', platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T12:00:00Z' }]))
+  expect((await screen.findByRole('status')).textContent).toBe('Item deleted.')
+  expect(screen.queryByText(unsafeTitle)).toBeNull()
+  expect(screen.getByText('Kept')).toBeTruthy()
+})
+
+test('row delete answered 404 says the item was already deleted and reloads the list', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithItems('me@example.test', [{ id: 'gone', title: 'Already gone' }])
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Already gone' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await waitFor(() => expect(requests).toHaveLength(1))
+  await act(async () => requests[0].resolve(new Response(JSON.stringify({ title: 'DETAIL-MARKER', status: 404, code: 'NOT_FOUND' }), {
+    status: 404, headers: { 'Content-Type': 'application/problem+json' },
+  })))
+  expect((await screen.findByRole('alert')).textContent).toBe('This item was already deleted.')
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+  act(() => harness.loaders[1]([]))
+  await screen.findByText('No captured items yet.')
+  expect(document.body.textContent).not.toContain('DETAIL-MARKER')
 })
