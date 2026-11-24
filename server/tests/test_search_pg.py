@@ -352,6 +352,20 @@ def test_result_set_is_capped(api, fake, monkeypatch) -> None:
     assert second["nextCursor"] is None
 
 
+def test_k_chunks_can_reach_fewer_items_than_k(api, fake, monkeypatch) -> None:
+    """K counts chunks, not items: with K = 4 and the two chunks of A and B nearest, the
+    search returns A and B only and stops (R-6, R-9)."""
+    monkeypatch.setenv("TOPICTRAIL_SEARCH_CANDIDATES", "4")
+    ready(api)
+    target = "Exactly the text that is searched for"
+    near = store(api, fake, *(topic(n, target, title=target) for n in (1, 2)))
+    store(api, fake, *(topic(n, f"Other text {n}") for n in (3, 4, 5)))
+    fake.query_vector = description_vector(fake, target)
+    body = found(api, limit=10)
+    assert sorted(ids(body)) == sorted(near)
+    assert body["nextCursor"] is None
+
+
 def test_pages_return_every_result_once_in_order(api, fake) -> None:
     five(api, fake)
     whole = ids(found(api, limit=100))

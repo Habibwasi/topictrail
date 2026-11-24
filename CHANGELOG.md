@@ -4,13 +4,35 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-56 code: brought in line with the reviewed spec
+
+**Who:** Habib, on Samuel's PR #70.
+
+**Why:** The spec review (#64) merged after the code branch last took it in: R-9 and R-22 now ask how many items the `K` candidate chunks reach, `validation.md` gained a test for a search ending below `MAX_RESULTS`, and BAC-41's R-8 needed a note that R-2 replaces it for `q`.
+
+**What changed:** Merged `main` into the code branch (changelog and `validation.md` conflicts resolved, keeping both sides). New test `test_k_chunks_can_reach_fewer_items_than_k`. `validation.md` §4 gains the "Items reached" column (equal to `K`, since the bench corpus has one chunk per item) and §5 ticks the agreed decisions. BAC-41 `requirement.md` R-8 note and BAC-41 `CHANGELOG.md` line. Who lines without "(with Claude Code)".
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-56 spec: review fixes, Decisions 1 and 2 and the ranker interface agreed
+
+**Who:** Habib, on Samuel's PR #64.
+
+**Why:** Review of the BAC-56 spec: BAC-41 had merged since it was written, results could end below `MAX_RESULTS` without the spec saying so, the fused `HYBRID` list had no length limit, and BAC-41's R-8 needed a note like BAC-45's R-23.
+
+**What changed:** `docs/specs/BAC-56-semantic-hybrid-search/` `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md` (details there). Decisions 1 and 2 (`KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55) and the R-12 ranker interface agreed by Habib. `keyword_rank` (BAC-55) may return `matched_chunk` `None`, or later the chunk its words matched.
+
+---
+
 ## 2026-11-23 — BAC-56: semantic search code
 
-**Who:** Samuel. Habib reviews in the pull request, which is stacked on the spec PR #64.
+**Who:** Samuel. Habib reviews in PR #70.
 
 **Why:** BAC-56 implementation: `GET /v1/items?q=…&mode=SEMANTIC` ranks the caller's items by meaning over the encrypted chunk embeddings from BAC-45, with the ranker interface and RRF fusion ready for BAC-55's keyword search (FR-5).
 
-**What changed:** New `server/app/search/` (pure Hamming top-K, cosine, best chunk per item, `fuse_rrf`, snippets); `search_service.search` and `semantic_rank` (two-step search, `TOPICTRAIL_SEARCH_CANDIDATES`, default 200); per-user search reads in `repo/chunks.py` and `repo/items.py`; `browse_routes.py` handles `q` and `mode` (`KEYWORD`, `HYBRID` and no `mode` answer `422` until BAC-55; model trouble answers `503`); search cursor `s1.…`. The model may now load on the first semantic search (BAC-45 R-23 updated). `openapi.yaml` describes `q`, `mode`, the `503` and `matchedChunk`. New tests, `scripts/eval_search.py` with a labelled synthetic set, and `scripts/bench_search.py`; their real-model numbers are in the spec's `validation.md` §4 (SEMANTIC recall@10 0.939; at 25 000 chunks 656 ms with the Hamming step against 1 155 ms without). The branch includes BAC-41's code (PR #57), which isn't on `main` yet. `server/README.md` and `OVERVIEW.md` updated. Details in `docs/specs/BAC-56-semantic-hybrid-search/CHANGELOG.md`.
+**What changed:** New `server/app/search/` (pure Hamming top-K, cosine, best chunk per item, `fuse_rrf`, snippets); `search_service.search` and `semantic_rank` (two-step search, `TOPICTRAIL_SEARCH_CANDIDATES`, default 200); per-user search reads in `repo/chunks.py` and `repo/items.py`; `browse_routes.py` handles `q` and `mode` (`KEYWORD`, `HYBRID` and no `mode` answer `422` until BAC-55; model trouble answers `503`); search cursor `s1.…`. The model may now load on the first semantic search (BAC-45 R-23 updated). `openapi.yaml` describes `q`, `mode`, the `503` and `matchedChunk`. New tests, `scripts/eval_search.py` with a labelled synthetic set, and `scripts/bench_search.py`; their real-model numbers are in the spec's `validation.md` §4 (SEMANTIC recall@10 0.939; at 25 000 chunks 656 ms with the Hamming step against 1 155 ms without). `server/README.md` and `OVERVIEW.md` updated. Details in `docs/specs/BAC-56-semantic-hybrid-search/CHANGELOG.md`.
 
 **Backup:** Git history.
 

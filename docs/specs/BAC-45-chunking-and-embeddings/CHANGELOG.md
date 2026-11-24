@@ -6,7 +6,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ## 2026-11-23 — R-23 changed by BAC-56
 
-**Who:** Samuel (with Claude Code), in the BAC-56 code pull request.
+**Who:** Samuel, in the BAC-56 code pull request (#70).
 
 **Why:** Semantic search embeds the query inside the request, so the API process may now load the model (BAC-56 R-20, Decision 3).
 

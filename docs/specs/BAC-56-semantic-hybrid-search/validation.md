@@ -47,6 +47,7 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 | The cipher is opened once per request (counting `open_user`) | R-17 |
 | `MAX_RESULTS` = 5 with 8 chunked items and `limit=3`: page 1 has 3 items, page 2 has 2 and `nextCursor` `null` | R-9 |
 | Paging: `limit=2` over 5 results returns each once in R-7 order | R-9 |
+| `K` = 4, items A and B each with two chunks nearer the query than any other chunk: results are A and B only, `nextCursor` `null` | R-6, R-9 |
 | A tampered chunk ciphertext → `500 INTERNAL`, log has error type and route only | R-19 |
 
 ### `tests/test_search_api.py`
@@ -57,6 +58,7 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 | `?q=%20%20` → `422`; 501-char `q` → `422` | R-1 |
 | `?q=rust&mode=KEYWORD`, `&mode=HYBRID` and no `mode` → `422` with the fixed message, body doesn't contain `rust` *(until BAC-55)* | R-2 |
 | `?q=rust` without `mode` → `200` with fused results; `mode=KEYWORD` → `200` without `matchedChunk` *(after BAC-55, replaces the row above)* | R-11, R-13 |
+| `HYBRID` with disjoint keyword and semantic lists of `MAX_RESULTS` items each holds `MAX_RESULTS` items in total *(after BAC-55)* | R-13 |
 | List cursor with `q`, search cursor without `q`, garbage cursor → `422` | R-9 |
 | Decoded search cursor contains only the prefix and an integer | R-10 |
 | Embedder raises `ModelUnavailableError` → `503 UNAVAILABLE`, fixed message; list mode on the same app → `200` | R-19 |
@@ -90,7 +92,7 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 
 ## 4. Measurements
 
-Measured 2026-11-23 by Samuel (with Claude Code) on a MacBook (Apple silicon) running the x86-64 Python build under Rosetta, Python 3.12.0, onnxruntime 1.23.2, numpy 2.5.5, PostgreSQL 16.4 on the same machine, local KEK. Model version `614241f622f5|centre-1|chunker-2`. Rosetta makes these timings slower than native or Cloud Run CPUs; compare the rows with each other, not with the 500 ms target alone.
+Measured 2026-11-23 by Samuel on a MacBook (Apple silicon) running the x86-64 Python build under Rosetta, Python 3.12.0, onnxruntime 1.23.2, numpy 2.5.5, PostgreSQL 16.4 on the same machine, local KEK. Model version `614241f622f5|centre-1|chunker-2`. Rosetta makes these timings slower than native or Cloud Run CPUs; compare the rows with each other, not with the 500 ms target alone.
 
 ### FR-5 evaluation (`scripts/eval_search.py`)
 
@@ -104,25 +106,25 @@ Measured 2026-11-23 by Samuel (with Claude Code) on a MacBook (Apple silicon) ru
 
 ### Two-step recall and latency (`scripts/bench_search.py`)
 
-One-chunk synthetic items built from the labelled set's vocabulary (shuffled titles and descriptions plus random words, corpus seed 56), the 30 eval queries, limit 10. "Float top-10 found" is the mean share of the full-float top-10 items that the two-step search also returned; "worst" is the lowest share over the queries. Times are medians over the queries; "total" is the whole `SearchService.search` call (query embedding, both steps, item and snippet decryption for the page).
+One-chunk synthetic items built from the labelled set's vocabulary (shuffled titles and descriptions plus random words, corpus seed 56), the 30 eval queries, limit 10. "Float top-10 found" is the mean share of the full-float top-10 items that the two-step search also returned; "worst" is the lowest share over the queries. Times are medians over the queries; "total" is the whole `SearchService.search` call (query embedding, both steps, item and snippet decryption for the page). "Items reached" is the number of distinct items the `K` candidate chunks belong to (R-9, R-22); every bench item has one chunk, so it equals `K` here. `test_k_chunks_can_reach_fewer_items_than_k` covers items with several chunks.
 
-| Chunks | K | Float top-10 found | Worst | Hamming ms | Cosine ms | Total ms |
-|---|---|---|---|---|---|---|
-| 1 000 | 50 | 0.913 | 0.50 | 23.9 | 2.9 | 34.1 |
-| 1 000 | 100 | 0.960 | 0.60 | 24.1 | 4.8 | 36.5 |
-| 1 000 | 200 | 0.987 | 0.80 | 24.0 | 8.3 | 40.0 |
-| 1 000 | 400 | 1.000 | 1.00 | 24.2 | 15.6 | 48.2 |
-| 1 000 | all floats, no Hamming | 1.00 | 1.00 | – | 36.9 | 51.9 |
-| 5 000 | 50 | 0.887 | 0.10 | 115.9 | 2.9 | 127.5 |
-| 5 000 | 100 | 0.927 | 0.30 | 118.1 | 4.9 | 131.8 |
-| 5 000 | 200 | 0.943 | 0.30 | 115.4 | 8.7 | 132.8 |
-| 5 000 | 400 | 0.977 | 0.50 | 115.1 | 16.1 | 140.2 |
-| 5 000 | all floats, no Hamming | 1.00 | 1.00 | – | 188.4 | 225.4 |
-| 25 000 | 50 | 0.720 | 0.10 | 628.7 | 3.0 | 647.0 |
-| 25 000 | 100 | 0.850 | 0.10 | 628.7 | 5.1 | 649.2 |
-| 25 000 | 200 | 0.923 | 0.20 | 629.5 | 9.0 | 655.8 |
-| 25 000 | 400 | 0.960 | 0.30 | 631.8 | 16.7 | 664.7 |
-| 25 000 | all floats, no Hamming | 1.00 | 1.00 | – | 990.5 | 1155.4 |
+| Chunks | K | Float top-10 found | Worst | Items reached | Hamming ms | Cosine ms | Total ms |
+|---|---|---|---|---|---|---|---|
+| 1 000 | 50 | 0.913 | 0.50 | 50 | 23.9 | 2.9 | 34.1 |
+| 1 000 | 100 | 0.960 | 0.60 | 100 | 24.1 | 4.8 | 36.5 |
+| 1 000 | 200 | 0.987 | 0.80 | 200 | 24.0 | 8.3 | 40.0 |
+| 1 000 | 400 | 1.000 | 1.00 | 400 | 24.2 | 15.6 | 48.2 |
+| 1 000 | all floats, no Hamming | 1.00 | 1.00 | all (= chunks) | – | 36.9 | 51.9 |
+| 5 000 | 50 | 0.887 | 0.10 | 50 | 115.9 | 2.9 | 127.5 |
+| 5 000 | 100 | 0.927 | 0.30 | 100 | 118.1 | 4.9 | 131.8 |
+| 5 000 | 200 | 0.943 | 0.30 | 200 | 115.4 | 8.7 | 132.8 |
+| 5 000 | 400 | 0.977 | 0.50 | 400 | 115.1 | 16.1 | 140.2 |
+| 5 000 | all floats, no Hamming | 1.00 | 1.00 | all (= chunks) | – | 188.4 | 225.4 |
+| 25 000 | 50 | 0.720 | 0.10 | 50 | 628.7 | 3.0 | 647.0 |
+| 25 000 | 100 | 0.850 | 0.10 | 100 | 628.7 | 5.1 | 649.2 |
+| 25 000 | 200 | 0.923 | 0.20 | 200 | 629.5 | 9.0 | 655.8 |
+| 25 000 | 400 | 0.960 | 0.30 | 400 | 631.8 | 16.7 | 664.7 |
+| 25 000 | all floats, no Hamming | 1.00 | 1.00 | all (= chunks) | – | 990.5 | 1155.4 |
 
 What the numbers say (for Decision 4, still to be agreed in review):
 - **Keep the Hamming step.** At 25 000 chunks the two-step search takes 656 ms against 1 155 ms for decrypting every float embedding; at 1 000 chunks the two are close (40 vs 52 ms).
@@ -132,10 +134,10 @@ What the numbers say (for Decision 4, still to be agreed in review):
 
 ## 5. Definition of done
 
-- [ ] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface)
+- [x] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface, 2026-11-24)
 - [x] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
 - [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md`
 - [ ] §4 filled in; Decision 4's `K` settled (filled in 2026-11-23; `K` = 400 recommended, waiting for review)
-- [x] `openapi.yaml`, BAC-45 R-23 note, `server/README.md`, `OVERVIEW.md` updated
+- [x] `openapi.yaml`, BAC-45 R-23 note, BAC-41 R-8 note, `server/README.md`, `OVERVIEW.md` updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green
