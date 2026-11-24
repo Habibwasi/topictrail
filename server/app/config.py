@@ -88,3 +88,15 @@ def identity_pepper() -> bytes:
         log.warning("TOPICTRAIL_IDENTITY_PEPPER is not set; using the development pepper")
         return _DEV_PEPPER
     return value.encode()
+
+
+SEARCH_CANDIDATES = 400  # BAC-56 Decision 4, settled by R-22's measurement
+
+
+def search_candidates() -> int:
+    """`TOPICTRAIL_SEARCH_CANDIDATES`: how many chunks the Hamming step of semantic search
+    keeps for the exact cosine step (BAC-56 R-6). A positive integer; default 400."""
+    value = int(os.environ.get("TOPICTRAIL_SEARCH_CANDIDATES", SEARCH_CANDIDATES))
+    if value <= 0:
+        raise ValueError("TOPICTRAIL_SEARCH_CANDIDATES must be a positive integer")
+    return value

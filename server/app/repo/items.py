@@ -268,3 +268,16 @@ def find_one(conn: psycopg.Connection, user_id: UUID, item_id: UUID) -> ItemRow 
         (user_id, item_id),
     ).fetchone()
     return None if row is None else _item_row(row)
+
+
+def find_by_ids(conn: psycopg.Connection, user_id: UUID, ids: list[UUID]) -> dict[UUID, ItemRow]:
+    """The caller's items with these IDs, without descriptions (BAC-56 R-7, R-15).
+
+    Another user's ID matches nothing. Unordered: the caller keeps its own ranking.
+    """
+    rows = conn.execute(
+        f"SELECT {_columns(False)} FROM content_items "  # noqa: S608
+        "WHERE user_id = %s AND id = ANY(%s)",
+        (user_id, ids),
+    ).fetchall()
+    return {row[0]: _item_row(row) for row in rows}
