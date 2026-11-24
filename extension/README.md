@@ -4,7 +4,7 @@ The Chrome extension that captures YouTube videos and web pages the user engaged
 
 **Stack:** WXT + React + TypeScript, Firebase Authentication (`firebase/auth/web-extension`).
 
-Design: `SyncClient` and the capture classes in `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`. So far: the privacy shell (BAC-26), sign-in and upload (BAC-32) and YouTube capture (BAC-8). The user signs in first, then consents, then turns tracking on; each account's queue is uploaded only to that account. Web pages (BAC-9) are not captured yet.
+Design: `SyncClient` and the capture classes in `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`. So far: the privacy shell (BAC-26), sign-in and upload (BAC-32), YouTube capture (BAC-8) and article capture with the BAC-9 dwell/scroll rule (BAC-49). The user signs in first, then consents, then turns tracking on; each account's queue is uploaded only to that account.
 
 ## Commands
 
@@ -27,6 +27,7 @@ Copy `.env.example` to `.env.local` (git-ignored) and fill in what you have. Wit
 
 - `WXT_API_BASE_URL`: the API. `https` only; `http://localhost` / `127.0.0.1` work in `npm run dev`.
 - `WXT_FIREBASE_*` and `WXT_GOOGLE_OAUTH_CLIENT_ID`: real Google sign-in with the Firebase project `topictrail` (BAC-32 `requirement.md` section 6). Ask Habib for the values; your Google account must be a test user.
+- `WXT_DASHBOARD_URL`: the dashboard origin; pages on it, on the API origin and on `https://` + `WXT_FIREBASE_AUTH_DOMAIN` (e.g. `topictrail.firebaseapp.com`) are never captured as articles (BAC-49 Decision 10).
 - `WXT_EXTENSION_KEY`: fixes the extension ID so the OAuth redirect URI `https://<id>.chromiumapp.org/` is stable.
 - `WXT_DEV_TEST_ID_TOKEN`: `npm run dev` only. Signs in with this Firebase ID token instead of Google. Production builds never contain it.
 
@@ -58,15 +59,19 @@ lib/                   plain TypeScript, no React (ESLint enforces it)
   syncClient.ts          SyncClient: uploadPending, fetchSettings, sendConsent, updateSettings
   syncScheduler.ts       when syncs run, backoff, one sync at a time
   engagement.ts          EngagementDetector rule: WatchTracker, isEngaged (watch ratio + 5 s gate), buildVideoItem
-  urlRules.ts            excluded sites, never-captured paths, YouTube video IDs (pure, used by the content script)
+  urlRules.ts            excluded sites, never-captured paths, YouTube video IDs, article URL rules (pure, used by the content script)
   captureRules.ts        isCaptureAllowed: signed in, consent, tracking on, URL allowed
-  captureHandler.ts      background side of capture: re-checks and saves YouTube items
+  captureHandler.ts      background side of capture: re-checks and saves YouTube and article items
   contentCaptureScript.ts  ContentCaptureScript: measures one video, sends it once it qualifies
+  articleCapture.ts      ContentCaptureScript for web pages: measures one page, sends it once it qualifies (BAC-49)
   youtube/page.ts        the only code that knows YouTube's page (selectors, classes, events)
+  webpage/page.ts        the only code that reads a web page's metadata (title, canonical, description)
+  webpage/engagementProbe.ts, browserAdapter.ts  the BAC-9 dwell/scroll probe (rule web-dwell-scroll-v1)
   config.ts, apiTypes.ts, messages.ts, badge.ts, consentVersion.ts
 entrypoints/
   background.ts          sign-in, sync triggers (alarms, start-up, new items), badge, capture messages
-  youtube.content.ts     content script on https://www.youtube.com/* (the only one)
+  youtube.content.ts     content script on https://www.youtube.com/*
+  article.content.ts     content script on http(s) pages except YouTube, top frame only (BAC-49)
   popup/                 sign-in, switch warning, consent, main screen (toggle, sync status, failed items)
   privacy/               placeholder page behind "Privacy settings"
 test/

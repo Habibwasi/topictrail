@@ -4,6 +4,36 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-49: manual checks M1–M15 passed
+
+**Who:** Habib.
+
+**Why:** BAC-49 definition of done: article capture checked in real Chrome against the local stack before merging.
+
+**What changed:** All manual checks passed (8 real articles captured; background tab, quick bounce, reload, login, search, YouTube, own origins, excluded site, paused, no consent and signed out stored nothing; incognito off; no titles in API logs; production permissions as expected). `extension/lib/articleCapture.ts` gained a development-only progress log. Follow-ups found: token clock tolerance on the server (own pull request), local key folder not persisted by `compose.yaml`, no local Firebase config in `compose.yaml`. Details in `docs/specs/BAC-49-webpage-capture/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-24 — BAC-49: class diagram, CRC card and explainer show the article rule
+
+**Who:** Habib.
+
+**Why:** BAC-49 R-24: `EngagementDetector` must show the dwell-and-scroll rule for articles next to the video rule.
+
+**What changed:** Class diagram v3 (`EngagementDetector` attributes, `isArticleEngaged`, note), CRC card, `TopicTrail Class Diagram explainer.html`, and the report PDFs `class-diagram-v3.pdf` and `crc-cards.pdf` re-exported. Details in `docs/specs/BAC-49-webpage-capture/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-24 — BAC-49 code: never capture the Firebase auth domain
+
+**Who:** Habib.
+
+**Why:** BAC-49 Decision 10 (confirmed in #59) lists `topictrail.firebaseapp.com` among the extension's own origins.
+
+**What changed:** `extension/lib/config.ts` `ownOrigins()` now also returns `https://` + `WXT_FIREBASE_AUTH_DOMAIN`, with tests; README and `.env.example` updated. Details in `docs/specs/BAC-49-webpage-capture/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — BAC-49 spec: review fixes, decisions confirmed
 
 **Who:** Habib.
@@ -11,6 +41,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Review of the BAC-49 spec in pull request #59 before the code (PR #67) is merged.
 
 **What changed:** `docs/specs/BAC-49-webpage-capture/`: the ten decisions confirmed and `topictrail.firebaseapp.com` added to the never-captured own origins via `WXT_FIREBASE_AUTH_DOMAIN`; the three open questions answered (`WXT_DASHBOARD_URL` yes; search pages in the contract stay a follow-up; the 5 s re-check stays); a *Known limitation* on search terms in titles outside the R-3 list; R-2's decision references corrected; the manual checks now use BAC-41's `GET /v1/items` and the dashboard list, since BAC-41 is merged. Details in the feature's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-23 — BAC-49 code: article capture
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-49: capture web pages the user actually read, using the BAC-9 probe and rule `web-dwell-scroll-v1` (spec #59).
+
+**What changed:** New article content script and `ArticleCaptureScript`; the BAC-9 probe moved to `extension/lib/webpage/` with a metadata reader that reads only title, description and canonical link; article URL rules (YouTube, search pages, own origins); background checks for `capture-article`, no incognito; `WXT_DASHBOARD_URL`. Details in `docs/specs/BAC-49-webpage-capture/CHANGELOG.md`.
 
 **Backup:** Git history.
 
