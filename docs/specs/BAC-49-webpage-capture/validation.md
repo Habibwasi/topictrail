@@ -122,8 +122,8 @@ Use only test pages or public articles the tester chose; no other person's brows
 ## 4. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed by Habib (2026-11-24, PR #59)
-- [ ] All automated tests in section 2 written and passing
+- [x] All automated tests in section 2 written and passing
 - [ ] Manual checks run and recorded in `CHANGELOG.md`
-- [ ] `extension/README.md` describes the article script and `WXT_DASHBOARD_URL`
-- [ ] Feature and top-level `CHANGELOG.md` entries written
-- [ ] CI green
+- [x] `extension/README.md` describes the article script and `WXT_DASHBOARD_URL`
+- [x] Feature and top-level `CHANGELOG.md` entries written
+- [x] CI green

@@ -1,5 +1,19 @@
 # BAC-49 – Article capture with the BAC-9 rule: change log
 
+## 2026-11-24 — Class diagram, CRC card and explainer: the article rule (R-24)
+
+**Who:** Habib.
+
+**Why:** BAC-49 R-24: `EngagementDetector` in the class diagram only showed the video watch-ratio rule; the dwell-and-scroll rule for articles belongs there too.
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `EngagementDetector` gets `-minimumDwellSeconds: int = 30`, `-minimumScrollDepth: float = 0.25` and `+isArticleEngaged(activeDwellSeconds, scrollDepthRatio): boolean`; its note explains the article rule (`web-dwell-scroll-v1`). The "checks excluded sites & pause" label moved so it doesn't overlap the taller class.
+- `docs/design/diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: the `EngagementDetector` card lists both rules.
+- `docs/design/TopicTrail Class Diagram explainer.html`: the story step and the class list mention the article rule.
+- `docs/report/Images/class-diagram-v3.pdf` and `crc-cards.pdf` re-exported.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Code: the Firebase auth domain is an own origin
 
 **Who:** Habib.
@@ -20,6 +34,25 @@
 - `requirement.md`: the ten decisions are confirmed (section 6 heading). The three open questions are answered: `WXT_DASHBOARD_URL` yes; search pages in the contract's never-captured list stay a follow-up; the 5 s re-check stays. Decision 10: the own origins now also include `https://` + `WXT_FIREBASE_AUTH_DOMAIN`, so `topictrail.firebaseapp.com` (Firebase's second Hosting domain and the sign-in pages) is never captured, next to `topictrail.web.app` (dashboard and API). New *Known limitation*: search terms can still reach a title on search pages outside the R-3 list. R-2 now cites Decision 6 (YouTube) and Decision 7 (search pages) instead of 5 and 6. Out of scope: BAC-41 is merged.
 - `plan.md`: decisions marked confirmed; `ownOrigins()` also reads `WXT_FIREBASE_AUTH_DOMAIN`; the BAC-41 risk row now uses `GET /v1/items` and the dashboard list.
 - `validation.md`: manual checks use `GET /v1/items` and the dashboard list (BAC-41 merged); M1 also expects the article in the dashboard list; a test for the auth-domain origin and an auth-domain page in M10; the "decisions confirmed" item is ticked.
+
+**Backup:** Git history.
+
+## 2026-11-23 — Code: article capture
+
+**Who:** Samuel.
+
+**Why:** BAC-49: capture web pages the user actually read, with the BAC-9 probe and rule `web-dwell-scroll-v1`, as the spec in #59 describes.
+
+**What changed:**
+- `extension/entrypoints/article.content.ts` (new): content script on http(s) pages except `*.youtube.com`, top frame only.
+- `extension/lib/articleCapture.ts` (new): asks the background first, measures each page instance with the probe, follows in-page navigation, sends one `capture-article` per normalized URL per page load; stale answers drop the measurement.
+- `extension/lib/webpage/` : the BAC-9 probe and adapter moved from `poc/` (adapter gained an `onTick` callback); new `page.ts` reads only the title, `og:`/meta description and canonical link.
+- `extension/lib/urlRules.ts`: `articleSourceUrl`, `isYouTubeHost`, `isSearchResultPage`, `isArticleUrlAllowed`.
+- `extension/lib/engagement.ts`: `WEB_DWELL_SCROLL_RULE`, `isArticleEngaged`, `buildArticleItem`.
+- `extension/lib/captureHandler.ts`, `entrypoints/background.ts`: article `capture-check`, `capture-article`, `isArticleSender` (no incognito), shape and rule re-check, save through `savePendingIf`.
+- `extension/lib/config.ts`: `ownOrigins()`; `WXT_DASHBOARD_URL` in `env.d.ts`, `.env.example`, README.
+- `wxt.config.ts`: `incognito: 'not_allowed'`; `eslint.config.js`: the content-script import rule covers the new files.
+- Tests for all of the above (vitest); `manifest.test.ts` checks both content scripts and incognito.
 
 **Backup:** Git history.
 
