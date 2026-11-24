@@ -38,6 +38,6 @@ dashboard/CHANGELOG.md entry
 | The first search after a cold start takes several seconds in the demo | R-5 hint; for the demo, run one search before presenting |
 | A search term leaks through a test helper or `console.error` in a guard | Validation checks spy on `console` and storage with a marker query (the R-8 test in `App.test.tsx`) |
 
-## 4. Open questions for review
+## 4. Settled questions
 
-1. R-3 and R-9 use `limit=25` with Load more. Would one page of up to 100 results (no Load more) be better for the demo? If so, R-3, R-9 and their tests change together.
+1. Page size: 25 per page with Load more (R-3, R-9), kept by Samuel on 2026-11-24. A search returns at most 100 items (BAC-56 R-9), so four pages at most; 25 keeps the first answer small and exercises the cursor in the demo.

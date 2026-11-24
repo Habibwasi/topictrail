@@ -1,5 +1,15 @@
 # BAC-60 – Dashboard search: change log
 
+## 2026-11-24 — Page size settled
+
+**Who:** Samuel.
+
+**Why:** Open question 1 in `plan.md`: 25 per page with Load more, or one page of up to 100.
+
+**What changed:** `plan.md` §4 now records the answer: 25 per page with Load more, as R-3 and R-9 already say. No requirement changed.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.
