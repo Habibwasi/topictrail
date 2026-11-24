@@ -72,5 +72,5 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
   - Implement `keyword_rank` against the ranker interface in `server/app/services/search_service.py` (BAC-56 R-12).
   - Switch `KEYWORD` and `HYBRID` on in `RANKERS` (`HYBRID` = `fuse_rrf([keyword_rank, semantic_rank])`), drop the `422` notes in `openapi.yaml`, and run the BAC-56 tests marked "after BAC-55".
   - Run `server/scripts/eval_search.py` for all three modes and add the numbers to BAC-56 `validation.md` §4 (FR-5).
-- BAC-56 (search): manual check M5 in `validation.md` §3 on the deployed service (M1–M4 passed 2026-11-24).
+- Migration checksums are taken over the file bytes, so they depend on line endings: production's were recorded from Windows (CRLF) checkouts. A deploy from macOS or Linux would fail with "Applied migration has changed". Fix by hashing with normalised line endings, or `*.sql text eol=lf` plus a one-off checksum update in production.
 - BAC-76: semantic search misses 500 ms at 25 000 chunks (per-user cache of the bits or one encrypted blob per user).
