@@ -136,8 +136,8 @@ What the numbers say (Decision 4, agreed by Habib 2026-11-24: `K` = 400):
 
 - [x] Decisions in `requirement.md` agreed (Habib for 1, 2 and the R-12 interface, 2026-11-24)
 - [x] All automated tests in §2 written and passing (rows marked "after BAC-55" excepted)
-- [ ] Manual checks M1–M5 run and recorded in `CHANGELOG.md` (M1–M4 passed 2026-11-24, screenshots in `evidence/`; M5 after deployment)
+- [x] Manual checks M1–M5 run and recorded in `CHANGELOG.md` (all passed 2026-11-24, screenshots in `evidence/`)
 - [x] §4 filled in; Decision 4's `K` settled (`K` = 400, agreed 2026-11-24)
 - [x] `openapi.yaml`, BAC-45 R-23 note, BAC-41 R-8 note, `server/README.md`, `OVERVIEW.md` updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
-- [ ] CI green
+- [x] CI green
