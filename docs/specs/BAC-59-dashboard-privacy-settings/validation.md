@@ -70,7 +70,7 @@ and the same four in `extension/`.
 | Delete all: the confirm button is disabled until `DELETE` is typed; `delete` or `DELETE ` doesn't enable it; confirm sends `{ all: true }`, shows "Deleted N items." | R-11 |
 | After every delete: `GET /v1/settings` again and `onItemsChanged` called once; nothing removed from the screen before the response | R-12 |
 | `archiveGeneration` from the responses appears nowhere on the page | R-12 |
-| Export and delete-account buttons are disabled, each has `aria-describedby` pointing at visible reason text; clicking them sends no request; no request ever goes to `/v1/export` or `/v1/account` | R-14 |
+| While a button's constant is `false`: the button is disabled, has `aria-describedby` pointing at visible reason text, and clicking it sends no request; no request goes to its endpoint (`/v1/export` or `/v1/account`) | R-14 |
 | Account section shows the Firebase email and a "Sign out" button that calls `signOut` | R-13 |
 | `console.log`, `info`, `warn` and `error` spied during all of the above: no call contains the token, a title or a site | R-18 |
 | Every request URL in all tests starts with `/v1/`; no body contains a title or source URL | R-18 |

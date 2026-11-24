@@ -1,5 +1,15 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — R-14 test row scoped to a switched-off button
+
+**Who:** Samuel.
+
+**Why:** Writing the step 10 code (#82) showed that the R-14 row in `validation.md` still said no request ever goes to `/v1/export` or `/v1/account`. Once R-31 switches the constants on, that no longer holds.
+
+**What changed:** `validation.md`: the R-14 row applies while a button's constant is `false`.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Export, account details and account deletion specified
 
 **Who:** Samuel; Habib reviews in the pull request.
