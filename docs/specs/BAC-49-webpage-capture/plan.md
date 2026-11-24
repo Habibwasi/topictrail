@@ -17,7 +17,7 @@ extension/
     urlRules.ts               + articleSourceUrl, isYouTubeHost, isSearchResultPage, isArticleUrlAllowed (R-2, R-3, R-13)
     engagement.ts             + WEB_DWELL_SCROLL_RULE constants, isArticleEngaged (R-7, R-18)
     captureHandler.ts         + contentType on capture-check, capture-article, isArticleSender, saveArticle (R-1, R-17 to R-19)
-    config.ts                 + ownOrigins() from WXT_API_BASE_URL and WXT_DASHBOARD_URL (Decision 10)
+    config.ts                 + ownOrigins() from WXT_API_BASE_URL, WXT_DASHBOARD_URL and WXT_FIREBASE_AUTH_DOMAIN (Decision 10)
   entrypoints/
     article.content.ts        new: wires page.ts and the probe to ArticleCaptureScript (R-21)
     background.ts             sender check per message kind (R-17)
@@ -50,7 +50,7 @@ In `engagement.ts`: `WEB_DWELL_SCROLL_RULE = { version: 'web-dwell-scroll-v1', m
 - `capture-article { item, uid, epoch }`: `isValidArticleItem(item, senderOrigin)` (R-18), account check, then `savePendingIf(epoch, ...)` re-checking consent for `ARTICLE`, pause, `isArticleUrlAllowed` and `isArticleEngaged`, and building the two events with the background's own thresholds and rule version (R-12, R-19). Same `stale` / `refused` answers as `saveVideo`.
 - `isArticleSender(sender, ownId)`: R-17. `isYouTubeSender` stays. Both refuse `sender.tab.incognito`.
 - `background.ts`: pick the sender check by message (`capture-article` or `capture-check` with `ARTICLE` → `isArticleSender`; video messages → `isYouTubeSender`), and pass the sender's origin to `handleCapture`.
-- `config.ts`: `ownOrigins()` from `WXT_API_BASE_URL` and the new `WXT_DASHBOARD_URL`.
+- `config.ts`: `ownOrigins()` from `WXT_API_BASE_URL`, the new `WXT_DASHBOARD_URL` and `https://` + `WXT_FIREBASE_AUTH_DOMAIN` (a bare host, e.g. `topictrail.firebaseapp.com`).
 
 ### Step 5 – Content script, test first (2 h)
 `lib/articleCapture.ts` (`ArticleCaptureScript`), with the page, the probe factory, the clock and `send` passed in so it runs in unit tests:

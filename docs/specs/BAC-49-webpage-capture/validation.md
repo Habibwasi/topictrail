@@ -24,7 +24,8 @@ All four must pass (R-25).
 | `ftp:`, `file:`, `chrome:` URLs and a URL over 2048 characters after normalization → `null` | R-13 |
 | `isYouTubeHost`: `youtube.com`, `www.`, `m.`, `music.youtube.com` → true; `notyoutube.com` → false | R-2, Decision 6 |
 | `isSearchResultPage`: each R-3 entry (including `www.google.de/search` and `duckduckgo.com/?q=x`) → true; `www.google.com/maps`, `duckduckgo.com/about` → false | R-3, Decision 7 |
-| `isArticleUrlAllowed` is false for an excluded host and its subdomain, `/login/…`, a YouTube host, a search page, the dashboard origin and the API origin; true for an ordinary article | R-2, Decision 10 |
+| `isArticleUrlAllowed` is false for an excluded host and its subdomain, `/login/…`, a YouTube host, a search page, the dashboard origin, the API origin and the Firebase auth-domain origin; true for an ordinary article | R-2, Decision 10 |
+| `ownOrigins` (`config.test.ts`): API URL, dashboard URL and auth domain `topictrail.firebaseapp.com` → `https://…` origins; unset or invalid values are skipped | Decision 10 |
 
 ### `lib/webpage/page.test.ts` (jsdom fixtures)
 
@@ -111,7 +112,7 @@ Use only test pages or public articles the tester chose; no other person's brows
 | M7 | Add the article's host to `excludedSites` (via `PATCH /v1/settings`, then let the extension sync); read an article there | Nothing stored or queued | R-1, R-2 |
 | M8 | Signed out; read an article | Nothing stored or queued | R-1 |
 | M9 | Start reading (allowed), pause tracking after 20 s, keep reading past the rule, resume | Nothing stored for that measurement; after resuming, a new measurement starts from zero | R-11, R-19 |
-| M10 | A Google search result page, a DuckDuckGo results page, a `www.youtube.com` channel page, the local dashboard: read each ≥ 60 s with scrolling | Nothing captured; the article script doesn't run on YouTube (no `[TopicTrail]` article log) | R-2, R-3, R-21 |
+| M10 | A Google search result page, a DuckDuckGo results page, a `www.youtube.com` channel page, the local dashboard, a page on the Firebase auth domain: read each ≥ 60 s with scrolling | Nothing captured; the article script doesn't run on YouTube (no `[TopicTrail]` article log) | R-2, R-3, R-21 |
 | M11 | `chrome://extensions`: the incognito toggle | Not offered ("not allowed") | R-5 |
 | M12 | A single-page site with in-page links (e.g. documentation): read page A, follow an in-page link to B, read B | Two items with their own URLs and titles; B has no description | R-9, R-14, R-15 |
 | M13 | DevTools on the article tab, Network panel, during M1 | No request from the content script; only `chrome-extension://` messaging | R-22 |

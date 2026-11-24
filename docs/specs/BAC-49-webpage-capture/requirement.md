@@ -28,7 +28,7 @@ Must never happen: anything saved without a signed-in account, active consent fo
 2. **Chrome's `sender.url` doesn't follow in-page navigation** (BAC-8 R-3), but it can't leave the origin either: `history.pushState` is same-origin only. So the background can check that the item's URL has the sender tab's origin, which BAC-8 couldn't use for YouTube.
 3. **Meta tags on single-page sites go stale.** After an in-page navigation, `og:*`, `meta[name=description]` and `link[rel=canonical]` can still describe the first page (BAC-8 R-12 found the same on YouTube).
 4. **Search-result pages leak search terms through the title.** Stripping the query (URL normalization) is not enough when the title reads "climate grief therapy - Google Search".
-5. **The extension's own dashboard and API would be captured** as articles if the user reads them long enough.
+5. **The extension's own dashboard, API and Firebase sign-in pages would be captured** as articles if the user reads them long enough.
 6. **Incognito.** The manifest has no `incognito` key today; Chrome's default (`spanning`) still lets the user enable the extension in incognito, where it would then run.
 7. **Install warning.** A content script on every http/https page makes Chrome show "Read and change all your data on all websites", which the privacy notice must explain.
 
@@ -60,7 +60,7 @@ Must never happen: anything saved without a signed-in account, active consent fo
 ### When to capture
 
 - **R-1** An article is saved only when all of these hold at the moment it is saved: a user is signed in, consent is active and its `allowedTypes` include `ARTICLE`, tracking is not paused, and the URL is allowed (R-2). The background checks this with `decideCapture(url, 'ARTICLE')` before the page is observed and again inside `savePendingIf` when saving. The background's answer is authoritative; the content script's own URL checks only save work.
-- **R-2** A URL is allowed for an article when it passes `isUrlAllowed` (BAC-8 R-2: `excludedSites` hosts and subdomains, never-captured first path segments) **and** its host is not `youtube.com` or a subdomain (Decision 6) **and** it is not a search-result page (R-3, Decision 7) **and** its origin is not the extension's own dashboard or API (Decision 10).
+- **R-2** A URL is allowed for an article when it passes `isUrlAllowed` (BAC-8 R-2: `excludedSites` hosts and subdomains, never-captured first path segments) **and** its host is not `youtube.com` or a subdomain (Decision 6) **and** it is not a search-result page (R-3, Decision 7) **and** its origin is not one of the extension's own origins: the dashboard, the API or the Firebase Authentication domain (Decision 10).
 - **R-3** Search-result pages are never captured: `google.<tld>/search`, `www.bing.com/search`, `duckduckgo.com/` with a query, `search.yahoo.com/search`, `www.ecosia.org/search`, `www.startpage.com/sp/search` and `www.startpage.com/do/search`, `search.brave.com/search`. The list lives in one constant in `lib/urlRules.ts` and is checked on the URL before its query is stripped.
 - **R-4** Before observing a page, the content script asks the background (`capture-check` with `contentType: 'ARTICLE'`) and gets `{ allowed, uid, epoch }`. If not allowed, it observes nothing; while the page stays visible and the user gives input, it asks again at most every 5 s, so consenting or resuming tracking takes effect without a reload.
 - **R-5** No capture in incognito: the manifest declares `incognito: "not_allowed"`, and the background also refuses any capture message whose `sender.tab.incognito` is true (Decision 5).
@@ -113,11 +113,11 @@ Must never happen: anything saved without a signed-in account, active consent fo
 7. **Search-result pages are never captured** (R-3), because their titles contain the search terms. Checked in the extension only; adding them to the contract's *Pages never captured* list so the server also rejects them is a possible follow-up, not part of this issue.
 8. **Accept the "all websites" install warning.** Capturing articles needs a content script everywhere; no `tabs` or `scripting` permission is added. Follow-up for BAC-30: the privacy notice explains the warning and what is (and isn't) read.
 9. **BAC-7 values as they are**: 30 s, 25 %, 30 s idle, `web-dwell-scroll-v1`. If they change after BAC-9's real-article checks, that is a new rule version, not an edit of this one. **No title means no capture** (R-14), as for videos (BAC-8 R-11).
-10. **The extension's own dashboard and API origins are never captured** (R-2). Both come from the build's environment (`WXT_API_BASE_URL` exists; a new `WXT_DASHBOARD_URL`), so a local or staging dashboard is excluded too. Rejected: rely on the user adding them to `excludedSites`. In production the dashboard and the API share `https://topictrail.web.app`, so `WXT_API_BASE_URL` already covers it; Firebase's second default domain `topictrail.firebaseapp.com` is not excluded unless the build sets `WXT_DASHBOARD_URL` to it (accepted: the dashboard is not served from there).
+10. **The extension's own origins are never captured** (R-2): the API (`WXT_API_BASE_URL`), the dashboard (a new `WXT_DASHBOARD_URL`) and `https://` + the Firebase Authentication domain (`WXT_FIREBASE_AUTH_DOMAIN`, already a build variable). All three come from the build's environment, so a local or staging dashboard is excluded too. In production this gives `https://topictrail.web.app` (dashboard and API share it) and `https://topictrail.firebaseapp.com` (Firebase's second default Hosting domain, which also serves the sign-in pages). Unset or invalid values add nothing. Rejected: rely on the user adding them to `excludedSites`; hardcode the production domains (a staging project would not be covered).
 
 ### Open questions, answered (2026-11-24)
 
-- **New `WXT_DASHBOARD_URL` build variable:** yes, as in Decision 10.
+- **New `WXT_DASHBOARD_URL` build variable:** yes, as in Decision 10. `topictrail.firebaseapp.com` is excluded too, via `WXT_FIREBASE_AUTH_DOMAIN`.
 - **Search-result pages in the contract's *Pages never captured* list:** not in this issue; a follow-up (Decision 7).
 - **5 s re-check after a not-allowed answer:** kept (R-4). It only runs on user input while the page is visible.
 
