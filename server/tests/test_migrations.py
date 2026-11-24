@@ -359,3 +359,14 @@ def test_everything_referencing_an_item_is_deleted_with_it(db):
     ).fetchall()
     assert {table for table, _, _ in rows} >= {"engagement_events", "upload_receipts"}
     assert [(table, name) for table, name, action in rows if action != "c"] == []
+
+
+def test_account_deletion_migration_adds_and_removes_tombstones(db):
+    """BAC-42 R-9: `006` adds `deleted_identities`; its down migration removes it."""
+    migrate(db, "up")
+    assert db.execute("SELECT to_regclass('deleted_identities')").fetchone()[0] is not None
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("INSERT INTO deleted_identities (identity_hash) VALUES (%s)", (b"short",))
+    down_through(db, "006_account_deletion")
+    assert db.execute("SELECT to_regclass('deleted_identities')").fetchone()[0] is None
+    assert db.execute("SELECT to_regclass('users')").fetchone()[0] is not None

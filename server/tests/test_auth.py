@@ -104,7 +104,9 @@ def test_verifier_uses_admin_sdk_project_and_revocation_check(monkeypatch):
         auth._firebase_app.cache_clear()
 
     assert claims["uid"] == "verified-user"
-    assert initialize_calls == [({"projectId": "expected-project"}, "topictrail-api-auth")]
+    assert initialize_calls == [
+        ({"projectId": "expected-project", "httpTimeout": 10}, "topictrail-api-auth")
+    ]
     assert verify_calls == [("signed-token", fake_app, True, 10)]
 
 

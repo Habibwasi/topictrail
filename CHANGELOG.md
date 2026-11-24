@@ -12,6 +12,84 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `server/app/auth.py` verifies tokens with `clock_skew_seconds=10`; test updated; BAC-31 R-2, validation and changelog updated.
 
+---
+
+## 2026-11-24 — BAC-42: merged `main` again, migration renumbered to 006
+
+**Who:** Habib (with Claude Code).
+
+**Why:** PR #52 conflicted with `main` after BAC-41 (PR #57, migration `005_items_browse_index`) and BAC-47 (PR #53, Cloud KMS backend) landed.
+
+**What changed:** The tombstone migration is now `006_account_deletion`; its test steps down by name (`down_through`). Conflicts resolved keeping both sides: `app/config.py` (KMS backend choice and the identity pepper), `app/accounts.py` (BAC-47's logged destruction of unused keys is also used when a tombstone stops account creation), `server/README.md` (one environment line, both sections), `notice-draft.md` (BAC-47's bracketed deletion sentence followed by BAC-42's tombstone sentence), `test_migrations.py` and this file. A KMS outage during deletion is a failed step: the request still answers `202` and the reconciler finishes it. Spec `plan.md` and `validation.md` name `006`.
+
+---
+
+## 2026-11-24 — BAC-44: spec review (PR #62)
+
+**Who:** Habib, reviewing Samuel's spec.
+
+**Why:** The data export spec has to be agreed before its code (PR #69) is reviewed, and BAC-41 and BAC-47 merged after it was written.
+
+**What changed:**
+- `docs/specs/BAC-44-data-export/`: the seven decisions confirmed as proposed and the three open questions answered (`requirement.md`); references to BAC-41 and BAC-47 as "not on `main` yet" updated, including that a Cloud KMS outage is already `503` (`requirement.md`, `plan.md`); "decisions confirmed" ticked in `validation.md`; entry in the spec's `CHANGELOG.md`.
+- Merged `main` into the branch; `CHANGELOG.md` and `OVERVIEW.md` keep both sets of entries.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-42: review fixes (resurrection race, Firebase timeout) and merge of `main`
+
+**Who:** Habib (with Claude Code).
+
+**Why:** Samuel's review of PR #52: a first request racing a finished deletion could recreate the account; the Firebase call in the deletion transaction had no timeout; `get_me` used `assert`.
+
+**What changed:** `server/app/accounts.py`, `repo/deleted_identities.py`, `services/privacy_service.py`: account creation and the final deletion step share an advisory lock on the identity hash, and creation re-checks the tombstone under it. `server/app/auth.py`: 10 s Firebase HTTP timeout. Migration renamed `005_account_deletion` after merging `main` (which added 003 and 004). `docs/specs/BAC-42-account-endpoints/` R-5, R-9, plan and validation. Details in the spec's `CHANGELOG.md`.
+
+---
+
+## 2026-11-23 — BAC-44: spec for the data export
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** GDPR Art. 15 and 20 require that the user can get all their data as a readable, machine-readable file, and the dashboard's "Export my data" button (BAC-59) stays disabled until `GET /v1/export` exists. Spec-driven: agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-44-data-export/` with `requirement.md` (R-1 to R-16), `plan.md` (7 steps, 4 h), `validation.md` and `CHANGELOG.md`.
+- Decisions proposed, for Habib to confirm: a synchronous export; one JSON document built in memory and sent in chunks (past Cloud Run's 32 MiB cap on non-streamed responses); items with events, settings, consent history and the account's email and creation date included, keys, keyed hashes, retry IDs and embeddings left out; one read-only snapshot without the settings lock, so the generation isn't raised; `200` with `topictrail-export-YYYY-MM-DD.json` and no redirect; a `formatVersion` field; no rate limiter in the app. The `openapi.yaml` changes (`500`/`503` responses, `Content-Disposition`, `formatVersion`, what is left out) are made with the code, in the same pull request as the endpoint.
+- `OVERVIEW.md`: BAC-44 added to the spec list; new to-do to check the Hosting rewrite with a large export (BAC-54).
+
+**Backup:** Git history.
+
+---
+
+
+
+---
+
+## 2026-11-24 — BAC-59: spec review fixes (extension respects a dashboard withdrawal)
+
+**Who:** Habib.
+
+**Why:** PR #61 review found that withdrawing consent in the dashboard wouldn't hold: the extension never reads the server's consent, keeps its queue, and re-sends its consent after a `403`, which reverses the withdrawal. An offline pause choice in the extension also overwrote a later dashboard change.
+
+**What changed:**
+- `docs/specs/BAC-59-dashboard-privacy-settings/`: new R-22 to R-24 (extension changes, now in this issue's scope, +2 h) and R-25 (list reload keeps the stale-response guard); host parsing, singular message and site order made exact; plan step 7 and the matching tests and manual checks (M4 rewritten, M16 to M18 added; a stale resume from the extension can never undo a pause, and a pause applied over a dashboard change is shown in the popup); feature `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-11-23 — BAC-59: spec for the dashboard privacy settings
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Linear BAC-59 (pause, excluded sites, delete, export and delete account from the dashboard). Spec-driven: agreed before code. The settings, consent and delete endpoints it uses (BAC-33, BAC-43) are merged.
+
+**What changed:**
+- New `docs/specs/BAC-59-dashboard-privacy-settings/` with `requirement.md` (R-1 to R-21, ten proposed decisions, three open questions), `plan.md` (8 steps, 8 h), `validation.md` and `CHANGELOG.md`.
+- Proposed: the page renders only what the server returns (no optimistic updates); export and account deletion are shown disabled until BAC-44 and BAC-42 (PR #52) merge, and their behaviour is added to the spec then; the per-item delete button waits for `GET /v1/items` (BAC-41) for its manual check. No contract change.
+- Open question for Habib: pausing doesn't raise `archiveGeneration`, so items the extension captures before it sees a dashboard pause (up to 5 minutes) are uploaded after resume.
+- `OVERVIEW.md`: BAC-59 added to the spec list; that open question added to the to-dos.
+
 **Backup:** Git history.
 
 ## 2026-11-24 — BAC-49: manual checks M1–M15 passed
@@ -241,6 +319,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-17 — BAC-42: manual checks M1–M6 passed
+
+**Who:** Habib (with Claude Code), on PR #52.
+
+**Why:** The last open item in BAC-42's definition of done: account deletion checked against the real Firebase project, not only the test fake.
+
+**What changed:**
+- `docs/specs/BAC-42-account-endpoints/CHANGELOG.md`: the results of M1–M6 (all passed). `validation.md`: the last box ticked, and M5 now leaves the deletion unfinished by setting the mark in SQL in place of a breakpoint.
+- `server/README.md`: running locally with `gcloud` Application Default Credentials needs `GOOGLE_CLOUD_QUOTA_PROJECT=topictrail`, or every authenticated request gets `503`.
+
+**Backup:** Git history.
+
+## 2026-11-17 — BAC-30 privacy notice: deleted-account identifier kept for 24 h
+
+**Who:** Habib (with Claude Code), on PR #52 (BAC-42).
+
+**Why:** BAC-42 keeps a keyed hash of a deleted account's identity for 24 h so that a request already in flight can't recreate the account (BAC-42 R-9). The privacy notice draft must say so.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`, "Your choices and rights": a paragraph on the hashed identifier, why it is kept and that it is removed after 24 h, with a bracketed note to confirm the removal schedule once BAC-54 runs the clean-up automatically.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-17 — BAC-41: browse endpoints (code)
 
 **Who:** Habib (with Claude Code).
@@ -423,6 +525,10 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** Kept both sets of changelog entries when merging `main`.
 
+
+
+---
+
 ## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
 
 **Who:** Habib. Samuel reviews it in PR #48.
@@ -488,6 +594,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Decisions agreed 2026-11-15: a date range deletes every item with any capture in `[from, to)` (first capture, last capture or an engagement event), not only items whose first capture is in it; a `404` on `DELETE /v1/items/{itemId}` doesn't raise `archiveGeneration`; upload receipts are deleted with the item and the generation check stops retries from bringing it back. The `openapi.yaml` and NFR-8 wording (PRD, NFR document, FR/NFR spreadsheet) are changed with the code, in the same pull request as the endpoints.
 - `OVERVIEW.md`: BAC-43 added to the spec list; new to-do on deleted data in database backups.
 
+
+**Backup:** Git history.
+
+## 2026-11-15 — BAC-42: account endpoints (`GET /v1/me`, `DELETE /v1/account`)
+
+**Who:** Habib (with Claude Code).
+
+**Why:** NFR-6 promises that deleting the account destroys the user's key, so neither live data nor backups can be read afterwards. This wasn't built, and `GET /v1/me` was in the contract but not implemented. BAC-59 (the dashboard privacy page) needs both.
+
+**What changed:**
+- `docs/specs/BAC-42-account-endpoints/`: new spec (R-1 to R-16, decisions agreed 2026-11-15) and its change log.
+- `server/`: the two endpoints, a deletion in steps that can each be repeated (mark → Firebase account → key → rows with a tombstone), checks so nothing is written for a marked account, the `python -m app.reconcile` command, migration `003_account_deletion`, and tests.
+- `docs/design/api/openapi.yaml`: `getMe` and `deleteAccount` describe the mark, the retry and what happens on a later sign-up.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the new `deleted_identities` table. It is storage-only, so the class diagram is unchanged.
+- `server/README.md`: a section on the account endpoints and the new `TOPICTRAIL_IDENTITY_PEPPER` variable.
 
 **Backup:** Git history.
 
