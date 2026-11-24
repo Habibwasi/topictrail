@@ -145,10 +145,10 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 
 ## 4. Definition of done
 
-- [ ] Decisions in `requirement.md` confirmed by Habib
-- [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks run and recorded in `CHANGELOG.md`
-- [ ] `dashboard/README.md` describes the privacy page and the disabled controls; `extension/README.md` the dashboard changes it picks up
-- [ ] BAC-32 `requirement.md` points R-14 and R-16 at R-22 and R-23 here
-- [ ] Feature, dashboard, extension and top-level `CHANGELOG.md` entries written
-- [ ] CI green
+- [x] Decisions in `requirement.md` confirmed by Habib (PRs #61 and #68; Decision 12 is his)
+- [x] All automated tests in section 2 written and passing
+- [x] Manual checks run and recorded in `CHANGELOG.md` (M1, M3 to M15; M2, M16 to M18 removed)
+- [x] `dashboard/README.md` describes the privacy page and the disabled controls; `extension/README.md` the dashboard changes it picks up
+- [x] BAC-32 `requirement.md` points R-14 and R-16 at R-22 and R-23 here
+- [x] Feature, dashboard and top-level `CHANGELOG.md` entries written (the extension has no `CHANGELOG.md` of its own; its changes are in the feature and top-level entries)
+- [x] CI green (PR #68)
