@@ -14,6 +14,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-59: deployed, all manual checks passed
+
+**Who:** Habib.
+
+**Why:** PR #68 merged; the remaining manual checks were run in production.
+
+**What changed:** `docs/specs/BAC-59-dashboard-privacy-settings/CHANGELOG.md` records the deploy (API revision `topictrail-api-00004-qw6`, dashboard bundle `index-Dj3Xj45l.js`, both from `967b823`) and the results of M3 to M15, all passed. The key one is M4: a withdrawal made in the dashboard held, and an item captured offline never left the device. `validation.md`'s definition of done is ticked.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — BAC-59: dashboard privacy settings code, with the extension changes
 
 **Who:** Samuel (dashboard code); Habib (review fixes).
