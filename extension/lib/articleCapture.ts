@@ -4,7 +4,7 @@
 // and stores nothing (R-22). The page, the probe, the clock and messaging are passed in, so
 // this runs in unit tests without a browser.
 import type { ArticleCheckResponse, CaptureRequest, CaptureSaveResponse } from './captureHandler';
-import { buildArticleItem } from './engagement';
+import { buildArticleItem, WEB_DWELL_SCROLL_RULE } from './engagement';
 import type { CaptureFields } from './types';
 import { articleSourceUrl, isArticleUrlAllowed } from './urlRules';
 import type { EngagementSnapshot } from './webpage/engagementProbe';
@@ -34,6 +34,9 @@ export type Log = (message: string, data?: unknown) => void;
 /** Re-asking the background and retrying a failed send wait at least this long (R-4, R-11). */
 export const RECHECK_MS = 5000;
 
+/** Development log: a progress line at most this often, and at once when counting starts or stops (R-23). */
+export const PROGRESS_LOG_MS = 5000;
+
 /** One page instance: from load or an in-page navigation to a new normalized URL (R-9). */
 interface Instance {
   /** Normalized URL of `location`, or null when the page may not be captured. */
@@ -48,6 +51,9 @@ interface Instance {
   retryAt: number;
   /** Nothing more happens for this instance. */
   ended: boolean;
+  /** Development log only: when the last progress line was written and the state it showed. */
+  progressAt: number;
+  progressState: string;
 }
 
 export class ArticleCaptureScript {
@@ -117,6 +123,8 @@ export class ArticleCaptureScript {
       sending: false,
       retryAt: Number.NEGATIVE_INFINITY,
       ended: false,
+      progressAt: Number.NEGATIVE_INFINITY,
+      progressState: '',
     };
     this.current = inst;
     if (!key || this.done.has(key)) return Promise.resolve();
@@ -153,6 +161,7 @@ export class ArticleCaptureScript {
   }
 
   private onSnapshot(inst: Instance, snapshot: EngagementSnapshot): void {
+    if (inst === this.current && !inst.ended && !inst.item) this.logProgress(inst, snapshot);
     if (inst !== this.current || inst.ended || inst.sending || !snapshot.qualified) return; // R-7
     if (this.now().getTime() < inst.retryAt) return;
     if (!inst.item) {
@@ -179,6 +188,27 @@ export class ArticleCaptureScript {
         this.log('send failed', error);
         this.retryLater(inst);
       },
+    );
+  }
+
+  /**
+   * Development log only: active time and scroll depth against the rule, and whether time is
+   * counting. Numbers and state only, never the title, description or URL (R-23).
+   */
+  private logProgress(inst: Instance, snapshot: EngagementSnapshot): void {
+    const state = !snapshot.visible
+      ? 'paused (tab hidden or window not focused)'
+      : snapshot.idle
+        ? 'paused (no input in the last 30 s)'
+        : 'counting';
+    const at = this.now().getTime();
+    if (state === inst.progressState && at - inst.progressAt < PROGRESS_LOG_MS) return;
+    inst.progressState = state;
+    inst.progressAt = at;
+    const depth = snapshot.scrollDepthRatio === null ? '–' : `${Math.round(snapshot.scrollDepthRatio * 100)} %`;
+    this.log(
+      `progress: ${Math.floor(snapshot.activeDwellSeconds)} s of ${WEB_DWELL_SCROLL_RULE.minimumDwellSeconds} s active, ` +
+        `${depth} of ${WEB_DWELL_SCROLL_RULE.minimumScrollDepth * 100} % scrolled — ${state}`,
     );
   }
 

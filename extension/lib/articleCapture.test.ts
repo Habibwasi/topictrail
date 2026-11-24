@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type ArticlePage, ArticleCaptureScript, RECHECK_MS, type StartProbe } from './articleCapture';
+import { type ArticlePage, ArticleCaptureScript, PROGRESS_LOG_MS, RECHECK_MS, type StartProbe } from './articleCapture';
 import type { CaptureRequest } from './captureHandler';
 import type { EngagementSnapshot } from './webpage/engagementProbe';
 
@@ -384,5 +384,29 @@ describe('ArticleCaptureScript: development log (R-23)', () => {
     expect(t.logs.length).toBeGreaterThan(0);
     const all = t.logs.join('\n');
     for (const secret of [TITLE, DESCRIPTION, 'docs.example.com', '/guide/']) expect(all).not.toContain(secret);
+  });
+
+  test('progress lines: at most every 5 s, at once when counting stops or starts, none after qualifying', async () => {
+    const t = setup();
+    await t.script.start();
+    const progress = () => t.logs.filter((l) => l.startsWith('progress:'));
+    t.probe().emit(snapshot(1, 0.1));
+    expect(progress()).toEqual(['progress: 1 s of 30 s active, 10 % of 25 % scrolled — counting ""']);
+    t.advance(1000);
+    t.probe().emit(snapshot(2, 0.1));
+    expect(progress()).toHaveLength(1); // throttled
+    t.probe().emit({ ...snapshot(2, 0.1), visible: false });
+    expect(progress().at(-1)).toContain('paused (tab hidden or window not focused)'); // state change: at once
+    t.probe().emit({ ...snapshot(2, 0.1), idle: true });
+    expect(progress().at(-1)).toContain('paused (no input in the last 30 s)');
+    t.advance(PROGRESS_LOG_MS);
+    t.probe().emit({ ...snapshot(2, 0.1), idle: true });
+    expect(progress()).toHaveLength(4); // same state, but 5 s later
+    t.probe().emit(snapshot(31, 0.5));
+    await t.flush();
+    const count = progress().length;
+    t.advance(PROGRESS_LOG_MS);
+    t.probe().emit(snapshot(40, 0.6));
+    expect(progress()).toHaveLength(count); // qualified: no more progress lines
   });
 });

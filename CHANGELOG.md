@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-49: manual checks M1–M15 passed
+
+**Who:** Habib.
+
+**Why:** BAC-49 definition of done: article capture checked in real Chrome against the local stack before merging.
+
+**What changed:** All manual checks passed (8 real articles captured; background tab, quick bounce, reload, login, search, YouTube, own origins, excluded site, paused, no consent and signed out stored nothing; incognito off; no titles in API logs; production permissions as expected). `extension/lib/articleCapture.ts` gained a development-only progress log. Follow-ups found: token clock tolerance on the server (own pull request), local key folder not persisted by `compose.yaml`, no local Firebase config in `compose.yaml`. Details in `docs/specs/BAC-49-webpage-capture/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — BAC-49: class diagram, CRC card and explainer show the article rule
 
 **Who:** Habib.

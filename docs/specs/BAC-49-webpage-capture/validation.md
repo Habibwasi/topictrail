@@ -123,7 +123,7 @@ Use only test pages or public articles the tester chose; no other person's brows
 
 - [x] Decisions in `requirement.md` confirmed by Habib (2026-11-24, PR #59)
 - [x] All automated tests in section 2 written and passing
-- [ ] Manual checks run and recorded in `CHANGELOG.md`
+- [x] Manual checks run and recorded in `CHANGELOG.md` (2026-11-24, all passed)
 - [x] `extension/README.md` describes the article script and `WXT_DASHBOARD_URL`
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [x] CI green
