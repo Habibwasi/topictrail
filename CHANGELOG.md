@@ -60,6 +60,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-23 — BAC-30: verified Hugging Face facts in the privacy notice draft
+
+**Who:** Samuel.
+
+**Why:** BAC-46 checked Hugging Face's published docs today; the draft claimed Google Cloud processing and an unconfirmed region, both now known to be wrong or restricted.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the summaries paragraph now says "operated under the project's own account" without naming a provider, and the bracket records that EU processing today means AWS eu-west-1 (GCP endpoints are us-east4 only) and that a GDPR data processing agreement needs an Enterprise Hub subscription. The implementation note records checked GPU prices (L4 about $0.70/h) and the 30-day log retention.
+
+---
+
 ## 2026-11-23 — BAC-72: definition of done ticked
 
 **Who:** Habib (with Claude Code).
