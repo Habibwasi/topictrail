@@ -48,6 +48,8 @@ export const SIGN_OUT_FAILED = 'Your account was deleted, but signing out failed
 // Answers that come before the deletion handler runs, so the account was certainly not deleted.
 // Any other status (a proxy 408 or 499, an unexpected 2xx, a 5xx) may follow a deletion (R-29).
 const CLEAR_REFUSALS = new Set([403, 404, 405, 429])
+// Refresh failures meaning the Firebase account no longer exists or was disabled (R-29).
+const ACCOUNT_GONE = new Set(['auth/user-token-expired', 'auth/user-disabled', 'auth/user-not-found'])
 // The object URL is revoked in a later task than the click, so no browser cancels the download (R-26).
 const REVOKE_DELAY_MS = 1000
 
@@ -84,12 +86,14 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
   const [me, setMe] = useState<Account | null>(null)
   const [meError, setMeError] = useState('')
   const [exporting, setExporting] = useState(false)
-  /** The email to type, fixed when the delete-account dialog opens (R-28); null while closed. */
-  const [accountPhrase, setAccountPhrase] = useState<string | null>(null)
+  /** The email to type and the account's uid, both fixed when the delete-account dialog opens (R-28, R-29); null while closed. */
+  const [accountDialog, setAccountDialog] = useState<{ phrase: string; uid: string } | null>(null)
   const [accountBusy, setAccountBusy] = useState(false)
   const [accountError, setAccountError] = useState('')
   // Set synchronously, so a double click sends one DELETE (R-29).
   const accountRequest = useRef(false)
+  // Set once the deletion is known, so a retry after a failed sign-out only signs out again.
+  const accountDeleted = useRef(false)
   // Drops answers that arrive after the page was closed or the account changed (R-1).
   const alive = useRef(true)
   const ids = { site: useId(), siteError: useId(), sitesFull: useId(), from: useId(), to: useId(), rangeError: useId(), exportReason: useId(), accountReason: useId() }
@@ -317,15 +321,15 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
     setStatus('')
     setAlert('')
     setAccountError('')
-    setAccountPhrase(me?.email ?? user.email ?? '')
+    setAccountDialog({ phrase: me?.email ?? user.email ?? '', uid: user.uid })
   }
 
   function closeAccountDialog() {
-    setAccountPhrase(null)
+    setAccountDialog(null)
     setAccountError('')
   }
 
-  async function confirmDeleteAccount() {
+  async function confirmDeleteAccount(uid: string) {
     if (!ACCOUNT_DELETE_AVAILABLE || accountRequest.current) return
     accountRequest.current = true
     setAccountBusy(true)
@@ -337,28 +341,34 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
       setAccountError(message)
     }
 
-    let idToken: string | null = null
-    try {
-      idToken = await user.getIdToken(true)
-    } catch (error) {
-      // The server deletes the Firebase user first (BAC-42 R-5): after a lost `202`, or a deletion
-      // made elsewhere, the refresh fails with `user-not-found`. Any other failure sends nothing.
-      if (firebaseCode(error) !== 'auth/user-not-found') {
-        fail(SESSION_ENDED)
-        return
-      }
-    }
-    if (idToken !== null) {
+    // A retry after a failed sign-out only signs out again: the deletion is already known.
+    if (!accountDeleted.current) {
+      let idToken: string | null
       try {
-        await deleteAccount(idToken)
+        idToken = await user.getIdToken(true)
       } catch (error) {
-        fail(isClearRefusal(error) ? messageFor(error) : DELETE_UNCONFIRMED)
-        return
+        // BAC-42 deletes the Firebase user first, so after a lost `202`, or a deletion made
+        // elsewhere, the refresh fails (Firebase reports it as `user-token-expired` and has
+        // already signed out). Any other failure sends nothing (R-29).
+        if (!ACCOUNT_GONE.has(firebaseCode(error))) {
+          fail(SESSION_ENDED)
+          return
+        }
+        idToken = null
       }
+      if (idToken !== null) {
+        try {
+          await deleteAccount(idToken)
+        } catch (error) {
+          fail(isClearRefusal(error) ? messageFor(error) : DELETE_UNCONFIRMED)
+          return
+        }
+      }
+      accountDeleted.current = true
     }
-    // Reported even if the page closed meanwhile; App signs out only if this account is still signed in.
+    // Reported even if the page closed meanwhile, for the account that opened the dialog.
     try {
-      await onAccountDeleted(user.uid)
+      await onAccountDeleted(uid)
     } catch {
       fail(SIGN_OUT_FAILED)
     }
@@ -464,7 +474,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </div>
       </section>
 
-      {accountPhrase !== null && (
+      {accountDialog && (
         <ConfirmDialog
           title="Delete your account?"
           body={(
@@ -477,12 +487,12 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
             </ul>
           )}
           confirmLabel="Delete my account"
-          requirePhrase={accountPhrase}
+          requirePhrase={accountDialog.phrase}
           phraseIgnoresCase
           error={accountError}
           busy={accountBusy}
           busyText={DELETING_ACCOUNT}
-          onConfirm={() => void confirmDeleteAccount()}
+          onConfirm={() => void confirmDeleteAccount(accountDialog.uid)}
           onCancel={closeAccountDialog}
         />
       )}

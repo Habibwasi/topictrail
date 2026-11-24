@@ -1,5 +1,18 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Plan step 10: deleted-account refresh as Firebase reports it (PR #82)
+
+**Who:** Samuel.
+
+**Why:** Re-check finding N1. For a deleted user, Firebase's `getIdToken(true)` fails with `auth/user-token-expired`, not `user-not-found`, and the SDK signs out by itself before rethrowing. The page therefore showed the session message, and `App` (which required the uid to be signed in) never showed "Your account was deleted.". Finding N3: a retry after a failed sign-out ran the refresh and `DELETE` again instead of only signing out. Follows R-29 as updated in PR #77.
+
+**What changed:**
+- `PrivacyPage.tsx`: a refresh failing with `auth/user-token-expired`, `auth/user-disabled` or `auth/user-not-found` is handled as deleted, and no `DELETE` is sent. The dialog captures the account's uid when it opens and passes that uid to `onAccountDeleted`. Once the deletion is known, a retry (after a failed sign-out) only calls `onAccountDeleted` again.
+- `App.tsx`: with no one signed in (Firebase already signed out), the notice is set without calling `signOut`. If the same uid is signed in, the app signs out and then sets the notice. If another account is signed in, it does nothing. The auth listener still clears the notice only on a sign-in, and the notice lives in `App`, so it survives the privacy page unmounting.
+- Tests: the App test's Firebase mock now behaves like the SDK (the listener gets `null`, then the refresh rejects with `user-token-expired`), and the signed-out screen shows the notice without `signOut` or a `DELETE`. Also: a late result with no one signed in; refresh tests for all three codes (with `user-disabled` added); the lost-`202` retry now uses `user-token-expired`; the uid captured at open; the retry after a failed sign-out sends no second refresh or `DELETE`.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Plan step 10: review fixes (PR #82)
 
 **Who:** Samuel.

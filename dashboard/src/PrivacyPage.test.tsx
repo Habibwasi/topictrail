@@ -493,9 +493,9 @@ function confirmAccountDeletion() {
   return confirm
 }
 
-test('a refresh failing for any reason but user-not-found shows the session message and sends no DELETE', async () => {
+test('a refresh failing for any other reason shows the session message and sends no DELETE', async () => {
   flags.ACCOUNT_DELETE_AVAILABLE = true
-  for (const failure of [firebaseError('auth/user-token-expired'), firebaseError('auth/network-request-failed'), new Error('no code')]) {
+  for (const failure of [firebaseError('auth/network-request-failed'), firebaseError('auth/internal-error'), new Error('no code')]) {
     user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
       if (forceRefresh) throw failure
       return TOKEN
@@ -510,27 +510,41 @@ test('a refresh failing for any reason but user-not-found shows the session mess
   expect(callsTo('DELETE /v1/account')).toHaveLength(0)
 })
 
-test('a refresh failing with user-not-found means the account is gone: reported as deleted without a DELETE', async () => {
+test.each(['auth/user-token-expired', 'auth/user-disabled', 'auth/user-not-found'])(
+  'a refresh failing with %s means the account is gone: reported as deleted without a DELETE',
+  async (code) => {
+    flags.ACCOUNT_DELETE_AVAILABLE = true
+    user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
+      if (forceRefresh) throw firebaseError(code)
+      return TOKEN
+    })
+    const { onAccountDeleted } = await renderPage()
+    confirmAccountDeletion()
+    await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledWith('uid-me'))
+    expect(callsTo('DELETE /v1/account')).toHaveLength(0)
+  },
+)
+
+test('the uid reported is the one captured when the dialog opened', async () => {
   flags.ACCOUNT_DELETE_AVAILABLE = true
-  user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
-    if (forceRefresh) throw firebaseError('auth/user-not-found')
-    return TOKEN
-  })
+  route('DELETE /v1/account', () => new Response(null, { status: 202 }))
   const { onAccountDeleted } = await renderPage()
-  confirmAccountDeletion()
+  const { phrase, confirm } = openAccountDialog()
+  user.uid = 'uid-changed-later'
+  fireEvent.change(phrase, { target: { value: 'me@example.test' } })
+  fireEvent.click(confirm)
   await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledWith('uid-me'))
-  expect(callsTo('DELETE /v1/account')).toHaveLength(0)
 })
 
-test('after a lost 202, the retry\'s user-not-found refresh ends as deleted', async () => {
+test('after a lost 202, the retry\'s user-token-expired refresh ends as deleted', async () => {
   flags.ACCOUNT_DELETE_AVAILABLE = true
   route('DELETE /v1/account', () => { throw new TypeError('Failed to fetch') })
   const { onAccountDeleted } = await renderPage()
   const confirm = confirmAccountDeletion()
   expect((await within(dialog()).findByRole('alert')).textContent).toBe(DELETE_UNCONFIRMED)
-  // The server deleted the Firebase user before the answer was lost.
+  // The server deleted the Firebase user before the answer was lost; Firebase reports that as an expired token.
   user.getIdToken.mockImplementation(async (forceRefresh?: boolean) => {
-    if (forceRefresh) throw firebaseError('auth/user-not-found')
+    if (forceRefresh) throw firebaseError('auth/user-token-expired')
     return TOKEN
   })
   fireEvent.click(confirm)
@@ -651,8 +665,12 @@ test('a failed sign-out after the deletion says so and lets the user try again',
   const confirm = confirmAccountDeletion()
   expect((await within(dialog()).findByRole('alert')).textContent).toBe(SIGN_OUT_FAILED)
   expect(confirm.disabled).toBe(false)
+  // The retry only signs out again: no second refresh and no second DELETE.
   fireEvent.click(confirm)
   await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(2))
+  expect(onAccountDeleted).toHaveBeenLastCalledWith('uid-me')
+  expect(callsTo('DELETE /v1/account')).toHaveLength(1)
+  expect(user.getIdToken.mock.calls.filter(([force]) => force === true)).toHaveLength(1)
 })
 
 test('"Delete my account" announces its dialog and is disabled while an export runs or another dialog is open', async () => {

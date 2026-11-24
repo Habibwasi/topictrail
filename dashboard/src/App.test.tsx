@@ -68,9 +68,9 @@ function stubFetch() {
 const settings = (excludedSites: string[]) => ({ trackingPaused: false, excludedSites, archiveGeneration: 1, updatedAt: '2026-11-20T10:00:00Z' })
 const account = (email: string) => ({ uid: email, email, getIdToken: async () => `token-${email}` })
 
-async function signInWithItems(email: string, items: Array<{ id: string; title: string }>) {
+async function signInWithItems(email: string, items: Array<{ id: string; title: string }>, user: TestUser = account(email)) {
   const before = harness.loaders.length
-  act(() => harness.listener?.(account(email)))
+  act(() => harness.listener?.(user))
   await waitFor(() => expect(harness.loaders).toHaveLength(before + 1))
   act(() => harness.loaders[before](items.map((item) => ({ ...item, platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T12:00:00Z' }))))
 }
@@ -260,4 +260,47 @@ test('the page behind an open dialog is inert, and focus returns to the opener w
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   expect(document.querySelector('[inert]')).toBeNull()
   expect(document.activeElement).toBe(opener)
+})
+
+test('a deleted account\'s refresh (Firebase signs out, then rejects with user-token-expired) ends at "Your account was deleted."', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  const requests = stubFetch()
+  // Like the Firebase SDK for a deleted user: the forced refresh signs out first, then rethrows.
+  const deletedUser: TestUser = {
+    uid: 'gone',
+    email: 'gone@example.test',
+    getIdToken: async (forceRefresh?: boolean) => {
+      if (!forceRefresh) return 'token-gone'
+      await Promise.resolve()
+      act(() => harness.listener?.(null))
+      throw Object.assign(new Error('Firebase: Error (auth/user-token-expired).'), { code: 'auth/user-token-expired' })
+    },
+  }
+  render(<App />)
+  await signInWithItems('gone@example.test', [{ id: 'a', title: 'Gone account video' }], deletedUser)
+  fireEvent.click(await screen.findByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => {
+    requests[0].resolve(Response.json(settings(['gone-account-site.test'])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/^Type /), { target: { value: 'gone@example.test' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete my account' }))
+
+  await screen.findByRole('button', { name: 'Continue with Google' })
+  expect((await screen.findByText('Your account was deleted.')).getAttribute('role')).toBe('status')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(signOut).not.toHaveBeenCalled()
+  expect(requests).toHaveLength(2)
+  expect(document.body.textContent).not.toMatch(/gone-account-site|Gone account video/)
+})
+
+test('with no one signed in, a late deletion result still shows the notice without calling signOut', async () => {
+  const pending = await startAccountDeletion('a@example.test')
+  act(() => harness.listener?.(null))
+  await act(async () => pending.resolve(new Response(null, { status: 202 })))
+  expect((await screen.findByRole('status')).textContent).toBe('Your account was deleted.')
+  expect(signOut).not.toHaveBeenCalled()
 })

@@ -98,12 +98,15 @@ function App() {
     reloadItems(user)
   }
 
-  // R-29: the server accepted the deletion of account `uid`. Signing out discards everything loaded
-  // for it, but only if it is still the signed-in account. A failed sign-out rejects, so the dialog
-  // can say so; the notice is set only once the sign-out worked.
+  // R-29: account `uid` was deleted. If it is still signed in, sign it out first (a failed sign-out
+  // rejects, so the dialog can say so). If no one is signed in, Firebase already signed out (it does
+  // so itself when a deleted user's token refresh fails): just show the notice. If another account
+  // is signed in, leave it alone.
   async function accountDeleted(uid: string) {
-    if (!auth || auth.currentUser?.uid !== uid) return
-    await signOut(auth)
+    if (!auth) return
+    const current = auth.currentUser
+    if (current && current.uid !== uid) return
+    if (current) await signOut(auth)
     setNotice('Your account was deleted.')
   }
 
