@@ -1,5 +1,15 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Export, account details and account deletion specified
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Decision 2 said the export and account controls are specified once their endpoints exist. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) merged on 2026-11-24 (#52), and the export response is fixed by the BAC-44 spec (#69).
+
+**What changed:** `requirement.md`: new R-26 (export download through a `Blob`, never shown or stored), R-27 (`/me` details), R-28 to R-30 (account deletion: typed email fixed when the dialog opens, a fresh token before the request, `202` or a later `401` both end in sign-out, wording that matches the contract's scheduled key destruction, what stays in the extension), R-31 (which constants turn on when, and the export contract arriving with #69); R-13, R-14 and Decision 6 point to them; open question 4 (extension data after account deletion). `plan.md`: step 10 (2 h). `validation.md`: export and account tests, manual checks M19 to M25.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Code review fixes (PR #68): extension changes, host rule, withdrawal state
 
 **Who:** Habib.

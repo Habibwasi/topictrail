@@ -74,6 +74,22 @@ and the same four in `extension/`.
 | `console.log`, `info`, `warn` and `error` spied during all of the above: no call contains the token, a title or a site | R-18 |
 | Every request URL in all tests starts with `/v1/`; no body contains a title or source URL | R-18 |
 
+### Export and account (R-26 to R-31)
+
+| Test | Requirement |
+|---|---|
+| `apiDownload` sends the bearer token, returns the body as a `Blob` and the filename from `Content-Disposition`; a missing or odd header gives `topictrail-export.json`; `401`, `500`, `503` and a network error map as in R-15 | R-26 |
+| Export click: button disabled and "Preparing your export…" while pending; an anchor with `download` is added, clicked and removed; the object URL is revoked only after the click's task (fake timers); the saved-unencrypted status line | R-26 |
+| A marker string inside the export body appears nowhere in the DOM, the console spies, `localStorage`, `sessionStorage` or IndexedDB after the download | R-26 |
+| With the export on, the reason line and the button's `aria-describedby` are gone | R-26 |
+| `getMe` success shows email and "Member since"; failure keeps the Firebase email without a date; `401` shows the R-27 message | R-27 |
+| Delete-account dialog: confirm disabled until the email is typed (case and surrounding spaces ignored); a wrong email keeps it disabled; the text names the R-28 and R-30 points | R-28, R-30 |
+| Email to type: the `/v1/me` email when loaded, else the Firebase email; a `/v1/me` answer arriving while the dialog is open doesn't change it | R-28 |
+| Token refresh fails → session message, no `DELETE` sent | R-29 |
+| `202` (with an empty or odd body) and `401` → Firebase `signOut` called once and the signed-out screen shows "Your account was deleted."; the notice survives the auth change and is gone after the next sign-in | R-29 |
+| Network error and `500` → the "couldn't confirm" message, dialog open; a second confirm sends a second `DELETE`; while one is pending the button is disabled and a double click sends one request | R-29 |
+| With each constant off, no call to its endpoint is made (spy on `fetch`) | R-14, R-31 |
+
 ### `src/App.test.tsx`
 
 | Test | Requirement |
@@ -126,6 +142,13 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 | M16 | Start with tracking paused. Take the extension offline and resume in the popup; in the dashboard resume, then pause again; bring the extension back online and open the popup | Tracking stays paused: curl shows `trackingPaused: true`, the popup shows paused, no `PATCH` from the extension | R-24 |
 | M17 | Take the extension offline and pause in the popup; add `example.org` to the excluded sites in the dashboard; bring the extension back online | The extension sends `PATCH { trackingPaused: true }`; curl shows paused and `example.org` excluded; the popup shows the R-24 notice (the server's settings did change) | R-24 |
 | M18 | Take the extension offline and pause in the popup; in the dashboard pause, then resume; bring the extension back online and open the popup | Tracking paused (curl agrees); the popup shows the "applied after tracking was changed elsewhere" notice; resuming in the popup clears it | R-24 |
+| M19 | Click "Export my data" with test data from M1 | A file `topictrail-export-<today UTC>.json` is saved; it matches a curl of `GET /v1/export` (BAC-44 M1); the page shows only the status line | R-26 |
+| M20 | Open the privacy page | Email and "Member since" from `GET /v1/me` | R-27 |
+| M21 | Open "Delete my account", type a wrong email, then the right one in capitals | Disabled, then enabled; the dialog text matches R-28 and R-30 | R-28, R-30 |
+| M22 | With a throwaway Google account that has captured items: confirm the deletion | Signed-out screen with the deletion message; curl with the old token gets `401`; `users` row gone and a tombstone written (BAC-42 M-checks); signing in again starts an empty account | R-29 |
+| M23 | Stop the API, confirm the deletion; start it, confirm again | First: the "couldn't confirm" message, dialog open; second: deleted as in M22 | R-29 |
+| M24 | Throwaway account, dialog open with the email typed: delete the account with curl first (`DELETE /v1/account` with the same token, standing in for a lost `202`), then confirm in the dashboard | The dashboard gets `401` and still ends at "Your account was deleted." | R-29 |
+| M25 | After M22, open the extension on that computer | It shows the session as ended; its queue is still there; removing the extension deletes it (matches R-30's wording) | R-30 |
 
 ## 4. Definition of done
 
