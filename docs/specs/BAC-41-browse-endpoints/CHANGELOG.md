@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-11-24 — R-8 changed by BAC-56
+
+**Who:** Habib, in Samuel's BAC-56 code PR #70.
+
+**Why:** BAC-56 R-2 replaces R-8's `422` for `q`: semantic search now answers it (BAC-56 plan step 8).
+
+**What changed:** `requirement.md` R-8 gets a note: for `q`, replaced by BAC-56 R-2. `topicId` still answers `422` until BAC-57.
+
 ## 2026-11-23 — Code: `from`/`to` date bounds (PR #57 review)
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #57.

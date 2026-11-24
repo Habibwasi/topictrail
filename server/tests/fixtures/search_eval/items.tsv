@@ -1,0 +1,117 @@
+# BAC-56 R-21: synthetic labelled items, written by hand, no captured data.
+# key	lang	contentType	title	description
+rust-own	en	VIDEO	Rust ownership explained	How the borrow checker tracks ownership, moves and references in Rust programs.
+rust-life	en	ARTICLE	Understanding lifetimes in Rust	Lifetime annotations tell the compiler how long references stay valid.
+rust-async	en	VIDEO	Async Rust with Tokio	Futures, executors and the async runtime most Rust web servers use.
+rust-err	en	ARTICLE	Error handling in Rust with Result	Using the question mark operator, custom error types and the anyhow crate.
+rust-metal	en	ARTICLE	How to remove rust from old tools	Vinegar baths, wire brushes and oil to stop iron from corroding again.
+rust-car	en	VIDEO	Fixing rust on a car wheel arch	Cutting out corroded metal, welding a patch panel and painting it.
+rust-game	en	VIDEO	Rust survival game beginner base guide	Building your first base, gathering wood and surviving the first night online.
+rust-da	da	ARTICLE	Ejerskab i Rust forklaret	Sådan holder Rust styr på hukommelsen uden garbage collector gennem lån og ejerskab.
+go-conc	en	VIDEO	Goroutines and channels in Go	Concurrency in Go with lightweight threads and message passing.
+cpp-mem	en	ARTICLE	Smart pointers in modern C++	unique_ptr and shared_ptr manage memory without manual delete calls.
+py-async	en	ARTICLE	Asyncio in Python for beginners	Event loops, coroutines and await in Python's standard library.
+py-types	en	VIDEO	Type hints in Python	Adding static types to Python code and checking them with mypy.
+py-pandas	en	VIDEO	Pandas dataframes tutorial	Loading CSV files, grouping rows and plotting results with pandas.
+py-snake	en	ARTICLE	Ball python care sheet	Temperature, humidity and feeding for a pet ball python snake.
+py-snake2	en	VIDEO	Reticulated python in the wild	The world's longest snake hunting in the rainforests of Southeast Asia.
+py-da	da	ARTICLE	Kom i gang med Python	Variabler, løkker og funktioner for nye programmører på dansk.
+ml-intro	en	VIDEO	Neural networks from scratch	Building a small neural network with backpropagation using only numpy.
+ml-transf	en	ARTICLE	The transformer architecture explained	Attention layers, positional encodings and why transformers replaced RNNs.
+ml-embed	en	ARTICLE	What are text embeddings	Turning sentences into vectors so similar meanings end up close together.
+ml-search	en	VIDEO	Semantic search with vector databases	Indexing embeddings and finding nearest neighbours for search queries.
+ml-bert	en	ARTICLE	Topic modelling with BERTopic	Clustering document embeddings into topics and labelling them with keywords.
+ml-kmeans	en	VIDEO	K-means clustering visualised	How centroids move until the clusters stop changing.
+ml-da	da	ARTICLE	Hvad er maskinlæring	En introduktion til hvordan computere lærer mønstre fra data.
+ml-da2	da	VIDEO	Sprogmodeller på dansk	Hvordan store sprogmodeller trænes og hvorfor dansk tekst er sjælden i træningsdata.
+bread-sour	en	VIDEO	Sourdough bread for beginners	Feeding a starter, stretch and folds and baking in a dutch oven.
+bread-ban	en	ARTICLE	Banana bread recipe	Ripe bananas, brown sugar and walnuts in a moist loaf.
+bread-focc	en	VIDEO	Easy focaccia at home	Olive oil, rosemary and a long cold rise for a bubbly crust.
+bread-rye	da	ARTICLE	Rugbrød med surdej	Opskrift på dansk rugbrød med kerner og surdej, bagt i form.
+bread-boller	da	VIDEO	Hjemmebagte boller til morgenmad	Bløde boller med gær der hæver natten over i køleskabet.
+cake-choc	en	ARTICLE	Chocolate cake without eggs	A vegan chocolate cake made with oil, vinegar and baking soda.
+coffee-v60	en	VIDEO	Pour over coffee with a V60	Grind size, water temperature and blooming for a clean cup.
+coffee-esp	en	ARTICLE	Dialling in espresso	Adjusting dose, yield and time to fix sour or bitter shots.
+coffee-da	da	ARTICLE	Den perfekte kop filterkaffe	Kværning, vandtemperatur og forhold mellem kaffe og vand.
+tea-green	en	ARTICLE	Brewing green tea properly	Lower water temperature and short steeping keep green tea from turning bitter.
+bike-gear	en	VIDEO	Indexing your rear derailleur	Adjusting cable tension so the gears shift cleanly.
+bike-tyre	en	ARTICLE	Fixing a puncture on the road	Tyre levers, patches and a mini pump to get home after a flat.
+bike-mtb	en	VIDEO	Mountain bike suspension setup	Setting sag and rebound on your fork and shock.
+bike-da	da	ARTICLE	Cykelpendling i København	Ruter, cykelslanger og tips til at cykle på arbejde hele året.
+bike-da2	da	VIDEO	Skift kæde på din cykel	Hvornår kæden er slidt og hvordan du skifter den med et kædeværktøj.
+run-train	en	ARTICLE	Training plan for your first marathon	Building weekly mileage, long runs and tapering before race day.
+run-shoe	en	VIDEO	Choosing running shoes	Cushioning, drop and fit for road and trail running.
+climate-ipcc	en	ARTICLE	Summary of the latest IPCC report	Warming trends, carbon budgets and what limiting warming to 1.5 degrees requires.
+climate-heat	en	VIDEO	How heat pumps work	Moving heat from outside air into a house using a refrigerant cycle.
+climate-solar	en	ARTICLE	Rooftop solar panels explained	Inverters, payback time and how much a home system produces.
+climate-wind	da	ARTICLE	Danmarks vindmøller til havs	Havvindmølleparker i Nordsøen og hvordan strømmen kommer i land.
+climate-da	da	VIDEO	Klimaforandringer forklaret enkelt	Drivhusgasser, temperaturstigning og hvad det betyder for Danmark.
+climate-ev	en	VIDEO	Are electric cars really greener	Battery production emissions compared with petrol cars over a lifetime.
+hist-viking	en	VIDEO	Viking ships and raids	How longships let Scandinavians raid and trade across Europe.
+hist-da	da	ARTICLE	Vikingetiden i Danmark	Jelling-stenene, Harald Blåtand og kristendommens indførelse.
+hist-rome	en	ARTICLE	Fall of the Western Roman Empire	Economic crisis, migrations and the end of Roman rule in the west.
+hist-ww2	en	VIDEO	Denmark during the Second World War	Occupation, the resistance and the rescue of Danish Jews in 1943.
+hist-da2	da	ARTICLE	Genforeningen i 1920	Afstemningen i Sønderjylland og grænsen mellem Danmark og Tyskland.
+hist-castle	en	ARTICLE	Medieval castle architecture	Moats, keeps and curtain walls designed for defence.
+foot-tact	en	VIDEO	Football tactics: the high press	How teams win the ball back near the opponent's goal.
+foot-da	da	ARTICLE	Superligaen sæsonoptakt	Holdenes transfers og forventninger til den nye sæson i dansk fodbold.
+foot-wc	en	ARTICLE	History of the World Cup	From Uruguay 1930 to the modern tournament with 48 teams.
+foot-gk	en	VIDEO	Goalkeeper training drills	Diving, positioning and distribution exercises for keepers.
+hand-da	da	VIDEO	Håndboldlandsholdets største sejre	De danske herrers VM-titler og de mest dramatiske kampe.
+chess-open	en	VIDEO	Chess openings for beginners	The Italian game, the London system and basic opening principles.
+chess-end	en	ARTICLE	Basic chess endgames	King and pawn endings, the opposition and checkmating with a rook.
+guitar-chord	en	VIDEO	First guitar chords	G, C, D and E minor and switching between them smoothly.
+guitar-blues	en	ARTICLE	Twelve bar blues on guitar	The chord progression and a minor pentatonic scale for soloing.
+piano-scale	en	VIDEO	Piano scales for beginners	Fingering for C major and practising hands together slowly.
+music-theory	en	ARTICLE	Music theory: intervals and triads	How major and minor chords are built from stacked thirds.
+music-da	da	VIDEO	Lær at spille ukulele	De første akkorder og en nem dansk sang til ukulele.
+garden-tom	en	VIDEO	Growing tomatoes in pots	Watering, feeding and pinching out side shoots for a big harvest.
+garden-comp	en	ARTICLE	How to start composting	Balancing green and brown waste so a compost heap breaks down quickly.
+garden-da	da	ARTICLE	Køkkenhave på altanen	Krydderurter og salat i krukker på en lille dansk altan.
+garden-bee	en	ARTICLE	Plants that help bees	Flowering plants that feed pollinators from spring to autumn.
+garden-lawn	en	VIDEO	Lawn care in spring	Scarifying, aerating and overseeding a tired lawn.
+house-plant	en	ARTICLE	Keeping houseplants alive	Light, watering and repotting for common indoor plants.
+fin-index	en	ARTICLE	Index funds explained	Low-cost funds that track the whole market instead of picking stocks.
+fin-budget	en	VIDEO	Making a monthly budget	Tracking spending and setting money aside for savings.
+fin-da	da	ARTICLE	Aktiesparekonto for begyndere	Hvordan aktiesparekontoen beskattes og hvilke investeringer den kan rumme.
+fin-da2	da	VIDEO	Sådan sparer du op til en bolig	Udbetaling, realkreditlån og hvor meget du kan låne.
+fin-tax	en	ARTICLE	Compound interest and long-term saving	Why starting early matters when returns grow on returns.
+fin-crypto	en	VIDEO	What is a blockchain	Blocks, hashes and consensus in plain language.
+travel-cph	en	ARTICLE	Three days in Copenhagen	Nyhavn, Tivoli and cycling around the harbour.
+travel-japan	en	VIDEO	First trip to Japan	Rail passes, temples in Kyoto and eating in Tokyo.
+travel-da	da	ARTICLE	Vandreture i Rold Skov	Ruter, kilder og overnatning i Danmarks største skov.
+travel-norway	en	VIDEO	Driving the Norwegian fjords	Ferries, mountain passes and where to stop for the views.
+travel-pack	en	ARTICLE	Packing light for long trips	One bag travel with a capsule wardrobe.
+space-mars	en	VIDEO	How rovers land on Mars	Heat shields, parachutes and the sky crane.
+space-jwst	en	ARTICLE	What the James Webb telescope sees	Infrared images of early galaxies and exoplanet atmospheres.
+space-da	da	ARTICLE	Danske astronauter i rummet	Andreas Mogensen og hans missioner til den internationale rumstation.
+space-black	en	VIDEO	Black holes explained	Event horizons, spaghettification and how black holes are photographed.
+health-sleep	en	ARTICLE	Why sleep matters	Sleep cycles, memory and what happens after a night without sleep.
+health-run	en	VIDEO	Stretching after a run	Simple stretches for calves, hamstrings and hips.
+health-da	da	ARTICLE	Sund kost i hverdagen	De officielle kostråd og hvordan du spiser flere grøntsager.
+health-med	en	VIDEO	Meditation for beginners	Breathing exercises and how to start with five minutes a day.
+health-back	en	ARTICLE	Exercises for lower back pain	Core strength and mobility work for desk workers.
+web-css	en	ARTICLE	CSS grid layout guide	Rows, columns and areas for responsive page layouts.
+web-react	en	VIDEO	React hooks explained	useState, useEffect and writing your own hooks.
+web-ts	en	ARTICLE	TypeScript generics	Writing reusable functions and types with type parameters.
+web-a11y	en	ARTICLE	Web accessibility basics	Semantic HTML, alt text and keyboard navigation.
+web-da	da	VIDEO	Lav din første hjemmeside	HTML og CSS fra bunden med et lille dansk eksempel.
+db-index	en	ARTICLE	How database indexes work	B-trees and why an index makes lookups fast but writes slower.
+db-pg	en	VIDEO	PostgreSQL for beginners	Tables, joins and transactions in Postgres.
+db-sqlite	en	ARTICLE	When to use SQLite	An embedded database for apps, tests and small websites.
+sec-crypto	en	ARTICLE	Envelope encryption explained	Data keys wrapped by a key encryption key in a cloud key service.
+sec-pass	en	VIDEO	How password managers keep secrets	Master passwords, key derivation and encrypted vaults.
+sec-gdpr	en	ARTICLE	GDPR for developers	Lawful basis, data minimisation and the right to erasure.
+sec-da	da	ARTICLE	Persondataloven og GDPR	Hvad danske virksomheder skal gøre for at beskytte persondata.
+photo-exp	en	VIDEO	Understanding exposure in photography	Aperture, shutter speed and ISO and how they trade off.
+photo-street	en	ARTICLE	Street photography tips	Shooting candid scenes and composing with light and shadow.
+photo-da	da	VIDEO	Fotografér nordlys	Kameraindstillinger og hvor i Danmark du kan se nordlyset.
+film-nolan	en	ARTICLE	Christopher Nolan's use of time	Non-linear storytelling in Memento, Inception and Tenet.
+film-da	da	VIDEO	Dogme 95 forklaret	Lars von Trier, Thomas Vinterberg og reglerne for den danske filmbevægelse.
+book-scifi	en	ARTICLE	Classic science fiction novels	Dune, Foundation and The Left Hand of Darkness.
+cook-curry	en	VIDEO	Chicken curry from scratch	Toasting spices, onions and tomatoes for a rich sauce.
+cook-pasta	en	ARTICLE	Fresh pasta by hand	Flour, eggs and rolling thin sheets without a machine.
+cook-da	da	VIDEO	Frikadeller som hos mormor	Den klassiske danske opskrift med svinekød og løg.
+cook-ferment	en	ARTICLE	Fermenting vegetables at home	Sauerkraut and kimchi with salt and time.
+lang-danish	en	VIDEO	Danish pronunciation for beginners	The soft d, the glottal stop and vowels that English doesn't have.
+lang-spanish	en	ARTICLE	Learning Spanish verbs	Present tense conjugation of regular and common irregular verbs.

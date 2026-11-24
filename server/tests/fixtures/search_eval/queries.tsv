@@ -1,0 +1,32 @@
+# BAC-56 R-21: synthetic labelled queries, written by hand. Relevant keys from items.tsv.
+# query	lang	relevant keys (comma-separated, best first is not implied)
+rust borrow checker	en	rust-own,rust-life,rust-da
+memory safety without garbage collection	en	rust-own,rust-da,cpp-mem
+removing corrosion from metal	en	rust-metal,rust-car
+async programming	en	rust-async,py-async,go-conc
+python snake as a pet	en	py-snake,py-snake2
+python data analysis	en	py-pandas,py-types
+how do vector embeddings work	en	ml-embed,ml-search,ml-transf
+grouping documents into topics	en	ml-bert,ml-kmeans
+maskinlæring for begyndere	da	ml-da,ml-intro,ml-da2
+baking bread with a sourdough starter	en	bread-sour,bread-rye
+dansk rugbrød opskrift	da	bread-rye
+how to make good coffee	en	coffee-v60,coffee-esp,coffee-da
+bike gears not shifting	en	bike-gear,bike-da2
+flat tyre repair	en	bike-tyre
+cykel til arbejde	da	bike-da,bike-da2
+renewable energy at home	en	climate-solar,climate-heat
+vindenergi i Danmark	da	climate-wind,climate-da
+global warming report	en	climate-ipcc,climate-da
+vikings in Denmark	en	hist-viking,hist-da
+Danish history in the 20th century	en	hist-ww2,hist-da2
+dansk fodbold	da	foot-da,hand-da
+learning to play guitar	en	guitar-chord,guitar-blues
+growing vegetables	en	garden-tom,garden-da,garden-comp
+investing for beginners	en	fin-index,fin-da,fin-tax
+billig rejse til Japan	da	travel-japan
+landing on Mars	en	space-mars
+sove bedre	da	health-sleep,health-med
+encrypting user data with cloud keys	en	sec-crypto,sec-pass
+databeskyttelse og persondata	da	sec-da,sec-gdpr
+traditional Danish food	en	cook-da,bread-rye,bread-boller

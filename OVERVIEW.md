@@ -23,7 +23,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/project/` | Project proposal and research themes 1–6. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
-| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/`, `BAC-33-sync-endpoints/`, `BAC-41-browse-endpoints/`, `BAC-43-delete-endpoints/`, `BAC-44-data-export/`, `BAC-45-chunking-and-embeddings/` and `BAC-47-cloud-kms-backend/`. |
+| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/`, `BAC-33-sync-endpoints/`, `BAC-41-browse-endpoints/`, `BAC-43-delete-endpoints/`, `BAC-44-data-export/`, `BAC-45-chunking-and-embeddings/`, `BAC-47-cloud-kms-backend/`, `BAC-49-webpage-capture/` and `BAC-56-semantic-hybrid-search/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
 | `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 and cycle 5 .docx + PDF). |
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema and CRC cards; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
@@ -67,7 +67,9 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
   - The report and the privacy text (BAC-30) must say deleted items stay in the database backups for up to 7 days.
   - The dashboard item list needs BAC-41 (`GET /v1/items`).
 
-- BAC-56 (search), from BAC-45:
-  - Embed search text with `embed_query`, which adds the `query: ` prefix.
-  - Binarize queries with the same centre vector as the stored chunks.
-  - Measure recall on realistic data, probably keeping more than 50 Hamming candidates.
+- BAC-55 (keyword search), from BAC-56 (semantic search is in place; `KEYWORD` and `HYBRID` answer `422` until then):
+  - Implement `keyword_rank` against the ranker interface in `server/app/services/search_service.py` (BAC-56 R-12).
+  - Switch `KEYWORD` and `HYBRID` on in `RANKERS` (`HYBRID` = `fuse_rrf([keyword_rank, semantic_rank])`), drop the `422` notes in `openapi.yaml`, and run the BAC-56 tests marked "after BAC-55".
+  - Run `server/scripts/eval_search.py` for all three modes and add the numbers to BAC-56 `validation.md` §4 (FR-5).
+- BAC-56 (search): manual check M5 in `validation.md` §3 on the deployed service (M1–M4 passed 2026-11-24).
+- BAC-76: semantic search misses 500 ms at 25 000 chunks (per-user cache of the bits or one encrypted blob per user).
