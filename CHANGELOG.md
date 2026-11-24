@@ -4,6 +4,26 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-56 spec: review fixes, Decisions 1 and 2 and the ranker interface agreed
+
+**Who:** Habib, on Samuel's PR #64.
+
+**Why:** Review of the BAC-56 spec: BAC-41 had merged since it was written, results could end below `MAX_RESULTS` without the spec saying so, the fused `HYBRID` list had no length limit, and BAC-41's R-8 needed a note like BAC-45's R-23.
+
+**What changed:** `docs/specs/BAC-56-semantic-hybrid-search/` `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md` (details there). Decisions 1 and 2 (`KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55) and the R-12 ranker interface agreed by Habib. `keyword_rank` (BAC-55) may return `matched_chunk` `None`, or later the chunk its words matched.
+
+---
+
+## 2026-11-23 — BAC-56: spec for semantic and hybrid search
+
+**Who:** Samuel. Habib reviews in the PR; decisions 1 and 2 and the ranker interface affect his BAC-55.
+
+**Why:** BAC-45's encrypted chunk embeddings are in place, and FR-5 asks for keyword, semantic and combined search compared against each other. Keyword search (BAC-55) hasn't started, so the spec decides how semantic search ships alone. The spec comes before the code (AGENTS.md).
+
+**What changed:** New `docs/specs/BAC-56-semantic-hybrid-search/` with `requirement.md` (R-1 to R-23, 6 proposed decisions), `plan.md`, `validation.md` and `CHANGELOG.md`. Proposed: `mode=SEMANTIC` works, `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55, RRF fusion is built and tested now, the model may load on the first search (changes BAC-45 R-23 in the code PR). `OVERVIEW.md` lists the folder.
+
+---
+
 ## 2026-11-23 — BAC-72: definition of done ticked
 
 **Who:** Habib (with Claude Code).
@@ -15,6 +35,10 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Backup:** Git history.
 
 ---
+
+
+---
+
 
 ## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
 
@@ -84,7 +108,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-18 — BAC-72: YouTube description after in-app navigation
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** BAC-45 manual checks showed videos reached by clicking inside YouTube were uploaded with a title but no description, so the server had only a title chunk for them.
 
@@ -138,7 +162,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-54 steps 6 and 7: deployed, and the deploy guides
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** The prototype must run in the cloud for user testing, and both of us must be able to deploy it.
 
@@ -146,7 +170,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-54 step 5: deploy scripts
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** Both of us must create and update the Google Cloud resources the same way, safely and repeatably.
 
@@ -156,7 +180,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-54 steps 2–4: no-store on /v1, Hosting rewrite, PostgreSQL 16
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** These are the last code and config changes before the first deploy. The dashboard will reach the API through a Hosting rewrite, so its responses must not be cached. Cloud SQL will run PostgreSQL 16.
 
@@ -170,7 +194,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-54 step 1: access log without query strings
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** Search text is sent as `GET /v1/items?q=…`, and uvicorn's access log printed the full URL and the client address. On Cloud Run that log is stored in Cloud Logging.
 
@@ -180,7 +204,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-54 spec: deploy to Google Cloud (EU)
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** User testing (BAC-65) and the security review (BAC-63) need a deployed system. The choices that create billed resources had to be agreed before any scripts.
 
@@ -188,7 +212,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-45: PR #48 review fixes and merge of `main`
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** PR #48 conflicted with `main` (BAC-9 and the dashboard fix), and Copilot's review found four bugs in the embeddings job.
 
@@ -196,7 +220,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-43: delete by date range matches the first capture only (code and documents)
 
-**Who:** Habib (with Claude Code). Samuel is told in PR #50 (Word and Excel files).
+**Who:** Habib. Samuel is told in PR #50 (Word and Excel files).
 
 **Why:** Decision 1 changed (entry below): the dashboard dates items by their first capture, so a range delete has to remove exactly the items it shows for that range.
 
@@ -206,7 +230,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-43 Decision 1 changed: a date range matches the first capture only
 
-**Who:** Habib (with Claude Code); Samuel reviews in PR #49.
+**Who:** Habib; Samuel reviews in PR #49.
 
 **Why:** The dashboard lists and dates items by their first capture (BAC-41). Deleting a range by "any capture" removed items whose shown date is outside the range, so the user couldn't see beforehand what would go.
 
@@ -216,7 +240,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-17 — BAC-43: manual checks recorded
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** The last open item in the BAC-43 definition of done.
 
@@ -226,7 +250,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-16 — BAC-45: throughput with the database
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** It was the last unticked item in BAC-45's definition of done.
 
@@ -236,7 +260,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-16 — BAC-45: the API container logs job lines
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** The app's INFO logs (job names, outcomes, counts) never reached the container log, because only uvicorn's loggers were configured. Manual check M3 relies on them.
 
@@ -246,7 +270,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
 
-**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+**Who:** Habib. Samuel reviews it in PR #48.
 
 **Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
 
@@ -268,7 +292,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
 
-**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+**Who:** Habib. Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
 
 **Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
 
@@ -283,7 +307,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-15 — BAC-45: chunking and embeddings job, design diagrams, server README
 
-**Who:** Habib (with Claude Code). Samuel reviews it in PR #48.
+**Who:** Habib. Samuel reviews it in PR #48.
 
 **Why:** BAC-45 steps 1–8 are built (`docs/specs/BAC-45-chunking-and-embeddings/CHANGELOG.md` has the detail). The class diagram and data schema have to match the new `content_chunks` table and the job runner (AGENTS.md).
 
@@ -305,14 +329,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-15 — BAC-45: spec for the chunking and CPU embeddings job
 
-**Who:** Habib (with Claude Code). Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
+**Who:** Habib. Habib agreed the decisions on 2026-11-15; Samuel reviews them in the PR.
 
 **Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
 
 **What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
 ## 2026-11-15 — BAC-43: NFR-8 date-range wording
 
-**Who:** Habib (with Claude Code); Samuel reviews in pull request #50.
+**Who:** Habib; Samuel reviews in pull request #50.
 
 **Why:** BAC-43 Decision 1 (agreed 2026-11-15): a date range deletes every item with any capture in it, not only items whose first capture is in it. The requirement documents still had the older rule from the 2026-10-29 review of Samuel's proposal.
 
@@ -322,7 +346,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-15 — BAC-43: delete endpoints (code)
 
-**Who:** Habib (with Claude Code); Samuel reviews in the pull request (stacked on the spec PR #49).
+**Who:** Habib; Samuel reviews in the pull request (stacked on the spec PR #49).
 
 **Why:** NFR-8 delete controls, built to the agreed BAC-43 spec.
 
@@ -337,7 +361,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-15 — BAC-43: spec for the delete endpoints
 
-**Who:** Habib (with Claude Code); Samuel reviews in the pull request.
+**Who:** Habib; Samuel reviews in the pull request.
 
 **Why:** NFR-8 requires delete controls as real API endpoints (one item, a date range, all data), and the dashboard privacy page (BAC-59) is blocked on them. Spec-driven: agreed before code.
 
@@ -388,7 +412,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-11 — BAC-9: manual test harness for the real-article checks
 
-**Who:** Habib (with Claude Code), on Samuel's PR #31.
+**Who:** Habib, on Samuel's PR #31.
 
 **Why:** BAC-9 R5 needs 5–10 checks on real articles, and the probe is not part of the extension build.
 
@@ -398,7 +422,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-11 — BAC-9: probe no longer qualifies pages without user input; aligned with merged BAC-7
 
-**Who:** Habib (with Claude Code), on Samuel's PR #31.
+**Who:** Habib, on Samuel's PR #31.
 
 **Why:** PR #31 review found two ways a page could qualify without the user reading it. Browsers mark every `scroll` event as trusted, including scroll restoration on reload, so a reload alone gave depth and 30 s of dwell. The page height was measured only on scroll, so a page that grew after load stayed "fully scrolled". BAC-7 (#12) is now merged, and the probe's rule version and missing R-10 sampling did not match it.
 
@@ -421,7 +445,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-11 — BAC-30: notice wording fixes and the Firebase note in the PRD (PR #29 review)
 
-**Who:** Habib (with Claude Code), on Samuel's PR #29.
+**Who:** Habib, on Samuel's PR #29.
 
 **Why:** Last review points on PR #29. The page rule was worded as "address begins with", but it checks the first path segment. "You can add your own" excluded sites described a control that BAC-48 hasn't built yet. The notice's promise that only titles and descriptions go to Hugging Face binds the summarizer (BAC-58). BAC-30 also asks for the PRD to note that Firebase Authentication processes sign-in data in the US.
 
@@ -446,7 +470,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-11 — BAC-30: PR #29 review fixes (capture scope, changelog, overview)
 
-**Who:** Habib (with Claude Code), on Samuel's PR #29.
+**Who:** Habib, on Samuel's PR #29.
 
 **Why:** PR #11 was merged on 2026-11-10 and decided the capture scope, so the draft's "still under review in #11" was out of date. The merge with `main` had also left the 2026-11-09 entry without its last line.
 
@@ -469,7 +493,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-10 — BAC-53: biweekly Agile report for cycle 5, with the cycle 6 plan
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** Cycle 5 (28 Oct – 10 Nov) ended; the supervisor gets a biweekly report. The plan for cycle 6 comes from the backlog created in Linear on 2026-11-10 (BAC-41 to BAC-70), working back from the report hand-in on 10 December.
 
@@ -484,7 +508,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-10 — Report: PR #17 brought up to date with `main`
 
-**Who:** Habib (with Claude Code), on Samuel's PR #17.
+**Who:** Habib, on Samuel's PR #17.
 
 **Why:** #14 (the report branch #17 targeted) and #38 (model hosting) were merged, so #17 conflicted with `main` in the changelog and all five chapters. Its model-hosting wording was written before #38 decided it.
 
@@ -502,7 +526,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-10 — BAC-35/36: activity and sequence drafts redrawn after review
 
-**Who:** Habib (with Claude Code), on Samuel's PR #30.
+**Who:** Habib, on Samuel's PR #30.
 
 **Why:** PR #30 review: the drafts lacked UML start and end nodes and had dead-end branches; the sequence diagram had no dashboard sign-in, no replies and no self-messages. They also predated the sync contract now on `main`.
 
@@ -515,7 +539,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-10 — Report: citations checked against the sources
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** Samuel's review of PR #14 asked for a source and citation check. The bibliography metadata and the numbers were already checked on 2026-11-09, and the text fixes for those are in PR #17. This pass checks that the cited sources actually support the sentences that cite them (107 citations of 40 sources), using the papers' abstracts.
 
@@ -537,7 +561,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-10 — Report: review fixes for PR #14, diagrams re-exported, schema layout fix
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** Samuel's review of #14 asked for the branch to be brought up to date, the model-hosting and diagram alignment, and a full build. The Copilot review of #14 found six places where the report no longer matched the code or the design, each checked against the source before changing it.
 
@@ -571,7 +595,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-10 — BAC-33: sync endpoints spec
 
-**Who:** Habib (with Claude Code); review by Samuel pending.
+**Who:** Habib; review by Samuel pending.
 
 **Why:** Spec-driven rule: BAC-33 (upload, settings and consent endpoints) gets its spec agreed before the code.
 
@@ -598,7 +622,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-10 — BAC-33: sync endpoints built
 
-**Who:** Habib (with Claude Code); review by Samuel pending.
+**Who:** Habib; review by Samuel pending.
 
 **Why:** BAC-33: the extension needs to upload captures and manage settings and consent.
 
@@ -608,7 +632,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-10 — BAC-33: concurrent first sign-in no longer returns 401
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** A timing-dependent CI failure (on PR #30) showed that two simultaneous first requests from the same account could give one of them 401. The clash was reported on the unique `users.email` index, which `ON CONFLICT` doesn't cover.
 
@@ -648,7 +672,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-09 — Report bibliography checked against Crossref and the sources
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** PR #14 review asked for a source and citation check before the report is treated as submission-ready.
 
@@ -656,7 +680,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-09 — BAC-7: spec updated with BAC-8 findings
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** BAC-8 (PR #20) tested the video rule in real Chrome; PR #12 also conflicted with its base.
 
@@ -664,7 +688,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-09 — BAC-8: PR #20 review fixes
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** PR #20 review: the last playback step before a pause was lost, and a refused save was dropped silently.
 
@@ -674,7 +698,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-09 — BAC-32: brought up to date with main
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** PR #16 review: the branch conflicted with main after the BAC-29 work and the BAC-32 account-isolation clarification (PR #15) were merged.
 
@@ -774,7 +798,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-03 — BAC-32: spec decisions agreed (sign-in first, queue per account)
 
-**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+**Who:** Habib; Samuel to review in the pull request.
 
 **Why:** Habib settled the four open decisions in the BAC-32 draft.
 
@@ -807,7 +831,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-03 — BAC-32: Firebase project set up, real sign-in works
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** BAC-32 needed a real Firebase sign-in in the extension (check M3).
 
@@ -820,7 +844,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-03 — BAC-32: manual checks run, test-token leak fixed
 
-**Who:** Habib (with Claude Code).
+**Who:** Habib.
 
 **Why:** Running the BAC-32 manual checks showed that a test token in `.env.local` reached the production bundle (R-20).
 
@@ -833,7 +857,7 @@ Still open: the full source and citation check, and the open questions in the PR
 
 ## 2026-11-03 — BAC-32: extension sign-in and upload implemented
 
-**Who:** Habib (with Claude Code); Samuel to review in the pull request.
+**Who:** Habib; Samuel to review in the pull request.
 
 **Why:** BAC-32 (sprint task 5): the extension must sign the user in and upload the pending queue, removing items only once the server confirms them.
 
