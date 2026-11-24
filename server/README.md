@@ -4,7 +4,7 @@ The API and background jobs: receives uploads from the extension, stores them en
 
 **Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on Google Cloud, operated under our own account (planned, not yet deployed), and BERTopic (k-means as baseline). NFR-6: captured content is never sent to a third-party AI service; the model runs under our control on our cloud boundary.
 
-Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints below (BAC-33), and the chunking and embeddings job (BAC-45).
+Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33) and the account endpoints (BAC-42) below, and the chunking and embeddings job (BAC-45).
 
 ## Sync endpoints (BAC-33)
 
@@ -20,11 +20,22 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 - **Errors** (`app/problems.py`) are `application/problem+json` with the contract's `code`. Validation errors give the location, never the value; unexpected errors are logged by type and route only (NFR-6). Bodies over 5 MB get 413.
 - **Rules without I/O** live in `app/sync/` (URL normalization, exclusion, checks, defaults) and are unit-tested; a test makes sure that folder never imports the database or web framework.
 
+Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `TOPICTRAIL_IDENTITY_PEPPER` (BAC-42), and the key backend (see *Encryption*): `TOPICTRAIL_KEK_BACKEND` (`local`, the default, or `gcp-kms`), `TOPICTRAIL_KMS_KEY_RING` for `gcp-kms`, and `TOPICTRAIL_LOCAL_KEK_DIR` for `local` (default `.keys`; synthetic data only).
+
+## Account endpoints (BAC-42)
+
+`GET /v1/me` and `DELETE /v1/account`, as in the contract. Spec: `docs/specs/BAC-42-account-endpoints/`.
+
+- **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401, and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
+- **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. Until BAC-54 schedules it, run it by hand.
+- **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h.
+- **Firebase calls** live only in `app/firebase_accounts.py`; tests replace it with a fake (`tests/conftest.py`).
+
 ## Browse endpoints (BAC-41)
 
 `GET /v1/items` (the caller's items, newest first by first capture, a page at a time) and `GET /v1/items/{itemId}` (one item with its description), as in the contract. Routes in `app/api/browse_routes.py`, rules in `app/services/search_service.py`, the page cursor in `app/browse_cursor.py`. Spec: `docs/specs/BAC-41-browse-endpoints/`.
 
-- **Filters:** `from`/`to` match the first capture (`capturedAt`) only, half-open `[from, to)`, the same rule as deleting a range; `contentType`; `limit` 1 to 100 (default 25). `q` and `topicId` answer `422` until search (BAC-55) and topics (BAC-57) exist.
+- **Filters:** `from`/`to` match the first capture (`capturedAt`) only, half-open `[from, to)`, the same rule as deleting a range; `contentType`; `limit` 1 to 100 (default 25). `topicId` answers `422` until topics (BAC-57) exist. `q` searches (BAC-56, below).
 - **Paging:** follow `nextCursor` until it is `null`. Ordered by `captured_at` then `id`, served by the index from migration `005`.
 - **Decryption:** the user's key is opened once per request, and only if there is a row to decrypt. A row that fails to decrypt answers `500` and logs only its item ID. Another user's item ID answers `404`, the same as an unknown one.
 
@@ -34,7 +45,24 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?limit=5&c
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items/<id>"
 ```
 
-Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, and the key backend (see *Encryption*): `TOPICTRAIL_KEK_BACKEND` (`local`, the default, or `gcp-kms`), `TOPICTRAIL_KMS_KEY_RING` for `gcp-kms`, and `TOPICTRAIL_LOCAL_KEK_DIR` for `local` (default `.keys`; synthetic data only).
+## Semantic search (BAC-56)
+
+`GET /v1/items?q=…&mode=SEMANTIC` returns the caller's items ranked by meaning, each with a `score` and the `matchedChunk` (position, title or description, a snippet of at most 300 characters). `KEYWORD`, `HYBRID` and a search without `mode` answer `422` until keyword search (BAC-55) lands. Spec: `docs/specs/BAC-56-semantic-hybrid-search/`.
+
+- **How it ranks** (`semantic_rank` in `app/services/search_service.py`): the query is embedded in this process with `embed_query` and binarized with the model's centre vector. Step 1 decrypts the 1-bit copy of every current chunk of the caller's items that pass the filters and keeps the `K` nearest by Hamming distance. Step 2 decrypts those chunks' float embeddings and scores them by cosine. An item scores its best chunk. Only chunks of the running model version are searched, so items appear once their embedding job has run.
+- **Paging:** at most 100 results. Each page re-runs the search; the cursor (`s1.…`) holds only the offset. A list cursor with `q`, or a search cursor without `q`, is `422`.
+- **Modes:** every mode goes through `search_service.search`, which builds the candidates, pages and decrypts the same way, so only the ranker differs (`RANKERS`). Reciprocal Rank Fusion (`app/search/rank.py: fuse_rrf`) is ready for `HYBRID`. BAC-55 adds `keyword_rank` and switches `KEYWORD` and `HYBRID` on in `RANKERS`.
+- **Model loading:** the first semantic search loads the model if no embedding job has yet. List requests and `/health` never do. If the model can't be loaded, search answers `503 UNAVAILABLE` and listing still works.
+- **Privacy:** the query text and vector are never logged, stored or sent anywhere; the access log drops the query string (BAC-54). Chunk text is decrypted only for the items on the returned page. The pure ranking helpers in `app/search/` import no database, network or model library (a test checks this).
+- **Measuring:** `scripts/eval_search.py` runs every available mode on the labelled set in `tests/fixtures/search_eval/` and prints recall@10, MRR and nDCG@10 (FR-5). `scripts/bench_search.py` measures the two-step search's recall against a full float search and its latency for several `K` and corpus sizes. Both need `BAC28_TEST_DATABASE_URL` and `TOPICTRAIL_MODEL_DIR` (or `--fake` for a smoke run).
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?q=rust%20ownership&mode=SEMANTIC&limit=10"
+```
+
+| Variable | Meaning |
+|---|---|
+| `TOPICTRAIL_SEARCH_CANDIDATES` | `K`: chunks the Hamming step keeps for the cosine step (default 400) |
 
 ## Chunks and embeddings (BAC-45)
 
@@ -63,9 +91,9 @@ To run the real-model tests outside Docker, download the files once with `python
 
 ## Firebase token verification (BAC-31 candidate)
 
-Protected FastAPI routes can use `app.auth.require_firebase_identity` to verify a Firebase ID token with the Firebase Admin SDK. Set `FIREBASE_PROJECT_ID` to the intended Firebase project ID and provide Google Application Default Credentials through the runtime; no credential file belongs in this repository. The Admin SDK checks the token against that project and checks revocation. Missing project configuration or unavailable verification service fails closed.
+Protected FastAPI routes can use `app.auth.require_firebase_identity` to verify a Firebase ID token with the Firebase Admin SDK. Set `FIREBASE_PROJECT_ID` to the intended Firebase project ID and provide Google Application Default Credentials through the runtime; no credential file belongs in this repository. The Admin SDK checks the token against that project and checks revocation. Missing project configuration or unavailable verification service fails closed. Locally, with ADC from `gcloud auth application-default login`, also set `GOOGLE_CLOUD_QUOTA_PROJECT=topictrail`: the revocation check calls the Identity Toolkit API, which refuses user credentials without a quota project, and every request then gets `503`. The same applies to `python -m app.reconcile`, which deletes Firebase accounts.
 
-The dependency returns the verified Firebase `uid` and `iss`; a request body cannot select its identity. The BAC-33 routes use it; creating the `users` row and key on the first verified request is BAC-33's `app/accounts.py`. Deletion coordination is not built yet. Do not use real user data.
+The dependency returns the verified Firebase `uid` and `iss`; a request body cannot select its identity. The BAC-33 routes use it; creating the `users` row and key on the first verified request is BAC-33's `app/accounts.py`. Account deletion is BAC-42's `DELETE /v1/account` (above). Do not use real user data.
 
 ## Encryption
 

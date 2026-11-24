@@ -198,7 +198,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
   <h2>Follow one video through the system</h2>
   <ol class="journey">
     <li style="--c:var(--ext)"><span class="who">ContentCaptureScript → ConsentManager, ExtensionStorage</span><h3>Check before capturing</h3><p>You open a video. <code>isCaptureAllowed(url)</code> first asks: did the user opt in to this content type, is the site excluded, is tracking paused? If any answer is no, nothing is captured.</p></li>
-    <li style="--c:var(--ext)"><span class="who">EngagementDetector</span><h3>Was it worth keeping?</h3><p>The script sends a signal with seconds watched and length. The detector computes the watch ratio and keeps the item only if it reaches the threshold (0.1 by default).</p></li>
+    <li style="--c:var(--ext)"><span class="who">EngagementDetector</span><h3>Was it worth keeping?</h3><p>The script sends a signal with seconds watched and length. The detector computes the watch ratio and keeps the item only if it reaches the threshold (0.1 by default). For a web page the signal is active reading time and scroll depth instead: the page is kept once it has at least 30 s of active dwell and 25 % scroll depth.</p></li>
     <li style="--c:var(--ext)"><span class="who">ExtensionStorage</span><h3>Wait locally</h3><p>Engaged items sit in a pending list in the browser, together with a cached copy of the user's settings, until the next sync.</p></li>
     <li style="--c:var(--srv)"><span class="who">SyncClient → SyncService</span><h3>Upload over HTTPS</h3><p>The SyncClient sends pending items and consent to the server and fetches the latest settings. SyncService saves each item as a ContentItem and stores the consent as a ConsentRecord. Every request carries the OAuth login token.</p></li>
     <li style="--c:var(--srv)"><span class="who">SearchService · Summarizer · PrivacyService</span><h3>The server does the heavy work</h3><p>Background jobs split each item into chunks, compute an embedding for each chunk (for semantic search), group items into topics, and generate summaries with an AI model on a managed Hugging Face inference endpoint under our own account (planned).</p></li>
@@ -244,7 +244,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
       <dt>BrowserExtension</dt><dd>The main class. Pause/resume, sign-in, the "tracking is on" indicator.</dd>
       <dt>ConsentManager</dt><dd>Opt-in popup; remembers which content types are allowed.</dd>
       <dt>ContentCaptureScript</dt><dd>Runs on the page, measures watch time, extracts text.</dd>
-      <dt>EngagementDetector</dt><dd>Applies the watch-ratio threshold.</dd>
+      <dt>EngagementDetector</dt><dd>Applies the watch-ratio threshold to videos and the dwell-and-scroll rule to articles.</dd>
       <dt>ExtensionStorage</dt><dd>Pending items and cached settings.</dd>
       <dt>SyncClient</dt><dd>The messenger to the server.</dd>
     </dl></div>
