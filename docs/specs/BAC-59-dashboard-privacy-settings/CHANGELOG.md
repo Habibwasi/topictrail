@@ -1,5 +1,28 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Deployed; all manual checks passed
+
+**Who:** Habib.
+
+**Why:** PR #68 merged on 2026-11-24. The remaining manual checks were run against production, because the code was deployed before they were finished.
+
+**What changed:**
+- Deployed from `main` at `967b823`: API revision `topictrail-api-00004-qw6` (migrations ran first; `/v1` 404 and 401 checks passed), dashboard on Firebase Hosting (bundle `index-Dj3Xj45l.js`), and a production extension build loaded unpacked (`extension/.output/chrome-mv3`, version 0.0.0, API `https://topictrail.web.app`).
+- Manual checks in production, on Habib's main account with real data (he chose that knowing M7 and M9 delete for good). Database checks replaced by the server's responses, the dashboard and the Network tab, since Cloud SQL isn't readable from the test machine:
+  - **M3 passed:** withdrawal showed "Consent withdrawn. Tracking is paused." and no active consent.
+  - **M4 passed:** with the extension's service worker offline, a YouTube video was captured and queued; every sync attempt stopped at the failing `GET /v1/consent`. After the withdrawal in the dashboard and back online, the service worker sent exactly one request, `GET /v1/consent` → `200`, with no `POST /v1/consent` and no `POST /v1/sync/items`; the popup showed the consent screen and an empty queue. A YouTube tab opened before the extension was reloaded captured nothing until it was reloaded too.
+  - **M7 passed:** "Deleted 2 items."; the dialog explained the first-capture rule; settings and the list were reloaded.
+  - **M8 passed:** `DELETE /v1/items/{id}` → `204`, then the list reloaded.
+  - **M9 passed:** the button stayed disabled until `DELETE` was typed exactly (`delete` didn't enable it); "Deleted 3 items."; excluded sites and consent were still there after a reload.
+  - **M10 passed:** with the dashboard offline, adding a site showed only "Could not reach the API server."
+  - **M11 passed, another way:** signing out in one tab signs every tab out at once (Firebase shares the session), so no page acts with an ended session. The `401` message is covered by the automated tests.
+  - **M12 to M15 passed:** the disabled export and delete-account buttons show their reason and a screen reader reads it; only same-origin `/v1` requests, none to `/v1/export` or `/v1/account`, no title or captured URL in any payload; nothing sensitive in the console; a second Google account lands on the library with none of the first account's settings or consent.
+- With M1, M5 and M6 from the local run, every manual check that remains after Decision 12 has passed (M2, M16 to M18 were removed).
+- Not explained: in the local run the popup reported two test items as uploaded while the local API received nothing. It didn't recur in production. A second copy of the extension with the same ID in another Chrome profile is the likely cause, but this was not confirmed.
+- `validation.md`: definition of done ticked.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Decision 12: no pause or resume in the dashboard
 
 **Who:** Habib.
