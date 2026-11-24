@@ -1,5 +1,15 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — R-29: the error code Firebase really returns for a deleted account
+
+**Who:** Samuel.
+
+**Why:** A re-check of #82 against the installed `@firebase/auth` found that a refresh for a deleted user fails with `auth/user-token-expired`, not `auth/user-not-found` (the token endpoint maps `USER_NOT_FOUND` to `user-token-expired`), and that the SDK signs out before the error arrives. The previous R-29 change would never have matched, and M24 would end on the plain signed-out screen.
+
+**What changed:** `requirement.md` R-29: `user-token-expired`, `user-disabled` and `user-not-found` on refresh all mean deleted; the result reaches `App` for the dialog's account even when Firebase already signed out, and the notice is shown without a second sign-out. `plan.md` step 10 and `validation.md` (R-29 row, M24) follow.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — R-29: a retry after a lost `202` (code review of #82)
 
 **Who:** Samuel.
