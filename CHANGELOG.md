@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-24 — BAC-60: dashboard search code
+
+**Who:** Samuel.
+
+**Why:** BAC-60 (spec in PR #76): a signed-in user can search their library by meaning in the dashboard. This is the search half of the end-of-sprint demo (BAC-34).
+
+**What changed:**
+- `dashboard/`: search form above the library list (search on submit), `GET /v1/items?q=…&mode=SEMANTIC&limit=25` with "Load more", the matched passage under each result, loading, slow-first-search, empty and error states. Delete from results re-runs the search. The search text stays in component state only.
+- `dashboard/src/items.ts`: the item check is shared with the search response check.
+- `dashboard/README.md`: search section.
+- The feature's own `CHANGELOG.md` entry is added once the spec (PR #76) has merged.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-59: dashboard privacy settings code, with the extension changes
 
 **Who:** Samuel (dashboard code); Habib (review fixes).

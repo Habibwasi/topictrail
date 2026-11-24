@@ -42,6 +42,11 @@ button:disabled, button:disabled:hover { color: #7d8d88; background: #e4e9e7; cu
 .header-actions { display: flex; gap: 10px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
 input { font: inherit; padding: 10px 12px; border: 1px solid #c3d3cd; border-radius: 10px; background: #fff; color: inherit; }
+.search label { flex-basis: 100%; font-weight: 600; }
+.search input { flex: 1 1 240px; min-width: 0; }
+.results-heading { margin: 18px 0 0; font-size: 21px; overflow-wrap: anywhere; }
+.items .snippet { color: #152322; overflow-wrap: anywhere; }
+.items[aria-busy='true'] { opacity: .6; }
 .privacy { display: grid; gap: 18px; }
 .panel { padding: 20px 22px; border: 1px solid #dce6e1; border-radius: 14px; background: #fff; }
 .panel h2 { margin: 0 0 6px; font-size: 21px; }
