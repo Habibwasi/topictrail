@@ -35,6 +35,12 @@ class FirebaseIdentity:
     email_verified: bool = False
 
 
+# Seconds per Firebase HTTP call. Account deletion calls Firebase while it holds the user's
+# row lock and a pooled database connection, so a hung call must not hold them for long
+# (BAC-42 R-5a).
+FIREBASE_HTTP_TIMEOUT = 10
+
+
 @lru_cache(maxsize=1)
 def _firebase_app(project_id: str) -> Any:
     """Initialize the official Admin SDK with ADC and an explicit project audience."""
@@ -44,7 +50,10 @@ def _firebase_app(project_id: str) -> Any:
         app = firebase_admin.get_app(_APP_NAME)
     except ValueError:
         try:
-            app = firebase_admin.initialize_app(options={"projectId": project_id}, name=_APP_NAME)
+            app = firebase_admin.initialize_app(
+                options={"projectId": project_id, "httpTimeout": FIREBASE_HTTP_TIMEOUT},
+                name=_APP_NAME,
+            )
         except ValueError:
             # Another request may have initialized this named app concurrently.
             app = firebase_admin.get_app(_APP_NAME)
@@ -52,6 +61,13 @@ def _firebase_app(project_id: str) -> Any:
     if app.project_id != project_id:
         raise RuntimeError("Firebase Admin app project does not match FIREBASE_PROJECT_ID")
     return app
+
+
+# Tokens are stamped with Google's clock. A server clock a few seconds behind (common
+# in Docker on a laptop) would otherwise reject a fresh token as "used too early" and
+# sign the user out right after signing in. Ten seconds is well inside the token's
+# one-hour lifetime; the Admin SDK allows up to 60.
+TOKEN_CLOCK_SKEW_SECONDS = 10
 
 
 def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
@@ -69,7 +85,9 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
 
     try:
         app = _firebase_app(project_id)
-        return auth.verify_id_token(id_token, app=app, check_revoked=True)
+        return auth.verify_id_token(
+            id_token, app=app, check_revoked=True, clock_skew_seconds=TOKEN_CLOCK_SKEW_SECONDS
+        )
     except (
         auth.InvalidIdTokenError,
         auth.UserDisabledError,
