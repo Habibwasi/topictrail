@@ -58,7 +58,7 @@ afterEach(() => {
 
 async function renderPage(onItemsChanged = vi.fn()) {
   const view = render(<PrivacyPage user={user} onItemsChanged={onItemsChanged} />)
-  await screen.findByText(/Tracking is paused/)
+  await screen.findByRole('heading', { name: 'Excluded sites' })
   return { ...view, onItemsChanged }
 }
 
@@ -79,61 +79,45 @@ test('a failed load shows a friendly alert and Try again, and no controls', asyn
   render(<PrivacyPage user={user} onItemsChanged={vi.fn()} />)
   expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.')
   expect(screen.queryByText('stack trace here')).toBeNull()
-  for (const name of [/tracking/i, /Add site/, /Remove/, /Delete/, /Withdraw/]) {
+  for (const name of [/Add site/, /Remove/, /Delete/, /Withdraw/]) {
     expect(screen.queryByRole('button', { name })).toBeNull()
   }
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  await screen.findByText(/Tracking is paused/)
+  await screen.findByRole('heading', { name: 'Excluded sites' })
   expect(callsTo('GET /v1/settings')).toHaveLength(2)
 })
 
-test('resume tracking: dialog first; Cancel and Escape send nothing; confirm sends one PATCH', async () => {
+test('dialog first; Cancel and Escape send nothing; confirm sends one PATCH and blocks a second', async () => {
   let release: (response: Response) => void = () => undefined
   route('PATCH /v1/settings', () => new Promise<Response>((resolve) => { release = resolve }))
   await renderPage()
+  const remove = () => fireEvent.click(screen.getByRole('button', { name: 'Remove example.org' }))
 
-  fireEvent.click(screen.getByRole('button', { name: 'Resume tracking' }))
+  remove()
   expect(document.activeElement).toBe(within(dialog()).getByRole('button', { name: 'Cancel' }))
   fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog')).toBeNull()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Resume tracking' }))
+  remove()
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(callsTo('PATCH /v1/settings')).toHaveLength(0)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Resume tracking' }))
-  confirmIn('Resume tracking')
+  remove()
+  confirmIn('Remove site')
   await waitFor(() => expect(callsTo('PATCH /v1/settings')).toHaveLength(1))
-  expect(JSON.parse(callsTo('PATCH /v1/settings')[0].body!)).toEqual({ trackingPaused: false })
-  expect((within(dialog()).getByRole('button', { name: 'Resume tracking' }) as HTMLButtonElement).disabled).toBe(true)
-  confirmIn('Resume tracking')
+  expect((within(dialog()).getByRole('button', { name: 'Remove site' }) as HTMLButtonElement).disabled).toBe(true)
+  confirmIn('Remove site')
   expect(callsTo('PATCH /v1/settings')).toHaveLength(1)
 
-  await act(async () => release(Response.json({ ...baseSettings, trackingPaused: false })))
-  expect((await screen.findByRole('status')).textContent).toBe('Tracking resumed.')
-  expect(screen.getByText(/Tracking is on/)).toBeTruthy()
+  await act(async () => release(Response.json({ ...baseSettings, excludedSites: ['mail.google.com'] })))
+  expect((await screen.findByRole('status')).textContent).toBe('example.org is no longer excluded.')
 })
 
-test('pause tracking says the extension picks it up within 5 minutes', async () => {
-  route('GET /v1/settings', json({ ...baseSettings, trackingPaused: false }))
-  route('PATCH /v1/settings', json(baseSettings))
-  render(<PrivacyPage user={user} onItemsChanged={vi.fn()} />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Pause tracking' }))
-  expect(dialog().textContent).toMatch(/within 5 minutes/)
-  confirmIn('Pause tracking')
-  expect((await screen.findByRole('status')).textContent).toBe('Tracking paused.')
-  expect(JSON.parse(callsTo('PATCH /v1/settings')[0].body!)).toEqual({ trackingPaused: true })
-  expect(screen.getByText(/Tracking is paused/)).toBeTruthy()
-})
-
-test('resume refused with CONSENT_REQUIRED shows the consent message and stays paused', async () => {
-  route('PATCH /v1/settings', problem(403, 'CONSENT_REQUIRED'))
+test('the page has no tracking control: pausing lives only in the extension', async () => {
   await renderPage()
-  fireEvent.click(screen.getByRole('button', { name: 'Resume tracking' }))
-  confirmIn('Resume tracking')
-  expect((await screen.findByRole('alert')).textContent).toBe('Give consent in the TopicTrail extension first, then resume tracking.')
-  expect(screen.getByText(/Tracking is paused/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /tracking/i })).toBeNull()
+  expect(screen.queryByText(/Tracking is (on|paused)/)).toBeNull()
 })
 
 test('adding a site sends the old list plus the normalized host and renders the list the server returned', async () => {
@@ -207,8 +191,6 @@ test('withdrawing consent calls DELETE /v1/consent, reloads consent and shows pa
   expect((await screen.findByRole('status')).textContent).toBe('Consent withdrawn. Tracking is paused.')
   expect(callsTo('DELETE /v1/consent')).toHaveLength(1)
   expect(callsTo('GET /v1/consent')).toHaveLength(2)
-  expect(screen.getByText(/^Tracking is paused\. The extension/)).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Resume tracking' })).toBeTruthy()
   expect(screen.getByText(/No active consent/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull()
 })

@@ -275,20 +275,3 @@ test('items that could not be uploaded are listed and can be deleted one by one 
   await waitFor(() => expect(screen.queryByRole('heading', { name: /Could not upload/ })).toBeNull());
   expect(await store.loadFailed()).toEqual([]);
 });
-
-// ---- A pause that won over a change made elsewhere (BAC-59 R-24) ----
-
-test('the "pause applied after a change elsewhere" notice shows, and Close or resuming clears it', async () => {
-  await renderWithConsent();
-  expect(screen.queryByText(/applied after tracking was changed elsewhere/)).toBeNull();
-  await ExtensionStorage.forAccount(ALICE.uid).updateSyncState({ pauseOverrodeRemote: true });
-  await screen.findByText(/applied after tracking was changed elsewhere/);
-  await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-  await waitFor(() => expect(screen.queryByText(/applied after tracking was changed elsewhere/)).toBeNull());
-  expect((await ExtensionStorage.getSyncState()).pauseOverrodeRemote).toBe(false);
-
-  await ExtensionStorage.forAccount(ALICE.uid).updateSyncState({ pauseOverrodeRemote: true });
-  await screen.findByText(/applied after tracking was changed elsewhere/);
-  await userEvent.click(screen.getByRole('switch'));
-  await waitFor(() => expect(screen.queryByText(/applied after tracking was changed elsewhere/)).toBeNull());
-});

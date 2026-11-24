@@ -38,7 +38,7 @@ and the same four in `extension/`.
 
 | Test | Requirement |
 |---|---|
-| `updateSettings({ trackingPaused: true })` sends `PATCH /v1/settings` with exactly that body and returns the parsed settings | R-4, R-18 |
+| `updateSettings({ trackingPaused: true })` sends `PATCH /v1/settings` with exactly that body and returns the parsed settings | R-6, R-18 |
 | `revokeConsent` sends `DELETE /v1/consent`; `deleteItem('id')` sends `DELETE /v1/items/id`; `deleteItems({ all: true })` sends `POST /v1/items/delete` with `{"all":true}` | R-8, R-9, R-11 |
 | `normalizeHost`, same results as `server/tests/test_sync_urls.py`: `" MyBank.COM. "` → `mybank.com`; `bücher.example` → `xn--bcher-kva.example`; `-bad.com` and `a b.com` refused | R-5, Decision 10 |
 | `normalizeHost`, browser-only inputs: `https://user:pw@Example.com:8443/a?b#c` → `example.com`; `example.com:8443` → `example.com`; `mybank.com/x` → `mybank.com`; `sub.example.co.uk` kept | R-5 |
@@ -52,17 +52,18 @@ and the same four in `extension/`.
 
 | Test | Requirement |
 |---|---|
-| On mount: one `GET /v1/settings` and one `GET /v1/consent`; shows "Tracking is paused", the sites in the order returned (the mock returns them unsorted) and the consent's content types | R-2 |
-| Settings request fails → friendly alert and "Try again"; no tracking, site or delete controls rendered; "Try again" reloads | R-2, R-17 |
-| Pause: clicking opens a dialog, no request yet; "Cancel" and `Escape` close it with no request; confirm sends one `PATCH`; the button is disabled while it runs; the status says "Tracking paused." | R-3, R-4 |
-| Resume refused with `403 CONSENT_REQUIRED` → the consent message; the page still says paused | R-4 |
+| On mount: one `GET /v1/settings` and one `GET /v1/consent`; shows the sites in the order returned (the mock returns them unsorted) and the consent's content types | R-2 |
+| Settings request fails → friendly alert and "Try again"; no site, consent or delete controls rendered; "Try again" reloads | R-2, R-17 |
+| Remove a site: clicking opens a dialog, no request yet; "Cancel" (focused) and `Escape` close it with no request; confirm sends one `PATCH`; the button is disabled while it runs | R-3 |
+| No tracking state or control on the page | R-4 (removed) |
 | The page renders the settings returned by `PATCH`, not what it sent (the mock returns a different list) | R-6, Decision 1 |
 | Add `" HTTPS://Example.COM/path "` → confirm → `PATCH` body is the old list plus `example.com` | R-5, R-6 |
 | Add an invalid host → inline error, no request; add a host already listed → "already excluded", no request | R-5 |
 | With 500 sites, adding is disabled and the reason is shown | R-5 |
 | Remove a site → `PATCH` body is the list without it; removing `mail.google.com` shows the default-list line, removing `example.com` doesn't | R-6, R-7 |
 | `PATCH` answers `422` with a `detail` marker → "The server didn't accept this site."; the marker is not on the page; the list is unchanged | R-6, R-15 |
-| Active consent → "Withdraw consent" → confirm → `DELETE /v1/consent`, then a second `GET /v1/consent`; the page shows paused and no active consent | R-8 |
+| Active consent → "Withdraw consent" → confirm → `DELETE /v1/consent`, then a second `GET /v1/consent`; the page shows no active consent | R-8 |
+| Withdrawal succeeds but the consent reload fails → no active consent shown, generic alert, no problem detail | R-8, R-16 |
 | No active consent → no withdraw button; text says consent is given in the extension | R-8 |
 | Range form: empty field or `from` after `to` → message, no request | R-10 |
 | Range delete: the dialog says "first captured" and that older re-watched items stay; confirm sends `{ from, to }` from `dayRangeToInstants`; shows "Deleted 2 items."; with `deletedCount` 1 shows "Deleted 1 item."; with 0 shows the "No items were first captured" message | R-3, R-10 |
@@ -94,12 +95,6 @@ and the same four in `extension/`.
 | Upload answered `403 CONSENT_REQUIRED` → consent stays `synced: true`; `GET /v1/consent` is called; the next `syncAll` sends no `POST /v1/consent` | R-23 |
 | `PATCH /v1/settings { trackingPaused: false }` answered `403` → same as above | R-23 |
 | Unsynced consent given on the device → `POST /v1/consent` sent once, as before | R-23 |
-| Unpushed pause, server `updatedAt` changed since (an excluded-sites edit) → `PATCH { trackingPaused: true }` sent and `pauseOverrodeRemote` set; unchanged `updatedAt` → `PATCH` sent, flag not set | R-24 |
-| Popup with `pauseOverrodeRemote` → shows the notice; resume, pause or closing it clears the flag and the notice | R-24 |
-| Unpushed resume, server `updatedAt` unchanged → `PATCH { trackingPaused: false }` sent | R-24 |
-| Unpushed resume, server `updatedAt` changed (paused and resumed and paused again elsewhere) → no `PATCH`, dirty flag cleared, local value paused | R-24 |
-| The device clock set an hour ahead or behind changes none of the three results above | R-24 |
-| A pause or resume chosen before the device's first settings fetch (no stored `updatedAt`) is pushed | R-24 |
 | The withdrawal-elsewhere write and an account switch at the same time: only the account that was synced is changed | R-22 |
 
 ## 3. Manual checks (Docker Compose, dashboard dev server, real Google sign-in, test data only)
@@ -108,24 +103,21 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 
 | # | Do this | Expected | Requirement |
 |---|---|---|---|
-| M1 | Open the privacy page | Paused state, sites and consent match `GET /v1/settings` and `GET /v1/consent` fetched with curl and the same token | R-2 |
-| M2 | Pause tracking, confirm | Page says paused; curl shows `trackingPaused: true`; after opening the extension popup it also shows paused | R-3, R-4 |
-| M3 | Withdraw consent, confirm; then try to resume | Consent shown as none and tracking paused; resuming shows the consent message and stays paused | R-4, R-8 |
+| M1 | Open the privacy page | Sites and consent match `GET /v1/settings` and `GET /v1/consent` fetched with curl and the same token | R-2 |
+| M2 | *Removed with R-4 (Decision 12).* | | |
+| M3 | Withdraw consent, confirm | Consent shown as none; the server has no active consent and tracking paused | R-8 |
 | M4 | Give consent in the extension, capture a video while offline (queued), withdraw consent in the dashboard, go back online and open the popup | The popup shows the consent screen and an empty queue; the extension's service-worker Network log has a `GET /v1/consent` and no `POST /v1/consent` or `POST /v1/sync/items`; nothing new in the database; `GET /v1/consent` with curl still says `active: null` | R-8, R-22, R-23 |
 | M5 | Add `HTTPS://Example.COM/path`, then add `example.com` again, then add `not a host!` | First: list shows `example.com`, one `PATCH` in Network. Second and third: inline message, no request | R-5, R-6 |
 | M6 | Remove `example.com`; then remove `mail.google.com` and cancel | First: gone, curl agrees. Second: the dialog mentions the default list; Cancel sends nothing | R-6, R-7 |
 | M7 | Capture two items, delete a range covering today | "Deleted 2 items."; database count for the user is 0; curl shows the generation raised by 1 | R-10, R-12 |
 | M8 | Delete one item from the library list | Item gone after the reload; curl shows the generation raised | R-9, R-12 |
 | M9 | Capture an item, open "Delete all data", try the button before and after typing `DELETE` | Disabled until typed; then "Deleted 1 item."; `users`, `user_settings` and `consent_records` rows kept | R-11 |
-| M10 | Stop the API container, pause tracking | "Could not reach the API server." only; no stack trace or HTML on the page | R-15 |
+| M10 | Stop the API container, add a site | "Could not reach the API server." only; no stack trace or HTML on the page | R-15 |
 | M11 | Sign out in another tab (token revoked) or wait for expiry, then act | "Your session has expired. Sign in again." | R-15 |
 | M12 | Look at the export and delete-account buttons with the keyboard and a screen reader (VoiceOver) | Both disabled; the reason is visible and read out | R-14 |
 | M13 | Review the Network tab for M1 to M11 | Only `/v1/...` on the dashboard's origin and Firebase Authentication requests; no request body contains a title or captured URL; no `/v1/export` or `/v1/account` | R-14, R-18 |
 | M14 | Review the browser console for M1 to M11 | No titles, captured URLs or tokens | R-18 |
 | M15 | Sign in as a second Google account while the privacy page is open | Library view, none of the first account's sites or consent shown | R-1 |
-| M16 | Start with tracking paused. Take the extension offline and resume in the popup; in the dashboard resume, then pause again; bring the extension back online and open the popup | Tracking stays paused: curl shows `trackingPaused: true`, the popup shows paused, no `PATCH` from the extension | R-24 |
-| M17 | Take the extension offline and pause in the popup; add `example.org` to the excluded sites in the dashboard; bring the extension back online | The extension sends `PATCH { trackingPaused: true }`; curl shows paused and `example.org` excluded; the popup shows the R-24 notice (the server's settings did change) | R-24 |
-| M18 | Take the extension offline and pause in the popup; in the dashboard pause, then resume; bring the extension back online and open the popup | Tracking paused (curl agrees); the popup shows the "applied after tracking was changed elsewhere" notice; resuming in the popup clears it | R-24 |
 
 ## 4. Definition of done
 
@@ -133,6 +125,6 @@ Setup as in BAC-43's manual checks: the API from Docker Compose with Firebase se
 - [ ] All automated tests in section 2 written and passing
 - [ ] Manual checks run and recorded in `CHANGELOG.md`
 - [ ] `dashboard/README.md` describes the privacy page and the disabled controls; `extension/README.md` the dashboard changes it picks up
-- [ ] BAC-32 `requirement.md` points R-14, R-16 and R-17 at R-22 to R-24 here
+- [ ] BAC-32 `requirement.md` points R-14 and R-16 at R-22 and R-23 here
 - [ ] Feature, dashboard, extension and top-level `CHANGELOG.md` entries written
 - [ ] CI green

@@ -127,9 +127,7 @@ test('two simultaneous triggers give one sync', async () => {
   await ExtensionStorage.savePending(capture(1));
   const [a, b] = await Promise.all([scheduler().run('popup'), scheduler().run('alarm')]);
   expect([a.status, b.status].sort()).toEqual(['busy', 'done']);
-  // One sync: at most one GET and one PATCH of the settings (a pause push reads first, BAC-59 R-24).
-  expect(api.requests('GET', '/v1/settings').length).toBe(1);
-  expect(api.requests('PATCH', '/v1/settings').length).toBeLessThanOrEqual(1);
+  expect(api.requests('GET', '/v1/settings').length + api.requests('PATCH', '/v1/settings').length).toBe(1);
 });
 
 test('several new items within 10 s give one sync', async () => {

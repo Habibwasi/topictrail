@@ -11,9 +11,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-59 code (PR #68). Review found the extension half of the spec (R-22 to R-24) missing, so a withdrawal made in the dashboard could still be reversed by the extension.
 
 **What changed:**
-- `dashboard/`: privacy page (tracking, excluded sites, consent, delete a range or everything, account), per-item delete in the library list, one request helper `api.ts`, export and account deletion disabled behind `features.ts`.
-- `extension/`: checks the server's consent on each sync and applies a withdrawal made elsewhere; never re-sends a synced consent; an offline resume no longer overwrites a later change in the dashboard; popup notice when an offline pause won over a change made elsewhere.
-- `docs/specs/BAC-59-dashboard-privacy-settings/` R-24 clarified for a device's first sync; BAC-32 R-14, R-16, R-17 point to BAC-59. Details in the spec's `CHANGELOG.md`.
+- `dashboard/`: privacy page (excluded sites, consent, delete a range or everything, account), per-item delete in the library list, one request helper `api.ts`, export and account deletion disabled behind `features.ts`.
+- `extension/`: checks the server's consent on each sync and applies a withdrawal made elsewhere; never re-sends a synced consent.
+- Decision 12 (Habib): no pause or resume in the dashboard; tracking is changed only in the extension. R-4 and R-24 removed from `docs/specs/BAC-59-dashboard-privacy-settings/`; BAC-32 R-14 and R-16 point to BAC-59. Details in the spec's `CHANGELOG.md`.
 
 **Backup:** Git history.
 

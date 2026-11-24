@@ -1,5 +1,20 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-24 — Decision 12: no pause or resume in the dashboard
+
+**Who:** Habib.
+
+**Why:** Decided during the manual checks: tracking belongs to the capturing device, so it is paused and resumed only in the extension. That also removes the need for R-24, which only existed to order an offline extension against a pause or resume made in the dashboard.
+
+**What changed:**
+- `requirement.md`: R-4 and R-24 marked removed; Decision 12 added; goal, section 2 points 3 and 9, scope, R-2, R-3, R-15 (the `CONSENT_REQUIRED` message is now "Give consent in the TopicTrail extension first."), Decision 7, Decision 11 and open questions 1 and 2 follow. R-22 and R-23 stay: a withdrawal made in the dashboard still pauses on the server, and the extension must still apply it and never re-send its consent.
+- `plan.md` and `validation.md`: tracking steps, R-24 rows and the M2, M16, M17 and M18 checks removed; M3 and M10 no longer resume or pause; a row for the failed consent reload after a withdrawal.
+- Code: the Tracking section and its tests are gone from the dashboard; the R-24 code is gone from the extension (the pause push is BAC-32 R-17 again), along with the popup notice. The dialog-rules test now uses "Remove site".
+- Manual checks so far, against Docker Compose with a fresh database: **M1 passed** (sites in server order and consent match the database).
+- Found while setting up the checks: the API refused brand-new Firebase tokens with "Token used too early", because the local clock ran 1–3 s behind Google's and `verify_id_token` allows no clock skew by default. The extension uses a new token immediately, so it was signed out at once. Worked around in the test container with `clock_skew_seconds=10`; the server fix belongs in a separate pull request.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Code review fixes (PR #68): extension changes, host rule, withdrawal state
 
 **Who:** Habib.

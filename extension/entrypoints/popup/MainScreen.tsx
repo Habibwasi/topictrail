@@ -103,15 +103,6 @@ function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncSt
         Track what I watch and read
       </label>
       <p aria-live="polite">{trackingPaused ? 'Tracking is paused' : 'Tracking is on'}</p>
-      {syncState.pauseOverrodeRemote && (
-        // BAC-59 R-24: a pause from this device won over a change made elsewhere (the dashboard).
-        <p role="status">
-          Your pause from this device was applied after tracking was changed elsewhere. Resume if you want tracking on.{' '}
-          <button type="button" onClick={() => void ExtensionStorage.dismissPauseNotice()}>
-            Close
-          </button>
-        </p>
-      )}
       <p aria-live="polite">{syncStatusText(pendingCount, syncState)}</p>
       <FailedItems items={failedItems} />
       <button type="button" onClick={openPrivacySettings}>

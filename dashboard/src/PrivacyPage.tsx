@@ -1,4 +1,5 @@
-// The privacy page (BAC-59 R-2 to R-14): tracking, excluded sites, consent, delete data, account.
+// The privacy page (BAC-59 R-2 to R-14): excluded sites, consent, delete data, account.
+// No tracking control: pausing and resuming live only in the extension (R-4, removed 2026-11-24).
 // Every change is confirmed first and the page renders what the server answered (Decision 1).
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { messageFor, type MessageOverrides } from './api'
@@ -121,22 +122,6 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
   const { settings, consent } = data
   const sites = settings.excludedSites
   const sitesFull = sites.length >= MAX_EXCLUDED_SITES
-
-  // Tracking (R-4)
-  function askTracking() {
-    const pause = !settings.trackingPaused
-    ask({
-      title: pause ? 'Pause tracking?' : 'Resume tracking?',
-      body: pause
-        ? <p>The extension stops capturing videos and pages. It picks up the pause within 5 minutes; until then it may still capture.</p>
-        : <p>The extension starts capturing the videos and pages you engage with again.</p>,
-      confirmLabel: pause ? 'Pause tracking' : 'Resume tracking',
-      run: async (idToken) => {
-        showSettings(await updateSettings(idToken, { trackingPaused: pause }))
-        return pause ? 'Tracking paused.' : 'Tracking resumed.'
-      },
-    })
-  }
 
   // Excluded sites (R-5 to R-7)
   function submitSite(event: FormEvent) {
@@ -268,12 +253,6 @@ export function PrivacyPage({ user, onItemsChanged }: PrivacyPageProps) {
     <section className="privacy">
       {status && <p role="status">{status}</p>}
       {alert && <p role="alert">{alert}</p>}
-
-      <section className="panel" aria-labelledby={`${ids.site}-tracking`}>
-        <h2 id={`${ids.site}-tracking`}>Tracking</h2>
-        <p>{settings.trackingPaused ? 'Tracking is paused. The extension captures nothing.' : 'Tracking is on. The extension captures the videos and pages you engage with.'}</p>
-        <button disabled={busy} onClick={askTracking}>{settings.trackingPaused ? 'Resume tracking' : 'Pause tracking'}</button>
-      </section>
 
       <section className="panel" aria-labelledby={`${ids.site}-sites`}>
         <h2 id={`${ids.site}-sites`}>Excluded sites</h2>

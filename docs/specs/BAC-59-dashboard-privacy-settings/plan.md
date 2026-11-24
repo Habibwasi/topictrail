@@ -12,20 +12,20 @@ dashboard/src/
   api.test.ts             new
   items.ts                uses apiRequest; same messages as today (R-20)
   privacy.ts              new: getSettings, updateSettings, getConsent, revokeConsent, deleteItem, deleteItems;
-                          shape guards; normalizeHost, dayRangeToInstants, DEFAULT_EXCLUDED_SITES (R-2, R-4 to R-12)
+                          shape guards; normalizeHost, dayRangeToInstants, DEFAULT_EXCLUDED_SITES (R-2, R-5 to R-12)
   privacy.test.ts         new
   features.ts             new: EXPORT_AVAILABLE = false, ACCOUNT_DELETE_AVAILABLE = false, ME_AVAILABLE = false (R-13, R-14)
   ConfirmDialog.tsx       new: in-page dialog, Cancel focused, Escape cancels, optional typed phrase (R-3, R-11)
-  PrivacyPage.tsx         new: tracking, excluded sites, consent, delete data, account sections (R-2 to R-14)
+  PrivacyPage.tsx         new: excluded sites, consent, delete data, account sections (R-2 to R-14; no tracking control, R-4 removed)
   PrivacyPage.test.tsx    new
   App.tsx                 Privacy link and view state; Delete button per row (R-1, R-9)
   App.test.tsx            + view reset on account switch, per-row delete
 dashboard/README.md       privacy page, what is disabled and why
 dashboard/CHANGELOG.md    entry
 extension/lib/
-  syncClient.ts           GET /v1/consent check, no re-send of synced consent, pause always pushed, resume only if the server is unchanged (R-22 to R-24)
+  syncClient.ts           GET /v1/consent check, no re-send of synced consent (R-22, R-23)
   syncClient.test.ts      + the cases in validation.md
-  extensionStorage.ts     withdrawnElsewhere() (locked: revoke + synced, pause, clear queue and failed list); server `updatedAt` seen when the pause choice was made (R-22, R-24)
+  extensionStorage.ts     withdrawnElsewhere() (locked: revoke + synced, pause, clear queue and failed list) (R-22)
   extensionStorage.test.ts +
 extension/README.md, extension/CHANGELOG.md
 ```
@@ -47,9 +47,8 @@ Tests run with a fixed time zone: set `TZ=Europe/Copenhagen` in `vitest.config.t
 ### Step 3 – Confirmation dialog (0.5 h)
 `ConfirmDialog.tsx`: `role="dialog"`, `aria-modal`, labelled by its heading; props `title`, `body` (React nodes), `confirmLabel`, optional `requirePhrase`. "Cancel" gets focus on open; `Escape` cancels; the confirm button is disabled until `requirePhrase` is typed exactly and while `busy` is set. Not `window.confirm`, which can't hold a typed phrase or be styled, and is awkward to test. Not `<dialog>.showModal()`, which jsdom doesn't fully implement.
 
-### Step 4 – Privacy page: tracking, excluded sites, consent (2 h)
+### Step 4 – Privacy page: excluded sites, consent (2 h)
 `PrivacyPage.tsx` takes `user` (for `getIdToken`) and an `onItemsChanged` callback. On mount load settings and consent together with a `current` flag, as `App` does (R-1, R-2). One `pending` action at a time: the dialog opens with a description of the action; on confirm, run it, render the server's answer, set the status or alert (R-3).
-- Tracking: state line and one button; resume's `CONSENT_REQUIRED` message (R-4).
 - Excluded sites: add form with inline errors from `normalizeHost` and the duplicate check, disabled at 500; list with "Remove"; both send the full list and render the returned one (R-5 to R-7).
 - Consent: active record or "none"; "Withdraw consent" when active, then render the returned settings and reload consent (R-8).
 
@@ -68,12 +67,12 @@ Tests run with a fixed time zone: set `TZ=Europe/Copenhagen` in `vitest.config.t
 - `extensionStorage.withdrawnElsewhere()`: like `withdrawConsent()` (one locked write for the account: pause, delete the queue and the "couldn't upload" list), but stores the consent as revoked **and** `synced: true`, so no `DELETE /v1/consent` is sent (R-22).
 - `syncClient.checkConsent()`: `GET /v1/consent`; on `{ active: null }` call `withdrawnElsewhere()`. `syncAll` calls it after the consent step when the local consent is active and synced, and returns `null` (no upload) if it withdrew (R-22).
 - `uploadPending` and `updateSettings`: on `CONSENT_REQUIRED`, call `checkConsent()` instead of setting `synced: false`; the error is still thrown so the backoff applies (R-23). `sendConsent` is unchanged: it only runs for an unsynced local consent.
-- Settings push: `applyServerSettings` keeps the server's `updatedAt` in the sync state; when the user pauses or resumes, `settingsBaseUpdatedAt` is set to it together with `settingsDirty`. In `syncAll`, when dirty, `GET /v1/settings` first: a local pause is always sent with `PATCH`, and if `server.updatedAt !== settingsBaseUpdatedAt` the sync state also gets `pauseOverrodeRemote: true`, which the popup shows as R-24's notice and clears on resume, pause or close; a local resume is sent only if `server.updatedAt === settingsBaseUpdatedAt` or `settingsBaseUpdatedAt` is null (the device had not seen the server's settings yet), else the dirty flag is cleared and the server's value taken (R-24).
-- Update BAC-32's `requirement.md` R-14, R-16 and R-17 with a pointer to R-22 to R-24 of this spec, and BAC-32's `CHANGELOG.md`.
+- Settings push: unchanged, as BAC-32 R-17 says (R-24 removed, Decision 12).
+- Update BAC-32's `requirement.md` R-14 and R-16 with a pointer to R-22 and R-23 of this spec, and BAC-32's `CHANGELOG.md`.
 
 ### Step 8 – Documents (0.5 h)
 - `dashboard/README.md`: the privacy page, what it calls, and that export and account deletion are disabled until BAC-44 and BAC-42.
-- `extension/README.md`: a withdrawal or pause change made in the dashboard is picked up on the next sync.
+- `extension/README.md`: a withdrawal made in the dashboard is picked up on the next sync.
 - `dashboard/CHANGELOG.md`, `extension/CHANGELOG.md`, this folder's `CHANGELOG.md`, the top-level `CHANGELOG.md`.
 - `OVERVIEW.md`: to-dos if open question 1 is not settled in review.
 
@@ -87,10 +86,8 @@ Run `validation.md` section 3 against Docker Compose with the dashboard dev serv
 | PR #52 or BAC-44 change the account or export contract | Only disabled buttons and constants depend on them now; their behaviour is specified later (Decision 2). |
 | Two tabs edit excluded sites at the same time; the last `PATCH` wins | Each change starts from the list last returned to that tab and the page shows what the server returned. Accepted for a single-user archive; noted in the README. |
 | Client and server host rules drift apart | The server is authoritative (its `422` is shown, its returned list rendered). The bare-host examples from `server/tests/test_sync_urls.py` (`" MyBank.COM. "`, `bücher.example`, `-bad.com`, `a b.com`) are reused and must give the same result; URL-shaped inputs are browser-only and tested separately. Known difference: `ß` and a few other non-ASCII characters (IDNA 2003 on the server, UTS-46 in the browser); the page shows the server's form. |
-| An older offline pause in the extension overrides a later resume in the dashboard | Accepted: errs towards not capturing, both UIs show paused, and the popup says the pause was applied over a change made elsewhere (R-24). The reverse, a stale resume undoing a pause, can't happen: a resume is pushed only if the server's settings are unchanged since the extension last saw them. |
 | The extension misreads a server that lost its consent record as a withdrawal | That is the privacy-safe reading: the user is asked for consent again instead of the extension re-creating it silently (R-23). |
 | Time-zone tests pass locally and fail in CI (UTC runner) | Fixed `TZ` for the test run (step 2); one test asserts the offset around the October daylight-saving change. |
-| A pause from the dashboard reaches the extension up to 5 minutes later | Stated in the confirmation (R-4); the server-side fix is open question 1. |
 
 ## 4. Done means
 
