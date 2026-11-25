@@ -23,7 +23,8 @@ All four must pass (R-20).
 | Stub returns an element with no `article` ancestor, or `null` → `null` | R-1 |
 | Two sibling articles; stub returns a node in the second → the second | R-1 |
 | `elementFromPoint` is called with `innerWidth / 2`, `innerHeight / 2` | R-1 |
-| `elementGeometry`: `rect.top = 300` → position 0; `rect.top = −1200`, height 4000, window 800 → `[1200, 800, 4000]` | R-6 |
+| `elementGeometry`: `rect.top = 300` → position 0; `rect.top = −1200`, height 4000, window 800 → `[1200, 800, 4000]`; an element no longer in the document → null | R-6 |
+| `historyEntryKey`: the current entry's key; null without the Navigation API or a current entry | R-10 |
 | The BAC-49 static check (no `textContent`, `innerText`, `innerHTML`, …) still passes on `page.ts`, `articleCapture.ts`, `article.content.ts` | R-17 |
 
 ### `lib/webpage/browserAdapter.test.ts`, `engagementProbe.test.ts`
@@ -42,18 +43,23 @@ All four must pass (R-20).
 | Test | Requirement |
 |---|---|
 | No reading element ever → behaves exactly as BAC-49 (existing tests pass unchanged) | R-3, R-12 |
-| Element A appears after 10 s → same probe, dwell kept, geometry switched to A | R-4 |
+| Short `<article>` cards at the centre, no rewrite → one page-mode probe, whole-page depth, saved under the page URL | R-3, R-4 |
+| Rewrite with article 1 noted → same probe, dwell kept, geometry switched to article 1, URL kept, no new check | R-4, R-12 |
+| Rewrite in page mode with no article noted → new instance, as BAC-49 | R-12 |
+| Article 2 already at the centre at the first rewrite → article 1 keeps the load URL, article 2 takes the new one | R-4, R-13 |
 | A → B: A's probe paused, a new probe for B; B → A: A resumed with its values, B paused | R-5, R-7 |
 | Reading element `null` for a while → current instance unchanged | R-5 |
-| Rewrite (same `history.length`) in article mode → no instance ended; in page mode → new instance | R-10, R-12 |
-| `history.length` grows, or `popstate` → all instances stopped, map cleared, page mode, meta tags off | R-10, R-11 |
+| `history.length` grows (no Navigation API), `popstate`, or a new entry key with `history.length` unchanged (back, then `pushState`) → all instances stopped, page mode again, meta tags off | R-10, R-11 |
 | Fragment-only change → nothing | R-10 |
-| **Test-page replay:** A current under URL `/a` for 25 s, rewrite to `/b` while A is still current for 5 s, A qualifies → sent with `/a` and its `document.title`, no description unless `/a` is the load URL | R-13, R-14 |
-| A qualifies whose top URL is the load URL, no navigation → canonical, `og:title` and description used | R-14 |
-| B whose top URL is not the load URL → `document.title` from R-13, no description, no canonical | R-14 |
-| Two instances whose top URL is the same → one `capture-article` | R-15 |
+| Article 1 (load URL) read partly under the next URL → sent under the load URL with canonical, `og:title` and description | R-13, R-14 |
+| A later article → its own URL and `document.title`, no description, not the canonical link; the development log holds neither | R-13, R-14, R-18 |
+| Two articles saved → each message carries only its own URL and title, no scroll samples | R-16 |
+| **Real order 1:** rewrite to B while article 1 is current and all its dwell comes after → article 1 under A, article 2 under B with "Title B" | R-13 |
+| **Real order 2:** article 3 current while the URL is still B (article 2's) → not sent when it qualifies, keeps measuring; after the rewrite to C → sent under C | R-13, R-15 |
+| Stale answer, then article 3 reached before the URL switch → article 3 doesn't take article 2's URL; after the switch it takes its own; article 2 gets its URL back | R-13 |
+| Scrolling back to article 1 under article 2's URL → article 1 keeps A | R-13 |
+| A finished (sent) article still lets the next one start on scroll | R-5 |
 | 21 elements in turn → the oldest paused instance is stopped; at most 20 probes alive | R-16 |
-| Serialized message contains no scroll samples and no URL or title besides the item's own | R-16 |
 | Development logger gets mode and switch lines, never a URL or title | R-18 |
 
 ### `lib/captureHandler.test.ts`, `engagement.test.ts`
@@ -62,7 +68,20 @@ All four must pass (R-20).
 |---|---|
 | Saved article events carry `web-dwell-scroll-v2` even when the sender sends `v1` | R-9 |
 
-## 3. Manual checks (Chrome, development build, Docker Compose stack as in BAC-49)
+## 3. Real-page harness and manual checks
+
+### Harness (before the manual checks)
+
+The real modules (`articleCapture.ts`, `browserAdapter.ts`, `engagementProbe.ts`, `page.ts`) are bundled with esbuild and run in a CDP isolated world (the same kind of world a content script runs in) on the test page in Chrome. A fake background allows capture and records the items. The reading is simulated with mouse movement and the wheel.
+
+| # | Do this | Expected | Requirement |
+|---|---|---|---|
+| H0 | From the isolated world: scroll through the page; `pushState`, then back | `history.length` unchanged by the site's rewrites and +1 on `pushState`; `popstate` received; the centre lookup returns each real article in turn, not sidebar or nested cards | R-1, R-10 (plan step 1) |
+| H0b | From the isolated world: `navigation.currentEntry.key` through the site's rewrites, a `replaceState`, a `pushState`, back, and a `pushState` after going back | Same key on rewrites; a new key on each of the others, also where `history.length` doesn't change | R-10 |
+| H1 | Read article 1 for 35 s parked just past the site's URL switch, scroll through article 2 for 36 s, then go to article 3 before its URL switch and read it for 36 s | Three items, each with its own URL and title, rule v2, depth within its own article; article mode starts at the first rewrite | R-1 to R-9, R-13, R-14 |
+| H2 | A blog index with short `<article>` cards (Smashing Magazine's article list): one wheel turn puts a card at the centre, then 35 s of reading | Page mode only, whole-page depth, nothing saved | R-3, R-4 |
+
+### Manual checks (Chrome, development build, Docker Compose stack as in BAC-49)
 
 Public pages chosen by the tester only. "Saved" means the row in `content_items` and its two events in `engagement_events`.
 
@@ -77,13 +96,17 @@ Public pages chosen by the tester only. "Saved" means the row in `content_items`
 | M7 | Regression: Vite docs, in-page link from `/guide/` to `/guide/features` | Two items with their own URLs and titles, the second without a description (BAC-49 M12) | R-11, R-14 |
 | M8 | DevTools Performance during M1, 2 min of scrolling | No long tasks from the content script | R-2, R-16 |
 | M9 | `docker compose logs api` and the tab's console after M1–M7 | No titles or URLs in logs | R-16, R-18 |
+| M10 | A blog index with short `<article>` cards: read for 40 s with little scrolling | Nothing saved, or saved only once a quarter of the page is scrolled; the console never says "article mode" | R-3, R-4 |
+| M11 | A page with comments as `<article>` elements: read the comments for 40 s | Same as M10 | R-3, R-4 |
+| M12 | On a documentation SPA: open page A, go to B by a link, go back, then follow a link to C | C starts a new measurement (log); nothing read on A or B is credited to C | R-10, R-11 |
 
 ## 4. Definition of done
 
-- [ ] Decisions in `requirement.md` confirmed by Samuel
+- [ ] Decisions in `requirement.md` confirmed by Samuel (Decisions 6, 7 and 9 changed after the spec was first written; see `CHANGELOG.md`)
 - [ ] Step 1 browser assumptions checked and recorded in `CHANGELOG.md`
 - [ ] All automated tests in section 2 written and passing
+- [ ] Harness H1 and H2 run on real pages and recorded in `CHANGELOG.md`
 - [ ] Manual checks run and recorded in `CHANGELOG.md`
 - [ ] R-19 documents updated
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [x] Feature and top-level `CHANGELOG.md` entries written (for the spec; the code pull request adds its own)
 - [ ] CI green
