@@ -21,6 +21,35 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
 - M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
 
+## 2026-11-25 — BAC-60: code review fixes
+
+**Who:** Habib.
+
+**Why:** Review of PR #81. A search that superseded a list reload (for example the one after a delete) left the list out of date, because only the first load set `loading`; the check also read `loading` from an old render after an await. A 503 without a problem body showed the generic text instead of the unavailable one. After a Load more `422` the button stayed and repeated the same `422`. In search view two `role="status"` regions could be live at once. The R-8 and R-11 tests did not yet check what `validation.md` asks after PR #76.
+
+**What changed:** `dashboard/src/App.tsx`: a `listStale` ref marks every list request until its answer applies; a failed search and opening Privacy reload the list when it is set. A plain `503` counts as unavailable. A Load more `422` hides Load more. The row status and search status share one status region. `App.test.tsx`: R-8 checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies; R-11 checks the unavailable text after the list reload and a plain `503`; R-9 checks Load more is gone; new cases for a search that supersedes the reload after a delete, and for the single status region. Spec: R-9 and R-11 say the same; `plan.md` steps 3 and 4 and `validation.md` updated. The slow-search hint keeps the wording R-5 fixes.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 - High-level architecture guide
+
+**Who:** Habib.
+
+**Why:** New contributors need a source-linked explanation of how the current extension, dashboard,
+server, data model, jobs, and cloud services fit together without confusing the archived Electron
+design with the implemented web architecture.
+
+**What changed:** Added `docs/design/TopicTrail_High_Level_Architecture.md` with a system diagram,
+responsibility maps, end-to-end capture flow, synchronization and upload flows, encryption and
+deletion boundaries, embedding/search processing, deployment topology, and a clear distinction
+between implemented and planned behavior. `OVERVIEW.md` now lists the guide under `docs/design/`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-60: spec fixes from review
 
 **Who:** Habib.
@@ -40,6 +69,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Browse and search kept their own copy of the item decryption after BAC-41 merged; the review also asked for the export's peak memory.
 
 **What changed:** `search_service._open` now uses `item_crypto.open_item`, so all three endpoints decrypt items the same way. Peak memory of the 5 000-item export (414 MiB process peak, about 300 MiB above a one-item export) recorded in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+## 2026-11-24 — BAC-60: dashboard search code
+
+**Who:** Samuel.
+
+**Why:** BAC-60 (spec in PR #76): a signed-in user can search their library by meaning in the dashboard. This is the search half of the end-of-sprint demo (BAC-34).
+
+**What changed:**
+- `dashboard/`: search form above the library list (search on submit), `GET /v1/items?q=…&mode=SEMANTIC&limit=25` with "Load more", the matched passage under each result, loading, slow-first-search, empty and error states. Delete from results re-runs the search. The search text stays in component state only.
+- `dashboard/src/items.ts`: the item check is shared with the search response check.
+- `dashboard/README.md`: search section.
+- `docs/specs/BAC-60-dashboard-search/CHANGELOG.md`: code entry.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-11-24 — BAC-60: spec for dashboard search
 
