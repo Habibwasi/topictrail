@@ -21,6 +21,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
 - M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
 
+## 2026-11-25 — BAC-60: spec fixes from review
+
+**Who:** Habib.
+
+**Why:** Review of PR #76 found that the plan as written would produce bugs: the library could stay on loading when a search supersedes the first list load, the R-11 unavailable message was wiped by the list reload, a bad response showed the generic text instead of R-12's, and deleting from results would end the search instead of re-running it. A `422` on Load more could get the first-page text, the R-8 test checked `history.length` (a number), and the spec still said BAC-59 (#68) was open.
+
+**What changed:** `requirement.md`: R-6 says a superseded list load never leaves the list on loading; R-11 keeps the unavailable message after the list reload, handles Load more `422` first and adds the `badResponse` override; #68 marked merged. `plan.md`: step 3 adds the loading rule, a separate `searchMessage` state and the error order; step 4 checks Load more `422` first; step 5 says `confirmDelete` picks `rerunSearch` or `reloadItems` instead of always reloading; code no longer waits for #68 and the #68 risk row is gone. `validation.md`: new case for a search during the first list load, the R-11 case checks the text after the list reload, and the R-8 case checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies instead of `history.length`.
+
 **Backup:** Git history.
 
 ---
@@ -32,6 +40,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Browse and search kept their own copy of the item decryption after BAC-41 merged; the review also asked for the export's peak memory.
 
 **What changed:** `search_service._open` now uses `item_crypto.open_item`, so all three endpoints decrypt items the same way. Peak memory of the 5 000-item export (414 MiB process peak, about 300 MiB above a one-item export) recorded in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+## 2026-11-24 — BAC-60: spec for dashboard search
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Semantic search (BAC-56) is merged and deployed, so the dashboard search box is unblocked. Spec-driven: requirements, plan and validation before code.
+
+**What changed:** New `docs/specs/BAC-60-dashboard-search/` (`requirement.md` R-1 to R-13 with five proposed decisions, `plan.md`, `validation.md`, `CHANGELOG.md`). The search runs on submit with `mode=SEMANTIC` until keyword search (BAC-55) lands, the search text never goes into the dashboard URL, browser storage or the console, and the code builds on BAC-59 (#68). No code, diagram or API change.
 
 ---
 
