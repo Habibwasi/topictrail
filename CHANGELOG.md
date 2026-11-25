@@ -24,6 +24,22 @@ Details are in the feature `CHANGELOG.md`.
 
 ---
 
+## 2026-11-25 — BAC-78 spec: review changes
+
+**Who:** Habib; Samuel reviewed #86.
+
+**Why:** In Samuel's review, short `<article>` cards gave normal pages depth 1 at once, and a `pushState` after going back looked like a URL rewrite.
+
+**What changed:** `docs/specs/BAC-78-article-scroll-depth/`:
+- Decision 9 (new): article mode only after a URL rewrite.
+- Decision 6: navigation is now detected by the history entry key.
+- Decision 7 and R-13: first free URL per article, from the code pull request #87.
+- Also: plan and validation updates, and new manual checks M10 to M12.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-78: per-article scroll depth in the extension (rule web-dwell-scroll-v2)
 
 **Who:** Habib; Samuel reviews in the pull request.

@@ -57,6 +57,36 @@ lint, compile, 405 tests and build pass.
 
 ---
 
+## 2026-11-25 — Spec review changes (#86)
+
+**Who:** Habib; Samuel reviewed and requested changes.
+
+**Why:** Samuel's review found two design gaps. (1) Any `<article>` at the centre was adopted, so a short card, comment or excerpt gave a normal page depth 1 at once. (2) Going back and then a `pushState` doesn't grow `history.length`, so that navigation looked like a rewrite. The code pull request (#87), built on this spec, had meanwhile changed R-13 after running the real code on the test page. This entry brings the spec to the version the code follows, so the decisions are reviewed here.
+
+**What changed:**
+- **Decision 9 (new), R-2 to R-4, R-12, goal:** article mode starts only when the site rewrites its URL while an `<article>` has been seen at the centre. Rejected: "only elements taller than the window" (the test page's first article is 718 px tall in an 800 px window).
+- **Decision 6, R-10:** a navigation is a changed `navigation.currentEntry.key`, with `history.length` as the fallback. Checked from an isolated world on the test page: the key stays the same on rewrites and changes on `pushState`, on back, and on a `pushState` after going back, where `history.length` doesn't change.
+- **Decision 7, R-13 (from #87):** each article takes the first URL no other article of the segment has taken. The earlier "most active time" rule saved article 1 under article 2's URL on the test page. A stale answer keeps each article's URL.
+- **Requirements:** R-15 wording; R-16, articles held weakly; R-17 now names `parentElement`, `isConnected` and the entry key.
+- **Known limitations:** updated.
+- **`plan.md`:**
+  - layout;
+  - step 4, which now uses `noteUrl` and the new trigger;
+  - step 6 harness;
+  - pause wording (listeners removed);
+  - risks.
+- **`validation.md`:**
+  - test rows;
+  - harness H0, H0b, H1 and H2;
+  - manual checks M10 to M12;
+  - the changelog checkbox.
+
+The BAC-49 "changed by BAC-78" notes (R-6, R-9, R-12, Decision 9, validation row 54) are in #87 with the code, like the other R-19 documents.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — Code; R-13 changed after the real-page run
 
 **Who:** Habib; Samuel reviews in the pull request.
