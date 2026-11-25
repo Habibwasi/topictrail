@@ -1,5 +1,15 @@
 # Dashboard – Change log
 
+## 2026-11-25 — Search (BAC-60)
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-60: search the library by meaning from the dashboard, the search half of the BAC-34 demo.
+
+**What changed:** A search form above the library (`SearchForm.tsx`, search on submit), `search.ts` (`GET /v1/items?q=…&mode=SEMANTIC&limit=25` with a shape guard), results with the matched passage, Load more, Searching and slow-search status, the empty and error states, and delete from results re-running the search. The search text stays in React state only. Review fixes: a search that supersedes a list reload makes the list reload later (`listStale`), a plain `503` counts as unavailable, a Load more `422` hides Load more, and one status region in search view. See `docs/specs/BAC-60-dashboard-search/`.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Privacy settings page (BAC-59)
 
 **Who:** Samuel; review fixes by Habib.
