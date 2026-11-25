@@ -11,7 +11,9 @@ export interface EngagementRule {
 }
 
 export const PROVISIONAL_RULE: Readonly<EngagementRule> = Object.freeze({
-  version: 'web-dwell-scroll-v1',
+  // v2 (BAC-78): on pages with an <article> at the window centre, depth is measured within
+  // that article. v1 measured the whole page; events stored under v1 keep that meaning.
+  version: 'web-dwell-scroll-v2',
   minimumDwellSeconds: 30,
   minimumScrollDepth: 0.25,
   idleAfterSeconds: 30,
@@ -99,6 +101,18 @@ export class EngagementProbe {
    */
   recordGeometry(scrollY: number, viewportHeight: number, scrollHeight: number, at: number): EngagementSnapshot {
     return this.measure(scrollY, viewportHeight, scrollHeight, at, false);
+  }
+
+  /**
+   * Forgets the scroll measurement (depth, largest height, position, samples) but keeps the
+   * dwell. Used when the measured thing changes from the whole page to an article (BAC-78 R-4).
+   */
+  resetScroll(): void {
+    this.lastScrollY = null;
+    this.deepestScrollRatio = null;
+    this.scrollMeasured = false;
+    this.maxScrollableHeight = 0;
+    this.scrollSamples.length = 0;
   }
 
   /** Copies of the in-memory R-10 samples, oldest first. */

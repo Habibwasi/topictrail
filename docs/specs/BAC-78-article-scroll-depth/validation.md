@@ -48,10 +48,12 @@ All four must pass (R-20).
 | Rewrite (same `history.length`) in article mode → no instance ended; in page mode → new instance | R-10, R-12 |
 | `history.length` grows, or `popstate` → all instances stopped, map cleared, page mode, meta tags off | R-10, R-11 |
 | Fragment-only change → nothing | R-10 |
-| **Test-page replay:** A current under URL `/a` for 25 s, rewrite to `/b` while A is still current for 5 s, A qualifies → sent with `/a` and its `document.title`, no description unless `/a` is the load URL | R-13, R-14 |
-| A qualifies whose top URL is the load URL, no navigation → canonical, `og:title` and description used | R-14 |
-| B whose top URL is not the load URL → `document.title` from R-13, no description, no canonical | R-14 |
-| Two instances whose top URL is the same → one `capture-article` | R-15 |
+| Article 1 (load URL) read partly under the next URL → sent under the load URL with canonical, `og:title` and description | R-13, R-14 |
+| A later article → its own URL and `document.title`, no description, no canonical; the development log holds neither | R-13, R-14, R-18 |
+| **Real order 1:** rewrite to B while article 1 is current and all its dwell comes after → article 1 under A, article 2 under B with "Title B" | R-13 |
+| **Real order 2:** article 2 current while the URL is still A (article 1's) → not sent when it qualifies, keeps measuring; after the rewrite to B → sent under B | R-13, R-15 |
+| Scrolling back to article 1 under article 2's URL → article 1 keeps A | R-13 |
+| A finished (sent) article still lets the next one start on scroll | R-5 |
 | 21 elements in turn → the oldest paused instance is stopped; at most 20 probes alive | R-16 |
 | Serialized message contains no scroll samples and no URL or title besides the item's own | R-16 |
 | Development logger gets mode and switch lines, never a URL or title | R-18 |
@@ -62,7 +64,18 @@ All four must pass (R-20).
 |---|---|
 | Saved article events carry `web-dwell-scroll-v2` even when the sender sends `v1` | R-9 |
 
-## 3. Manual checks (Chrome, development build, Docker Compose stack as in BAC-49)
+## 3. Real-page harness and manual checks
+
+### Harness (before the manual checks)
+
+The real modules (`articleCapture.ts`, `browserAdapter.ts`, `engagementProbe.ts`, `page.ts`) are bundled with esbuild and run in a CDP isolated world (the same kind of world a content script runs in) on the test page in Chrome. A fake background allows capture and records the items. The reading is simulated with mouse movement and the wheel.
+
+| # | Do this | Expected | Requirement |
+|---|---|---|---|
+| H0 | From the isolated world: scroll through the page; `pushState`, then back | `history.length` unchanged by the site's rewrites and +1 on `pushState`; `popstate` received; the centre lookup returns each real article in turn, not sidebar or nested cards | R-1, R-10 (plan step 1) |
+| H1 | Read article 1 for 35 s parked just past the site's URL switch, scroll through article 2 for 36 s, then go to article 3 before its URL switch and read it for 36 s | Three items, each with its own URL and title, rule v2, depth within its own article | R-1 to R-9, R-13, R-14 |
+
+### Manual checks (Chrome, development build, Docker Compose stack as in BAC-49)
 
 Public pages chosen by the tester only. "Saved" means the row in `content_items` and its two events in `engagement_events`.
 
@@ -81,9 +94,10 @@ Public pages chosen by the tester only. "Saved" means the row in `content_items`
 ## 4. Definition of done
 
 - [ ] Decisions in `requirement.md` confirmed by Samuel
-- [ ] Step 1 browser assumptions checked and recorded in `CHANGELOG.md`
-- [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks run and recorded in `CHANGELOG.md`
-- [ ] R-19 documents updated
+- [x] Step 1 browser assumptions checked and recorded in `CHANGELOG.md` (H0, 2026-11-25)
+- [x] All automated tests in section 2 written and passing
+- [x] Harness H1 run on the test page and recorded in `CHANGELOG.md`
+- [x] Manual checks run and recorded in `CHANGELOG.md` (2026-11-25, against production; M1, M3, M4, M6, M7 passed; M5, M8 not run; M9 see changelog)
+- [x] R-19 documents updated
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

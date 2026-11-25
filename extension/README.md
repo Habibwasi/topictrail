@@ -63,10 +63,10 @@ lib/                   plain TypeScript, no React (ESLint enforces it)
   captureRules.ts        isCaptureAllowed: signed in, consent, tracking on, URL allowed
   captureHandler.ts      background side of capture: re-checks and saves YouTube and article items
   contentCaptureScript.ts  ContentCaptureScript: measures one video, sends it once it qualifies
-  articleCapture.ts      ContentCaptureScript for web pages: measures one page, sends it once it qualifies (BAC-49)
+  articleCapture.ts      ContentCaptureScript for web pages: measures the page, or each <article> on infinite-scroll pages, and sends each once it qualifies (BAC-49, BAC-78)
   youtube/page.ts        the only code that knows YouTube's page (selectors, classes, events)
   webpage/page.ts        the only code that reads a web page's metadata (title, canonical, description)
-  webpage/engagementProbe.ts, browserAdapter.ts  the BAC-9 dwell/scroll probe (rule web-dwell-scroll-v1)
+  webpage/engagementProbe.ts, browserAdapter.ts  the BAC-9 dwell/scroll probe (rule web-dwell-scroll-v2: depth within the <article> being read, BAC-78)
   config.ts, apiTypes.ts, messages.ts, badge.ts, consentVersion.ts
 entrypoints/
   background.ts          sign-in, sync triggers (alarms, start-up, new items), badge, capture messages

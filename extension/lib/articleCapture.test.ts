@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type ArticlePage, ArticleCaptureScript, PROGRESS_LOG_MS, RECHECK_MS, type StartProbe } from './articleCapture';
+import { type ArticlePage, ArticleCaptureScript, MAX_READERS, PROGRESS_LOG_MS, READING_LOOKUP_MS, RECHECK_MS, type StartProbe } from './articleCapture';
 import type { CaptureRequest } from './captureHandler';
 import type { EngagementSnapshot } from './webpage/engagementProbe';
 
@@ -10,13 +10,16 @@ const DESCRIPTION = 'Secret description';
 
 function snapshot(activeDwellSeconds: number, scrollDepthRatio: number): EngagementSnapshot {
   const qualified = activeDwellSeconds >= 30 && scrollDepthRatio >= 0.25;
-  return { activeDwellSeconds, scrollDepthRatio, visible: true, idle: false, qualified, ruleVersion: 'web-dwell-scroll-v1' };
+  return { activeDwellSeconds, scrollDepthRatio, visible: true, idle: false, qualified, ruleVersion: 'web-dwell-scroll-v2' };
 }
 
 interface FakeProbe {
   emit: (s: EngagementSnapshot) => void;
   tick: () => void;
   stopped: boolean;
+  paused: boolean;
+  /** The article measured, or null for the whole page (BAC-78 R-6). */
+  element: object | null;
   /** Stands in for the probe's in-memory scroll trace (R-8). */
   samples: number[];
 }
@@ -37,6 +40,10 @@ function setup({
     docTitle: 'Document title' as string | null,
     description: DESCRIPTION as string | undefined,
     canonical,
+    /** `history.length`: grows only on a pushState navigation (BAC-78 R-10). */
+    history: 1,
+    /** The <article> at the window centre (BAC-78 R-1); null: page mode. */
+    reading: null as object | null,
   };
   const page: ArticlePage = {
     url: () => state.url,
@@ -44,15 +51,26 @@ function setup({
     title: ({ afterNavigation }) => (afterNavigation ? state.docTitle : (state.ogTitle ?? state.docTitle)),
     description: ({ afterNavigation }) => (afterNavigation ? undefined : state.description),
     canonical: () => state.canonical,
+    historyLength: () => state.history,
+    readingElement: () => state.reading,
   };
   const probes: FakeProbe[] = [];
-  const startProbe: StartProbe = (onSnapshot, onTick) => {
-    const p: FakeProbe = { emit: onSnapshot, tick: onTick, stopped: false, samples: [0.1, 0.2, 0.3] };
+  const startProbe: StartProbe = (onSnapshot, onTick, element) => {
+    const p: FakeProbe = { emit: onSnapshot, tick: onTick, stopped: false, paused: false, element, samples: [0.1, 0.2, 0.3] };
     probes.push(p);
     return {
       stop: () => {
         p.stopped = true;
         p.samples = [];
+      },
+      pause: () => {
+        p.paused = true;
+      },
+      resume: () => {
+        p.paused = false;
+      },
+      measure: (el) => {
+        p.element = el;
       },
     };
   };
@@ -133,7 +151,7 @@ describe('ArticleCaptureScript: asking first (R-4)', () => {
       { url: () => url, visible: () => true, title: () => TITLE, description: () => undefined, canonical: () => null },
       () => {
         started.push(url);
-        return { stop: () => {} };
+        return { stop: () => {}, pause: () => {}, resume: () => {}, measure: () => {} };
       },
       (r) => (r.type === 'capture-check' ? new Promise((res) => pending.push(res)) : Promise.resolve({ saved: true })),
       () => new Date(),
@@ -408,5 +426,214 @@ describe('ArticleCaptureScript: development log (R-23)', () => {
     t.advance(PROGRESS_LOG_MS);
     t.probe().emit(snapshot(40, 0.6));
     expect(progress()).toHaveLength(count); // qualified: no more progress lines
+  });
+});
+
+describe('ArticleCaptureScript: one measurement per article (BAC-78)', () => {
+  const ARTICLE_1 = { name: 'article 1' };
+  const ARTICLE_2 = { name: 'article 2' };
+
+  /** The site rewrites its URL with replaceState: `history.length` stays the same (R-10). */
+  const rewrite = (t: ReturnType<typeof setup>, to: string, docTitle: string) => {
+    t.state.url = to;
+    t.state.docTitle = docTitle;
+    t.script.onUrlMaybeChanged();
+  };
+  /** The user scrolls so another article is at the window centre (R-2). */
+  const scrollTo = (t: ReturnType<typeof setup>, article: object | null) => {
+    t.state.reading = article;
+    t.advance(READING_LOOKUP_MS);
+    t.script.onScroll();
+  };
+
+  test('the page-mode measurement adopts the first article found and keeps its dwell (R-3, R-4)', async () => {
+    const t = setup();
+    await t.script.start();
+    expect(t.probe().element).toBeNull();
+    t.state.reading = ARTICLE_1;
+    t.probe().tick();
+    expect(t.probes).toHaveLength(1);
+    expect(t.probe().element).toBe(ARTICLE_1);
+    expect(t.logs.some((l) => l.startsWith('article mode'))).toBe(true);
+  });
+
+  test('an article found at the first check is adopted at once', async () => {
+    const t = setup();
+    t.state.reading = ARTICLE_1;
+    await t.script.start();
+    expect(t.probes).toHaveLength(1);
+    expect(t.probe().element).toBe(ARTICLE_1);
+  });
+
+  test('another article pauses the current one; coming back resumes it (R-5, R-7)', async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    scrollTo(t, ARTICLE_2);
+    const [first, second] = t.probes;
+    expect(t.probes).toHaveLength(2);
+    expect(second!.element).toBe(ARTICLE_2);
+    expect(first!.paused).toBe(true);
+    scrollTo(t, ARTICLE_1);
+    expect(t.probes).toHaveLength(2);
+    expect(first!.paused).toBe(false);
+    expect(second!.paused).toBe(true);
+    expect(first!.stopped || second!.stopped).toBe(false);
+  });
+
+  test('no article at the centre (gap, advert, overlay) keeps the current one (R-5)', async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    scrollTo(t, null);
+    t.probe().tick();
+    expect(t.probes).toHaveLength(1);
+    expect(t.probe().paused).toBe(false);
+  });
+
+  test('the reading element is looked up at most every 250 ms on scroll (R-2)', async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    t.state.reading = ARTICLE_2;
+    t.advance(READING_LOOKUP_MS - 1);
+    t.script.onScroll();
+    expect(t.probes).toHaveLength(1);
+    t.advance(1);
+    t.script.onScroll();
+    expect(t.probes).toHaveLength(2);
+  });
+
+  test('a rewrite in article mode ends nothing; in page mode it starts a new instance (R-12)', async () => {
+    const t = setup();
+    await t.script.start();
+    rewrite(t, B, 'Title B');
+    await t.flush();
+    expect(t.probes).toHaveLength(2); // page mode: as BAC-49
+    expect(t.probes[0]!.stopped).toBe(true);
+    scrollTo(t, ARTICLE_1);
+    rewrite(t, A, 'Title A');
+    await t.flush();
+    expect(t.probes).toHaveLength(2);
+    expect(t.probe().stopped).toBe(false);
+    expect(t.checks()).toHaveLength(2);
+  });
+
+  test.each([
+    ['pushState (history.length grew)', (t: ReturnType<typeof setup>) => {
+      t.state.history += 1;
+      t.state.url = B;
+      t.probe().tick();
+    }],
+    ['popstate (back or forward)', (t: ReturnType<typeof setup>) => {
+      t.state.url = B;
+      t.script.onPopState();
+    }],
+  ])('a navigation by %s ends every measurement and starts again in page mode (R-10, R-11)', async (_name, navigate) => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    scrollTo(t, ARTICLE_2);
+    navigate(t);
+    await t.flush();
+    expect(t.probes.slice(0, 2).every((p) => p.stopped)).toBe(true);
+    expect(t.probes).toHaveLength(3);
+    expect(t.probe().element).toBe(ARTICLE_2); // the new segment adopts what is at the centre
+    expect(t.checks().map((c) => c.url)).toEqual([`${A}?utm=1#top`, B]);
+  });
+
+  test('article 1 read partly under the next URL is still saved under its own, with the meta tags (R-13, R-14)', async () => {
+    const t = setup({ canonical: 'https://docs.example.com/guide/a' });
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    t.probe().emit(snapshot(25, 0.1));
+    rewrite(t, B, 'Title B'); // the next article's URL, while article 1 is still being read
+    t.probe().emit(snapshot(30, 0.5));
+    await t.flush();
+    expect(t.articles()).toHaveLength(1);
+    expect(t.articles()[0]!.item).toMatchObject({ sourceUrl: A, title: TITLE, description: DESCRIPTION });
+  });
+
+  test('a later article is saved under its own URL and document.title, without meta tags (R-13, R-14)', async () => {
+    const t = setup({ canonical: 'https://docs.example.com/guide/a' });
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    rewrite(t, B, 'Title B');
+    scrollTo(t, ARTICLE_2);
+    t.probe().emit(snapshot(31, 0.5));
+    await t.flush();
+    const item = t.articles()[0]!.item;
+    expect(item).toMatchObject({ sourceUrl: B, title: 'Title B' });
+    expect(item).not.toHaveProperty('description');
+    const logs = t.logs.join('\n');
+    for (const secret of ['Title B', TITLE, 'docs.example.com']) expect(logs).not.toContain(secret);
+  });
+
+  test('real order 1: the site switches the URL before the user leaves article 1, who keeps reading it (R-13)', async () => {
+    // Found on the test page: parked just past the switch, all 30 s were spent under article 2's URL.
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    rewrite(t, B, 'Title B');
+    t.probe().emit(snapshot(31, 1));
+    await t.flush();
+    scrollTo(t, ARTICLE_2);
+    t.probe().emit(snapshot(31, 0.5));
+    await t.flush();
+    expect(t.articles().map((m) => [m.item.sourceUrl, m.item.title])).toEqual([[A, TITLE], [B, 'Title B']]);
+  });
+
+  test('real order 2: article 2 reaches the centre before the site switches the URL; it waits for its own (R-13, R-15)', async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    t.probe().emit(snapshot(31, 0.5));
+    await t.flush();
+    scrollTo(t, ARTICLE_2); // the URL still shows article 1's, which article 1 has
+    const second = t.probe();
+    second.emit(snapshot(31, 0.5));
+    await t.flush();
+    expect(t.articles()).toHaveLength(1); // never sent under article 1's URL
+    expect(second.stopped).toBe(false);
+    rewrite(t, B, 'Title B');
+    second.emit(snapshot(32, 0.5));
+    await t.flush();
+    expect(t.articles().map((m) => [m.item.sourceUrl, m.item.title])).toEqual([[A, TITLE], [B, 'Title B']]);
+  });
+
+  test("scrolling back to article 1 under article 2's URL changes nothing for either (R-13)", async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    rewrite(t, B, 'Title B');
+    scrollTo(t, ARTICLE_2);
+    scrollTo(t, ARTICLE_1);
+    t.probes[0]!.emit(snapshot(31, 1)); // article 1's probe, resumed
+    await t.flush();
+    expect(t.articles()[0]!.item).toMatchObject({ sourceUrl: A, title: TITLE });
+  });
+
+  test('a finished article still lets the next one start on scroll (R-5)', async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    t.probe().emit(snapshot(31, 0.5));
+    await t.flush();
+    expect(t.probe().stopped).toBe(true);
+    rewrite(t, B, 'Title B');
+    scrollTo(t, ARTICLE_2);
+    t.probe().emit(snapshot(31, 0.5));
+    await t.flush();
+    expect(t.articles().map((m) => m.item.sourceUrl)).toEqual([A, B]);
+  });
+
+  test(`at most ${MAX_READERS} measurements; the one current longest ago is dropped (R-16)`, async () => {
+    const t = setup();
+    await t.script.start();
+    for (let i = 0; i <= MAX_READERS; i += 1) scrollTo(t, { name: `article ${i}` });
+    expect(t.probes).toHaveLength(MAX_READERS + 1);
+    expect(t.probes[0]!.stopped).toBe(true);
+    expect(t.probes[0]!.samples).toEqual([]);
+    expect(t.probes.filter((p) => !p.stopped)).toHaveLength(MAX_READERS);
   });
 });

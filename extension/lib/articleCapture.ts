@@ -1,8 +1,9 @@
-// ContentCaptureScript for web pages (class diagram v3; BAC-49). Asks the background first,
-// measures each page instance with the BAC-9 probe, follows in-page navigation and sends one
-// item per normalized URL once the page qualifies. Talks only to the extension's background
-// and stores nothing (R-22). The page, the probe, the clock and messaging are passed in, so
-// this runs in unit tests without a browser.
+// ContentCaptureScript for web pages (class diagram v3; BAC-49, BAC-78). Asks the background
+// first, measures what the user reads with the BAC-9 probe, follows in-page navigation and sends
+// one item per normalized URL once it qualifies. On pages that show several articles one below
+// the other (infinite scroll), each `<article>` is measured on its own (BAC-78). Talks only to
+// the extension's background and stores nothing (R-22). The page, the probe, the clock and
+// messaging are passed in, so this runs in unit tests without a browser.
 import type { ArticleCheckResponse, CaptureRequest, CaptureSaveResponse } from './captureHandler';
 import { buildArticleItem, WEB_DWELL_SCROLL_RULE } from './engagement';
 import type { CaptureFields } from './types';
@@ -10,22 +11,38 @@ import { articleSourceUrl, isArticleUrlAllowed } from './urlRules';
 import type { EngagementSnapshot } from './webpage/engagementProbe';
 import type { ReadOptions } from './webpage/page';
 
-/** What the script may read from the page (R-16); `lib/webpage/page.ts` implements it. */
+/** What the script may read from the page (R-16, BAC-78 R-17); `lib/webpage/page.ts` implements it. */
 export interface ArticlePage {
   url(): string;
   visible(): boolean;
   title(options: ReadOptions): string | null;
   description(options: ReadOptions): string | undefined;
   canonical(): string | null;
+  /** `history.length`: grows on `pushState`, not on `replaceState` (BAC-78 R-10). Absent: every URL change is a navigation. */
+  historyLength?(): number;
+  /** The outermost `<article>` at the window centre, as an opaque key (BAC-78 R-1). Absent: page mode only. */
+  readingElement?(): object | null;
 }
 
 export interface ProbeHandle {
   /** Removes the listeners and releases the in-memory scroll samples (R-8). */
   stop(): void;
+  /** Stops counting until `resume`, keeping the measurement (BAC-78 R-5, R-7). */
+  pause(): void;
+  resume(): void;
+  /** Measures `element` from now on instead of the page, keeping the dwell (BAC-78 R-4). */
+  measure(element: object): void;
 }
 
-/** Starts the BAC-9 probe on the page; `onTick` runs on its 1 s timer (R-9). */
-export type StartProbe = (onSnapshot: (snapshot: EngagementSnapshot) => void, onTick: () => void) => ProbeHandle;
+/**
+ * Starts the BAC-9 probe; `onTick` runs on its 1 s timer (R-9). `element` null measures the
+ * whole page, otherwise that article (BAC-78 R-6).
+ */
+export type StartProbe = (
+  onSnapshot: (snapshot: EngagementSnapshot) => void,
+  onTick: () => void,
+  element: object | null,
+) => ProbeHandle;
 
 export type Send = (request: CaptureRequest) => Promise<unknown>;
 /** Development builds pass a console logger; production passes nothing. Never given a title, description or URL (R-23). */
@@ -37,19 +54,50 @@ export const RECHECK_MS = 5000;
 /** Development log: a progress line at most this often, and at once when counting starts or stops (R-23). */
 export const PROGRESS_LOG_MS = 5000;
 
-/** One page instance: from load or an in-page navigation to a new normalized URL (R-9). */
-interface Instance {
-  /** Normalized URL of `location`, or null when the page may not be captured. */
+/** The reading element is looked up at most this often on scroll (BAC-78 R-2). */
+export const READING_LOOKUP_MS = 250;
+
+/** Measurements kept per page load; the one current longest ago goes first (BAC-78 R-16). */
+export const MAX_READERS = 20;
+
+/**
+ * One segment of the page load: from load or a navigation (R-9, BAC-78 R-11) until the next.
+ * The background is asked once per segment; its answer covers every article measured in it.
+ */
+interface Segment {
+  /** Normalized URL when the segment started, or null when the page may not be captured. */
   key: string | null;
-  probe: ProbeHandle | null;
   checking: boolean;
   uid: string;
   epoch: number;
+  /** Nothing more happens for this segment. */
+  ended: boolean;
+  readers: Reader[];
+  current: Reader | null;
+}
+
+/** One measurement: the whole page (page mode) or one article (article mode, BAC-78 R-3, R-4). */
+interface Reader {
+  /** The `<article>` measured, or null in page mode. */
+  element: object | null;
+  /** Number shown in development logs ("article 3"), never a URL or title (BAC-78 R-18). */
+  index: number;
+  probe: ProbeHandle | null;
+  /**
+   * The normalized URL this measurement belongs to: the first URL seen while it was current that
+   * no other measurement of the segment has taken, and the `document.title` shown with it (BAC-78 R-13).
+   * Null until one is free: nothing is sent before.
+   */
+  url: string | null;
+  title: string | null;
+  /** When it was last current; the oldest goes first when there are too many (BAC-78 R-16). */
+  currentAt: number;
   /** Built once on qualifying; a retry sends the same values (R-11). */
   item: CaptureFields | null;
+  /** Normalized URL the item was built for; marked done after a final answer (R-10). */
+  doneKey: string | null;
   sending: boolean;
   retryAt: number;
-  /** Nothing more happens for this instance. */
   ended: boolean;
   /** Development log only: when the last progress line was written and the state it showed. */
   progressAt: number;
@@ -57,13 +105,21 @@ interface Instance {
 }
 
 export class ArticleCaptureScript {
-  private current: Instance | null = null;
-  /** True after the first in-page navigation: meta tags may describe the first page (R-13 to R-15). */
+  private current: Segment | null = null;
+  /** True after the first in-page URL change: meta tags may describe the first page (R-13 to R-15). */
   private navigated = false;
   private stopped = false;
   /** Normalized URLs sent, or decided not to send, in this page load (R-10, Decision 3). */
   private readonly done = new Set<string>();
   private lastCheckAt = Number.NEGATIVE_INFINITY;
+  /** Normalized URL the page was loaded with: only it may use the meta tags (BAC-78 R-14). */
+  private loadKey: string | null = null;
+  /** Normalized URL at the last check, to notice changes. */
+  private lastKey: string | null = null;
+  private lastHistoryLength: number | undefined;
+  private popPending = false;
+  private lastLookupAt = Number.NEGATIVE_INFINITY;
+  private readerCount = 0;
 
   constructor(
     private readonly page: ArticlePage,
@@ -75,28 +131,65 @@ export class ArticleCaptureScript {
 
   /** Call once when the content script starts. */
   start(): Promise<void> {
-    return this.begin(this.currentKey());
+    this.loadKey = this.currentKey();
+    this.lastHistoryLength = this.page.historyLength?.();
+    return this.begin(this.loadKey);
   }
 
-  /** Call on `popstate`, `hashchange` and the probe's tick: a new normalized URL is a new instance (R-9). */
+  /** Call on `popstate`: always a navigation, never the site's own URL rewrite (BAC-78 R-10). */
+  onPopState(): void {
+    this.popPending = true;
+    this.onUrlMaybeChanged();
+  }
+
+  /**
+   * Call on `hashchange` and the probe's tick. A new normalized URL is a navigation (new
+   * segment) when `history.length` grew or `popstate` fired; otherwise it is the site rewriting
+   * its URL, which in article mode only changes which URL the current article is read under
+   * (R-9, BAC-78 R-10 to R-12).
+   */
   onUrlMaybeChanged(): void {
-    const inst = this.current;
-    if (this.stopped || !inst) return;
+    const seg = this.current;
+    if (this.stopped || !seg) return;
     const key = this.currentKey();
-    if (key === inst.key) return; // same page, or only the query or fragment changed
+    const length = this.page.historyLength?.();
+    const pushed = length === undefined || this.lastHistoryLength === undefined || length > this.lastHistoryLength;
+    const popped = this.popPending;
+    this.lastHistoryLength = length;
+    this.popPending = false;
+    if (key === this.lastKey) return; // same page, or only the query or fragment changed
+    this.lastKey = key;
+    if (!popped && !pushed && seg.current?.element) {
+      this.log('URL rewritten by the page; still the same article');
+      this.noteUrl(seg, seg.current);
+      return;
+    }
     this.navigated = true;
-    this.end(inst); // its measurement is dropped
+    this.end(seg); // every measurement of the segment is dropped
     void this.begin(key);
+  }
+
+  /** Call on scroll: the article at the window centre may have changed (BAC-78 R-2). */
+  onScroll(): void {
+    const at = this.now().getTime();
+    if (at - this.lastLookupAt < READING_LOOKUP_MS) return;
+    this.lastLookupAt = at;
+    this.onReadingMaybeChanged();
   }
 
   /** Call on trusted user input. Without a running probe, checks the URL and asks again (R-4). */
   onInput(): void {
-    const inst = this.current;
-    if (this.stopped || !inst || inst.probe) return; // a running probe's tick follows the URL
+    const seg = this.current;
+    if (this.stopped || !seg || seg.current?.probe) return; // a running probe's tick follows the URL
     this.onUrlMaybeChanged();
-    if (this.current !== inst || inst.ended || inst.checking || !inst.key || this.done.has(inst.key)) return;
+    if (this.current !== seg || seg.ended) return;
+    if (seg.current) {
+      this.onReadingMaybeChanged(); // allowed, but this article is finished: another may be in view
+      return;
+    }
+    if (seg.checking || !seg.key || this.done.has(seg.key)) return;
     if (!this.page.visible() || this.now().getTime() - this.lastCheckAt < RECHECK_MS) return;
-    void this.check(inst);
+    void this.check(seg);
   }
 
   /** Call when the content script is invalidated (extension reloaded or removed). */
@@ -113,27 +206,16 @@ export class ArticleCaptureScript {
   }
 
   private begin(key: string | null): Promise<void> {
-    const inst: Instance = {
-      key,
-      probe: null,
-      checking: false,
-      uid: '',
-      epoch: 0,
-      item: null,
-      sending: false,
-      retryAt: Number.NEGATIVE_INFINITY,
-      ended: false,
-      progressAt: Number.NEGATIVE_INFINITY,
-      progressState: '',
-    };
-    this.current = inst;
+    const seg: Segment = { key, checking: false, uid: '', epoch: 0, ended: false, readers: [], current: null };
+    this.current = seg;
+    this.lastKey = key;
     if (!key || this.done.has(key)) return Promise.resolve();
-    return this.check(inst);
+    return this.check(seg);
   }
 
   /** Asks the background whether this page may be observed (R-4). */
-  private async check(inst: Instance): Promise<void> {
-    inst.checking = true;
+  private async check(seg: Segment): Promise<void> {
+    seg.checking = true;
     this.lastCheckAt = this.now().getTime();
     let answer: ArticleCheckResponse | null;
     try {
@@ -142,51 +224,140 @@ export class ArticleCaptureScript {
       this.log('background unavailable', error);
       return;
     } finally {
-      inst.checking = false;
+      seg.checking = false;
     }
-    if (inst !== this.current || inst.ended || this.stopped) return; // the user moved on meanwhile
+    if (seg !== this.current || seg.ended || this.stopped) return; // the user moved on meanwhile
     if (!answer?.allowed) {
       this.log(`not observing this page: ${answer?.allowed === false ? answer.reason : 'no answer'}`);
       return;
     }
-    inst.uid = answer.uid;
-    inst.epoch = answer.epoch;
+    seg.uid = answer.uid;
+    seg.epoch = answer.epoch;
     this.log('observing this page');
-    const probe = this.startProbe(
-      (snapshot) => this.onSnapshot(inst, snapshot),
-      () => this.onUrlMaybeChanged(),
-    );
-    if (inst.ended) probe.stop();
-    else inst.probe = probe;
+    seg.current = this.newReader(seg, null); // page mode until an article is found (BAC-78 R-3)
+    this.onReadingMaybeChanged();
   }
 
-  private onSnapshot(inst: Instance, snapshot: EngagementSnapshot): void {
-    if (inst === this.current && !inst.ended && !inst.item) this.logProgress(inst, snapshot);
-    if (inst !== this.current || inst.ended || inst.sending || !snapshot.qualified) return; // R-7
-    if (this.now().getTime() < inst.retryAt) return;
-    if (!inst.item) {
-      // The URL may have changed since the last tick: never give this measurement to another page.
-      if (this.currentKey() !== inst.key) {
+  private newReader(seg: Segment, element: object | null): Reader {
+    if (seg.readers.length >= MAX_READERS) {
+      const oldest = seg.readers
+        .filter((r) => r !== seg.current)
+        .reduce<Reader | null>((a, r) => (!a || r.currentAt < a.currentAt ? r : a), null);
+      if (oldest) {
+        this.endReader(oldest);
+        seg.readers.splice(seg.readers.indexOf(oldest), 1);
+      }
+    }
+    const reader: Reader = {
+      element,
+      index: ++this.readerCount,
+      probe: null,
+      url: null,
+      title: null,
+      currentAt: this.now().getTime(),
+      item: null,
+      doneKey: null,
+      sending: false,
+      retryAt: Number.NEGATIVE_INFINITY,
+      ended: false,
+      progressAt: Number.NEGATIVE_INFINITY,
+      progressState: '',
+    };
+    seg.readers.push(reader);
+    this.noteUrl(seg, reader);
+    const probe = this.startProbe(
+      (snapshot) => this.onSnapshot(seg, reader, snapshot),
+      () => {
         this.onUrlMaybeChanged();
+        this.onReadingMaybeChanged();
+      },
+      element,
+    );
+    if (reader.ended || seg.ended) probe.stop();
+    else reader.probe = probe;
+    return reader;
+  }
+
+  /**
+   * Follows the article at the window centre (BAC-78 R-3 to R-5): the page-mode measurement
+   * adopts the first one found; another article pauses the current measurement and resumes
+   * or starts that article's own. No article at the centre changes nothing.
+   */
+  private onReadingMaybeChanged(): void {
+    const seg = this.current;
+    if (this.stopped || !seg || seg.ended || !seg.current) return;
+    const element = this.page.readingElement?.() ?? null;
+    const cur = seg.current;
+    if (!element || element === cur.element) return;
+    if (cur.element === null && !cur.ended) {
+      cur.element = element; // keeps the URL it was started with
+      cur.probe?.measure(element);
+      this.log(`article mode: measuring article ${cur.index}`);
+      return;
+    }
+    cur.probe?.pause();
+    let next = seg.readers.find((r) => r.element === element);
+    if (next) {
+      next.probe?.resume();
+    } else {
+      next = this.newReader(seg, element);
+    }
+    next.currentAt = this.now().getTime();
+    seg.current = next;
+    this.noteUrl(seg, next);
+    this.log(`article ${next.index} current`);
+  }
+
+  /**
+   * Gives the current measurement the URL the page shows now, if it has none and no other
+   * measurement of the segment took it; keeps its title up to date while that URL is shown
+   * (BAC-78 R-13). Sites switch the URL a little before or after the next article reaches the
+   * centre: "first free URL" gets both right, "URL with the most time" and "URL on arrival" don't.
+   */
+  private noteUrl(seg: Segment, reader: Reader): void {
+    const key = this.currentKey();
+    if (!key) return;
+    if (reader.url === null) {
+      if (seg.readers.some((r) => r !== reader && r.url === key)) return;
+      reader.url = key;
+      if (reader.element) this.log(`article ${reader.index}: URL noted`);
+    }
+    if (reader.url === key) reader.title = this.page.title({ afterNavigation: true });
+  }
+
+  private onSnapshot(seg: Segment, reader: Reader, snapshot: EngagementSnapshot): void {
+    if (seg !== this.current || seg.ended || reader.ended) return;
+    if (reader === seg.current && !reader.item) this.logProgress(reader, snapshot);
+    if (reader.sending || !snapshot.qualified) return; // R-7
+    if (this.now().getTime() < reader.retryAt) return;
+    if (!reader.item) {
+      // The URL may have changed since the last tick: never give this measurement to another page.
+      this.onUrlMaybeChanged();
+      if (seg !== this.current || seg.ended) return;
+      if (reader === seg.current) this.noteUrl(seg, reader);
+      if (!reader.url) return; // no URL of its own yet: keep measuring (BAC-78 R-13)
+      if (this.done.has(reader.url)) {
+        this.endReader(reader); // already sent under this URL in this page load (BAC-78 R-15)
         return;
       }
-      const item = this.buildItem(snapshot);
+      const item = this.buildItem(snapshot, reader.url, reader.title);
       if (!item) {
-        this.done.add(inst.key!);
-        this.end(inst);
+        this.done.add(reader.url);
+        this.endReader(reader);
         return;
       }
-      inst.item = item;
+      reader.item = item;
+      reader.doneKey = reader.url;
       this.log(
         `qualified: ${snapshot.activeDwellSeconds.toFixed(0)} s active, ${((snapshot.scrollDepthRatio ?? 0) * 100).toFixed(0)} % scrolled`,
       );
     }
-    inst.sending = true;
-    this.send({ type: 'capture-article', item: inst.item, uid: inst.uid, epoch: inst.epoch }).then(
-      (raw) => this.onAnswer(inst, raw),
+    reader.sending = true;
+    this.send({ type: 'capture-article', item: reader.item, uid: seg.uid, epoch: seg.epoch }).then(
+      (raw) => this.onAnswer(seg, reader, raw),
       (error) => {
         this.log('send failed', error);
-        this.retryLater(inst);
+        this.retryLater(reader);
       },
     );
   }
@@ -195,32 +366,37 @@ export class ArticleCaptureScript {
    * Development log only: active time and scroll depth against the rule, and whether time is
    * counting. Numbers and state only, never the title, description or URL (R-23).
    */
-  private logProgress(inst: Instance, snapshot: EngagementSnapshot): void {
+  private logProgress(reader: Reader, snapshot: EngagementSnapshot): void {
     const state = !snapshot.visible
       ? 'paused (tab hidden or window not focused)'
       : snapshot.idle
         ? 'paused (no input in the last 30 s)'
         : 'counting';
     const at = this.now().getTime();
-    if (state === inst.progressState && at - inst.progressAt < PROGRESS_LOG_MS) return;
-    inst.progressState = state;
-    inst.progressAt = at;
+    if (state === reader.progressState && at - reader.progressAt < PROGRESS_LOG_MS) return;
+    reader.progressState = state;
+    reader.progressAt = at;
     const depth = snapshot.scrollDepthRatio === null ? '–' : `${Math.round(snapshot.scrollDepthRatio * 100)} %`;
+    const what = reader.element ? `article ${reader.index}: ` : '';
     this.log(
-      `progress: ${Math.floor(snapshot.activeDwellSeconds)} s of ${WEB_DWELL_SCROLL_RULE.minimumDwellSeconds} s active, ` +
+      `progress: ${what}${Math.floor(snapshot.activeDwellSeconds)} s of ${WEB_DWELL_SCROLL_RULE.minimumDwellSeconds} s active, ` +
         `${depth} of ${WEB_DWELL_SCROLL_RULE.minimumScrollDepth * 100} % scrolled — ${state}`,
     );
   }
 
-  /** The item for the page as it is now (R-12 to R-15), or null when it can't be captured. */
-  private buildItem(snapshot: EngagementSnapshot): CaptureFields | null {
-    const afterNavigation = this.navigated;
-    const title = this.page.title({ afterNavigation });
+  /**
+   * The item for the measurement's URL (R-12 to R-15, BAC-78 R-13, R-14), or null when it can't be
+   * captured. The meta tags describe the page as loaded, so only the load URL before any
+   * navigation uses them; everything else gets the `document.title` noted with its URL.
+   */
+  private buildItem(snapshot: EngagementSnapshot, key: string, noted: string | null): CaptureFields | null {
+    const asLoaded = !this.navigated && key === this.loadKey;
+    const title = asLoaded ? this.page.title({ afterNavigation: false }) : noted;
     if (!title) {
       this.log('no title found; not captured');
       return null;
     }
-    const sourceUrl = articleSourceUrl(this.page.url(), afterNavigation ? null : this.page.canonical());
+    const sourceUrl = articleSourceUrl(key, asLoaded ? this.page.canonical() : null);
     if (!sourceUrl) {
       this.log('URL too long; not captured');
       return null;
@@ -228,38 +404,43 @@ export class ArticleCaptureScript {
     return buildArticleItem({
       sourceUrl,
       title,
-      description: this.page.description({ afterNavigation }),
+      description: asLoaded ? this.page.description({ afterNavigation: false }) : undefined,
       activeDwellSeconds: snapshot.activeDwellSeconds,
       scrollDepthRatio: Math.min(1, snapshot.scrollDepthRatio ?? 0),
       at: this.now(),
     });
   }
 
-  private onAnswer(inst: Instance, raw: unknown): void {
-    inst.sending = false;
+  private onAnswer(seg: Segment, reader: Reader, raw: unknown): void {
+    reader.sending = false;
     this.log(`background answer: ${JSON.stringify(raw ?? null)}`);
     const answer = raw as CaptureSaveResponse | null | undefined;
     if (typeof answer?.saved !== 'boolean') {
-      this.retryLater(inst); // no usable answer: the save may not have happened
+      this.retryLater(reader); // no usable answer: the save may not have happened
     } else if (answer.stale) {
-      // Account or permissions changed while reading: drop the measurement, ask again from zero (R-11, Decision 4).
-      this.end(inst);
-      if (inst === this.current && !this.stopped) void this.begin(inst.key);
+      // Account or permissions changed while reading: drop the measurements, ask again from zero (R-11, Decision 4).
+      this.end(seg);
+      if (seg === this.current && !this.stopped) void this.begin(this.currentKey());
     } else {
       // Saved, or refused by the background: either way this URL is done for this page load.
-      this.done.add(inst.key!);
-      this.end(inst);
+      if (reader.doneKey) this.done.add(reader.doneKey);
+      this.endReader(reader);
     }
   }
 
-  private retryLater(inst: Instance): void {
-    inst.sending = false;
-    inst.retryAt = this.now().getTime() + RECHECK_MS;
+  private retryLater(reader: Reader): void {
+    reader.sending = false;
+    reader.retryAt = this.now().getTime() + RECHECK_MS;
   }
 
-  private end(inst: Instance): void {
-    inst.ended = true;
-    inst.probe?.stop();
-    inst.probe = null;
+  private endReader(reader: Reader): void {
+    reader.ended = true;
+    reader.probe?.stop();
+    reader.probe = null;
+  }
+
+  private end(seg: Segment): void {
+    seg.ended = true;
+    for (const reader of seg.readers) this.endReader(reader);
   }
 }

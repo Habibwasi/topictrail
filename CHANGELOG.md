@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-25 — BAC-78: per-article scroll depth in the extension (rule web-dwell-scroll-v2)
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** Build the BAC-78 spec (#86): on infinite-scroll news pages, articles were lost or got fake depth.
+
+**What changed:** The article capture script measures each `<article>` at the window centre on its own (dwell and depth). It tells the site's `replaceState` rewrites from navigation by `history.length` and `popstate`, and gives each article the first URL it is seen with that no other article has taken. Article events now carry `web-dwell-scroll-v2`; thresholds and server unchanged. A run of the real code on the test page showed that the spec's first URL rule ("most active time") saved article 1 under article 2's URL, so R-13 and Decision 7 were changed before merge. Documents stating the rule were updated: BAC-7 R-7, BAC-9, BAC-49 R-9, extension READMEs, the class diagram's rule note. Details in `docs/specs/BAC-78-article-scroll-depth/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-78: spec for scroll depth per article on infinite-scroll pages
 
 **Who:** Habib; Samuel reviews in the pull request.

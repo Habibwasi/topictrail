@@ -39,14 +39,14 @@ Only `tagName`, `parentElement` and `getBoundingClientRect` are touched; the BAC
 2. Instances live in a `Map<key, Instance>` per navigation segment, plus a `current` pointer. Page mode: `key = null` (R-3).
 3. On tick and on user scroll (throttled 250 ms, R-2): look up the reading element. None → nothing changes. Current instance has no element → adopt it and switch its probe's geometry to the element (R-4). A different element → `pause()` the current one, then `resume()` the kept instance or start a new one (R-5). More than 20 → drop the paused instance that was current longest ago (R-16).
 4. URL check (`onUrlMaybeChanged`): `popstate` or a larger `history.length` → navigation: stop every instance, clear the map, mark "after navigation", start in page mode (R-10, R-11). Otherwise a rewrite: in page mode as today; in article mode only record it (R-12).
-5. Each tick in article mode adds the tick's active seconds (from the snapshot difference) to `(normalizedUrl, document.title)` for the current instance (R-13).
-6. On qualifying: pick the URL and title with the most seconds; meta tags only when that URL is the load URL and no navigation happened (R-14); `done` set as today (R-15). Development log lines per R-18.
+5. `noteUrl`: when a measurement starts or becomes current, on a rewrite while it is current, and on qualifying, it takes the normalized URL shown if it has none and no other measurement of the segment has it; while its URL is shown, it keeps `document.title` (R-13).
+6. On qualifying: no URL yet → keep measuring; URL already in `done` → stop; otherwise build the item, with meta tags only when that URL is the load URL and no navigation happened (R-14, R-15). Development log lines per R-18.
 
 ### Step 5 – Rule version and documents (0.5 h)
 `PROVISIONAL_RULE.version = 'web-dwell-scroll-v2'` (one constant; `WEB_DWELL_SCROLL_RULE` and the background follow it). Update the tests that name v1. R-19 documents: BAC-7 R-7 note, BAC-9 PoC README and `requirement.md` R3 note, `extension/README.md`, class diagram if `EngagementDetector` names v1 (check the drawio label), changelogs.
 
-### Step 6 – Manual checks (1.5 h)
-Run `validation.md` section 3; record results in this folder's `CHANGELOG.md`.
+### Step 6 – Real-page harness and manual checks (1.5 h)
+Before the manual checks: bundle the real `articleCapture.ts`, adapter and `page.ts` with esbuild, run them in a CDP isolated world on the test page with a fake background, and simulate reading (validation section 3, H1). Then run `validation.md` section 3 in Chrome with the extension; record results in this folder's `CHANGELOG.md`.
 
 ## 3. Risks
 
