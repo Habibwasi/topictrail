@@ -24,13 +24,15 @@ export async function loadItems(idToken: string): Promise<CapturedItem[]> {
 }
 
 function isItemPage(value: unknown): value is { items: CapturedItem[] } {
-  if (typeof value !== 'object' || value === null || !('items' in value) || !Array.isArray(value.items)) return false
-  return value.items.every((item: unknown) => {
-    if (typeof item !== 'object' || item === null) return false
-    return 'id' in item && typeof item.id === 'string'
-      && 'title' in item && typeof item.title === 'string'
-      && 'platform' in item && typeof item.platform === 'string'
-      && 'sourceUrl' in item && typeof item.sourceUrl === 'string'
-      && 'capturedAt' in item && typeof item.capturedAt === 'string'
-  })
+  return typeof value === 'object' && value !== null && 'items' in value && Array.isArray(value.items) && value.items.every(isCapturedItem)
+}
+
+/** The fields every list row needs; shared with the search guard (BAC-60 R-12). */
+export function isCapturedItem(item: unknown): item is CapturedItem {
+  if (typeof item !== 'object' || item === null) return false
+  return 'id' in item && typeof item.id === 'string'
+    && 'title' in item && typeof item.title === 'string'
+    && 'platform' in item && typeof item.platform === 'string'
+    && 'sourceUrl' in item && typeof item.sourceUrl === 'string'
+    && 'capturedAt' in item && typeof item.capturedAt === 'string'
 }

@@ -78,7 +78,7 @@ Must never happen:
 
 ### Pagination
 
-- **R-9** When the answer has a non-null `nextCursor`, a "Load more" button fetches the next page with the same `q`, `mode` and `limit` plus `cursor`, and appends it. The search cursor is an offset into a re-run search (BAC-56 R-9), so if items change between pages one may shift; items already shown are not added twice (by `id`), and a skipped item is accepted for the prototype. A `422` on Load more (cursor not accepted) shows "Search again to see more results." and keeps what is shown.
+- **R-9** When the answer has a non-null `nextCursor`, a "Load more" button fetches the next page with the same `q`, `mode` and `limit` plus `cursor`, and appends it. The search cursor is an offset into a re-run search (BAC-56 R-9), so if items change between pages one may shift; items already shown are not added twice (by `id`), and a skipped item is accepted for the prototype. A `422` on Load more (cursor not accepted) shows "Search again to see more results.", keeps what is shown and hides Load more for that search.
 
 ### Changes from search view
 
@@ -86,7 +86,7 @@ Must never happen:
 
 ### Errors
 
-- **R-11** Errors are mapped by problem `code` and status, never by `title` or `detail`. Problem code `UNAVAILABLE` is checked first (`messageFor` has no case for it): "Search isn't available right now. Your items are still listed.", the search ends and the list is reloaded; the message stays shown after the list reload answers, until the next search, Clear or account change. A `422` on Load more is handled by R-9 before any of the following. Everything else goes through `messageFor` with the overrides `validation: "Search text must be 1 to 500 characters."` for a `422` on the first page (the only `422` the form can cause after R-2 and R-3) and `badResponse` (R-12); network, `401`, `429`, other `5xx` and the rest get the existing `messageFor` texts. A failed search never clears the list loaded before it.
+- **R-11** Errors are mapped by problem `code` and status, never by `title` or `detail`. Problem code `UNAVAILABLE`, or status `503` without a problem body (Google Front End, cold start), is checked first (`messageFor` has no case for it): "Search isn't available right now. Your items are still listed.", the search ends and the list is reloaded; the message stays shown after the list reload answers, until the next search, Clear or account change. A `422` on Load more is handled by R-9 before any of the following. Everything else goes through `messageFor` with the overrides `validation: "Search text must be 1 to 500 characters."` for a `422` on the first page (the only `422` the form can cause after R-2 and R-3) and `badResponse` (R-12); network, `401`, `429`, other `5xx` and the rest get the existing `messageFor` texts. A failed search never clears the list loaded before it.
 - **R-12** The search answer is checked by a shape guard: `items` as in `loadItems`, plus optional `matchedChunk.snippet` string and optional `nextCursor` string or null. A failing guard → "The server returned an unexpected result." Nothing from the body is shown or logged.
 
 ### Quality
