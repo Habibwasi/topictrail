@@ -4,6 +4,59 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-25 — Review changes (#86, #87)
+
+**Who:** Habib; Samuel reviewed both pull requests and requested changes.
+
+**Why:** Samuel's review found two design gaps and some missing tests. (1) Any `<article>` at the centre was adopted, so a teaser card, comment or excerpt no taller than the window gave a normal page depth 1 at once, and it qualified without the 25 % that v1 needs. (2) Going back and then a `pushState` doesn't grow `history.length`, so that navigation looked like a rewrite and the old article kept collecting dwell (the same happens past 50 entries).
+
+**What changed in the spec:**
+- **Decision 9 (new), R-2 to R-4, R-12, goal:** article mode starts only when the site rewrites its URL while an `<article>` has been seen at the centre. The page-mode measurement then adopts the first article it saw. Samuel's suggestion, "only elements taller than the window", was rejected: the test page's first article is 718 px tall in an 800 px window, so it would never be adopted.
+- **Decision 6, R-10:** a navigation is now a changed `navigation.currentEntry.key`, with `history.length` as the fallback.
+- **R-13:** after a stale answer, article mode and each article's URL carry over.
+- **R-16:** articles are held weakly.
+- **R-17:** now names `parentElement`, `isConnected` and the entry key.
+- **Known limitations:** no Navigation API; a site that never rewrites; a first rewrite after the reader left article 1; title set before the rewrite; retries only while current.
+- **`plan.md`:** layout and step 4; pause wording, which now says the listeners are removed; risks.
+- **`validation.md`:** new test rows; harness H0b and H2; manual checks M10 to M12; a definition-of-done line that says plainly what was and wasn't run.
+- **BAC-49 notes:** "changed by BAC-78" notes on R-6, R-12, Decision 9 and `validation.md` row 54; the R-9 note now describes the new trigger.
+
+**What changed in code:**
+- **`page.ts`:** new `historyEntryKey`; `elementGeometry` holds the element in a `WeakRef`.
+- **`articleCapture.ts`:**
+  - A page-mode segment only notes the first article. `onRewrite` starts article mode, or returns false, and the rewrite is then a new page as before.
+  - A navigation is detected by the entry key.
+  - A stale restart keeps article mode and URL claims.
+  - Readers hold their element in a `WeakRef`.
+- **`article.content.ts`:** passes the entry key.
+
+Nits not fixed, recorded as known limitations instead: the title is read while the URL is shown, and a failed send is retried only while that article is current.
+
+**Tests:** the BAC-78 block is rewritten for the new trigger. New tests:
+- a short card on a normal page;
+- a rewrite in page mode, with and without an article;
+- a late switch at the first rewrite;
+- back-then-`pushState` with an unchanged `history.length`;
+- a later article without canonical or description;
+- each message carries only its own URL and title;
+- article 3 waits for its URL;
+- a stale answer with a late switch;
+- an adapter test for a restored or script-made scroll into the article (validation row 36);
+- page tests for `historyEntryKey` and for an element no longer in the document.
+
+lint, compile, 405 tests and build pass.
+
+**Checks on real pages (isolated world, real modules):**
+- **H0b, test page:** the entry key stayed the same through the site's rewrites and a `replaceState`. It changed on `pushState`, on back, and on a `pushState` after going back, where `history.length` stayed 3.
+- **H1 rerun:** article mode started at the first rewrite, 6 s in. Three items came out, each with its own URL and title, rule v2, and depths 1.00, 0.93 and 0.36.
+- **H2, Smashing Magazine's article index:** a 285 px card sat at the centre for 35 s. The page stayed in page mode at 8 % depth, and nothing was saved.
+
+**Manual checks:** the earlier run (production, before these changes) is no longer enough. The definition of done lists what must run before merge.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — Code; R-13 changed after the real-page run
 
 **Who:** Habib; Samuel reviews in the pull request.

@@ -3,7 +3,7 @@
 import { ArticleCaptureScript } from '../lib/articleCapture';
 import { observeCurrentPage, type PageObservation } from '../lib/webpage/browserAdapter';
 import { PROVISIONAL_RULE } from '../lib/webpage/engagementProbe';
-import { elementGeometry, readCanonical, readDescription, readingElement, readTitle } from '../lib/webpage/page';
+import { elementGeometry, historyEntryKey, readCanonical, readDescription, readingElement, readTitle } from '../lib/webpage/page';
 
 /** Input that lets a not-yet-allowed page ask the background again (R-4). */
 const INPUT = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
@@ -23,6 +23,7 @@ export default defineContentScript({
         description: (options) => readDescription(options),
         canonical: () => readCanonical(),
         historyLength: () => history.length,
+        historyEntryKey: () => historyEntryKey(),
         readingElement: () => readingElement(),
       },
       (onSnapshot, onTick, element) => {

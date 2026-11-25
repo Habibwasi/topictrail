@@ -10,13 +10,14 @@ Each step ends with `npm run lint && npm run compile && npm test` green in `exte
 extension/
   lib/
     webpage/
-      page.ts                 + readingElement(doc, win), elementGeometry(el)            (R-1, R-6, R-17)
+      page.ts                 + readingElement, elementGeometry, historyEntryKey         (R-1, R-6, R-10, R-17)
       browserAdapter.ts       geometry source passed in; pause/resume a probe            (R-6, R-7)
       engagementProbe.ts      PROVISIONAL_RULE.version → 'web-dwell-scroll-v2' only       (R-9)
-    articleCapture.ts         several instances per page load, rewrite vs. navigation,
-                              URL/title by active time                                    (R-3 to R-5, R-8, R-10 to R-16)
+    articleCapture.ts         several instances per page load, article mode from the first
+                              rewrite, rewrite vs. navigation, first free URL per article (R-3 to R-5, R-8, R-10 to R-16)
   entrypoints/
-    article.content.ts        passes history.length and the reading-element finder in     (R-10, R-17)
+    article.content.ts        passes the history entry key, history.length and the
+                              reading-element finder in                                   (R-10, R-17)
 ```
 
 ## 2. Steps
@@ -31,15 +32,15 @@ In the content script's isolated world on the test page (development build, temp
 Only `tagName`, `parentElement` and `getBoundingClientRect` are touched; the BAC-49 static check still passes (R-17).
 
 ### Step 3 – Adapter: a geometry source per probe and pausing, test first (1.5 h)
-`observeCurrentPage` gets an optional `geometry: () => [number, number, number]` (default: the page, as today) and returns `pause()` / `resume()` besides `stop()`. `pause` calls `probe.setVisible(false)` and makes the listeners ignore input for this probe; `resume` restores the real visibility and focus. One probe stays one instance. The BAC-9 tests pass unchanged (default geometry, never paused) (R-6, R-7).
+`observeCurrentPage` gets an optional `geometry: () => [number, number, number]` (default: the page, as today) and returns `pause()` / `resume()` besides `stop()`. `pause` calls `probe.setVisible(false)`, then removes the probe's listeners and its 1 s timer; `resume` adds them again and restores the real visibility and focus. One probe stays one instance. The BAC-9 tests pass unchanged (default geometry, never paused) (R-6, R-7).
 
 ### Step 4 – Capture script: instances per reading element, test first (3 h)
 `articleCapture.ts`:
-1. `ArticlePage` gains `historyLength(): number` and `readingElement(): object | null` (an opaque key, so the logic stays testable with fakes).
+1. `ArticlePage` gains `historyEntryKey(): string | null`, `historyLength(): number` and `readingElement(): object | null` (an opaque key, so the logic stays testable with fakes).
 2. Instances live in a `Map<key, Instance>` per navigation segment, plus a `current` pointer. Page mode: `key = null` (R-3).
-3. On tick and on user scroll (throttled 250 ms, R-2): look up the reading element. None → nothing changes. Current instance has no element → adopt it and switch its probe's geometry to the element (R-4). A different element → `pause()` the current one, then `resume()` the kept instance or start a new one (R-5). More than 20 → drop the paused instance that was current longest ago (R-16).
-4. URL check (`onUrlMaybeChanged`): `popstate` or a larger `history.length` → navigation: stop every instance, clear the map, mark "after navigation", start in page mode (R-10, R-11). Otherwise a rewrite: in page mode as today; in article mode only record it (R-12).
-5. `noteUrl`: when a measurement starts or becomes current, on a rewrite while it is current, and on qualifying, it takes the normalized URL shown if it has none and no other measurement of the segment has it; while its URL is shown, it keeps `document.title` (R-13).
+3. On tick and on user scroll (throttled 250 ms, R-2): look up the reading element. None → nothing changes. Page mode → only note the first article seen. Article mode and a different element → `pause()` the current one, then `resume()` the kept instance or start a new one (R-5). More than 20 → drop the paused instance that was current longest ago (R-16). Instances hold their element in a `WeakRef`.
+4. URL check (`onUrlMaybeChanged`): `popstate`, a changed history entry key (or, without the Navigation API, a larger `history.length`) → navigation: stop every instance, clear the map, mark "after navigation", start in page mode (R-10, R-11). Otherwise a rewrite: in page mode with an article noted, the instance adopts that article and switches its probe's geometry to it (R-4), then step 3 runs at once; in page mode without one, a new instance as today; in article mode only record it (R-12).
+5. `noteUrl`: when a measurement starts or becomes current, on a rewrite while it is current, and on qualifying, it takes the normalized URL shown if it has none and no other measurement of the segment has it; while its URL is shown, it keeps `document.title` (R-13). After a stale answer the new segment keeps article mode and each article's URL and title (R-13).
 6. On qualifying: no URL yet → keep measuring; URL already in `done` → stop; otherwise build the item, with meta tags only when that URL is the load URL and no navigation happened (R-14, R-15). Development log lines per R-18.
 
 ### Step 5 – Rule version and documents (0.5 h)
@@ -55,7 +56,8 @@ Before the manual checks: bundle the real `articleCapture.ts`, adapter and `page
 | `elementFromPoint` hits a fixed header, banner or video at the centre | R-5: no reading element keeps the current instance. Manual check M5. |
 | A site wraps the whole page (all articles) in one outer `<article>` | Then that is one reading element: behaves like page mode with element depth. Noted if seen in manual checks; not fixable without reading text. |
 | An article element is replaced while being read (re-rendered) | The new element becomes a new instance; the old one is paused. At worst a measurement restarts, never credits another article. |
-| `history.length` cap (50) | Known limitation (requirement section 7). |
+| `history.length` doesn't grow on a `pushState` after going back, nor past 50 entries | The history entry key decides (R-10); `history.length` is only the fallback. Known limitation for browsers without the Navigation API. |
+| Short `<article>` cards, comments or excerpts on a normal page | Article mode starts only at a URL rewrite (R-4, Decision 9). Harness H2 and manual checks M10, M11. |
 | Several probes cost CPU on long sessions | Only the current one gets events; paused ones skip their work; the limit is 20 (R-16). Checked in M1 with the Performance panel. |
 | Regressions on single-article pages and SPAs | Manual checks M6 and M7 repeat BAC-49 M1 and M12. |
 

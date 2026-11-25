@@ -20,6 +20,11 @@ export interface ArticlePage {
   canonical(): string | null;
   /** `history.length`: grows on `pushState`, not on `replaceState` (BAC-78 R-10). Absent: every URL change is a navigation. */
   historyLength?(): number;
+  /**
+   * Key of the current history entry: kept by `replaceState`, changed by `pushState`, back and
+   * forward (BAC-78 R-10). Preferred over `historyLength` when the browser has one.
+   */
+  historyEntryKey?(): string | null;
   /** The outermost `<article>` at the window centre, as an opaque key (BAC-78 R-1). Absent: page mode only. */
   readingElement?(): object | null;
 }
@@ -74,12 +79,22 @@ interface Segment {
   ended: boolean;
   readers: Reader[];
   current: Reader | null;
+  /** True once the site rewrote its URL with an article at the centre (BAC-78 R-4); before, page mode. */
+  articleMode: boolean;
+  /** Page mode: the first article seen at the centre, adopted when article mode starts (BAC-78 R-4). */
+  firstArticle: WeakRef<object> | null;
+  /**
+   * After a stale answer only: the URL and title each article had in the segment before, so the
+   * new measurements can't take a neighbour's URL (BAC-78 R-13).
+   */
+  claims: WeakMap<object, { url: string; title: string | null }>;
+  claimed: Set<string>;
 }
 
 /** One measurement: the whole page (page mode) or one article (article mode, BAC-78 R-3, R-4). */
 interface Reader {
-  /** The `<article>` measured, or null in page mode. */
-  element: object | null;
+  /** The `<article>` measured, or null in page mode. Held weakly: the site may remove it (BAC-78 R-16). */
+  element: WeakRef<object> | null;
   /** Number shown in development logs ("article 3"), never a URL or title (BAC-78 R-18). */
   index: number;
   probe: ProbeHandle | null;
@@ -117,6 +132,7 @@ export class ArticleCaptureScript {
   /** Normalized URL at the last check, to notice changes. */
   private lastKey: string | null = null;
   private lastHistoryLength: number | undefined;
+  private lastEntryKey: string | null = null;
   private popPending = false;
   private lastLookupAt = Number.NEGATIVE_INFINITY;
   private readerCount = 0;
@@ -133,6 +149,7 @@ export class ArticleCaptureScript {
   start(): Promise<void> {
     this.loadKey = this.currentKey();
     this.lastHistoryLength = this.page.historyLength?.();
+    this.lastEntryKey = this.page.historyEntryKey?.() ?? null;
     return this.begin(this.loadKey);
   }
 
@@ -144,29 +161,52 @@ export class ArticleCaptureScript {
 
   /**
    * Call on `hashchange` and the probe's tick. A new normalized URL is a navigation (new
-   * segment) when `history.length` grew or `popstate` fired; otherwise it is the site rewriting
-   * its URL, which in article mode only changes which URL the current article is read under
-   * (R-9, BAC-78 R-10 to R-12).
+   * segment) when the history entry changed (`pushState`, back, forward) or `popstate` fired;
+   * otherwise it is the site rewriting its URL (`replaceState`). A rewrite with an article at the
+   * centre starts or continues article mode and only changes which URL the current article is
+   * read under (R-9, BAC-78 R-4, R-10 to R-12).
    */
   onUrlMaybeChanged(): void {
     const seg = this.current;
     if (this.stopped || !seg) return;
     const key = this.currentKey();
+    const entry = this.page.historyEntryKey?.() ?? null;
     const length = this.page.historyLength?.();
-    const pushed = length === undefined || this.lastHistoryLength === undefined || length > this.lastHistoryLength;
+    // The entry key catches a pushState after going back, which leaves history.length unchanged.
+    const moved =
+      entry !== null && this.lastEntryKey !== null
+        ? entry !== this.lastEntryKey
+        : length === undefined || this.lastHistoryLength === undefined || length > this.lastHistoryLength;
     const popped = this.popPending;
+    this.lastEntryKey = entry;
     this.lastHistoryLength = length;
     this.popPending = false;
     if (key === this.lastKey) return; // same page, or only the query or fragment changed
     this.lastKey = key;
-    if (!popped && !pushed && seg.current?.element) {
-      this.log('URL rewritten by the page; still the same article');
-      this.noteUrl(seg, seg.current);
-      return;
-    }
+    if (!popped && !moved && this.onRewrite(seg)) return;
     this.navigated = true;
     this.end(seg); // every measurement of the segment is dropped
     void this.begin(key);
+  }
+
+  /**
+   * The site rewrote its URL. With an article at the centre this is an infinite-scroll page:
+   * the measurement continues in article mode (BAC-78 R-4, R-12) and this returns true. Without
+   * one it is a new page as in BAC-49 R-9, and this returns false.
+   */
+  private onRewrite(seg: Segment): boolean {
+    const cur = seg.current;
+    if (!cur || seg.ended) return false;
+    if (!seg.articleMode) {
+      const element = seg.firstArticle?.deref() ?? this.page.readingElement?.() ?? null;
+      if (!element) return false;
+      seg.articleMode = true;
+      this.adopt(cur, element); // the article the page was loaded with keeps the load URL
+      this.onReadingMaybeChanged(); // the next article may already be at the centre (late switch)
+    }
+    this.log('URL rewritten by the page; still the same article');
+    if (seg.current) this.noteUrl(seg, seg.current);
+    return true;
   }
 
   /** Call on scroll: the article at the window centre may have changed (BAC-78 R-2). */
@@ -205,11 +245,33 @@ export class ArticleCaptureScript {
     return isArticleUrlAllowed(url, [], []) ? articleSourceUrl(url, null) : null;
   }
 
-  private begin(key: string | null): Promise<void> {
-    const seg: Segment = { key, checking: false, uid: '', epoch: 0, ended: false, readers: [], current: null };
+  /**
+   * Starts a segment. `from` is the segment a stale answer ended: its article mode and the URL
+   * each article had carry over, so a late URL switch can't give one article another's URL.
+   */
+  private begin(key: string | null, from?: Segment): Promise<void> {
+    const seg: Segment = {
+      key,
+      checking: false,
+      uid: '',
+      epoch: 0,
+      ended: false,
+      readers: [],
+      current: null,
+      articleMode: from?.articleMode ?? false,
+      firstArticle: null,
+      claims: new WeakMap(),
+      claimed: new Set(),
+    };
+    for (const r of seg.articleMode ? (from?.readers ?? []) : []) {
+      if (!r.url) continue;
+      seg.claimed.add(r.url);
+      const el = r.element?.deref();
+      if (el) seg.claims.set(el, { url: r.url, title: r.title });
+    }
     this.current = seg;
     this.lastKey = key;
-    if (!key || this.done.has(key)) return Promise.resolve();
+    if (!key || (this.done.has(key) && !seg.articleMode)) return Promise.resolve();
     return this.check(seg);
   }
 
@@ -234,7 +296,9 @@ export class ArticleCaptureScript {
     seg.uid = answer.uid;
     seg.epoch = answer.epoch;
     this.log('observing this page');
-    seg.current = this.newReader(seg, null); // page mode until an article is found (BAC-78 R-3)
+    // Page mode until the site rewrites its URL with an article at the centre (BAC-78 R-3, R-4).
+    const element = seg.articleMode ? (this.page.readingElement?.() ?? null) : null;
+    seg.current = this.newReader(seg, element);
     this.onReadingMaybeChanged();
   }
 
@@ -249,7 +313,7 @@ export class ArticleCaptureScript {
       }
     }
     const reader: Reader = {
-      element,
+      element: element ? new WeakRef(element) : null,
       index: ++this.readerCount,
       probe: null,
       url: null,
@@ -279,24 +343,29 @@ export class ArticleCaptureScript {
   }
 
   /**
-   * Follows the article at the window centre (BAC-78 R-3 to R-5): the page-mode measurement
-   * adopts the first one found; another article pauses the current measurement and resumes
-   * or starts that article's own. No article at the centre changes nothing.
+   * Follows the article at the window centre (BAC-78 R-3 to R-5). In page mode it only notes the
+   * first article seen, so a short card on a normal page never changes the measurement. In
+   * article mode another article pauses the current measurement and resumes or starts that
+   * article's own. No article at the centre changes nothing.
    */
   private onReadingMaybeChanged(): void {
     const seg = this.current;
     if (this.stopped || !seg || seg.ended || !seg.current) return;
     const element = this.page.readingElement?.() ?? null;
+    if (!element) return;
+    if (!seg.articleMode) {
+      if (!seg.firstArticle?.deref()) seg.firstArticle = new WeakRef(element);
+      return;
+    }
     const cur = seg.current;
-    if (!element || element === cur.element) return;
-    if (cur.element === null && !cur.ended) {
-      cur.element = element; // keeps the URL it was started with
-      cur.probe?.measure(element);
-      this.log(`article mode: measuring article ${cur.index}`);
+    if (element === cur.element?.deref()) return;
+    if (cur.element === null) {
+      this.adopt(cur, element); // started after a stale answer with nothing at the centre
+      this.noteUrl(seg, cur);
       return;
     }
     cur.probe?.pause();
-    let next = seg.readers.find((r) => r.element === element);
+    let next = seg.readers.find((r) => r.element?.deref() === element);
     if (next) {
       next.probe?.resume();
     } else {
@@ -318,11 +387,24 @@ export class ArticleCaptureScript {
     const key = this.currentKey();
     if (!key) return;
     if (reader.url === null) {
-      if (seg.readers.some((r) => r !== reader && r.url === key)) return;
-      reader.url = key;
+      if (seg.articleMode && !reader.element) return; // waits for its article
+      const el = reader.element?.deref();
+      const claim = el ? seg.claims.get(el) : undefined;
+      const url = claim?.url ?? key;
+      if (!claim && seg.claimed.has(key)) return; // another article had this URL before a stale answer
+      if (seg.readers.some((r) => r !== reader && r.url === url)) return;
+      reader.url = url;
+      if (claim) reader.title = claim.title;
       if (reader.element) this.log(`article ${reader.index}: URL noted`);
     }
     if (reader.url === key) reader.title = this.page.title({ afterNavigation: true });
+  }
+
+  /** The page-mode measurement becomes the measurement of `element` and keeps its dwell (BAC-78 R-4). */
+  private adopt(reader: Reader, element: object): void {
+    reader.element = new WeakRef(element);
+    if (!reader.ended) reader.probe?.measure(element);
+    this.log(`article mode: measuring article ${reader.index}`);
   }
 
   private onSnapshot(seg: Segment, reader: Reader, snapshot: EngagementSnapshot): void {
@@ -420,7 +502,7 @@ export class ArticleCaptureScript {
     } else if (answer.stale) {
       // Account or permissions changed while reading: drop the measurements, ask again from zero (R-11, Decision 4).
       this.end(seg);
-      if (seg === this.current && !this.stopped) void this.begin(this.currentKey());
+      if (seg === this.current && !this.stopped) void this.begin(this.currentKey(), seg);
     } else {
       // Saved, or refused by the background: either way this URL is done for this page load.
       if (reader.doneKey) this.done.add(reader.doneKey);

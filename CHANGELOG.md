@@ -4,6 +4,26 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-25 — BAC-78: review changes (article mode only after a URL rewrite; navigation by history entry key)
+
+**Who:** Habib; Samuel reviewed #86 and #87.
+
+**Why:** In Samuel's review, short `<article>` cards gave normal pages depth 1 at once, and a `pushState` after going back looked like a URL rewrite.
+
+**What changed:**
+- **Article mode:** the extension measures single articles only after the site rewrites its URL with an article at the window centre. Blog indexes and comment pages stay in whole-page mode.
+- **Navigation:** detected by `navigation.currentEntry.key`, with `history.length` as the fallback.
+- **Stale answer:** after a stale answer, each article keeps its URL.
+- **Memory:** removed elements are not kept.
+- **Spec:** `docs/specs/BAC-78-article-scroll-depth/` gets Decision 6 changed and Decision 9 added, plus new tests and checks.
+- **BAC-49 spec:** notes on R-6, R-9, R-12, Decision 9 and validation row 54.
+
+Details are in the feature `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-78: per-article scroll depth in the extension (rule web-dwell-scroll-v2)
 
 **Who:** Habib; Samuel reviews in the pull request.

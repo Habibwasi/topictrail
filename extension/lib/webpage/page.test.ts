@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
-import { elementGeometry, readCanonical, readDescription, readingElement, readTitle } from './page';
+import { elementGeometry, historyEntryKey, readCanonical, readDescription, readingElement, readTitle } from './page';
 
 const MARKER = 'SECRET BODY SENTENCE 7f3a';
 
@@ -135,5 +135,16 @@ describe('elementGeometry (BAC-78 R-6)', () => {
 
   test('not measurable once the article left the document', () => {
     expect(elementGeometry(element(-1200, 4000, false), win)()).toBeNull();
+  });
+});
+
+describe('historyEntryKey (BAC-78 R-10)', () => {
+  test('the key of the current history entry', () => {
+    expect(historyEntryKey({ navigation: { currentEntry: { key: 'k1' } } } as unknown as Window)).toBe('k1');
+  });
+
+  test('null when the browser has no Navigation API or no current entry', () => {
+    expect(historyEntryKey({} as Window)).toBeNull();
+    expect(historyEntryKey({ navigation: { currentEntry: null } } as unknown as Window)).toBeNull();
   });
 });

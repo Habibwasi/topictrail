@@ -232,6 +232,25 @@ describe('BAC-78: article geometry and pausing', () => {
     stop();
   });
 
+  it('a restored or script-made scroll into the article adds no depth (R-6)', () => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    const { stop } = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t, undefined, article(page, 1_000, 4_000));
+    advance(100);
+    page.page.scrollY = 1_400; // restored on reload, no user input
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0);
+    page.fire('wheel');
+    page.page.scrollY = 1_800;
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.25); // 800 of 3200 scrollable px
+    advance(SCROLL_ATTRIBUTION_MS + 1);
+    page.page.scrollY = 4_000; // e.g. an auto-scrolling page script
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.25);
+    stop();
+  });
+
   it('an article no taller than the window counts as fully scrolled (R-6, BAC-7 R-7)', () => {
     const page = fakePage(20_000);
     page.page.innerHeight = 800;
