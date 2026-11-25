@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-25 — BAC-60: code review fixes
+
+**Who:** Habib.
+
+**Why:** Review of PR #81. A search that superseded a list reload (for example the one after a delete) left the list out of date, because only the first load set `loading`; the check also read `loading` from an old render after an await. A 503 without a problem body showed the generic text instead of the unavailable one. After a Load more `422` the button stayed and repeated the same `422`. In search view two `role="status"` regions could be live at once. The R-8 and R-11 tests did not yet check what `validation.md` asks after PR #76.
+
+**What changed:** `dashboard/src/App.tsx`: a `listStale` ref marks every list request until its answer applies; a failed search and opening Privacy reload the list when it is set. A plain `503` counts as unavailable. A Load more `422` hides Load more. The row status and search status share one status region. `App.test.tsx`: R-8 checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies; R-11 checks the unavailable text after the list reload and a plain `503`; R-9 checks Load more is gone; new cases for a search that supersedes the reload after a delete, and for the single status region. Spec: R-9 and R-11 say the same; `plan.md` steps 3 and 4 and `validation.md` updated. The slow-search hint keeps the wording R-5 fixes.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 - High-level architecture guide
 
 **Who:** Habib.
@@ -43,7 +55,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 - `dashboard/`: search form above the library list (search on submit), `GET /v1/items?q=…&mode=SEMANTIC&limit=25` with "Load more", the matched passage under each result, loading, slow-first-search, empty and error states. Delete from results re-runs the search. The search text stays in component state only.
 - `dashboard/src/items.ts`: the item check is shared with the search response check.
 - `dashboard/README.md`: search section.
-- The feature's own `CHANGELOG.md` entry is added once the spec (PR #76) has merged.
+- `docs/specs/BAC-60-dashboard-search/CHANGELOG.md`: code entry.
 
 **Backup:** Git history.
 

@@ -51,6 +51,10 @@ function App() {
   // search; an answer for an older value is dropped (BAC-59 R-1, BAC-60 R-6).
   const generation = useRef(0)
   const account = useRef(0)
+  // True from the start of a list request until its answer is applied. A search that supersedes
+  // the request leaves it true, so the list is reloaded when the search fails or ends (R-6).
+  // A ref, not `loading`, so code after an await reads the current value.
+  const listStale = useRef(false)
 
   const stopSearchBusy = useCallback(() => {
     clearTimeout(slowTimer.current)
@@ -85,6 +89,7 @@ function App() {
       setRowAlert('')
       setDraft('')
       setSearchAlert('')
+      listStale.current = false
       setLoading(Boolean(nextUser))
     })
   }, [endSearch])
@@ -94,6 +99,7 @@ function App() {
   const reloadItems = useCallback((forUser: User) => {
     const request = ++generation.current
     const isCurrent = () => generation.current === request
+    listStale.current = true
     void forUser.getIdToken()
       .then((token) => {
         if (isCurrent()) {
@@ -102,8 +108,12 @@ function App() {
         }
         return loadItems(token)
       })
-      .then((result) => { if (isCurrent()) { setItems(result); setMessage('') } })
-      .catch((error: unknown) => { if (isCurrent()) setMessage(error instanceof Error ? error.message : 'Could not load captured items.') })
+      .then((result) => { if (isCurrent()) { listStale.current = false; setItems(result); setMessage('') } })
+      .catch((error: unknown) => {
+        if (!isCurrent()) return
+        listStale.current = false
+        setMessage(error instanceof Error ? error.message : 'Could not load captured items.')
+      })
       .finally(() => { if (isCurrent()) setLoading(false) })
   }, [stopSearchBusy])
 
@@ -125,9 +135,6 @@ function App() {
   async function runSearch(forUser: User, text: string, cursor?: string) {
     const request = ++generation.current
     const isCurrent = () => generation.current === request
-    // A search started before the list arrived drops that list answer; `loading` stays true so
-    // a failed search or leaving the search reloads the list (R-6, R-7).
-    const listPending = loading
     if (cursor === undefined) pendingSearchText.current = text
     clearTimeout(slowTimer.current)
     setSearching(true)
@@ -148,7 +155,8 @@ function App() {
     } catch (error) {
       if (!isCurrent()) return
       pendingSearchText.current = null
-      if (error instanceof ApiError && error.code === 'UNAVAILABLE') {
+      // A 503 without a problem body (Google Front End, cold start) means the same (R-11).
+      if (error instanceof ApiError && (error.code === 'UNAVAILABLE' || error.status === 503)) {
         setSearchAlert(UNAVAILABLE_MESSAGE)
         endSearch()
         reloadItems(forUser)
@@ -156,10 +164,13 @@ function App() {
       }
       if (cursor !== undefined && error instanceof ApiError && error.status === 422) {
         setSearchAlert('Search again to see more results.')
+        // The cursor won't be accepted again; hide Load more instead of repeating the 422 (R-9).
+        setSearch((shown) => (shown ? { ...shown, nextCursor: null } : shown))
       } else {
         setSearchAlert(messageFor(error, { validation: 'Search text must be 1 to 500 characters.', badResponse: 'The server returned an unexpected result.' }))
       }
-      if (listPending && shownSearchText.current === null) reloadItems(forUser)
+      // A list request this search superseded never applied its answer: reload it (R-6).
+      if (listStale.current && shownSearchText.current === null) reloadItems(forUser)
     } finally {
       if (isCurrent()) stopSearchBusy()
     }
@@ -177,7 +188,7 @@ function App() {
   function openPrivacy() {
     setSearchAlert('')
     if (search || searching) endSearch()
-    if (user && loading) reloadItems(user)
+    if (user && listStale.current) reloadItems(user)
     setView('privacy')
   }
 
@@ -260,9 +271,18 @@ function App() {
               searching={searching}
               showClear={search !== null}
             />
-            {(searching || search) && <p role="status">{searchStatus(searching, slowSearch, search)}</p>}
-            {listLoading && <p role="status">Loading your items…</p>}
-            {!listLoading && rowStatus && <p role="status">{rowStatus}</p>}
+            {/* One status region, so a row status and the search status are announced together. */}
+            {(listLoading || rowStatus || searching || search) && (
+              <p role="status">
+                {listLoading
+                  ? 'Loading your items…'
+                  : <>
+                    {rowStatus && <span>{rowStatus}</span>}
+                    {rowStatus && (searching || search) && ' '}
+                    {(searching || search) && <span>{searchStatus(searching, slowSearch, search)}</span>}
+                  </>}
+              </p>
+            )}
             {!search && message && <p role="alert">{message}</p>}
             {searchAlert && <p role="alert">{searchAlert}</p>}
             {rowAlert && <p role="alert">{rowAlert}</p>}

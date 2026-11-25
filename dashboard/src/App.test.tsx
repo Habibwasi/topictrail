@@ -358,13 +358,18 @@ test('R-8: the search text never reaches the URL, history, storage, cookies or t
   const marker = 'QUERY-MARKER-7731'
   const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((name) => vi.spyOn(console, name))
   const requests = stubFetch()
-  const historyLength = window.history.length
+  const pushState = vi.spyOn(window.history, 'pushState')
+  const replaceState = vi.spyOn(window.history, 'replaceState')
   render(<App />)
   await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
 
   const check = () => {
     expect(window.location.href).not.toContain(marker)
-    expect(window.history.length).toBe(historyLength)
+    expect(window.location.search).not.toContain(marker)
+    expect(window.location.hash).not.toContain(marker)
+    expect(JSON.stringify(window.history.state) ?? '').not.toContain(marker)
+    expect(pushState).not.toHaveBeenCalled()
+    expect(replaceState).not.toHaveBeenCalled()
     expect(JSON.stringify({ ...localStorage })).not.toContain(marker)
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(marker)
     expect(document.cookie).not.toContain(marker)
@@ -444,6 +449,7 @@ test('R-9: Load more appends the next page without duplicates; a 422 keeps page 
   await answer(await nextRequest(requests, 3), problemResponse(422, 'VALIDATION_FAILED'))
   expect((await screen.findByRole('alert')).textContent).toBe('Search again to see more results.')
   expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
 
   submitSearch('last page')
   await answer(await nextRequest(requests, 4), page([row('z', 'Only item')], null))
@@ -488,6 +494,7 @@ test('R-10: delete in results re-runs the search; Clear reloads the list; Privac
 
 test.each([
   ['503 UNAVAILABLE', () => problemResponse(503, 'UNAVAILABLE'), 'Search isn\'t available right now. Your items are still listed.'],
+  ['503 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 503, headers: { 'Content-Type': 'text/html' } }), 'Search isn\'t available right now. Your items are still listed.'],
   ['500 problem', () => problemResponse(500, 'INTERNAL'), 'Something went wrong. Try again.'],
   ['502 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), 'Something went wrong. Try again.'],
   ['422', () => problemResponse(422, 'VALIDATION_FAILED'), 'Search text must be 1 to 500 characters.'],
@@ -512,6 +519,10 @@ test.each([
   if (expected.startsWith('Search isn')) {
     await waitFor(() => expect(harness.loaders).toHaveLength(2))
     expect(screen.queryByRole('heading', { name: /Results for/ })).toBeNull()
+    // The message outlives the list reload it triggered.
+    act(() => harness.loaders[1]([row('a', 'Listed video')]))
+    await screen.findByText('Listed video')
+    expect(screen.getByRole('alert').textContent).toBe(expected)
   } else {
     expect(harness.loaders).toHaveLength(1)
   }
@@ -594,4 +605,56 @@ test('Clear keeps keyboard focus in the search field', async () => {
   fireEvent.click(clear)
   expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
   expect(document.activeElement).toBe(field())
+})
+
+test('R-6: a search that supersedes the list reload after a delete reloads the list when it fails', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'gone', title: 'Doomed' }, { id: 'kept', title: 'Kept video' }])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 2), problemResponse(500, 'INTERNAL'))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[1]([row('gone', 'Doomed'), row('kept', 'Kept video')]))
+  act(() => harness.loaders[2]([row('kept', 'Kept video')]))
+  await waitFor(() => expect(screen.queryByText('Doomed')).toBeNull())
+  expect(screen.getByText('Kept video')).toBeTruthy()
+})
+
+test('R-6: after a search supersedes the list reload that follows a delete, opening Privacy reloads the list', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'gone', title: 'Doomed' }, { id: 'kept', title: 'Kept video' }])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 2), page([row('kept', 'Kept video')]))
+  await screen.findByText('1 result shown.')
+  fireEvent.click(screen.getByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+})
+
+test('a delete in search view announces the row status and the search status in one status region', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
+  await answer(await nextRequest(requests, 3), page([row('other', 'Other result')]))
+  await screen.findByText('1 result shown.')
+  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(screen.getByRole('status').textContent).toBe('Item deleted. 1 result shown.')
 })
