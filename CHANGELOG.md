@@ -13,7 +13,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 6.docx` and its PDF export, in the same format as cycle 5. Submission date 25 November.
 - Section 1: 25 tasks, 151 planned hours: 15 Done (85 h), 5 In Progress (30 h, Samuel's tasks waiting for review) and 5 Not Done (36 h: keyword search, topics, summaries, evaluation plan, demo). Includes the unplanned BAC-71, BAC-72 and BAC-73 with estimates added by Habib (2, 3 and 1 h). BAC-41 was planned for Samuel and built by Habib. **Hours are planned estimates, not tracked actual hours.**
-- Section 2: the 23 Linear cycle 7 issues, about 133 h: 35 for Habib, 30 for Samuel, 4 shared for the demo and 64 on issues with no Linear assignee yet ("owner to be agreed"). BAC-74 estimated at 1 h, also set in Linear.
+- Section 2: the 23 Linear cycle 7 issues with owners from the Linear assignees as of 2026-11-25, about 133 h: 56 for Habib, 64 for Samuel (30 of them on work already in review), 4 shared for the demo and 9 on the two issues still without an assignee (BAC-51, BAC-74; "owner to be agreed"). BAC-74 estimated at 1 h, also set in Linear.
 - Section 3: why search, topics and summaries slipped, the Hugging Face region and DPA finding (PR #72, #79), the two bugs found in live testing, and the risks for the 10 December hand-in.
 - Linear: BAC-73 marked Done in cycle 6 (fixed by PR #75); new BAC-77 for this report.
 - `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 6.
