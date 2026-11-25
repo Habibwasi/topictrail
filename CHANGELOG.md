@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-25 — BAC-78: spec for scroll depth per article on infinite-scroll pages
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** On infinite-scroll news sites the site rewrites the URL for each article it appends. BAC-49 treated each rewrite as a new page: the article the user opened was never captured, and later articles passed the 25 % depth minimum after one scroll because depth was measured against the whole page (tested on iranintl.com, 2026-11-25).
+
+**What changed:** New `docs/specs/BAC-78-article-scroll-depth/` (`requirement.md` R-1 to R-20 with eight decisions, `plan.md`, `validation.md`, `CHANGELOG.md`). Depth and dwell are measured per `<article>` element under the window centre. The URL and title saved for each article are the ones with the most active time, and the site's `replaceState` rewrites are told apart from navigation with `history.length`. The rule becomes `web-dwell-scroll-v2` (thresholds unchanged). No code, API, schema or diagram change in this entry; BAC-7 R-7, the class diagram and the READMEs are updated with the code (R-19).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-60: spec fixes from review
 
 **Who:** Habib.
