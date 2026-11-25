@@ -38,10 +38,12 @@ npm run build
 | Empty result → the "may not be searchable yet" text and not "No captured items yet."; empty archive in list mode → "No captured items yet." only | R-7 |
 | With a marker query: `window.location.href`, `location.search`, `location.hash`, `history.state`, `localStorage`, `sessionStorage`, `document.cookie` and every `console.*` spy contain no marker after search, error and sign-out; spies on `history.pushState` and `history.replaceState` were never called | R-8 |
 | A typed but unsent draft and a shown search are both gone after a direct switch to another account | R-8 |
-| `nextCursor` → Load more appends page 2, skips a duplicate id; null → no button; `422` on Load more → "Search again to see more results." and page 1 kept | R-9 |
+| `nextCursor` → Load more appends page 2, skips a duplicate id; null → no button; `422` on Load more → "Search again to see more results.", page 1 kept and Load more gone | R-9 |
 | Deleting from results re-runs the search from page 1 (second `q=` request), not the list request; Clear sends the list request; opening Privacy and coming back shows the list, not the old results | R-10 |
-| `503 UNAVAILABLE` → "Search isn't available right now. Your items are still listed." and a list request is sent, and the text is still shown after that list request resolves; a `500` and a non-problem `502` → the generic text, not the unavailable text; `422` → the 1 to 500 text; network, `401` and `429` → existing texts; in every case the list loaded before stays; problem `title`/`detail` markers never appear | R-11 |
+| `503 UNAVAILABLE` → "Search isn't available right now. Your items are still listed." and a list request is sent, and the text is still shown after that list request resolves; a `503` without a problem body → the same text; a `500` and a non-problem `502` → the generic text, not the unavailable text; `422` → the 1 to 500 text; network, `401` and `429` → existing texts; in every case the list loaded before stays; problem `title`/`detail` markers never appear | R-11 |
 | Guard failure → "The server returned an unexpected result." | R-12 |
+| A delete in list view, then a search before the list reload answers: if the search fails, the list is reloaded and the deleted item is gone; if it succeeds, opening Privacy reloads the list | R-6 |
+| A delete in search view: "Item deleted." and the result count share one `role="status"` region | R-5, R-10 |
 
 ## 3. Manual checks
 
