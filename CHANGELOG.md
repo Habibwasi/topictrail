@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-25 - High-level architecture guide
+
+**Who:** Habib.
+
+**Why:** New contributors need a source-linked explanation of how the current extension, dashboard,
+server, data model, jobs, and cloud services fit together without confusing the archived Electron
+design with the implemented web architecture.
+
+**What changed:** Added `docs/design/TopicTrail_High_Level_Architecture.md` with a system diagram,
+responsibility maps, end-to-end capture flow, synchronization and upload flows, encryption and
+deletion boundaries, embedding/search processing, deployment topology, and a clear distinction
+between implemented and planned behavior. `OVERVIEW.md` now lists the guide under `docs/design/`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-60: spec fixes from review
 
 **Who:** Habib.

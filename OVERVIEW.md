@@ -33,6 +33,8 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `.github/workflows/ci.yml` | CI: lints, tests and builds all three projects on every pull request. |
 
 ### `docs/design/`
+- `TopicTrail_High_Level_Architecture.md`: source-linked overview of the current extension,
+  dashboard, API, jobs, data and deployment boundaries, including what is implemented versus planned.
 - `diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: **the current class diagram.**
 - `diagrams/TopicTrail_ClassDiagram_WebApp_v2.drawio`: the detailed web-app diagram. It also contains a note listing what was removed or replaced from the Electron version.
 - `diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: CRC cards for every class in the v3 diagram.
