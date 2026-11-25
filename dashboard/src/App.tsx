@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { messageFor } from './api'
+import { ApiError, messageFor } from './api'
 import { ConfirmDialog } from './ConfirmDialog'
 import {
   auth,
@@ -13,8 +13,19 @@ import {
 import { loadItems, type CapturedItem } from './items'
 import { PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
+import { searchItems, type SearchResult } from './search'
+import { SearchForm } from './SearchForm'
 
 type View = 'library' | 'privacy'
+
+interface ShownSearch {
+  text: string
+  items: SearchResult[]
+  nextCursor: string | null
+}
+
+const UNAVAILABLE_MESSAGE = 'Search isn\'t available right now. Your items are still listed.'
+const SLOW_SEARCH_MS = 1000
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -26,13 +37,46 @@ function App() {
   const [deleting, setDeleting] = useState(false)
   const [rowStatus, setRowStatus] = useState('')
   const [rowAlert, setRowAlert] = useState('')
-  // Raised on every account change and every list request; an answer for an older value is dropped (R-1).
+  // BAC-60: the search text lives only in this state, never in the URL or storage (R-8).
+  const [draft, setDraft] = useState('')
+  const [search, setSearch] = useState<ShownSearch | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [slowSearch, setSlowSearch] = useState(false)
+  const [searchAlert, setSearchAlert] = useState('')
+  const slowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The search on screen and the first-page search in flight, read after an awaited delete (R-10).
+  const shownSearchText = useRef<string | null>(null)
+  const pendingSearchText = useRef<string | null>(null)
+  // Raised on every account change, every list request and every search request or end of
+  // search; an answer for an older value is dropped (BAC-59 R-1, BAC-60 R-6).
   const generation = useRef(0)
   const account = useRef(0)
+  // True from the start of a list request until its answer is applied. A search that supersedes
+  // the request leaves it true, so the list is reloaded when the search fails or ends (R-6).
+  // A ref, not `loading`, so code after an await reads the current value.
+  const listStale = useRef(false)
+
+  const stopSearchBusy = useCallback(() => {
+    clearTimeout(slowTimer.current)
+    setSearching(false)
+    setSlowSearch(false)
+  }, [])
+
+  // R-5, R-6: one way out of a search, so a superseded search never leaves the form busy.
+  const endSearch = useCallback(() => {
+    generation.current += 1
+    shownSearchText.current = null
+    pendingSearchText.current = null
+    setSearch(null)
+    stopSearchBusy()
+  }, [stopSearchBusy])
+
+  useEffect(() => () => clearTimeout(slowTimer.current), [])
 
   useEffect(() => {
     if (!auth) return
     return onAuthStateChanged(auth, (nextUser) => {
+      endSearch()
       generation.current += 1
       account.current += 1
       setUser(nextUser)
@@ -43,19 +87,35 @@ function App() {
       setDeleting(false)
       setRowStatus('')
       setRowAlert('')
+      setDraft('')
+      setSearchAlert('')
+      listStale.current = false
       setLoading(Boolean(nextUser))
     })
-  }, [])
+  }, [endSearch])
 
+  // A list reload supersedes any search still in flight: the shared counter drops its answer
+  // (BAC-60 R-6) and its busy state ends here, so the form never stays disabled (R-5).
   const reloadItems = useCallback((forUser: User) => {
     const request = ++generation.current
     const isCurrent = () => generation.current === request
+    listStale.current = true
     void forUser.getIdToken()
-      .then(loadItems)
-      .then((result) => { if (isCurrent()) { setItems(result); setMessage('') } })
-      .catch((error: unknown) => { if (isCurrent()) setMessage(error instanceof Error ? error.message : 'Could not load captured items.') })
+      .then((token) => {
+        if (isCurrent()) {
+          pendingSearchText.current = null
+          stopSearchBusy()
+        }
+        return loadItems(token)
+      })
+      .then((result) => { if (isCurrent()) { listStale.current = false; setItems(result); setMessage('') } })
+      .catch((error: unknown) => {
+        if (!isCurrent()) return
+        listStale.current = false
+        setMessage(error instanceof Error ? error.message : 'Could not load captured items.')
+      })
       .finally(() => { if (isCurrent()) setLoading(false) })
-  }, [])
+  }, [stopSearchBusy])
 
   useEffect(() => {
     if (user) reloadItems(user)
@@ -71,13 +131,76 @@ function App() {
     }
   }
 
+  // R-3 to R-6, R-9, R-11: a first page (no cursor) replaces the results, Load more appends.
+  async function runSearch(forUser: User, text: string, cursor?: string) {
+    const request = ++generation.current
+    const isCurrent = () => generation.current === request
+    if (cursor === undefined) pendingSearchText.current = text
+    clearTimeout(slowTimer.current)
+    setSearching(true)
+    setSlowSearch(false)
+    setSearchAlert('')
+    slowTimer.current = setTimeout(() => { if (isCurrent()) setSlowSearch(true) }, SLOW_SEARCH_MS)
+    try {
+      const page = await searchItems(await forUser.getIdToken(), text, cursor)
+      if (!isCurrent()) return
+      pendingSearchText.current = null
+      const nextCursor = page.nextCursor ?? null
+      shownSearchText.current = text
+      setSearch((shown) => {
+        if (cursor === undefined || !shown) return { text, items: page.items, nextCursor }
+        const seen = new Set(shown.items.map((item) => item.id))
+        return { text, items: [...shown.items, ...page.items.filter((item) => !seen.has(item.id))], nextCursor }
+      })
+    } catch (error) {
+      if (!isCurrent()) return
+      pendingSearchText.current = null
+      // A 503 without a problem body (Google Front End, cold start) means the same (R-11).
+      if (error instanceof ApiError && (error.code === 'UNAVAILABLE' || error.status === 503)) {
+        setSearchAlert(UNAVAILABLE_MESSAGE)
+        endSearch()
+        reloadItems(forUser)
+        return
+      }
+      if (cursor !== undefined && error instanceof ApiError && error.status === 422) {
+        setSearchAlert('Search again to see more results.')
+        // The cursor won't be accepted again; hide Load more instead of repeating the 422 (R-9).
+        setSearch((shown) => (shown ? { ...shown, nextCursor: null } : shown))
+      } else {
+        setSearchAlert(messageFor(error, { validation: 'Search text must be 1 to 500 characters.', badResponse: 'The server returned an unexpected result.' }))
+      }
+      // A list request this search superseded never applied its answer: reload it (R-6).
+      if (listStale.current && shownSearchText.current === null) reloadItems(forUser)
+    } finally {
+      if (isCurrent()) stopSearchBusy()
+    }
+  }
+
+  // R-2, R-10: Clear (or a blank submit) returns to the list and reloads it.
+  function handleClear() {
+    setDraft('')
+    setSearchAlert('')
+    if (!user || !(search || searching)) return
+    endSearch()
+    reloadItems(user)
+  }
+
+  function openPrivacy() {
+    setSearchAlert('')
+    if (search || searching) endSearch()
+    if (user && listStale.current) reloadItems(user)
+    setView('privacy')
+  }
+
   function askDelete(item: CapturedItem) {
     setRowStatus('')
     setRowAlert('')
     setToDelete(item)
   }
 
-  // R-9: delete one item, then reload the list from the server whatever the answer.
+  // BAC-59 R-9: delete one item, then reload the list from the server whatever the answer.
+  // BAC-60 R-10: in search view, re-run the latest search (the one in flight, else the one shown)
+  // from the first page instead.
   async function confirmDelete() {
     if (!user || !toDelete || deleting) return
     const forAccount = account.current
@@ -92,7 +215,16 @@ function App() {
     if (!isCurrent()) return
     setDeleting(false)
     setToDelete(null)
-    reloadItems(user)
+    const searchText = pendingSearchText.current ?? shownSearchText.current
+    if (searchText === null) {
+      reloadItems(user)
+      return
+    }
+    // The list held behind the search is not reloaded; drop the item from it so leaving the
+    // search through Privacy doesn't show it again.
+    const deletedId = toDelete.id
+    setItems((current) => current.filter((item) => item.id !== deletedId))
+    void runSearch(user, searchText)
   }
 
   if (!firebaseConfigured || !auth) {
@@ -110,6 +242,9 @@ function App() {
   }
 
   const privacy = view === 'privacy'
+  const listLoading = loading && !search && !searching
+  // Item titles sit one level below the results heading in search view (WCAG 1.3.1).
+  const ItemTitle = search ? 'h3' : 'h2'
 
   return (
     <main className="shell">
@@ -120,7 +255,7 @@ function App() {
           <p>Signed in as {user.email ?? 'your account'}</p>
         </div>
         <nav className="header-actions">
-          <button className="secondary" onClick={() => setView(privacy ? 'library' : 'privacy')}>{privacy ? 'Library' : 'Privacy'}</button>
+          <button className="secondary" onClick={() => (privacy ? setView('library') : openPrivacy())}>{privacy ? 'Library' : 'Privacy'}</button>
           <button className="secondary" onClick={() => void signOut(auth)}>Sign out</button>
         </nav>
       </header>
@@ -128,15 +263,36 @@ function App() {
         ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} />
         : (
           <>
-            {loading && <p role="status">Loading your items…</p>}
-            {!loading && rowStatus && <p role="status">{rowStatus}</p>}
-            {message && <p role="alert">{message}</p>}
+            <SearchForm
+              draft={draft}
+              onDraftChange={setDraft}
+              onSearch={(text) => void runSearch(user, text)}
+              onClear={handleClear}
+              searching={searching}
+              showClear={search !== null}
+            />
+            {/* One status region, so a row status and the search status are announced together. */}
+            {(listLoading || rowStatus || searching || search) && (
+              <p role="status">
+                {listLoading
+                  ? 'Loading your items…'
+                  : <>
+                    {rowStatus && <span>{rowStatus}</span>}
+                    {rowStatus && (searching || search) && ' '}
+                    {(searching || search) && <span>{searchStatus(searching, slowSearch, search)}</span>}
+                  </>}
+              </p>
+            )}
+            {!search && message && <p role="alert">{message}</p>}
+            {searchAlert && <p role="alert">{searchAlert}</p>}
             {rowAlert && <p role="alert">{rowAlert}</p>}
-            {!loading && !message && items.length === 0 && <p>No captured items yet.</p>}
-            <ul className="items">
-              {items.map((item) => (
+            {search && <h2 className="results-heading">Results for “{search.text}”</h2>}
+            {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
+            <ul className="items" aria-busy={searching || undefined}>
+              {(search ? search.items : items).map((item: SearchResult) => (
                 <li key={item.id}>
-                  <h2>{item.title}</h2>
+                  <ItemTitle>{item.title}</ItemTitle>
+                  {item.matchedChunk && <p className="snippet">{item.matchedChunk.snippet}</p>}
                   <p>{item.platform} · {new Date(item.capturedAt).toLocaleDateString()}</p>
                   <div className="row">
                     {isWebUrl(item.sourceUrl) && <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
@@ -145,6 +301,9 @@ function App() {
                 </li>
               ))}
             </ul>
+            {search?.nextCursor && (
+              <button className="secondary" disabled={searching} onClick={() => void runSearch(user, search.text, search.nextCursor ?? undefined)}>Load more</button>
+            )}
           </>
         )}
       {toDelete && (
@@ -159,6 +318,14 @@ function App() {
       )}
     </main>
   )
+}
+
+/** R-5, R-7: one polite status line for the search, so the end of a search is announced too. */
+function searchStatus(searching: boolean, slow: boolean, search: ShownSearch | null): string {
+  if (searching) return slow ? 'Searching… the first search can take a few seconds.' : 'Searching…'
+  const count = search?.items.length ?? 0
+  if (count === 0) return 'No matching items. Recently captured items may not be searchable yet.'
+  return count === 1 ? '1 result shown.' : `${count} results shown.`
 }
 
 function isWebUrl(value: string): boolean {
