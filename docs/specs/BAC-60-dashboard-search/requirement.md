@@ -2,7 +2,7 @@
 
 Linear: BAC-60 (dashboard search; assignee Samuel). Habib reviews this spec in the pull request before any code is written.
 Builds on: BAC-27 (dashboard skeleton: sign-in, `loadItems`), BAC-41 (`GET /v1/items` list mode, merged), BAC-56 (`GET /v1/items?q=…&mode=SEMANTIC`, `score`, `matchedChunk`, merged in #70, deployed in #74).
-Stacks on: BAC-59 code (PR #68, open): `dashboard/src/api.ts` (`apiRequest`, `ApiError`, `messageFor`), the `View` state and `reloadItems` in `App.tsx`. The code for this issue starts after #68 merges.
+Builds on BAC-59 code (PR #68, merged): `dashboard/src/api.ts` (`apiRequest`, `ApiError`, `messageFor`), the `View` state and `reloadItems` in `App.tsx`.
 Runs alongside: BAC-55 (keyword search, Habib, not started). Decision 2 says how the dashboard handles it.
 Companion files: `plan.md` (how to build it), `validation.md` (how to prove it works).
 
@@ -25,7 +25,7 @@ Must never happen:
 | `openapi.yaml` `searchItems` | `q` 1–500 characters, trimmed, blank is `422`. `mode` `KEYWORD \| SEMANTIC \| HYBRID`; only `SEMANTIC` works until BAC-55, the others and a missing `mode` are `422`. With `q`: best first, capped at 100 items, each page re-runs the search; follow `nextCursor` with the same `q`, `mode` and filters. Items not embedded yet don't appear in semantic results. `503 UNAVAILABLE` when the model can't load; list mode still works. `ItemPage.items[]` carries `score` (only comparable within one response) and `matchedChunk { position, textOrigin, snippet ≤ 300 }`. `ContentItem.title`: "The dashboard must never render it as HTML." |
 | BAC-56 spec | R-2 (fixed `422` message for keyword/hybrid), R-9 (cursor, cap, fewer than 100 results possible), R-16 (query never logged or stored server-side), R-19 (`503 UNAVAILABLE`), Decision 2 (callers send `mode=SEMANTIC` explicitly), Decision 3 (first search after a cold start pays about 1.7 s model load). |
 | BAC-54 R-15, R-16 | The API's access log drops the query string (`app/access_log.py`), and a log exclusion drops Cloud Run request-log entries whose URL has a query string, because search text travels in it. The dashboard adds no other hop: Firebase Hosting rewrites `/v1` to Cloud Run. |
-| BAC-59 code (PR #68) | `apiRequest(idToken, path, { guard })` with shape guards; `messageFor(error, overrides)` maps problem `code`s to fixed messages; `App.tsx` drops answers for an older request or account (`generation`, `account` refs); per-row delete reloads the list. |
+| BAC-59 code (PR #68, merged) | `apiRequest(idToken, path, { guard })` with shape guards; `messageFor(error, overrides)` maps problem `code`s to fixed messages; `App.tsx` drops answers for an older request or account (`generation`, `account` refs); per-row delete reloads the list. |
 | Dashboard `items.ts` | `loadItems` fetches `/items?limit=50` with a guard for `id`, `title`, `platform`, `sourceUrl`, `capturedAt`. |
 | Class diagram v3 | `WebApp.search(text)` → `SearchService.search(userId, text, dateRange)`. No diagram change needed. |
 
@@ -72,7 +72,7 @@ Must never happen:
 
 - **R-4** Results keep the server's order. Each row shows the title and platform/date line as in list mode, the Open source link (http/https only, as today), the Delete button, and under the title the `matchedChunk.snippet` when present, as plain React text. `score` is not shown. A heading says "Results for “<text>”" with the text as React text.
 - **R-5** While a search request is in flight, the page shows "Searching…" (`role="status"`) and the Search button is disabled; the previous results stay visible but marked busy (`aria-busy`). After 1 s without an answer the status reads "Searching… the first search can take a few seconds." The busy state ends with the answer, and also when the search is superseded (a newer search, Clear, a list reload, a view or account change), so a dropped answer never leaves the form disabled.
-- **R-6** Only the answer to the latest search (or Load more) of the current account is applied. An answer for an older search, a cleared search, a search superseded by a list reload, or a previous account is dropped. Search and list share one request counter, as `reloadItems` in BAC-59 does.
+- **R-6** Only the answer to the latest search (or Load more) of the current account is applied. An answer for an older search, a cleared search, a search superseded by a list reload, or a previous account is dropped. Search and list share one request counter, as `reloadItems` in BAC-59 does. A list load that a search supersedes never leaves the list stuck on loading: starting a search ends the list's loading state, and if no list had loaded yet, the list is loaded when the search ends or fails.
 - **R-7** No results: "No matching items. Recently captured items may not be searchable yet." (BAC-56 R-5: items not embedded yet, waiting after a model change, or that can't be embedded don't appear.) Only this text shows in search view; "No captured items yet." shows only in list view.
 - **R-8** The search text, including the unsent draft in the field, lives only in React state in `App`. It is not written to the dashboard URL, `history`, `localStorage`, `sessionStorage` or cookies, never passed to `console.*`, and never included in an `Error` message. Both the draft and the shown search are cleared on sign-out and on account switch.
 
@@ -86,7 +86,7 @@ Must never happen:
 
 ### Errors
 
-- **R-11** Errors are mapped by problem `code` and status, never by `title` or `detail`. Problem code `UNAVAILABLE` is checked first (`messageFor` has no case for it): "Search isn't available right now. Your items are still listed.", the search ends and the list is reloaded. Everything else goes through `messageFor` with the override `validation: "Search text must be 1 to 500 characters."` for a `422` on the first page (the only `422` the form can cause after R-2 and R-3); network, `401`, `429`, other `5xx` and the rest get the existing `messageFor` texts. A failed search never clears the list loaded before it.
+- **R-11** Errors are mapped by problem `code` and status, never by `title` or `detail`. Problem code `UNAVAILABLE` is checked first (`messageFor` has no case for it): "Search isn't available right now. Your items are still listed.", the search ends and the list is reloaded; the message stays shown after the list reload answers, until the next search, Clear or account change. A `422` on Load more is handled by R-9 before any of the following. Everything else goes through `messageFor` with the overrides `validation: "Search text must be 1 to 500 characters."` for a `422` on the first page (the only `422` the form can cause after R-2 and R-3) and `badResponse` (R-12); network, `401`, `429`, other `5xx` and the rest get the existing `messageFor` texts. A failed search never clears the list loaded before it.
 - **R-12** The search answer is checked by a shape guard: `items` as in `loadItems`, plus optional `matchedChunk.snippet` string and optional `nextCursor` string or null. A failing guard → "The server returned an unexpected result." Nothing from the body is shown or logged.
 
 ### Quality
