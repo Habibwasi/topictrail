@@ -25,7 +25,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
 | `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-17-summarization-design/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/`, `BAC-33-sync-endpoints/`, `BAC-41-browse-endpoints/`, `BAC-43-delete-endpoints/`, `BAC-44-data-export/`, `BAC-45-chunking-and-embeddings/`, `BAC-47-cloud-kms-backend/`, `BAC-49-webpage-capture/`, `BAC-56-semantic-hybrid-search/` and `BAC-59-dashboard-privacy-settings/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
-| `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 and cycle 5 .docx + PDF). |
+| `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycles 4 to 6 .docx + PDF). |
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema and CRC cards; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
 | `docs/archive/electron-design/` | The old Electron + local-storage design. History only. |
 | `docs/archive/earlier-drafts/` | Backup copies of current documents and diagrams from before earlier edits. |
