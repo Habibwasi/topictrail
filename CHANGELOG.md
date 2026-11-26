@@ -21,6 +21,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
 - M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
 
+## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
+
+**Who:** Habib.
+
+**Why:** Cycle 6 (11 – 24 Nov) ended; the supervisor gets a biweekly report. Both sections come from the Linear cycle 6 and cycle 7 issues as of 2026-11-25.
+
+**What changed:**
+- New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 6.docx` and its PDF export, in the same format as cycle 5. Submission date 25 November.
+- Section 1: 25 tasks, 151 planned hours: 15 Done (85 h), 5 In Progress (30 h, Samuel's tasks waiting for review) and 5 Not Done (36 h: keyword search, topics, summaries, evaluation plan, demo). Includes the unplanned BAC-71, BAC-72 and BAC-73 with estimates added by Habib (2, 3 and 1 h). BAC-41 was planned for Samuel and built by Habib. **Hours are planned estimates, not tracked actual hours.**
+- Section 2: the 23 Linear cycle 7 issues with owners from the Linear assignees as of 2026-11-25, about 133 h: 56 for Habib, 64 for Samuel (30 of them on work already in review), 4 shared for the demo and 9 on the two issues still without an assignee (BAC-51, BAC-74; "owner to be agreed"). BAC-74 estimated at 1 h, also set in Linear.
+- Section 3: why search, topics and summaries slipped, the Hugging Face region and DPA finding (PR #72, #79), the two bugs found in live testing, and the risks for the 10 December hand-in.
+- Linear: BAC-73 marked Done in cycle 6 (fixed by PR #75); new BAC-77 for this report.
+- `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 6.
+
+**Backup:** Git history.
+
+
 ## 2026-11-25 — BAC-60: code review fixes
 
 **Who:** Habib.
