@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-26 — BAC-63: spec for the security review before the evaluation
+
+**Who:** Samuel.
+
+**Why:** From the evaluation (BAC-65) on, the deployed system holds our own real browsing history, and the report makes privacy claims about it. The review's scope and its "blocking" test are agreed before it is carried out.
+
+**What changed:**
+- New `docs/specs/BAC-63-security-review/`: `requirement.md` (R-1 to R-12, 6 decisions and 2 open questions), `plan.md`, `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md` lists the folder.
+
+**Backup:** Git history.
+
 ## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
 
 **Who:** Habib.
