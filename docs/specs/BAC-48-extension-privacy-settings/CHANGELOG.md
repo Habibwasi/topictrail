@@ -1,0 +1,11 @@
+# BAC-48 – Extension privacy settings and tracking reminders: change log
+
+## 2026-11-26 — Spec first written
+
+**Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.
+
+**Why:** Linear BAC-48 (NFR-5, NFR-8, NFR-9). The extension's privacy page is still the BAC-26 R-12 placeholder, and BAC-8, BAC-32 and BAC-49 deferred excluded-sites editing to this issue. NFR-9 asks for periodic reminders that link into the controls, and NFR-8 says the user can set the continuation time. Spec-driven: agreed before code. While reading the code: a settings fetch overwrites the device's `excludedSites`, threshold and continuation, and only `trackingPaused` is ever pushed, so an offline exclusion would be lost and the site captured again. `uploadPending` doesn't re-check exclusions. The dashboard and the extension both write the whole site list with no precondition. The contract allows a threshold and continuation of 0, below BAC-7.
+
+**What changed:** New `requirement.md` (R-1 to R-32; 12 decisions to confirm: Chrome notifications for reminders with the `notifications` permission; weekly by default, daily or every 30 days, no off; reminders checked on the existing 5-minute sync alarm; `activeTab` for "Don't capture this site", not `tabs`; the popup excludes the host minus one leading `www.`; adding a site is one click, removing confirms; rule bounds 10 to 100 % and 5 to 120 s, with capture clamped to 10 % and 5 s; an exclusion deletes the matching items still queued on the device; excluded sites merged as ordered changes on top of the server's latest list; the pause pushed first and on its own; the reminder interval as a device setting; no class diagram change; 5 open questions), `plan.md` (9 steps, 6 h) and `validation.md` (Vitest tests per file, including the three Linear tests: an excluded site is never captured after the change, offline edits sync later, no reminders while paused; manual checks M1 to M14 in real Chrome). No contract, schema or class diagram change.
+
+**Backup:** Git history.

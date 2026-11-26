@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-26 — BAC-48: extension privacy settings and reminders spec
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48 (NFR-5, NFR-8, NFR-9): the extension's privacy page is still a placeholder (BAC-26 R-12), excluded-sites editing was deferred to this issue by BAC-8, BAC-32 and BAC-49, and NFR-9 asks for periodic reminders that link into the controls. Spec-driven: agreed before code. Reading the code showed that an offline exclusion would be undone by the next settings fetch, that queued items aren't re-checked against exclusions before upload, and that the dashboard and the extension overwrite each other's site lists.
+
+**What changed:**
+- New `docs/specs/BAC-48-extension-privacy-settings/` with `requirement.md` (R-1 to R-32, 12 decisions to confirm, 5 open questions), `plan.md` (9 steps, 6 h), `validation.md` (automated tests and manual checks M1 to M14 in real Chrome) and `CHANGELOG.md`.
+- Proposed: `activeTab` and `notifications` permissions; reminders weekly by default; video rule bounded at 10 to 100 % and 5 to 120 s, with capture never below the BAC-7 values; excluded sites merged with the dashboard's edits instead of overwriting them; an exclusion deletes the matching items still queued on the device.
+- `OVERVIEW.md`: the spec list names `BAC-48-extension-privacy-settings/`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
 
 **Who:** Habib.
