@@ -1,5 +1,55 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-27 — Review fixes in R-29 and R-30 (PR #77)
+
+**Who:** Habib.
+
+**Why:** Review of #77. R-30 pointed at open question 3 (the settled BAC-41 merge order) instead of the new question 4. R-29's last sentence still named only `user-not-found`, although the same requirement says Firebase reports a deleted account as `user-token-expired`.
+
+**What changed:** `requirement.md`: R-30 points at open question 4; R-29 says a retry meets `202`, `401` or one of the refresh failures listed above. Wording only; plan and validation already match.
+
+**Backup:** Git history.
+
+## 2026-11-24 — R-29: the error code Firebase really returns for a deleted account
+
+**Who:** Samuel.
+
+**Why:** A re-check of #82 against the installed `@firebase/auth` found that a refresh for a deleted user fails with `auth/user-token-expired`, not `auth/user-not-found` (the token endpoint maps `USER_NOT_FOUND` to `user-token-expired`), and that the SDK signs out before the error arrives. The previous R-29 change would never have matched, and M24 would end on the plain signed-out screen.
+
+**What changed:** `requirement.md` R-29: `user-token-expired`, `user-disabled` and `user-not-found` on refresh all mean deleted; the result reaches `App` for the dialog's account even when Firebase already signed out, and the notice is shown without a second sign-out. `plan.md` step 10 and `validation.md` (R-29 row, M24) follow.
+
+**Backup:** Git history.
+
+## 2026-11-24 — R-29: a retry after a lost `202` (code review of #82)
+
+**Who:** Samuel.
+
+**Why:** The review of the step 10 code (#82) found that R-29's "a retry after a lost `202` gets `401`" can't happen: the server deletes the Firebase account first, so the retry's `getIdToken(true)` fails with `auth/user-not-found` before any request, and the dashboard would say the session ended instead of confirming the deletion. M24 would fail the same way. The review also found that any `2xx` counted as deleted, and that a proxy `4xx` was read as "not deleted".
+
+**What changed:** `requirement.md` R-29: a refresh failing with `auth/user-not-found` is handled as deleted; only `202` (or `401`) counts as deleted, another `2xx` as "couldn't confirm"; `4xx` other than `401`, `403`, `404`, `405` and `429` as "couldn't confirm"; sign-out only for the account that was deleted. `plan.md` step 10 and `validation.md` (R-29 rows, M24) follow.
+
+**Backup:** Git history.
+
+## 2026-11-24 — R-14 test row scoped to a switched-off button
+
+**Who:** Samuel.
+
+**Why:** Writing the step 10 code (#82) showed that the R-14 row in `validation.md` still said no request ever goes to `/v1/export` or `/v1/account`. Once R-31 switches the constants on, that no longer holds.
+
+**What changed:** `validation.md`: the R-14 row applies while a button's constant is `false`.
+
+**Backup:** Git history.
+
+## 2026-11-24 — Export, account details and account deletion specified
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** Decision 2 said the export and account controls are specified once their endpoints exist. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) merged on 2026-11-24 (#52), and the export response is fixed by the BAC-44 spec (#69).
+
+**What changed:** `requirement.md`: new R-26 (export download through a `Blob`, never shown or stored), R-27 (`/me` details), R-28 to R-30 (account deletion: typed email fixed when the dialog opens, a fresh token before the request, `202` or a later `401` both end in sign-out, wording that matches the contract's scheduled key destruction, what stays in the extension), R-31 (which constants turn on when, and the export contract arriving with #69); R-13, R-14 and Decision 6 point to them; open question 4 (extension data after account deletion). `plan.md`: step 10 (2 h). `validation.md`: export and account tests, manual checks M19 to M25.
+
+---
+
 ## 2026-11-24 — Deployed; all manual checks passed
 
 **Who:** Habib.
