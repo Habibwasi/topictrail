@@ -99,6 +99,18 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 ---
 
+## 2026-11-24 — BAC-59: export, account details and account deletion specified
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-59 Decision 2 kept the export and account controls disabled until their endpoints exist. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) merged in #52, and the export response is fixed by the BAC-44 spec (#69).
+
+**What changed:** `docs/specs/BAC-59-dashboard-privacy-settings/`: new R-26 to R-31 (export download that is never shown or stored, `/me` details, account deletion with a typed email, sign-out after `202` or a later `401`, wording that matches the contract's scheduled key destruction, what stays in the extension), open question 4, plan step 10 and checks M19 to M25. No code yet. Review fixes: R-30 points at open question 4, and R-29 names all the refresh failures a retry can meet.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
 
 **Who:** Samuel.
