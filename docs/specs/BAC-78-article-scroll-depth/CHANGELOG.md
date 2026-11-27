@@ -14,6 +14,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 - **R-4, Decision 9:** the adopted instance keeps its page-mode depth until the user has scrolled into the element, meaning the element's top is above the window top while the window centre is still inside it. Only then does element depth apply. An adopted article must still be in the document (N3).
 - **Known limitations:** an adopted card taller than half the window that the user scrolls into can still count as fully scrolled.
 - **`plan.md`:** step 2 lists every DOM property read, step 3 describes the held depth, and step 4.2 names `readers: Reader[]` (N4). Step 4.5 says the URL is checked before the stale restart (N2).
+- **Known limitation (accepted by Habib):** on a page that rewrites its URL, a short card that reaches the centre *after* the rewrite still counts as fully scrolled, so an infinite-scroll listing card read for 30 s is saved with depth 1 (found with harness H3). Decision 9's note says why the broader fix was not taken.
 - **`validation.md`:** new probe rows for the held depth, capture rows for a removed first article and a `pushState` before a stale answer, and M10 now includes a paginated infinite-scroll listing.
 
 ---
