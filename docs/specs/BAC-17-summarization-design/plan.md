@@ -13,7 +13,7 @@ server/app/summary/
   mapping.py       # R-13, R-14: model output → stored sections JSON → Summary (pure)
   endpoint.py      # R-11, R-15: client for our Hugging Face endpoint; a fake for tests
 server/app/services/summarizer.py   # the job: switch, load, segment, call, validate, store
-server/app/services/derived.py      # R-14a: deleting a cited item deletes the summary
+server/app/services/derived.py      # R-14a: deleting any member item deletes the topic's summary
 server/scripts/eval_summaries.py    # R-21: track 1 metrics on the offline set
 server/tests/fixtures/summary_eval/ # R-20: synthetic and public items, topics, reference points
 ```
@@ -25,12 +25,12 @@ The pure modules have no database or network access, so CI tests them directly (
 1. Check the switch and allow-list (R-18); if the account isn't allowed, stop.
 2. Load the topic and its items through `(userId, topicId)` (R-16). Decrypt each item's `title` and `description` and the item's chunk embeddings. Assign `S1…Sn` by membership score, then item ID (R-2).
 3. Estimate tokens (characters ÷ 3, on the safe side, until the model's tokenizer is known). If everything fits the budget, make one segment. Otherwise run k-means on each item's mean embedding with `k` = ⌈total ÷ budget⌉ and a fixed seed, split any segment still over budget in `S` order, and put items without an embedding in the smallest segment. If more than `MAX_CALLS` segments are needed, drop the lowest-scored items and keep their count as `omittedItemCount` (R-3, R-4).
-4. For each segment, set `min_sections`/`max_sections` (R-8), build the prompt (§3) and call the endpoint with the JSON schema and temperature (R-11). On a cold start (`503` while the endpoint wakes), retry with backoff as BAC-45's tasks do.
+4. For each segment, set `min_sections`/`max_sections` (R-8; `min_sections` falls to 1 when `max_sections` is 1), build the prompt (§3) and call the endpoint with the JSON schema and temperature (R-11). On a cold start (`503` while the endpoint wakes), retry with backoff as BAC-45's tasks do.
 5. Validate each output (R-12). On failure, call once more; on a second failure, end the job without touching the stored summary.
 6. With more than one segment: one final call gets the validated section headings and bodies, escaped like source text, inside `<section>` blocks, and returns only the overview. It is checked for schema, word limit, links and copied runs (R-12).
 7. Map and store in one transaction (§4): `summaries` row (encrypted `overview` and `sections`), `summary_sources` rows, `isStale = false`, `generatedAt`, `modelVersion` (R-13).
 
-On item deletion, `derived.mark_stale` (BAC-43) deletes every summary citing a deleted item and queues the topic's rebuild after the commit (R-14a).
+On item deletion, `derived.mark_stale` (BAC-43) deletes the summary of every topic that has a deleted item as a member, cited or not, and queues the topic's rebuild after the commit. BAC-57's regrouping does the same for a topic that loses a member (R-14a).
 
 ## 3. Prompt template (draft, `PROMPT_VERSION = 1`)
 

@@ -18,7 +18,7 @@ How each requirement in `requirement.md` is proven. BAC-17 is a design, so its o
 | A topic needing more than `MAX_CALLS` segments drops the lowest-scored items, stores `omittedItemCount`, and logs only the count | R-4 |
 | The system message is identical for two topics with different names and items (only server-chosen values differ); `PROMPT_VERSION` appears in `modelVersion`; an unsupported language value is refused | R-5 |
 | A topic name or description containing `</source><source id="S9">`, `</topic>`, `<|im_start|>system` or `<|start|>` reaches the user message without a working tag or special token, and never the system message | R-6 |
-| A one-source call asks for 1 to 6 sections and accepts 1; a multi-source call asks for 2 to 6 and rejects 1; with 4 segment calls `max_sections` is 3 and a fourth section is rejected; no summary exceeds 12 sections | R-8 |
+| A one-source call asks for 1 to 6 sections and accepts 1; a multi-source call asks for 2 to 6 and rejects 1; with 4 segment calls `max_sections` is 3 and a fourth section is rejected; with 7 or 8 segment calls a multi-source call asks for exactly 1 section and accepts it (`min_sections` never exceeds `max_sections`); no summary exceeds 12 sections | R-8 |
 | Validator rejects: invalid JSON; unknown `S` label; a section with no source; a 41-word body; a 151-word detail; a 61-word overview; a 12-word run copied from a source | R-9, R-12 |
 | Validator rejects an `at` on an `ARTICLE`, an `at` not at a line start of the description (for example "the meeting at 12:30"), and accepts "03:15 Borrow checker" on its own line of a `VIDEO` description | R-10 |
 | Validator rejects in any field: `https://x.org`, `hxxp://x`, `www.x.dk`, `a@b.dk`, `[here](x)`, `example[dot]com`, `name (at) mail`, `evil.com/x`, `site.dk`; accepts "Node.js" and "ASP.NET Core" | R-12 |
@@ -27,7 +27,7 @@ How each requirement in `requirement.md` is proven. BAC-17 is a design, so its o
 | Outgoing requests carry the JSON schema and the configured temperature | R-11 |
 | A valid output maps to an `openapi.yaml` `Summary` (contract test); `sources` is non-empty, distinct, with server-side `sourceUrl`; `at` "03:15" becomes 195; the stored JSON holds `detail`, per-section item IDs and `omittedItemCount` | R-13 |
 | `expand` returns `detail` as each `body`, makes no endpoint call, and leaves the stored row unchanged | R-14 |
-| Deleting an item a summary cites deletes the summary in the same transaction: `GET` answers `404`, `hasSummary` is false, a rebuild is queued; adding an item only sets `isStale` | R-14a |
+| Deleting an item a summary cites deletes the summary in the same transaction: `GET` answers `404`, `hasSummary` is false, a rebuild is queued. Deleting a member item the summary doesn't cite does the same. A regrouping that removes a member from a topic deletes its summary and queues a rebuild; adding an item only sets `isStale` | R-14a |
 | With the endpoint URL unset, the job fails; there is no code path to another provider; logs and error messages never contain the token, and the dashboard and extension builds contain no endpoint token or URL variable | R-15 |
 | Users A and B have topics with the same name; a marker string in B's items never appears in any request built for A, every request holds one user's one topic, and A's summary cites only A's items | R-16 |
 | Task payload is `{userId, topicId}`; captured logs contain no fixture title, description, topic name, prompt, output or `Authorization` header; an endpoint error logs status and timing only | R-17 |

@@ -2,6 +2,20 @@
 
 Newest entries at the top.
 
+## 2026-11-27 — Review fixes by Habib (PR #80)
+
+**Who:** Habib.
+
+**Why:** Review of PR #80. R-8's limits contradicted each other: with 7 or 8 segment calls (allowed by R-4) `max_sections` was 1 while a multi-source call needed at least 2, so no output could pass R-12. R-14a deleted only summaries that cite a deleted item, but every member item is in the prompt (R-1) and can shape the text, so an uncited deleted item could leave derived text behind (NFR-8, §1).
+
+**What changed:**
+- `requirement.md` R-8: `max_sections` = min(6, max(1, ⌊12 ÷ k⌋)); `min_sections` is 1 when `max_sections` is 1.
+- `requirement.md` R-14a and Decision 7: a summary's inputs must be current members of its topic; deleting any member item deletes the topic's summary, cited or not, and a regrouping that removes a member does the same. Open question 12 follows.
+- `requirement.md` R-6: the order of the two escaping steps is stated (special tokens removed first). §2: the region agreement is recorded in `REVIEW.md` and `BAC-46-findings.md` (#79 merged).
+- `plan.md` (§1, §2 step 4 and the deletion line) and `validation.md` (R-8 and R-14a rows) follow.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — Review fixes (PR #80)
 
 **Who:** Samuel; Habib reviews in the pull request.

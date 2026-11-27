@@ -4,16 +4,41 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-24 — BAC-17: summarization design spec (prompt structure + evaluation)
+## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
 
-**Who:** Samuel; Habib reviews in the pull request.
+**Who:** Samuel; review fixes by Habib.
 
-**Why:** BAC-58 (summarizer job) needs the prompt design and the evaluation agreed before code. BAC-17 asks for a prompt that meets FR-N to FR-R and a two-track evaluation: summary quality (RAGAS and human spot checks, NFR-4) separate from learning outcomes, since Candan Şimşek et al. (2025) found no measurable learning advantage from AI summaries.
+**Why:** BAC-46 asks five questions about the managed Hugging Face endpoint (region, cost, model, DPA, authentication). The documentation check (PR #65) and the region proposal (PR #72, approved) answer them; the answers were spread over the proposal and its review.
 
 **What changed:**
-- New `docs/specs/BAC-17-summarization-design/` with `requirement.md` (R-1 to R-23 and R-14a: input limited to titles and descriptions, segmentation inside a topic, prompt structure, captured text and topic names treated as untrusted data, one user per call, output checks, both tiers in one call, a summary deleted with any item it cites, summaries off by default; eight proposed decisions; thirteen open questions, one settled by the PR #72 review; references to verify against the report's bibliography), `plan.md` (how BAC-58 applies it: job steps, draft prompt template, output shapes, expand flow), `validation.md` (CI tests with a fake endpoint, offline evaluation set from synthetic and public content, metrics with proposed thresholds, human spot-check protocol, learning outcomes handed to BAC-18) and its `CHANGELOG.md`.
-- `OVERVIEW.md` lists the new spec folder.
-- `openapi.yaml`, the class diagram and the schema are unchanged. Where the summary contract doesn't fit the design (no sources per section, how `expand` marks the longer tier, deletion marking summaries stale, no code for "summaries off"), it is an open question in the spec. Review fixes from PR #80 are in the spec's own `CHANGELOG.md`.
+- `docs/proposals/hf-endpoint-region/BAC-46-findings.md` (new): the five answers with sources, a conditional go, and what is still open. The measured test endpoint (cold start, latency, cost) is deferred until after the 2026-11-25 demo; it needs a Hugging Face account with a card and approval of about $1–2.
+- `docs/proposals/hf-endpoint-region/REVIEW.md`: points 2, 3 and 5 marked agreed, as approved in the PR #72 review; point 6 (billing) stays proposed.
+- `docs/proposals/hf-endpoint-region/README.md`: §3 marks points 2, 3 and 5 agreed and point 6 proposed, matching `REVIEW.md`; §4 heading reworded.
+- `OVERVIEW.md`: the proposal line and the Hugging Face to-do follow.
+
+This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
+
+**Who:** Habib, on Samuel's PR #63.
+
+**Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
+
+**Who:** Samuel.
+
+**Why:** BAC-49 adds a content script on every http/https page, so Chrome will show "Read and change all your data on all websites" when the extension is installed. The privacy notice must explain the warning.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
 
 ## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
 
@@ -31,6 +56,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
 
 ## 2026-11-25 — BAC-60: code review fixes
 
@@ -73,7 +99,44 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 ---
 
+## 2026-11-24 — BAC-17: summarization design spec (prompt structure + evaluation)
 
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-58 (summarizer job) needs the prompt design and the evaluation agreed before code. BAC-17 asks for a prompt that meets FR-N to FR-R and a two-track evaluation: summary quality (RAGAS and human spot checks, NFR-4) separate from learning outcomes, since Candan Şimşek et al. (2025) found no measurable learning advantage from AI summaries.
+
+**What changed:**
+- New `docs/specs/BAC-17-summarization-design/` with `requirement.md` (R-1 to R-23 and R-14a: input limited to titles and descriptions, segmentation inside a topic, prompt structure, captured text and topic names treated as untrusted data, one user per call, output checks, both tiers in one call, a summary deleted with any item that went into it, summaries off by default; eight proposed decisions; thirteen open questions, one settled by the PR #72 review; references to verify against the report's bibliography), `plan.md` (how BAC-58 applies it: job steps, draft prompt template, output shapes, expand flow), `validation.md` (CI tests with a fake endpoint, offline evaluation set from synthetic and public content, metrics with proposed thresholds, human spot-check protocol, learning outcomes handed to BAC-18) and its `CHANGELOG.md`.
+- `OVERVIEW.md` lists the new spec folder.
+- `openapi.yaml`, the class diagram and the schema are unchanged. Where the summary contract doesn't fit the design (no sources per section, how `expand` marks the longer tier, deletion marking summaries stale, no code for "summaries off"), it is an open question in the spec. Review fixes from PR #80 are in the spec's own `CHANGELOG.md`, including Habib's: section limits that can always be met with 7 or 8 segment calls (R-8), and a summary deleted when any item that went into it is deleted, not only a cited one (R-14a); details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-59: export, account details and account deletion specified
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-59 Decision 2 kept the export and account controls disabled until their endpoints exist. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) merged in #52, and the export response is fixed by the BAC-44 spec (#69).
+
+**What changed:** `docs/specs/BAC-59-dashboard-privacy-settings/`: new R-26 to R-31 (export download that is never shown or stored, `/me` details, account deletion with a typed email, sign-out after `202` or a later `401`, wording that matches the contract's scheduled key destruction, what stays in the extension), open question 4, plan step 10 and checks M19 to M25. No code yet. Review fixes: R-30 points at open question 4, and R-29 names all the refresh failures a retry can meet.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
+
+**Who:** Samuel.
+
+**Why:** A captured video stayed on the device instead of reaching the dashboard: re-creating the sync alarm on every service-worker start kept postponing it, and the first item after a worker start did not trigger the 10-second sync.
+
+**What changed:** `extension/lib/syncScheduler.ts` (`ensurePeriodicAlarm`, `queueGrew`), `extension/entrypoints/background.ts`, `extension/lib/syncScheduler.test.ts`, and the BAC-32 `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-11-24 — BAC-60: dashboard search code
 
