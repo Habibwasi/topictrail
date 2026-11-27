@@ -4,6 +4,24 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-46 asks five questions about the managed Hugging Face endpoint (region, cost, model, DPA, authentication). The documentation check (PR #65) and the region proposal (PR #72, approved) answer them; the answers were spread over the proposal and its review.
+
+**What changed:**
+- `docs/proposals/hf-endpoint-region/BAC-46-findings.md` (new): the five answers with sources, a conditional go, and what is still open. The measured test endpoint (cold start, latency, cost) is deferred until after the 2026-11-25 demo; it needs a Hugging Face account with a card and approval of about $1–2.
+- `docs/proposals/hf-endpoint-region/REVIEW.md`: points 2, 3 and 5 marked agreed, as approved in the PR #72 review; point 6 (billing) stays proposed.
+- `docs/proposals/hf-endpoint-region/README.md`: §3 marks points 2, 3 and 5 agreed and point 6 proposed, matching `REVIEW.md`; §4 heading reworded.
+- `OVERVIEW.md`: the proposal line and the Hugging Face to-do follow.
+
+This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
 
 **Who:** Habib, on Samuel's PR #63.
@@ -38,6 +56,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
 
 ## 2026-11-25 — BAC-60: code review fixes
 
