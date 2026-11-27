@@ -14,7 +14,7 @@ Samuel, 2026-11-24. Answers the five questions in Linear BAC-46 from the documen
 
 ## 2. Go / no-go
 
-**Go, with conditions.** The managed endpoint can run in the EU and is affordable for a prototype. The conditions are the ones agreed in #72: AWS Ireland instead of Google Cloud, no real-user summaries until a DPA is in place, and the limitation stated in the notice and the report. This file records the agreement only: until the documents listed in `README.md` §4 are updated, they still say "on Google Cloud" and the region is not yet the current design.
+**Go, with conditions.** The managed endpoint can run in the EU and is affordable for a prototype. The conditions are the ones agreed in #72: AWS Ireland instead of Google Cloud, no real-user summaries until a DPA is in place, and the limitation stated in the notice and the report. The documents listed in `README.md` §4 were updated on 2026-11-27, so AWS Ireland is now the current design.
 
 ## 3. Still open (deferred to after the 2026-11-25 demo)
 

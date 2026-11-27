@@ -1,6 +1,6 @@
 # Review: Hugging Face endpoint region and processor terms
 
-Status: agreed except point 6, 2026-11-24 (Samuel's approval of PR #72). Not the current design until the documents in `README.md` §4 are updated. BAC-46 findings: `BAC-46-findings.md`.
+Status: agreed except point 6, 2026-11-24 (Samuel's approval of PR #72). Points 1–5 are the current design since 2026-11-27: the documents in `README.md` §4 were updated. BAC-46 findings: `BAC-46-findings.md`.
 
 | Point (`README.md` §3) | Status |
 |---|---|
