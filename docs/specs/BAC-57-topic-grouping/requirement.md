@@ -84,6 +84,7 @@ Must never happen:
 - **R-7** `TOPICTRAIL_TOPIC_ALGORITHM` = `bertopic` (default) or `kmeans` picks the production method. Both produce the same output: clusters of item IDs, each member with a score in [0, 1], plus a list of unassigned items.
 - **R-8** **k-means baseline:** cosine k-means (k-means on the normalised vectors) with `k` chosen by the best silhouette score over `k` = 2 … min(`K_MAX` (*proposed* 20), ⌊n / 5⌋), fixed seed, several initialisations. Score = cosine of the item to its centroid, clipped to [0, 1]. k-means assigns every item.
 - **R-9** **BERTopic:** the BERTopic method (Grootendorst 2022) on our precomputed item vectors: UMAP to 5 dimensions (`n_neighbors` 15, cosine, fixed `random_state`), HDBSCAN (`min_cluster_size` = max(3, ⌊n / 50⌋), *proposed*), c-TF-IDF names. No embedding model is loaded by BERTopic and PyTorch is not installed (Decision 2). Score = HDBSCAN's membership probability.
+- **R-9a** `bertopic` is installed with `--no-deps` next to `umap-learn`, `hdbscan`, `scikit-learn` and `pandas`, all pinned (Decision 2, settled by step 1). The clustering libraries are imported only inside the regroup job, never at app start-up, so API cold starts don't pay their import. The Docker build warms numba's cache (one import and a small fit on synthetic vectors), because the first import takes about 34 s on 1 CPU and later ones about 2.4 s (`validation.md` §4.1).
 - **R-10** **Names:** each topic's name is its top 3 c-TF-IDF terms over the members' titles and descriptions, joined with " · " (for example "rust · borrow · ownership"). Terms are lowercase words and two-word phrases; English and Danish stop words, numbers, and words shorter than 3 characters are left out. The same naming runs for both algorithms, so names don't favour one. A name is at most 100 characters.
 - **R-11** The grouping, naming and matching code lives in `app/topics/` as pure functions with no database, network or job imports (a purity test as in BAC-45 R-20). Only `app/topics/bertopic.py` imports the clustering libraries.
 
@@ -97,7 +98,7 @@ Must never happen:
 - **R-17** A regroup only writes `ALGORITHM` memberships. Rows with `assigned_by = 'USER'` are left as they are (none exist yet; Out of scope).
 - **R-18** Outcomes follow BAC-45 R-12: user gone or key destroyed → done without retry; database or KMS unavailable → retry. An item deleted while the job computes is simply missing in the write transaction (its membership insert is skipped, the topic's item count is from what was written); the delete's own trigger queues a fresh regroup.
 - **R-19** The sweep (BAC-45 R-9) also queues a regroup for users whose `topics_built_version` is null while they have at least `MIN_ITEMS` current items, or whose topics include a stale one older than 10 minutes, at most N per run. This catches a lost regroup task.
-- **R-20** At most `MAX_ITEMS` (*proposed* 5 000; R-27 decides) items are grouped per run: the most recently captured ones. Older items beyond the cap keep no membership, and the job logs that the cap applied (count only).
+- **R-20** At most `MAX_ITEMS` (*proposed* 3 000 after step 1, where 5 000 items peaked at 888 MB without the model; R-27 decides) items are grouped per run: the most recently captured ones. Older items beyond the cap keep no membership, and the job logs that the cap applied (count only).
 
 ### Staleness and deletes
 
@@ -119,11 +120,11 @@ Must never happen:
 
 ### Measurement
 
-- **R-27** `validation.md` §4 records: (a) V-measure, homogeneity and completeness of k-means and BERTopic on the labelled synthetic set (`tests/fixtures/topics_eval/`, English and Danish, real e5 vectors); (b) peak memory (RSS) and wall time of one regroup at 200, 1 000 and 5 000 items, on the laptop and on the deployed Cloud Run service (1 CPU / 2 GiB, model loaded); (c) the Docker image size before and after. If 5 000 items don't fit in 2 GiB, `MAX_ITEMS` is lowered to what does.
+- **R-27** `validation.md` §4 records: (a) V-measure, homogeneity and completeness of k-means and BERTopic on the labelled synthetic set (`tests/fixtures/topics_eval/`, English and Danish, real e5 vectors); (b) peak memory (RSS) and wall time of one regroup at 200, 1 000 and 5 000 items, on the laptop and on the deployed Cloud Run service (1 CPU / 2 GiB, model loaded); (c) the Docker image size before and after. `MAX_ITEMS` is set to the largest of these sizes that stays below about 1.8 GiB with the model loaded.
 
 ## 6. Decisions (agreed 2026-11-27)
 
-Habib agreed decisions 1, 2, 4, 5 and 6 on 2026-11-27 as proposed. He was not asked about decisions 3 and 7, so they stand as proposed; Samuel can object in the spec pull request. Decision 2's choice between `--no-deps` and the parts-based pipeline is settled by plan step 1.
+Habib agreed decisions 1, 2, 4, 5 and 6 on 2026-11-27 as proposed. He was not asked about decisions 3 and 7, so they stand as proposed; Samuel can object in the spec pull request. Decision 2's choice between `--no-deps` and the parts-based pipeline was settled by plan step 1 on 2026-11-27: `--no-deps` works (R-9a, `validation.md` §4.1).
 
 1. **BERTopic is the production method; k-means is the baseline,** selectable by `TOPICTRAIL_TOPIC_ALGORITHM` and always run by the evaluation script. BERTopic finds the number of topics itself and leaves unrelated items out, which k-means can't. Alternative: k-means in production and BERTopic only in the comparison, if R-27(a) shows BERTopic isn't better on our data or R-27(b) shows it doesn't fit.
 2. **BERTopic without PyTorch:** install `bertopic` with `--no-deps` plus its light dependencies (`umap-learn`, `hdbscan`, `scikit-learn`, `pandas`) and pass our vectors in, if step 1 shows it imports and runs that way. If it doesn't, build the same pipeline from its parts (UMAP + scikit-learn's HDBSCAN + our own c-TF-IDF, about 60 lines) and describe it in the report as the BERTopic method. Alternative: accept PyTorch in the image (about +1 GB, slower cold starts).

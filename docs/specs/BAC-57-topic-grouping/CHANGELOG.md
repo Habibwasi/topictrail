@@ -1,5 +1,17 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-27 — Step 1 spike: BERTopic runs without PyTorch
+
+**Who:** Habib.
+
+**Why:** Decision 2 had to be settled before code: the `bertopic` package depends on sentence-transformers and PyTorch.
+
+**What changed:**
+- Spike in Docker on `python:3.12-slim` with 1 CPU and 2 GB (like Cloud Run), synthetic vectors only. `bertopic` 0.17.4 installed with `--no-deps` imports and fits with our own vectors; `torch`, `sentence_transformers` and `plotly` are not installed. Results in `validation.md` §4.1.
+- Found: the extra libraries add 515 MB (mostly `llvmlite` and `scipy`). The first import takes 34 s on 1 CPU while numba compiles; once its cache is written, 2.4 s. 5 000 items peaked at 888 MB without the model, close to the limit once e5's ~1 GB is added.
+- `requirement.md`: Decision 2 settled (`--no-deps`); new R-9a (pinned install, libraries imported only in the job, numba cache warmed in the Docker build); R-20 `MAX_ITEMS` proposed 3 000 instead of 5 000; R-27 states how `MAX_ITEMS` is chosen. `plan.md` step 1 marked done. `validation.md`: §4.1 filled in, a test for R-9a, done box for step 1 ticked.
+- Still open: the synthetic clusters were too easy (V-measure 1.0 at every size); step 7's labelled set needs overlapping topics.
+
 ## 2026-11-27 — Decisions agreed
 
 **Who:** Habib.

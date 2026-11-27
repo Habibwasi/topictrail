@@ -38,8 +38,10 @@ docs/design/api/openapi.yaml   topicId note, isStale/itemCount notes
 
 ## 2. Steps
 
-### Step 1 – Dependency spike: BERTopic without PyTorch (1.5 h)
-Decision 2. In a clean venv: `pip install --no-deps bertopic` plus `umap-learn hdbscan scikit-learn pandas`. Fit `BERTopic(embedding_model=None, umap_model=…, hdbscan_model=…)` on 1 000 random 384-dim vectors with `embeddings=` passed in, then `import torch` must fail. Check the imports don't load `sentence_transformers` or `plotly` at import time. Record the installed size and the Docker image size delta. If it works: pin the versions and install `bertopic` with `--no-deps` in the Dockerfile and CI. If not: use the parts (UMAP + `sklearn.cluster.HDBSCAN` + our c-TF-IDF) and record why. Write the outcome in `CHANGELOG.md` before going on.
+### Step 1 – Dependency spike: BERTopic without PyTorch (1.5 h) — done 2026-11-27
+Outcome: `--no-deps` works, +515 MB installed, first import 34 s and 2.4 s once numba's cache is written, 888 MB peak at 5 000 items without the model (`validation.md` §4.1). The code PR pins the versions found there, adds the numba warm-up to the Dockerfile (R-9a), and starts with `MAX_ITEMS` = 3 000.
+
+Original step: Decision 2. In a clean venv: `pip install --no-deps bertopic` plus `umap-learn hdbscan scikit-learn pandas`. Fit `BERTopic(embedding_model=None, umap_model=…, hdbscan_model=…)` on 1 000 random 384-dim vectors with `embeddings=` passed in, then `import torch` must fail. Check the imports don't load `sentence_transformers` or `plotly` at import time. Record the installed size and the Docker image size delta. If it works: pin the versions and install `bertopic` with `--no-deps` in the Dockerfile and CI. If not: use the parts (UMAP + `sklearn.cluster.HDBSCAN` + our c-TF-IDF) and record why. Write the outcome in `CHANGELOG.md` before going on.
 
 ### Step 2 – Migration 007, test first (1 h)
 R-1–R-3. `test_migrations.py`: up/down round trip; `algorithm` check; same-owner FKs refuse a membership with another user's topic or item; `UNIQUE (user_id, content_item_id)`; deleting an item removes its membership; deleting a user removes topics.

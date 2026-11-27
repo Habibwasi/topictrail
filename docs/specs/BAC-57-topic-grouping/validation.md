@@ -43,6 +43,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Fingerprint changes when an item ID, a chunk fingerprint, the algorithm, `TOPICS_VERSION` or `MODEL_VERSION` changes; unchanged when input order changes | R-15 |
 | `app/topics/` imports no `psycopg`, `httpx`, `app.jobs`, `app.repo`; only `bertopic.py` imports `umap`/`hdbscan`/`bertopic` | R-11 |
 | `torch` and `sentence_transformers` are not importable in the CI environment | R-9 |
+| Importing `app.main` doesn't load `umap`, `hdbscan`, `bertopic` or `numba` (`sys.modules` check) | R-9a |
 
 ### `tests/test_regroup_pg.py`
 
@@ -104,11 +105,32 @@ python scripts/measure_topics.py --items 200 1000 5000
 
 ### 4.1 Dependency spike (step 1)
 
+Run 2026-11-27 in Docker, `python:3.12-slim` (the server's base image), limited to 1 CPU and 2 GB like Cloud Run, on Habib's laptop. Synthetic vectors only: 8 clusters of 384-dim Gaussian vectors (σ = 1.6 around random centres, normalised) with made-up keyword titles. No model loaded, so memory excludes e5's ~1 GB.
+
 | | Value |
 |---|---|
-| `bertopic --no-deps` imports and fits with precomputed vectors | *open* |
-| `torch` / `sentence_transformers` absent | *open* |
-| Docker image size before / after | *open* |
+| Versions | `bertopic` 0.17.4 (`--no-deps`), `umap-learn` 0.6.0, `hdbscan` 0.8.44, `scikit-learn` 1.9.1, `pandas` 3.1.1, `numba` 0.68.1, `llvmlite` 0.50.0, `scipy` 1.18.1, `pynndescent` 0.7.0 |
+| `bertopic --no-deps` imports and fits with precomputed vectors (`embedding_model=None`, `embeddings=`) | **Yes** |
+| `torch`, `sentence_transformers`, `plotly` | Not installed, not loaded |
+| Installed size on top of today's server dependencies | 318 MB → 833 MB, **+515 MB**. Largest: `llvmlite` 173, `scipy` 109 (+30 libs), `pandas` 81, `sklearn` 49, `numba` 34, `hdbscan` 26 |
+| Import time, 1 CPU | **34–36 s** the first time (numba compiles `pynndescent`/`umap`), **2.4 s** once numba's cache is written |
+| Same input twice → same topics | Yes, at every size (fixed `random_state`) |
+
+| Items | Fit time (1 CPU) | Peak RSS (no model) | Topics | V-measure |
+|---|---|---|---|---|
+| 200 | 10.9 s (includes first JIT) | 667 MB | 8 | 1.000 |
+| 1 000 | 1.7 s | 675 MB | 8 | 1.000 |
+| 2 000 | 14.4 s | 688 MB | 8 | 1.000 |
+| 3 000 | 6.9 s | 730 MB | 8 | 1.000 |
+| 5 000 | 45.4 s | 888 MB | 8 | 1.000 |
+
+Findings:
+1. Decision 2 settled: `bertopic` with `--no-deps`. The parts-based fallback would save only `pandas` (81 MB) and `hdbscan` (26 MB); UMAP needs `numba`, `llvmlite` and `scipy` either way.
+2. +515 MB is about half of what PyTorch would add (*estimate* ~1 GB), but it is not small. Recorded for the report.
+3. The 34 s first import must not hit a request or a cold job: the Dockerfile warms numba's cache at build time (one import and a 200-item fit), and the clustering libraries are imported only inside the job (R-9a).
+4. Fit times vary (2 000 slower than 3 000) because UMAP's neighbour search and HDBSCAN depend on the data; all are fine for a background job.
+5. Memory: 888 MB at 5 000 items plus the e5 model's ~1 GB in the same process is close to 2 GiB. `MAX_ITEMS` goes to 3 000 (*proposed*) until step 7 measures with the model loaded.
+6. The synthetic clusters are too easy (V-measure 1.0 everywhere). The step 7 set must contain overlapping topics, as `plan.md` §3 says.
 
 ### 4.2 V-measure on `tests/fixtures/topics_eval/` (R-27a)
 
@@ -130,7 +152,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-27; 3 and 7 as proposed)
-- [ ] Step 1 outcome recorded, Decision 2 settled
+- [x] Step 1 outcome recorded, Decision 2 settled (2026-11-27, §4.1)
 - [ ] All automated tests in section 2 written and passing
 - [ ] V-measure, memory and image size recorded in section 4; `MAX_ITEMS` settled
 - [ ] Manual checks M1–M7 run and recorded in `CHANGELOG.md`
