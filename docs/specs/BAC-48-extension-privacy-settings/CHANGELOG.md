@@ -1,6 +1,6 @@
 # BAC-48 – Extension privacy settings and tracking reminders: change log
 
-## 2026-11-27 — Code part 2: the privacy page (plan step 5)
+## 2026-11-27 — Code part 2: the privacy page and the scope line (plan step 5, R-7 of step 6)
 
 **Who:** Samuel.
 
@@ -11,6 +11,7 @@
 - The page reads every value for one account and drops an older read that finishes late. Every write goes through `forAccount(uid)` for the account shown, so a switch in between changes nothing and says so (R-3).
 - New shared `extension/components/WithdrawWarning.tsx`, used by the popup and the page. Cancel has focus and Escape cancels. The number of items it says will be deleted now counts queued and "couldn't upload" items, because withdrawal deletes both. The popup counted only the queue. On the page the number follows new captures while the warning is open.
 - Focus goes back to the button or field that opened a dialog when it closes.
+- Plan step 6, the part without a new permission (R-7): the popup's main screen shows "Captures: …" with only the allowed types, and the toolbar button's tooltip reads "TopicTrail: tracking on (…)", "TopicTrail: tracking paused" or "TopicTrail: no consent" (`lib/badge.ts`, `scopeWords` in `lib/privacySettings.ts`).
 - Texts the spec doesn't fix, chosen here: "<host> is now excluded on this device.", "<host> is no longer excluded on this device.", and the removal refusal "Couldn't save the removal of <host> to your account. It stays removed on this device."
 
 **Backup:** Git history.

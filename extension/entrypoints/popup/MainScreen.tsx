@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ConsentManager } from '../../lib/consentManager';
 import { ExtensionStorage } from '../../lib/extensionStorage';
 import { sendToBackground } from '../../lib/messages';
-import type { Account, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
+import { scopeWords } from '../../lib/privacySettings';
+import type { Account, ContentType, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
 import WithdrawWarning from '../../components/WithdrawWarning';
 import AccountBar from './AccountBar';
 import FailedItems from './FailedItems';
@@ -10,6 +11,7 @@ import FailedItems from './FailedItems';
 interface Props {
   account: Account;
   trackingPaused: boolean;
+  allowedTypes: ContentType[];
   pendingCount: number;
   failedItems: FailedItem[];
   syncState: SyncState;
@@ -59,7 +61,7 @@ function addTestItem() {
   });
 }
 
-function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncState }: Props) {
+function MainScreen({ account, trackingPaused, allowedTypes, pendingCount, failedItems, syncState }: Props) {
   // null = main view; a number = warning view showing that many waiting items (BAC-26 R-26)
   const [withdrawCount, setWithdrawCount] = useState<number | null>(null);
 
@@ -96,6 +98,7 @@ function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncSt
         Track what I watch and read
       </label>
       <p aria-live="polite">{trackingPaused ? 'Tracking is paused' : 'Tracking is on'}</p>
+      <p>Captures: {scopeWords(allowedTypes)}</p>
       <p aria-live="polite">{syncStatusText(pendingCount, syncState)}</p>
       <FailedItems items={failedItems} />
       <button type="button" onClick={openPrivacySettings}>

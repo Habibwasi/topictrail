@@ -26,6 +26,7 @@ function App() {
     <MainScreen
       account={state.account}
       trackingPaused={state.trackingPaused}
+      allowedTypes={state.allowedTypes}
       pendingCount={state.pendingCount}
       failedItems={state.failedItems}
       syncState={state.syncState}

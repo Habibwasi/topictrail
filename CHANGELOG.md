@@ -13,6 +13,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `extension/entrypoints/privacy/PrivacyPage.tsx` (new) and its tests; `extension/components/WithdrawWarning.tsx` (new, shared with the popup); `popup/MainScreen.tsx` uses it; `lib/config.ts` gains `DASHBOARD_EXPORT_AVAILABLE`.
 - The withdrawal warning in the popup and on the page now counts the "couldn't upload" items too, since withdrawal deletes them.
+- The popup shows what the consent covers ("Captures: videos and web pages"), and the toolbar button's tooltip names the tracking state and scope (NFR-5: scope visible during use).
 - `docs/specs/BAC-48-extension-privacy-settings/CHANGELOG.md`.
 
 **Backup:** Git history.

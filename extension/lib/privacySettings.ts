@@ -3,7 +3,7 @@
 // dashboard/src/privacy.ts, because the two packages share no code; both test files use the
 // same inputs, so drift shows up in either.
 import { ownOrigins } from './config';
-import type { SiteChange, UserSettings } from './types';
+import { CONTENT_TYPES, type ContentType, type SiteChange, type UserSettings } from './types';
 
 // Copied from the `UserSettings.excludedSites` default in docs/design/api/openapi.yaml.
 // Only used to label a site "Excluded by default" (R-8).
@@ -100,4 +100,13 @@ export function effectiveRule(settings: Pick<UserSettings, 'engagementThreshold'
     threshold: atLeast(settings.engagementThreshold, RULE_BOUNDS.threshold.min),
     continuationTimeSec: atLeast(settings.continuationTimeSec, RULE_BOUNDS.continuationTimeSec.min),
   };
+}
+
+const SCOPE_WORDS: Record<ContentType, string> = { VIDEO: 'videos', ARTICLE: 'web pages' };
+
+/** The allowed types in words, in a fixed order: "videos and web pages" (BAC-48 R-7). */
+export function scopeWords(types: readonly ContentType[]): string {
+  return CONTENT_TYPES.filter((t) => types.includes(t))
+    .map((t) => SCOPE_WORDS[t])
+    .join(' and ');
 }

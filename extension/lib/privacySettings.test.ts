@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import {
+  scopeWords,
   applySiteChanges,
   coveredBy,
   DEFAULT_EXCLUDED_SITES,
@@ -135,4 +136,10 @@ test('RULE_BOUNDS pins the BAC-7 values', () => {
 test('DEFAULT_EXCLUDED_SITES holds only normalized hosts', () => {
   expect(DEFAULT_EXCLUDED_SITES).toContain('mail.google.com');
   for (const site of DEFAULT_EXCLUDED_SITES) expect(normalizeHost(site)).toEqual({ host: site });
+});
+
+test('R-7: scopeWords names only the allowed types, in a fixed order', () => {
+  expect(scopeWords(['ARTICLE', 'VIDEO'])).toBe('videos and web pages');
+  expect(scopeWords(['VIDEO'])).toBe('videos');
+  expect(scopeWords(['ARTICLE'])).toBe('web pages');
 });
