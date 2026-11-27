@@ -15,6 +15,7 @@ from ..api import export_json
 from ..api.schemas import ConsentInput, DeleteItemsRequest, UserSettingsUpdate
 from ..crypto import (
     DecryptionError,
+    KeyDestroyedError,
     KeyEncryptionKeys,
     UnknownKeyError,
     UserCipher,
@@ -143,8 +144,14 @@ def export_data(
     Reads everything in one read-only snapshot without the settings lock, so it writes
     nothing and never blocks an upload or delete (Decision 4). The whole document is built
     before anything is sent: a row that fails to decrypt is a clean `500` (R-11).
+
+    The key is opened inside the snapshot, right after the reads, so a deletion that starts
+    while the file is built can't destroy it before it is unwrapped, and the export finishes
+    (requirement.md, open question 1). A deletion that destroys it before then (during the
+    reads, or before the snapshot) gets the same `401` as any request on a deleted account.
     """
     started = time.perf_counter()
+    cipher: UserCipher | None = None
     with conn.transaction():
         # Must be the transaction's first statement; applies to this transaction only.
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -154,14 +161,18 @@ def export_data(
         consents = consent.all_records(conn, user_id)
         rows = items.all_items(conn, user_id)
         events = items.all_events(conn, user_id)
+        if rows:  # no items, no key opened (R-9)
+            try:
+                cipher = open_cipher()
+            except KeyDestroyedError:
+                raise users.account_gone() from None
 
     events_by_item: dict[UUID, list[EventRow]] = {}
     for event in events:
         events_by_item.setdefault(event.content_item_id, []).append(event)
 
     plain: list[PlainItem] = []
-    if rows:  # no items, no key opened (R-9)
-        cipher = open_cipher()
+    if cipher is not None:
         for row in rows:
             try:
                 plain.append(open_item(cipher, row))
@@ -171,17 +182,18 @@ def export_data(
                 raise ApiError(500, "INTERNAL") from None
         del cipher
 
+    event_count = sum(len(events_by_item.get(item.id, [])) for item in plain)
     body = export_json.encode(
         export_json.export_document(exported_at, profile, settings, consents, plain, events_by_item)
     )
     log.info(
         "outcome=exported items=%d events=%d bytes=%d ms=%d",
         len(plain),
-        len(events),
+        event_count,
         len(body),
         round((time.perf_counter() - started) * 1000),
     )
-    return ExportResult(body, export_json.filename(exported_at), len(plain), len(events))
+    return ExportResult(body, export_json.filename(exported_at), len(plain), event_count)
 
 
 def delete_account(

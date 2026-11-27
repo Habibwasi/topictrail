@@ -76,7 +76,7 @@ Must never happen: another user's data in the file; ciphertext, key material or 
 - **R-4** Each item's `events` holds all its engagement events, ordered by `occurredAt` then `id`, each with `id`, `occurredAt`, `metric`, `observedValue`, `thresholdValue`, `ruleVersion`, and those of `watchedSeconds`, `videoDurationSeconds`, `activeDwellSeconds`, `scrollDepthRatio` that are stored. Unstored optional fields are left out, not `null` (contract: `unevaluatedProperties: false`).
 - **R-5** `topics` and `summaries` are `[]` until BAC-57 and BAC-58; items carry no `topicIds` (as BAC-41 Decision 5). Those issues add them here, and raise `formatVersion` only if an existing field changes meaning.
 - **R-6** The document never contains: `url_hash`, `client_item_id`, upload receipts, chunks or embeddings, `wrapped_data_key`, `kms_key_name`, `oauth_provider`, `oauth_subject`, or any ciphertext. `openapi.yaml`'s `exportData` description lists what is left out and why (Decision 3).
-- **R-7** Times are RFC 3339 in UTC with a `Z`; `engagementScore`, `observedValue`, `thresholdValue` and the other `real` columns are rounded to 6 decimals, as BAC-41 R-12 does, so the file shows `0.1` and not `0.10000000149`.
+- **R-7** Times are RFC 3339 in UTC with a `Z`; `engagementScore`, `observedValue`, `thresholdValue` and the other `real` columns are written as the shortest decimal that reads back as the same `real` value, so the file shows `0.1` and not `0.10000000149`, and `1234.56` and not `1234.560059`.
 
 ### Consistency and side effects
 
@@ -89,7 +89,7 @@ Must never happen: another user's data in the file; ciphertext, key material or 
 ### Download
 
 - **R-10** The `200` response has `Content-Type: application/json` (UTF-8, RFC 8259; non-ASCII characters written as UTF-8, not `\u` escapes), `Content-Disposition: attachment; filename="topictrail-export-YYYY-MM-DD.json"` with the UTC date of `exportedAt`, and `Cache-Control: private, no-store`. It is a direct `200` with the body, no redirect, so `fetch` from the dashboard can read it and save it (Decision 5). The JSON is indented by 2 spaces, so a person can read the file in a text editor.
-- **R-11** The whole document is built and every item decrypted before the first byte is sent, so a failure is always a clean problem response. The finished bytes are then sent in chunks (a streamed body), so Cloud Run's 32 MiB cap on non-streamed responses doesn't apply (Decision 2). The endpoint is designed for personal archives of up to 10 000 items; a test measures time and size for 5 000 items and records them in `CHANGELOG.md`.
+- **R-11** The whole document is built and every item decrypted before the first byte is sent, so a failure is always a clean problem response. The finished bytes are then sent in chunks (a streamed body), so Cloud Run's 32 MiB cap on non-streamed responses doesn't apply (Decision 2). The endpoint is designed for personal archives of up to about 5 000 items with long descriptions, the size the test measures (time, size and peak memory recorded in `CHANGELOG.md`). The database connection goes back to the pool before the file is sent, so a slow download doesn't hold one.
 
 ### Isolation, errors and privacy
 

@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Response, status
 from fastapi.responses import StreamingResponse
 
 from ..accounts import current_user, open_cipher
+from ..auth import FirebaseIdentity, require_firebase_identity
 from ..config import get_kek
 from ..crypto import KeyEncryptionKeys
 from ..db import get_conn
@@ -27,6 +28,19 @@ router = APIRouter(prefix="/v1")
 User = Annotated[UserRow, Depends(current_user)]
 Conn = Annotated[psycopg.Connection, Depends(get_conn)]
 Kek = Annotated[KeyEncryptionKeys, Depends(get_kek)]
+# The export's connection goes back to the pool when the route returns, before the body is
+# sent, so a slow download of a large file doesn't hold one of the pool's connections
+# (R-11). Both uses must be function-scoped to share one connection.
+ExportConn = Annotated[psycopg.Connection, Depends(get_conn, scope="function")]
+
+
+def _export_user(
+    identity: Annotated[FirebaseIdentity, Depends(require_firebase_identity)],
+    conn: ExportConn,
+    kek: Kek,
+) -> UserRow:
+    return current_user(identity, conn, kek)
+
 
 EXPORT_CHUNK = 1024 * 1024
 
@@ -45,7 +59,9 @@ def delete_items(user: User, conn: Conn, body: DeleteItemsRequest) -> dict[str, 
 
 
 @router.get("/export", operation_id="exportData", response_class=StreamingResponse)
-def export_data(user: User, conn: Conn, kek: Kek) -> StreamingResponse:
+def export_data(
+    user: Annotated[UserRow, Depends(_export_user)], conn: ExportConn, kek: Kek
+) -> StreamingResponse:
     """The caller's own data only: no parameter selects the user (R-12)."""
     result = privacy_service.export_data(conn, user.id, lambda: open_cipher(kek, user))
     # The document is complete before the first byte goes out (R-11); sending it in chunks

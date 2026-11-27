@@ -4,11 +4,24 @@ Kept apart from `routes.py` so the export (BAC-44) can use them without importin
 routers, which would make an import cycle through the services.
 """
 
+import struct
 from datetime import UTC, datetime
 from typing import Any
 
 from ..repo.consent import ConsentRow
 from ..repo.users import SettingsRow
+
+
+def real(value: float) -> float:
+    """A PostgreSQL `real` (float4) without the noise of its float8 reading: the shortest
+    decimal that is the same float4, so 0.1 and not 0.10000000149, 1234.56 and not
+    1234.560059."""
+    exact = struct.pack("<f", value)
+    for digits in range(6, 10):  # 9 significant digits always round-trip a float4
+        short = float(f"{value:.{digits}g}")
+        if struct.pack("<f", short) == exact:
+            return short
+    return value
 
 
 def rfc3339(value: datetime) -> str:
@@ -17,8 +30,7 @@ def rfc3339(value: datetime) -> str:
 
 def settings_json(s: SettingsRow) -> dict[str, Any]:
     return {
-        # `real` column: round off float4 noise (0.1 is read back as 0.10000000149).
-        "engagementThreshold": round(s.engagement_threshold, 6),
+        "engagementThreshold": real(s.engagement_threshold),
         "continuationTimeSec": s.continuation_time_sec,
         "excludedSites": s.excluded_sites,
         "trackingPaused": s.tracking_paused,

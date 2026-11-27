@@ -1,6 +1,7 @@
 """BAC-44 export document without a database (R-1, R-2, R-4 to R-7, R-10)."""
 
 import json
+import struct
 import uuid
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -136,7 +137,7 @@ def test_unstored_optional_event_fields_are_left_out() -> None:
     assert dwell["activeDwellSeconds"] == 30
 
 
-def test_real_values_are_rounded_to_6_decimals() -> None:
+def test_real_values_have_no_float4_noise() -> None:
     doc = sample()
     video, page = doc["items"]
     assert doc["settings"]["engagementThreshold"] == 0.1
@@ -145,6 +146,10 @@ def test_real_values_are_rounded_to_6_decimals() -> None:
     assert page["events"][1]["scrollDepthRatio"] == 0.1
     observed = document([i := item()], [event(i.id, observed_value=NOISY)])["items"][0]["events"]
     assert observed[0]["observedValue"] == 0.1
+    for value, shown in ((1234.56, 1234.56), (86399.5, 86399.5), (16777216.0, 16777216.0)):
+        noisy = struct.unpack("<f", struct.pack("<f", value))[0]  # how PostgreSQL returns it
+        event_ = event(i.id, observed_value=noisy)
+        assert document([i], [event_])["items"][0]["events"][0]["observedValue"] == shown
 
 
 def test_times_are_utc_with_z() -> None:

@@ -14,7 +14,7 @@ from ..repo.consent import ConsentRow
 from ..repo.items import EventRow
 from ..repo.users import ProfileRow, SettingsRow
 from ..services.item_crypto import PlainItem
-from .json_shapes import consent_json, rfc3339, settings_json
+from .json_shapes import consent_json, real, rfc3339, settings_json
 
 FORMAT_VERSION = 1
 
@@ -26,18 +26,13 @@ _OPTIONAL_EVENT_FIELDS = (
 )
 
 
-def _real(value: float) -> float:
-    """A `real` column without float4 noise: 0.1 is read back as 0.10000000149 (R-7)."""
-    return round(value, 6)
-
-
 def event_json(e: EventRow) -> dict[str, Any]:
     body: dict[str, Any] = {
         "id": str(e.id),
         "occurredAt": rfc3339(e.occurred_at),
         "metric": e.metric,
-        "observedValue": _real(e.observed_value),
-        "thresholdValue": _real(e.threshold_value),
+        "observedValue": real(e.observed_value),
+        "thresholdValue": real(e.threshold_value),
         "ruleVersion": e.rule_version,
     }
     # Unstored optional fields are left out, not null: the contract has
@@ -45,7 +40,7 @@ def event_json(e: EventRow) -> dict[str, Any]:
     for key, attribute in _OPTIONAL_EVENT_FIELDS:
         value = getattr(e, attribute)
         if value is not None:
-            body[key] = _real(value)
+            body[key] = real(value)
     return body
 
 
@@ -59,7 +54,7 @@ def item_json(item: PlainItem, events: Iterable[EventRow]) -> dict[str, Any]:
         "title": item.title,
         "description": item.description,
         "contentType": item.content_type,
-        "engagementScore": _real(item.engagement_score),
+        "engagementScore": real(item.engagement_score),
         "capturedAt": rfc3339(item.captured_at),
         "lastCapturedAt": rfc3339(item.last_captured_at),
         "events": [event_json(e) for e in events],

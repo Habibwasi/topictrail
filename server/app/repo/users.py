@@ -204,7 +204,7 @@ def get_profile(conn: psycopg.Connection, user_id: UUID) -> ProfileRow:
         "SELECT id, email::text, created_at FROM users WHERE id = %s", (user_id,)
     ).fetchone()
     if row is None:
-        raise LookupError("no such user")
+        raise account_gone()  # deleted after the token was checked (BAC-42 R-10)
     return ProfileRow(*row)
 
 

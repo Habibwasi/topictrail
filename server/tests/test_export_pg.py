@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from fastapi.testclient import TestClient
 from test_sync_pg import auth, conforms, count, ready, upload, user_row
 
-from app import accounts
+from app import accounts, db
 from app.api import privacy_routes
 from app.crypto import open_user
 from app.repo import items as items_repo
@@ -364,6 +364,65 @@ def test_a_row_that_fails_to_decrypt_is_500_without_a_partial_file(api, caplog) 
     text = "\n".join(r.getMessage() for r in caplog.records)
     for title in (VIDEO_TITLE, ARTICLE_TITLE, NOTE_TITLE):
         assert title not in text and title not in response.text
+
+
+def _after_sign_in(api, monkeypatch, then) -> None:
+    """Run `then(user)` once the request's user row is read, before the export snapshot:
+    a `DELETE /v1/account` committing in that gap."""
+    sign_in = accounts.get_or_create_user
+
+    def hooked(*args, **kwargs):
+        user = sign_in(*args, **kwargs)
+        then(user)
+        return user
+
+    monkeypatch.setattr(accounts, "get_or_create_user", hooked)
+
+
+def test_an_account_deleted_before_the_snapshot_is_401(api, monkeypatch) -> None:
+    three_items(api)
+
+    def delete_rows(user):
+        with api.pg.connect() as other:
+            other.execute("DELETE FROM users WHERE id = %s", (user.id,))
+
+    _after_sign_in(api, monkeypatch, delete_rows)
+    response = export(api)
+    assert response.status_code == 401  # as every route answers a deleted account (BAC-42 R-10)
+    assert response.json()["code"] == "UNAUTHENTICATED"
+    assert "content-disposition" not in response.headers
+
+
+def test_a_key_destroyed_before_it_is_opened_is_401(api, monkeypatch) -> None:
+    three_items(api)
+    _after_sign_in(api, monkeypatch, lambda user: api.kek.destroy(user.kms_key_name))
+    response = export(api)
+    assert response.status_code == 401
+    assert response.json()["code"] == "UNAUTHENTICATED"
+    assert "items" not in response.json()
+
+
+def test_the_connection_goes_back_before_the_file_is_sent(api, monkeypatch) -> None:
+    three_items(api)
+    steps: list[str] = []
+
+    def connection():
+        with api.pg.connect() as conn:
+            yield conn
+        steps.append("connection returned")
+
+    chunks = privacy_routes._chunks
+
+    def record(body):
+        steps.append("first chunk")
+        yield from chunks(body)
+
+    app = api.app
+    app.dependency_overrides[db.get_conn] = connection
+    monkeypatch.setattr(privacy_routes, "_chunks", record)
+    response = export(api)
+    assert response.status_code == 200
+    assert steps == ["connection returned", "first chunk"]  # one connection, released first
 
 
 def test_logs_hold_counts_only(api, caplog) -> None:

@@ -450,7 +450,8 @@ paths:
         All parts come from one read-only snapshot, so an upload or deletion running at the
         same time shows up entirely or not at all. The export changes nothing (not even
         `archiveGeneration`) and works without active consent and while tracking is paused.
-        It is answered in one request, sized for a personal archive (up to about 10 000 items).
+        It is answered in one request, sized for a personal archive of up to about 5 000
+        items with long descriptions (measured: 43 MiB, about 300 MiB of server memory).
 
         Left out, on purpose:
         - embeddings and chunks: derived numbers, not readable data, rebuilt from the text;

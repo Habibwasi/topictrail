@@ -1,5 +1,22 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-27 — Code: second review of PR #69 (deletion during an export, size, connection)
+
+**Who:** Samuel, after Habib's review of PR #69.
+
+**Why:** Three points from the review: a deleted account answered `500`, a deletion could destroy the key between the snapshot and the decryption although the export is meant to finish (open question 1), and the contract said 10 000 items where only 5 000 were measured. Four smaller points: the connection was held while the file downloaded, float4 noise on large values, the change log order and the event count.
+
+**What changed:**
+- `get_profile` raises `account_gone()` (`401`, BAC-42 R-10) when the row is gone.
+- The key is opened inside the `REPEATABLE READ` snapshot, right after the reads and still only if there are items (R-9). A deletion that reaches step (b) while the file is decrypted and encoded no longer stops the export. One that destroys the key earlier (before the snapshot or during its reads) answers the same `401`, never a `500`. Only `KeyDestroyedError` is mapped; an unknown key stays a `500`, since it is not a sign of a deletion.
+- R-11 and `openapi.yaml` now say about 5 000 items with long descriptions, the size measured (43 MiB file, about 300 MiB of server memory). Today's run: 5 000 items, 10 000 events, 43.0 MiB in 1.20 s.
+- The export route takes its connection with `Depends(get_conn, scope="function")`, so it goes back to the pool when the route returns, before the first byte is sent. Tried on FastAPI 0.165: with the default scope, the connection was returned only after the last chunk. Its user lookup uses the same connection.
+- R-7: `real` values are written as the shortest decimal that is the same float4 (`json_shapes.real`), so `1234.56` and not `1234.560059`; `/v1/settings` uses it too.
+- The `events=` log value and `ExportResult.event_count` count the events of the items in the file.
+- New tests: an account deleted before the snapshot is `401`; a key destroyed before it is opened is `401`; the connection is returned before the first chunk; float4 values at several sizes.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — BAC-44: manual checks on the local stack
 
 **Who:** Samuel.
