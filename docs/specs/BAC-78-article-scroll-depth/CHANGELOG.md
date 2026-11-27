@@ -24,7 +24,12 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 **Tests:** 412 pass, up from 405. Four adapter tests cover the held depth: a short card, a card scrolled past, an article scrolled into, and a tall article. Two capture tests cover N2 and N3; both fail on the previous code. One `page.ts` test covers `isInDocument`. Lint, compile and build pass.
 
-**Not yet run:** harness H1 again with the held depth, and the manual checks M2, M5 and M8 to M12 (M9 on the Docker stack).
+**Harness run (2026-11-27, code at `c355cf4`):** the real modules, bundled with esbuild, ran in a CDP isolated world in Chromium 1280×800 with a fake background. Reading was simulated with the mouse wheel and mouse moves.
+- **H1, test page:** article mode started at the first rewrite (`scrollY` 400). Article 1's top was then 291 px above the window with the centre inside it, so it switched to its own depth at once. Three items were saved, each under its own URL and title with rule v2: article 1 with depth 1.00 under the canonical link, with a description; article 2 (2165 px) with 0.54; article 3 (3982 px) with 0.31. Article 3 reached the centre before the site switched the URL, waited, and then took its own URL.
+- **H2, Smashing Magazine's article index, no rewrite:** a 285 px card at the centre for 52 s. Page mode, 4 % depth, nothing saved.
+- **H3, same index with a rewrite to `/articles/page/2/` after 32 s:** the adopted card kept the page-mode depth (0.04) and wasn't saved, so N1 is fixed. With the first card scrolled past first, the page qualified at 36 % whole-page depth before the rewrite, which is correct. **But** the next card (354 px), read for 30 s after the rewrite, was saved with depth 1.00 under `/articles/page/2/` and the title "Articles — Smashing Magazine". Accepted as a known limitation (`requirement.md` section 7).
+
+**Not yet run:** the manual checks M2, M5 and M8 to M12 in Chrome with the extension.
 
 ---
 
