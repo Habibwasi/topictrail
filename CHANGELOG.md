@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-78 spec: second review changes
+
+**Who:** Habib; Samuel re-reviewed #86 and #87.
+
+**Why:** A short `<article>` card adopted at a site's first URL rewrite still counted as fully scrolled, so an infinite-scroll listing could be saved with depth 1 (review point N1).
+
+**What changed:** `docs/specs/BAC-78-article-scroll-depth/`: R-4 and Decision 9 now keep the page-mode depth until the user has scrolled into the adopted article, and an adopted article must still be in the document. Also a new known limitation, plan wording that matches the code, new validation rows, and a paginated listing added to manual check M10.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-78 spec: review changes
 
 **Who:** Habib; Samuel reviewed #86.

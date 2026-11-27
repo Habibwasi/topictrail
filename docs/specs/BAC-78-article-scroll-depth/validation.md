@@ -35,6 +35,10 @@ All four must pass (R-20).
 | With an element geometry source: a user scroll to position 1600 of a 4000 px element in an 800 px window → depth 0.5; a page `scrollHeight` change alone changes nothing | R-6 |
 | An element no taller than the window → depth 1 | R-6 |
 | A restored or script-made scroll into the element adds no depth | R-6 |
+| `measure()` to a 300 px element (window 800) after 10 % page depth → depth stays 0.1 through user scrolls and the 1 s re-measure | R-4 |
+| `measure()` to an element whose top is above the window top but whose bottom is above the centre (scrolled past) → depth stays the page-mode depth | R-4 |
+| `measure()` to a 718 px element whose top is 200 px above the window top (centre inside) → element depth (1) at once | R-4, R-6 |
+| `measure()` to a 4000 px element below the window top → page-mode depth until a user scroll brings its top above the window top, then element depth | R-4, R-6 |
 | Paused probe: input and 60 s pass → dwell and depth unchanged; resumed → counts again | R-7 |
 | Snapshots report `ruleVersion: 'web-dwell-scroll-v2'` | R-9 |
 
@@ -46,6 +50,8 @@ All four must pass (R-20).
 | Short `<article>` cards at the centre, no rewrite → one page-mode probe, whole-page depth, saved under the page URL | R-3, R-4 |
 | Rewrite with article 1 noted → same probe, dwell kept, geometry switched to article 1, URL kept, no new check | R-4, R-12 |
 | Rewrite in page mode with no article noted → new instance, as BAC-49 | R-12 |
+| First article noted, then removed from the document before the rewrite → the article at the centre now is adopted | R-4 |
+| A `pushState` after the last tick, then a stale answer → handled as a navigation: new segment in page mode, no article mode or URL claims carried over | R-10, R-11, R-13 |
 | Article 2 already at the centre at the first rewrite → article 1 keeps the load URL, article 2 takes the new one | R-4, R-13 |
 | A → B: A's probe paused, a new probe for B; B → A: A resumed with its values, B paused | R-5, R-7 |
 | Reading element `null` for a while → current instance unchanged | R-5 |
@@ -96,7 +102,7 @@ Public pages chosen by the tester only. "Saved" means the row in `content_items`
 | M7 | Regression: Vite docs, in-page link from `/guide/` to `/guide/features` | Two items with their own URLs and titles, the second without a description (BAC-49 M12) | R-11, R-14 |
 | M8 | DevTools Performance during M1, 2 min of scrolling | No long tasks from the content script | R-2, R-16 |
 | M9 | `docker compose logs api` and the tab's console after M1–M7 | No titles or URLs in logs | R-16, R-18 |
-| M10 | A blog index with short `<article>` cards: read for 40 s with little scrolling | Nothing saved, or saved only once a quarter of the page is scrolled; the console never says "article mode" | R-3, R-4 |
+| M10 | A blog index with short `<article>` cards: read for 40 s with little scrolling. Then an infinite-scroll listing that rewrites its URL to a next page (`/page/2/`): scroll until it does, read 40 s | Index: nothing saved, or saved only once a quarter of the page is scrolled; the console never says "article mode". Listing: article mode may start, but nothing is saved with depth 1 before a quarter of the page is scrolled | R-3, R-4 |
 | M11 | A page with comments as `<article>` elements: read the comments for 40 s | Same as M10 | R-3, R-4 |
 | M12 | On a documentation SPA: open page A, go to B by a link, go back, then follow a link to C | C starts a new measurement (log); nothing read on A or B is credited to C | R-10, R-11 |
 
