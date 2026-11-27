@@ -1,5 +1,20 @@
 # BAC-48 – Extension privacy settings and tracking reminders: change log
 
+## 2026-11-27 — Code part 2: the privacy page (plan step 5)
+
+**Who:** Samuel.
+
+**Why:** The page is the user-facing half of BAC-48 and uses no new permission, so it is built while the spec's permission decisions (`activeTab`, `notifications`) wait for review.
+
+**What changed:**
+- New `extension/entrypoints/privacy/PrivacyPage.tsx` (replaces the placeholder) with tests: tracking switch, consent scope and withdrawal, excluded sites (add, remove with confirmation, deleted count, refusal messages, never-captured note), video rule (bounds, Save, Back to defaults, "Set elsewhere"), reminder interval with the notification hint, and the dashboard link (`DASHBOARD_EXPORT_AVAILABLE = false` in `lib/config.ts`).
+- The page reads every value for one account and drops an older read that finishes late. Every write goes through `forAccount(uid)` for the account shown, so a switch in between changes nothing and says so (R-3).
+- New shared `extension/components/WithdrawWarning.tsx`, used by the popup and the page. Cancel has focus and Escape cancels. The number of items it says will be deleted now counts queued and "couldn't upload" items, because withdrawal deletes both. The popup counted only the queue. On the page the number follows new captures while the warning is open.
+- Focus goes back to the button or field that opened a dialog when it closes.
+- Texts the spec doesn't fix, chosen here: "<host> is now excluded on this device.", "<host> is no longer excluded on this device.", and the removal refusal "Couldn't save the removal of <host> to your account. It stays removed on this device."
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Code part 1: rules, storage, sync and the capture clamp (plan steps 1 to 4)
 
 **Who:** Samuel.

@@ -102,3 +102,9 @@ export function ownOrigins(): string[] {
     authDomainUrl(import.meta.env.WXT_FIREBASE_AUTH_DOMAIN),
   );
 }
+
+/**
+ * Whether the dashboard export button works (BAC-44, BAC-59 R-14). Switch to `true` together with
+ * it; the privacy page then says the user can export there too (BAC-48 R-28).
+ */
+export const DASHBOARD_EXPORT_AVAILABLE = false;

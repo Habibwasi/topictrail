@@ -3,6 +3,7 @@ import { ConsentManager } from '../../lib/consentManager';
 import { ExtensionStorage } from '../../lib/extensionStorage';
 import { sendToBackground } from '../../lib/messages';
 import type { Account, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
+import WithdrawWarning from '../../components/WithdrawWarning';
 import AccountBar from './AccountBar';
 import FailedItems from './FailedItems';
 
@@ -62,29 +63,21 @@ function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncSt
   // null = main view; a number = warning view showing that many waiting items (BAC-26 R-26)
   const [withdrawCount, setWithdrawCount] = useState<number | null>(null);
 
-  const showWarning = async () => setWithdrawCount((await ExtensionStorage.loadPending()).length);
+  // Withdrawal deletes the queue and the "couldn't upload" list, so both are counted (BAC-26 R-26).
+  const showWarning = async () => {
+    const [pending, failed] = await Promise.all([ExtensionStorage.loadPending(), ExtensionStorage.loadFailed()]);
+    setWithdrawCount(pending.length + failed.length);
+  };
 
   if (withdrawCount !== null) {
     return (
       <main>
-        <h1>Withdraw consent?</h1>
-        <p>
-          Tracking will stop and your consent will be withdrawn.{' '}
-          {withdrawCount === 0 ? (
-            'No items are waiting to be uploaded.'
-          ) : (
-            <>
-              The <strong>{withdrawCount}</strong> {withdrawCount === 1 ? 'item' : 'items'} not yet uploaded will be{' '}
-              <strong>permanently deleted</strong> from this browser.
-            </>
-          )}
-        </p>
-        <button type="button" onClick={() => setWithdrawCount(null)}>
-          Cancel
-        </button>{' '}
-        <button type="button" onClick={() => void ConsentManager.revoke()}>
-          Withdraw and delete
-        </button>
+        <WithdrawWarning
+          count={withdrawCount}
+          headingLevel="h1"
+          onCancel={() => setWithdrawCount(null)}
+          onConfirm={() => void ConsentManager.revoke()}
+        />
       </main>
     );
   }

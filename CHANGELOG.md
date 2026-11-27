@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-48: extension privacy page (code part 2)
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48: the extension's privacy page was still a placeholder (BAC-26 R-12). The page needs no new permission, so it is built while the spec (#89) is reviewed.
+
+**What changed:**
+- `extension/entrypoints/privacy/PrivacyPage.tsx` (new) and its tests; `extension/components/WithdrawWarning.tsx` (new, shared with the popup); `popup/MainScreen.tsx` uses it; `lib/config.ts` gains `DASHBOARD_EXPORT_AVAILABLE`.
+- The withdrawal warning in the popup and on the page now counts the "couldn't upload" items too, since withdrawal deletes them.
+- `docs/specs/BAC-48-extension-privacy-settings/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-27 — BAC-48: extension privacy settings, code part 1 (rules, storage, sync)
 
 **Who:** Samuel.
