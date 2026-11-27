@@ -99,6 +99,18 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 ---
 
+## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
+
+**Who:** Samuel.
+
+**Why:** A captured video stayed on the device instead of reaching the dashboard: re-creating the sync alarm on every service-worker start kept postponing it, and the first item after a worker start did not trigger the 10-second sync.
+
+**What changed:** `extension/lib/syncScheduler.ts` (`ensurePeriodicAlarm`, `queueGrew`), `extension/entrypoints/background.ts`, `extension/lib/syncScheduler.test.ts`, and the BAC-32 `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-60: dashboard search code
 
 **Who:** Samuel.
