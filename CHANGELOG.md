@@ -11,6 +11,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** A short `<article>` card adopted at a site's first URL rewrite still counted as fully scrolled, so an infinite-scroll listing could be saved with depth 1 (review point N1).
 
 **What changed:** `docs/specs/BAC-78-article-scroll-depth/`: R-4 and Decision 9 now keep the page-mode depth until the user has scrolled into the adopted article, and an adopted article must still be in the document. Also a new known limitation, plan wording that matches the code, new validation rows, and a paginated listing added to manual check M10.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-78: second review changes in the extension
+
+**Who:** Habib; Samuel re-reviewed #87.
+
+**Why:** Review point N1 (above), plus two small bugs: a `pushState` just before a stale answer was not treated as a navigation (N2), and an article the site had removed could still be adopted (N3).
+
+**What changed:** `extension/lib/webpage/engagementProbe.ts` and `browserAdapter.ts`: an adopted article keeps the page-mode depth until the user has scrolled into it. `extension/lib/articleCapture.ts`: the URL is checked before restarting after a stale answer, and removed articles are skipped. `extension/lib/webpage/page.ts`: new `isInDocument`. New tests; 412 pass.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-78: review changes (article mode only after a URL rewrite; navigation by history entry key)
 
 **Who:** Habib; Samuel reviewed #86 and #87.

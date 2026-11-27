@@ -46,6 +46,8 @@ function setup({
     entry: null as string | null,
     /** The <article> at the window centre (BAC-78 R-1); null: page mode. */
     reading: null as object | null,
+    /** Articles the site removed from the document (BAC-78 R-4). */
+    removed: new Set<object>(),
   };
   const page: ArticlePage = {
     url: () => state.url,
@@ -56,6 +58,7 @@ function setup({
     historyLength: () => state.history,
     historyEntryKey: () => state.entry,
     readingElement: () => state.reading,
+    inDocument: (el) => !state.removed.has(el),
   };
   const probes: FakeProbe[] = [];
   const startProbe: StartProbe = (onSnapshot, onTick, element) => {
@@ -490,6 +493,33 @@ describe('ArticleCaptureScript: one measurement per article (BAC-78)', () => {
     expect(t.probes).toHaveLength(2);
     expect(t.probes[0]!.stopped).toBe(true);
     expect(t.probe().element).toBeNull();
+  });
+
+  test('N3: the first article noted was removed before the rewrite: the article at the centre now is adopted (R-4)', async () => {
+    const t = setup();
+    await t.script.start();
+    scrollTo(t, ARTICLE_1);
+    t.state.removed.add(ARTICLE_1); // the site re-rendered or dropped it
+    t.state.reading = ARTICLE_2; // not looked up yet
+    rewrite(t, B, 'Title B');
+    expect(t.probes).toHaveLength(1);
+    expect(t.probe().element).toBe(ARTICLE_2);
+  });
+
+  test('N2: a pushState between the last tick and a stale answer is a navigation: page mode, nothing carried over (R-10, R-11)', async () => {
+    const t = setup({ save: () => ({ saved: false, stale: true }) });
+    t.state.entry = 'entry-1';
+    await t.script.start();
+    articleMode(t);
+    scrollTo(t, ARTICLE_2);
+    t.probe().emit(snapshot(31, 0.5)); // sent; the stale answer is still on its way
+    t.state.entry = 'entry-2'; // the user follows a link (pushState) before the next tick
+    t.state.url = C;
+    await t.flush();
+    expect(t.probes.slice(0, 2).every((p) => p.stopped)).toBe(true);
+    expect(t.checks().map((c) => c.url)).toEqual([`${A}?utm=1#top`, C]); // one new check, for C
+    expect(t.probes).toHaveLength(3);
+    expect(t.probe().element).toBeNull(); // page mode: article mode not carried over
   });
 
   test('late switch at the first rewrite: article 1 keeps the load URL, the article at the centre takes the new one (R-4, R-13)', async () => {

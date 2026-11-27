@@ -25,7 +25,10 @@ export interface PageObservation {
   /** Stops listening and counting until `resume`, keeping the measurement (BAC-78 R-7). */
   pause: () => void;
   resume: () => void;
-  /** Measures `geometry` from now on; the depth so far is forgotten, the dwell kept (BAC-78 R-4). */
+  /**
+   * Measures `geometry` from now on, keeping the dwell. The page-mode depth is still reported
+   * until the user has scrolled into the new element (BAC-78 R-4).
+   */
   measure: (geometry: Geometry) => void;
 }
 
@@ -156,7 +159,7 @@ export function observeCurrentPage(
   const measure = (next: Geometry): void => {
     if (state === 'stopped') return;
     geometry = next;
-    probe.resetScroll();
+    probe.resetScroll(true);
     remeasure();
   };
   return { stop, scrollTrace: () => probe.scrollTrace(), pause, resume, measure };

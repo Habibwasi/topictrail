@@ -50,6 +50,11 @@ export function readingElement(doc: Document = document, win: Window = window): 
   return found;
 }
 
+/** Whether an element from `readingElement` is still in the document (`isConnected`, BAC-78 R-4). */
+export function isInDocument(el: object): boolean {
+  return (el as Node).isConnected === true;
+}
+
 /**
  * The article as if it were the page (BAC-78 R-6): how far its top has scrolled above the
  * window, the window height, and its height. Not measurable once it left the document. Holds

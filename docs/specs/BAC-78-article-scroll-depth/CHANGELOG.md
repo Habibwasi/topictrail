@@ -15,6 +15,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 - **Known limitations:** an adopted card taller than half the window that the user scrolls into can still count as fully scrolled.
 - **`plan.md`:** step 2 lists every DOM property read, step 3 describes the held depth, and step 4.2 names `readers: Reader[]` (N4). Step 4.5 says the URL is checked before the stale restart (N2).
 - **`validation.md`:** new probe rows for the held depth, capture rows for a removed first article and a `pushState` before a stale answer, and M10 now includes a paginated infinite-scroll listing.
+
+**What changed in code:**
+- **N1, `engagementProbe.ts`, `browserAdapter.ts`:** `resetScroll(true)` keeps reporting the page-mode depth until a measurement shows the element's top above the window top with the centre still inside it. `measure()` (adoption) uses it.
+- **N2, `articleCapture.ts`:** after a stale answer the URL is checked before the restart, so a `pushState` since the last tick starts a fresh page-mode segment instead of carrying article mode and URL claims over.
+- **N3, `articleCapture.ts`, `page.ts`, `article.content.ts`:** new `isInDocument` (`isConnected`). A noted first article that left the document is neither kept nor adopted.
+
+**Tests:** 412 pass, up from 405. Four adapter tests cover the held depth: a short card, a card scrolled past, an article scrolled into, and a tall article. Two capture tests cover N2 and N3; both fail on the previous code. One `page.ts` test covers `isInDocument`. Lint, compile and build pass.
+
+**Not yet run:** harness H1 again with the held depth, and the manual checks M2, M5 and M8 to M12 (M9 on the Docker stack).
+
+---
+
 ## 2026-11-25 — Review changes (#86, #87)
 
 **Who:** Habib; Samuel reviewed both pull requests and requested changes.

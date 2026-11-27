@@ -259,7 +259,58 @@ describe('BAC-78: article geometry and pausing', () => {
     stop();
   });
 
-  it('measure() switches from the page to an article: depth starts over, dwell is kept (R-4)', () => {
+  /** A page-mode probe on a 20 000 px page in an 800 px window, user-scrolled to `scrollY`. */
+  const pageModeAt = (scrollY: number) => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    const o = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t);
+    page.fire('wheel');
+    page.page.scrollY = scrollY;
+    page.fire('scroll');
+    return { page, o };
+  };
+
+  it('N1: an adopted card shorter than half the window keeps the page-mode depth (R-4)', () => {
+    const { page, o } = pageModeAt(1_920); // 10 % of the page
+    advance(10_000);
+    o.measure(article(page, 2_220, 300)); // the card holds the window centre (2320)
+    expect(last().scrollDepthRatio).toBeCloseTo(0.1);
+    page.fire('wheel');
+    page.page.scrollY = 2_300; // its top above the window top, but the centre is below it
+    page.fire('scroll');
+    advance(30_000);
+    expect(last().scrollDepthRatio).toBeCloseTo(0.1); // not 1
+    expect(last().qualified).toBe(false);
+    o.stop();
+  });
+
+  it('N1: an adopted article already scrolled past keeps the page-mode depth (R-4)', () => {
+    const { page, o } = pageModeAt(5_000);
+    o.measure(article(page, 1_000, 718)); // the first card noted, far above the window now
+    advance(5_000);
+    expect(last().scrollDepthRatio).toBeCloseTo(5_000 / 19_200);
+    o.stop();
+  });
+
+  it('N1: an adopted article scrolled into gets its own depth at once (R-4, R-6)', () => {
+    const { page, o } = pageModeAt(2_000);
+    o.measure(article(page, 1_800, 718)); // top 200 px above the window, centre inside
+    expect(last().scrollDepthRatio).toBe(1); // no taller than the window
+    o.stop();
+  });
+
+  it('N1: a tall adopted article switches to its own depth once the user scrolls into it (R-4, R-6)', () => {
+    const { page, o } = pageModeAt(2_000);
+    o.measure(article(page, 2_100, 4_000)); // top still below the window top
+    expect(last().scrollDepthRatio).toBeCloseTo(2_000 / 19_200);
+    page.fire('wheel');
+    page.page.scrollY = 2_100 + 1_600;
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.5); // 1600 of 3200 scrollable px of the article
+    o.stop();
+  });
+
+  it('measure() switches from the page to an article scrolled into: depth starts over, dwell is kept (R-4)', () => {
     const page = fakePage(20_000);
     page.page.innerHeight = 800;
     const o = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t);

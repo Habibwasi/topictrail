@@ -63,6 +63,11 @@ export class EngagementProbe {
   private deepestScrollRatio: number | null = null;
   private scrollMeasured = false;
   private maxScrollableHeight = 0;
+  /**
+   * After `resetScroll(true)`: the depth reported until the measured element has been scrolled
+   * into (BAC-78 R-4). `undefined` when not holding.
+   */
+  private heldDepth: number | null | undefined = undefined;
   private readonly scrollSamples: ScrollSample[] = [];
 
   constructor(private readonly rule: EngagementRule = { ...PROVISIONAL_RULE }, startedAt = 0) {
@@ -106,8 +111,12 @@ export class EngagementProbe {
   /**
    * Forgets the scroll measurement (depth, largest height, position, samples) but keeps the
    * dwell. Used when the measured thing changes from the whole page to an article (BAC-78 R-4).
+   * With `holdDepth`, the depth reached so far is still reported until the new element has been
+   * scrolled into: its top above the window top while the window centre is still inside it. An
+   * element shorter than half the window, or already scrolled past, keeps the old depth.
    */
-  resetScroll(): void {
+  resetScroll(holdDepth = false): void {
+    this.heldDepth = holdDepth ? this.depth() : undefined;
     this.lastScrollY = null;
     this.deepestScrollRatio = null;
     this.scrollMeasured = false;
@@ -128,6 +137,10 @@ export class EngagementProbe {
 
     this.scrollMeasured = true;
     const currentY = Math.max(0, scrollY);
+    // Scrolled into: the top is above the window top and the centre still inside (BAC-78 R-4).
+    if (this.heldDepth !== undefined && currentY > 0 && currentY <= scrollHeight - viewportHeight / 2) {
+      this.heldDepth = undefined;
+    }
     this.maxScrollableHeight = Math.max(this.maxScrollableHeight, Math.max(0, scrollHeight - viewportHeight));
     const position = this.maxScrollableHeight > 0 ? Math.min(1, currentY / this.maxScrollableHeight) : 1;
     if (byUser && this.maxScrollableHeight > 0 && (this.lastScrollY === null || currentY > this.lastScrollY)) {
@@ -158,12 +171,16 @@ export class EngagementProbe {
     this.lastSampleAt = now;
   }
 
+  private depth(): number | null {
+    if (this.heldDepth !== undefined) return this.heldDepth;
+    if (!this.scrollMeasured) return null;
+    return this.maxScrollableHeight === 0 ? 1 : this.deepestScrollRatio ?? 0;
+  }
+
   private snapshot(): EngagementSnapshot {
     const idle = this.lastActivityAt === null ||
       this.lastSampleAt > this.lastActivityAt + this.rule.idleAfterSeconds * 1000;
-    const scrollDepthRatio = !this.scrollMeasured
-      ? null
-      : this.maxScrollableHeight === 0 ? 1 : this.deepestScrollRatio ?? 0;
+    const scrollDepthRatio = this.depth();
     return {
       activeDwellSeconds: this.activeDwellMs / 1000,
       scrollDepthRatio,

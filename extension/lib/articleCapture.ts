@@ -27,6 +27,8 @@ export interface ArticlePage {
   historyEntryKey?(): string | null;
   /** The outermost `<article>` at the window centre, as an opaque key (BAC-78 R-1). Absent: page mode only. */
   readingElement?(): object | null;
+  /** Whether an element from `readingElement` is still in the document (BAC-78 R-4). Absent: assumed so. */
+  inDocument?(element: object): boolean;
 }
 
 export interface ProbeHandle {
@@ -198,7 +200,8 @@ export class ArticleCaptureScript {
     const cur = seg.current;
     if (!cur || seg.ended) return false;
     if (!seg.articleMode) {
-      const element = seg.firstArticle?.deref() ?? this.page.readingElement?.() ?? null;
+      // The first article noted, unless the site removed it: then the one at the centre now (R-4).
+      const element = this.noted(seg) ?? this.page.readingElement?.() ?? null;
       if (!element) return false;
       seg.articleMode = true;
       this.adopt(cur, element); // the article the page was loaded with keeps the load URL
@@ -354,7 +357,7 @@ export class ArticleCaptureScript {
     const element = this.page.readingElement?.() ?? null;
     if (!element) return;
     if (!seg.articleMode) {
-      if (!seg.firstArticle?.deref()) seg.firstArticle = new WeakRef(element);
+      if (!this.noted(seg)) seg.firstArticle = new WeakRef(element);
       return;
     }
     const cur = seg.current;
@@ -398,6 +401,12 @@ export class ArticleCaptureScript {
       if (reader.element) this.log(`article ${reader.index}: URL noted`);
     }
     if (reader.url === key) reader.title = this.page.title({ afterNavigation: true });
+  }
+
+  /** The first article noted in page mode, if it is still in the document (BAC-78 R-4). */
+  private noted(seg: Segment): object | null {
+    const el = seg.firstArticle?.deref();
+    return el && this.page.inDocument?.(el) !== false ? el : null;
   }
 
   /** The page-mode measurement becomes the measurement of `element` and keeps its dwell (BAC-78 R-4). */
@@ -501,6 +510,8 @@ export class ArticleCaptureScript {
       this.retryLater(reader); // no usable answer: the save may not have happened
     } else if (answer.stale) {
       // Account or permissions changed while reading: drop the measurements, ask again from zero (R-11, Decision 4).
+      // A navigation since the last tick starts its own segment first, without carrying anything over (BAC-78 R-11).
+      if (seg === this.current && !this.stopped) this.onUrlMaybeChanged();
       this.end(seg);
       if (seg === this.current && !this.stopped) void this.begin(this.currentKey(), seg);
     } else {

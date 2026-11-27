@@ -3,7 +3,7 @@
 import { ArticleCaptureScript } from '../lib/articleCapture';
 import { observeCurrentPage, type PageObservation } from '../lib/webpage/browserAdapter';
 import { PROVISIONAL_RULE } from '../lib/webpage/engagementProbe';
-import { elementGeometry, historyEntryKey, readCanonical, readDescription, readingElement, readTitle } from '../lib/webpage/page';
+import { elementGeometry, historyEntryKey, isInDocument, readCanonical, readDescription, readingElement, readTitle } from '../lib/webpage/page';
 
 /** Input that lets a not-yet-allowed page ask the background again (R-4). */
 const INPUT = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
@@ -25,6 +25,7 @@ export default defineContentScript({
         historyLength: () => history.length,
         historyEntryKey: () => historyEntryKey(),
         readingElement: () => readingElement(),
+        inDocument: (el) => isInDocument(el),
       },
       (onSnapshot, onTick, element) => {
         // Page mode measures the whole page; article mode the <article> being read (BAC-78 R-6).

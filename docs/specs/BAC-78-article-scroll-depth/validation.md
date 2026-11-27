@@ -24,6 +24,7 @@ All four must pass (R-20).
 | Two sibling articles; stub returns a node in the second → the second | R-1 |
 | `elementFromPoint` is called with `innerWidth / 2`, `innerHeight / 2` | R-1 |
 | `elementGeometry`: `rect.top = 300` → position 0; `rect.top = −1200`, height 4000, window 800 → `[1200, 800, 4000]`; an element no longer in the document → null | R-6 |
+| `isInDocument`: true for an element in the document, false once it is removed | R-4 |
 | `historyEntryKey`: the current entry's key; null without the Navigation API or a current entry | R-10 |
 | The BAC-49 static check (no `textContent`, `innerText`, `innerHTML`, …) still passes on `page.ts`, `articleCapture.ts`, `article.content.ts` | R-17 |
 
