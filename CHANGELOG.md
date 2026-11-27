@@ -99,6 +99,21 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 ---
 
+## 2026-11-24 — BAC-17: summarization design spec (prompt structure + evaluation)
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-58 (summarizer job) needs the prompt design and the evaluation agreed before code. BAC-17 asks for a prompt that meets FR-N to FR-R and a two-track evaluation: summary quality (RAGAS and human spot checks, NFR-4) separate from learning outcomes, since Candan Şimşek et al. (2025) found no measurable learning advantage from AI summaries.
+
+**What changed:**
+- New `docs/specs/BAC-17-summarization-design/` with `requirement.md` (R-1 to R-23 and R-14a: input limited to titles and descriptions, segmentation inside a topic, prompt structure, captured text and topic names treated as untrusted data, one user per call, output checks, both tiers in one call, a summary deleted with any item that went into it, summaries off by default; eight proposed decisions; thirteen open questions, one settled by the PR #72 review; references to verify against the report's bibliography), `plan.md` (how BAC-58 applies it: job steps, draft prompt template, output shapes, expand flow), `validation.md` (CI tests with a fake endpoint, offline evaluation set from synthetic and public content, metrics with proposed thresholds, human spot-check protocol, learning outcomes handed to BAC-18) and its `CHANGELOG.md`.
+- `OVERVIEW.md` lists the new spec folder.
+- `openapi.yaml`, the class diagram and the schema are unchanged. Where the summary contract doesn't fit the design (no sources per section, how `expand` marks the longer tier, deletion marking summaries stale, no code for "summaries off"), it is an open question in the spec. Review fixes from PR #80 are in the spec's own `CHANGELOG.md`, including Habib's: section limits that can always be met with 7 or 8 segment calls (R-8), and a summary deleted when any item that went into it is deleted, not only a cited one (R-14a); details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-59: export, account details and account deletion specified
 
 **Who:** Samuel; review fixes by Habib.
