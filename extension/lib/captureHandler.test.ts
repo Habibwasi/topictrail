@@ -247,7 +247,7 @@ describe('capture-article (BAC-49 R-12, R-18, R-19)', () => {
     const item = article();
     for (const e of item.events) {
       e.thresholdValue = 0;
-      e.ruleVersion = 'made-up-v9';
+      e.ruleVersion = 'web-dwell-scroll-v1'; // an old or made-up version from the sender is ignored (BAC-78 R-9)
       e.observedValue = 999;
     }
     expect(await save(item, await articleAllowed())).toEqual({ saved: true });
@@ -256,8 +256,8 @@ describe('capture-article (BAC-49 R-12, R-18, R-19)', () => {
     expect(queue[0]).toMatchObject({ platform: 'WEB', contentType: 'ARTICLE', sourceUrl: PAGE, title: 'A post', description: 'About things' });
     expect(queue[0]).not.toHaveProperty('platformItemId');
     expect(queue[0]!.events).toEqual([
-      expect.objectContaining({ metric: 'DWELL', observedValue: 42, thresholdValue: 30, ruleVersion: 'web-dwell-scroll-v1', activeDwellSeconds: 42 }),
-      expect.objectContaining({ metric: 'SCROLL_DEPTH', observedValue: 0.5, thresholdValue: 0.25, ruleVersion: 'web-dwell-scroll-v1', scrollDepthRatio: 0.5 }),
+      expect.objectContaining({ metric: 'DWELL', observedValue: 42, thresholdValue: 30, ruleVersion: 'web-dwell-scroll-v2', activeDwellSeconds: 42 }),
+      expect.objectContaining({ metric: 'SCROLL_DEPTH', observedValue: 0.5, thresholdValue: 0.25, ruleVersion: 'web-dwell-scroll-v2', scrollDepthRatio: 0.5 }),
     ]);
   });
 

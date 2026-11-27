@@ -2,7 +2,7 @@
 
 The probe itself (`engagementProbe.ts`, `browserAdapter.ts` and their tests) moved to `extension/lib/webpage/` for BAC-49, where the article content script uses it. This folder keeps only the manual harness (`harness.ts`) and this description. The harness is not registered as a WXT entrypoint and is not part of the extension build. `browserAdapter.ts` observes trusted input events, page visibility, window focus and scroll geometry for one page. It does not read the URL, title, text or other page content, and it has no storage or network calls. Results exist only in memory and are delivered to the caller.
 
-The default rule is BAC-7's `web-dwell-scroll-v1` (`docs/specs/BAC-7-engagement-thresholds/`): 30 seconds of active dwell, 25% maximum downward scroll depth and a 30-second idle cutoff. BAC-7 marks these values as proposed.
+The default rule is BAC-7's `web-dwell-scroll-v1` (`docs/specs/BAC-7-engagement-thresholds/`): 30 seconds of active dwell, 25% maximum downward scroll depth and a 30-second idle cutoff. BAC-7 marks these values as proposed. Since BAC-78 the production rule is `web-dwell-scroll-v2`: the same values, with depth measured within the `<article>` being read on pages that have one.
 
 **Dwell** starts only after user input. It accrues while the page is visible *and* focused until the idle cutoff, excludes hidden or unfocused time, and resumes when the page is visible and focused again if the last input is still within the idle cutoff. Activity means trusted `pointerdown`, `keydown`, `wheel`, `touchmove`, a 1-second-throttled `pointermove`, and scrolls the user made (BAC-7 R-6).
 

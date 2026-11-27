@@ -24,6 +24,7 @@ All four must pass (R-20).
 | Two sibling articles; stub returns a node in the second → the second | R-1 |
 | `elementFromPoint` is called with `innerWidth / 2`, `innerHeight / 2` | R-1 |
 | `elementGeometry`: `rect.top = 300` → position 0; `rect.top = −1200`, height 4000, window 800 → `[1200, 800, 4000]`; an element no longer in the document → null | R-6 |
+| `isInDocument`: true for an element in the document, false once it is removed | R-4 |
 | `historyEntryKey`: the current entry's key; null without the Navigation API or a current entry | R-10 |
 | The BAC-49 static check (no `textContent`, `innerText`, `innerHTML`, …) still passes on `page.ts`, `articleCapture.ts`, `article.content.ts` | R-17 |
 
@@ -109,11 +110,11 @@ Public pages chosen by the tester only. "Saved" means the row in `content_items`
 
 ## 4. Definition of done
 
-- [ ] Decisions in `requirement.md` confirmed by Samuel (Decisions 6, 7 and 9 changed after the spec was first written; see `CHANGELOG.md`)
-- [ ] Step 1 browser assumptions checked and recorded in `CHANGELOG.md`
-- [ ] All automated tests in section 2 written and passing
-- [ ] Harness H1 and H2 run on real pages and recorded in `CHANGELOG.md`
-- [ ] Manual checks run and recorded in `CHANGELOG.md`
-- [ ] R-19 documents updated
-- [x] Feature and top-level `CHANGELOG.md` entries written (for the spec; the code pull request adds its own)
+- [ ] Decisions in `requirement.md` confirmed by Samuel (Decisions 6 and 9 changed after his review on 2026-11-25)
+- [x] Step 1 browser assumptions checked and recorded in `CHANGELOG.md` (H0, H0b, 2026-11-25)
+- [x] All automated tests in section 2 written and passing
+- [x] Harness H1 and H2 run on real pages and recorded in `CHANGELOG.md`; H1, H2 and H3 rerun after the second review (2026-11-27)
+- [x] Manual checks: M1, M3, M4, M6 and M7 passed on 2026-11-25 (before the review changes). M2, M5, M8, M10, M11 and M12 passed on 2026-11-27 with code `c355cf4`. Both runs were done by Habib in Chrome with the production build of this branch against production (`topictrail.web.app`), not the Docker stack, and were judged from the dashboard, since production builds have no console log. M9 was not run against the Docker stack; the server is unchanged, so BAC-49 M14 stands
+- [x] R-19 documents updated
+- [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

@@ -51,7 +51,7 @@ All four must pass (R-25).
 |---|---|
 | Gate order for `capture-check` with `ARTICLE`: signed out → `SIGNED_OUT`; consent without `ARTICLE` (only `VIDEO`) → `NO_CONSENT`; paused → `TRACKING_PAUSED`; excluded host → `EXCLUDED`; all fine → `{ allowed: true, uid, epoch }` | R-1, R-4 |
 | `capture-check` for a YouTube URL, a search page or the dashboard with `ARTICLE` → not allowed; existing `VIDEO` checks unchanged | R-2, R-3 |
-| Valid `capture-article` → saved once, with `platform: 'WEB'`, `contentType: 'ARTICLE'`, no `platformItemId`, two events with thresholds `30` and `0.25` and `web-dwell-scroll-v1`, even when the sender sent other thresholds or rule version | R-12, R-18 |
+| Valid `capture-article` → saved once, with `platform: 'WEB'`, `contentType: 'ARTICLE'`, no `platformItemId`, two events with thresholds `30` and `0.25` and `web-dwell-scroll-v1` (`web-dwell-scroll-v2` since BAC-78, 2026-11-25), even when the sender sent other thresholds or rule version | R-12, R-18 |
 | Refused shapes: one event only; two `DWELL`; `scrollDepthRatio` 1.2 or `NaN`; title empty or 1001 characters; description 5001; a `platformItemId`; a URL with a query; `platform: 'YOUTUBE'` | R-18 |
 | Below the rule: dwell 29 s or depth 0.24 → `{ saved: false }`, nothing stored | R-7, R-18 |
 | Item URL on another origin than the sender tab → refused | R-18 |

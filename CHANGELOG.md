@@ -71,6 +71,38 @@ This records the agreement only; the documents in `README.md` §4 still say "on 
 
 ---
 
+## 2026-11-27 — BAC-78: second review changes in the extension
+
+**Who:** Habib; Samuel re-reviewed #87.
+
+**Why:** Review point N1 (above), plus two small bugs: a `pushState` just before a stale answer was not treated as a navigation (N2), and an article the site had removed could still be adopted (N3).
+
+**What changed:** `extension/lib/webpage/engagementProbe.ts` and `browserAdapter.ts`: an adopted article keeps the page-mode depth until the user has scrolled into it. `extension/lib/articleCapture.ts`: the URL is checked before restarting after a stale answer, and removed articles are skipped. `extension/lib/webpage/page.ts`: new `isInDocument`. New tests; 412 pass.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78: review changes (article mode only after a URL rewrite; navigation by history entry key)
+
+**Who:** Habib; Samuel reviewed #86 and #87.
+
+**Why:** In Samuel's review, short `<article>` cards gave normal pages depth 1 at once, and a `pushState` after going back looked like a URL rewrite.
+
+**What changed:**
+- **Article mode:** the extension measures single articles only after the site rewrites its URL with an article at the window centre. Blog indexes and comment pages stay in whole-page mode.
+- **Navigation:** detected by `navigation.currentEntry.key`, with `history.length` as the fallback.
+- **Stale answer:** after a stale answer, each article keeps its URL.
+- **Memory:** removed elements are not kept.
+- **Spec:** `docs/specs/BAC-78-article-scroll-depth/` gets Decision 6 changed and Decision 9 added, plus new tests and checks.
+- **BAC-49 spec:** notes on R-6, R-9, R-12, Decision 9 and validation row 54.
+
+Details are in the feature `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 — BAC-78 spec: review changes
 
 **Who:** Habib; Samuel reviewed #86.
@@ -82,6 +114,18 @@ This records the agreement only; the documents in `README.md` §4 still say "on 
 - Decision 6: navigation is now detected by the history entry key.
 - Decision 7 and R-13: first free URL per article, from the code pull request #87.
 - Also: plan and validation updates, and new manual checks M10 to M12.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78: per-article scroll depth in the extension (rule web-dwell-scroll-v2)
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** Build the BAC-78 spec (#86): on infinite-scroll news pages, articles were lost or got fake depth.
+
+**What changed:** The article capture script measures each `<article>` at the window centre on its own (dwell and depth). It tells the site's `replaceState` rewrites from navigation by `history.length` and `popstate`, and gives each article the first URL it is seen with that no other article has taken. Article events now carry `web-dwell-scroll-v2`; thresholds and server unchanged. A run of the real code on the test page showed that the spec's first URL rule ("most active time") saved article 1 under article 2's URL, so R-13 and Decision 7 were changed before merge. Documents stating the rule were updated: BAC-7 R-7, BAC-9, BAC-49 R-9, extension READMEs, the class diagram's rule note. Details in `docs/specs/BAC-78-article-scroll-depth/CHANGELOG.md`.
 
 **Backup:** Git history.
 
