@@ -25,6 +25,24 @@ details.
 
 ---
 
+## 2026-11-27 — Hugging Face endpoint region in the design documents
+
+**Who:** Habib.
+
+**Why:** The region and DPA handling agreed in PR #72 and recorded in PR #79 (BAC-46) were not yet in the design documents, which still said the endpoint runs "on Google Cloud". Hugging Face endpoints on Google Cloud run only in the US, so the agreed region is AWS `eu-west-1` (Ireland), with no Hugging Face DPA for the prototype and summaries only for the team's own self-testing.
+
+**What changed:** every file in `docs/proposals/hf-endpoint-region/README.md` §4:
+- `AGENTS.md` (Decided stack), `OVERVIEW.md` (stack table, Tech Stack line, proposal line, to-do now only the test endpoint), `server/README.md`.
+- Class diagram v3 (`Summarizer.llmEndpoint` and the background-work note; note made taller to fit), CRC card `Summarizer`, `TopicTrail Class Diagram explainer.html`; `docs/report/Images/class-diagram-v3.pdf` and `crc-cards.pdf` re-exported.
+- Report chapters `Abstract`, `Introduction`, `Problem`, `Project_Background`, `Solution`: endpoint on AWS in the EU (Ireland); "DPA still to be confirmed" replaced by no DPA for the prototype and self-testing only.
+- `TopicTrail Tech Stack Options.docx` (Nov 24 update note, Layer 8 table, Decision table, Why B, GDPR, risks, plan) and `TopicTrail Tech Stack.pdf` re-exported; NFR document and PRD (NFR-6 text, PRD Limited Use note); `ToS Feasibility.odt`; FR/NFR spreadsheet (NFR-6). The FR document has no endpoint wording.
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the region bracket is filled in (Ireland, no DPA yet); the implementation note no longer waits for the region.
+- `docs/proposals/hf-endpoint-region/REVIEW.md` and `BAC-46-findings.md`: points 1–5 are now the current design.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
 
 **Who:** Samuel; review fixes by Habib.
