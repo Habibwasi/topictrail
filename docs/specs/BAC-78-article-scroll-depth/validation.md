@@ -114,7 +114,7 @@ Public pages chosen by the tester only. "Saved" means the row in `content_items`
 - [x] Step 1 browser assumptions checked and recorded in `CHANGELOG.md` (H0, H0b, 2026-11-25)
 - [x] All automated tests in section 2 written and passing
 - [x] Harness H1 and H2 run on real pages and recorded in `CHANGELOG.md`; H1, H2 and H3 rerun after the second review (2026-11-27)
-- [ ] Manual checks: M1, M3, M4, M6 and M7 passed on 2026-11-25, but against **production** with an unmerged build of this branch, not the Docker stack, and before the review changes; the stored events were not exported. M2, M5, M8 (the only check of R-2 and R-16 in a real browser), M9 against the Docker stack, and the new M10 to M12 are **not run**. To run before merge.
+- [x] Manual checks: M1, M3, M4, M6 and M7 passed on 2026-11-25 (before the review changes). M2, M5, M8, M10, M11 and M12 passed on 2026-11-27 with code `c355cf4`. Both runs were done by Habib in Chrome with the production build of this branch against production (`topictrail.web.app`), not the Docker stack, and were judged from the dashboard, since production builds have no console log. M9 was not run against the Docker stack; the server is unchanged, so BAC-49 M14 stands
 - [x] R-19 documents updated
 - [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

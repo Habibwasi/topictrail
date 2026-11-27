@@ -29,7 +29,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 - **H2, Smashing Magazine's article index, no rewrite:** a 285 px card at the centre for 52 s. Page mode, 4 % depth, nothing saved.
 - **H3, same index with a rewrite to `/articles/page/2/` after 32 s:** the adopted card kept the page-mode depth (0.04) and wasn't saved, so N1 is fixed. With the first card scrolled past first, the page qualified at 36 % whole-page depth before the rewrite, which is correct. **But** the next card (354 px), read for 30 s after the rewrite, was saved with depth 1.00 under `/articles/page/2/` and the title "Articles — Smashing Magazine". Accepted as a known limitation (`requirement.md` section 7).
 
-**Not yet run:** the manual checks M2, M5 and M8 to M12 in Chrome with the extension.
+**Manual checks (2026-11-27):** M2, M5, M8, M10, M11 and M12 **passed**, as reported by Habib. He ran them in Chrome with the production build of `c355cf4` (unpacked, same extension ID) against production (`topictrail.web.app`), and judged them from the dashboard, since production builds have no console log. M10 included Smashing Magazine's article index. M9 was not run against the Docker stack: the server is unchanged, so BAC-49 M14 stands.
 
 ---
 
