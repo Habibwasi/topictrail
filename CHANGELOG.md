@@ -4,13 +4,41 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
+## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-46 asks five questions about the managed Hugging Face endpoint (region, cost, model, DPA, authentication). The documentation check (PR #65) and the region proposal (PR #72, approved) answer them; the answers were spread over the proposal and its review.
+
+**What changed:**
+- `docs/proposals/hf-endpoint-region/BAC-46-findings.md` (new): the five answers with sources, a conditional go, and what is still open. The measured test endpoint (cold start, latency, cost) is deferred until after the 2026-11-25 demo; it needs a Hugging Face account with a card and approval of about $1–2.
+- `docs/proposals/hf-endpoint-region/REVIEW.md`: points 2, 3 and 5 marked agreed, as approved in the PR #72 review; point 6 (billing) stays proposed.
+- `docs/proposals/hf-endpoint-region/README.md`: §3 marks points 2, 3 and 5 agreed and point 6 proposed, matching `REVIEW.md`; §4 heading reworded.
+- `OVERVIEW.md`: the proposal line and the Hugging Face to-do follow.
+
+This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
+
+**Who:** Habib, on Samuel's PR #63.
+
+**Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
 
 **Who:** Samuel.
 
-**Why:** A captured video stayed on the device instead of reaching the dashboard: re-creating the sync alarm on every service-worker start kept postponing it, and the first item after a worker start did not trigger the 10-second sync.
+**Why:** BAC-49 adds a content script on every http/https page, so Chrome will show "Read and change all your data on all websites" when the extension is installed. The privacy notice must explain the warning.
 
-**What changed:** `extension/lib/syncScheduler.ts` (`ensurePeriodicAlarm`, `queueGrew`), `extension/entrypoints/background.ts`, `extension/lib/syncScheduler.test.ts`, and the BAC-32 `CHANGELOG.md`.
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
 
 ## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
 
@@ -28,6 +56,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
 
 ## 2026-11-25 — BAC-60: code review fixes
 
@@ -65,6 +94,18 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Review of PR #76 found that the plan as written would produce bugs: the library could stay on loading when a search supersedes the first list load, the R-11 unavailable message was wiped by the list reload, a bad response showed the generic text instead of R-12's, and deleting from results would end the search instead of re-running it. A `422` on Load more could get the first-page text, the R-8 test checked `history.length` (a number), and the spec still said BAC-59 (#68) was open.
 
 **What changed:** `requirement.md`: R-6 says a superseded list load never leaves the list on loading; R-11 keeps the unavailable message after the list reload, handles Load more `422` first and adds the `badResponse` override; #68 marked merged. `plan.md`: step 3 adds the loading rule, a separate `searchMessage` state and the error order; step 4 checks Load more `422` first; step 5 says `confirmDelete` picks `rerunSearch` or `reloadItems` instead of always reloading; code no longer waits for #68 and the #68 risk row is gone. `validation.md`: new case for a search during the first list load, the R-11 case checks the text after the list reload, and the R-8 case checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies instead of `history.length`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
+
+**Who:** Samuel.
+
+**Why:** A captured video stayed on the device instead of reaching the dashboard: re-creating the sync alarm on every service-worker start kept postponing it, and the first item after a worker start did not trigger the 10-second sync.
+
+**What changed:** `extension/lib/syncScheduler.ts` (`ensurePeriodicAlarm`, `queueGrew`), `extension/entrypoints/background.ts`, `extension/lib/syncScheduler.test.ts`, and the BAC-32 `CHANGELOG.md`.
 
 **Backup:** Git history.
 
