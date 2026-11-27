@@ -1,5 +1,15 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-27 — Review fixes in R-29 and R-30 (PR #77)
+
+**Who:** Habib.
+
+**Why:** Review of #77. R-30 pointed at open question 3 (the settled BAC-41 merge order) instead of the new question 4. R-29's last sentence still named only `user-not-found`, although the same requirement says Firebase reports a deleted account as `user-token-expired`.
+
+**What changed:** `requirement.md`: R-30 points at open question 4; R-29 says a retry meets `202`, `401` or one of the refresh failures listed above. Wording only; plan and validation already match.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — R-29: the error code Firebase really returns for a deleted account
 
 **Who:** Samuel.

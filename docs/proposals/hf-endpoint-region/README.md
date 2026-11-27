@@ -28,19 +28,21 @@ C was the design before #38 and is the cleanest for privacy, but it brings back 
 ## 3. Proposal
 
 1. **Keep the managed Hugging Face endpoint** (the #38 decision). *Agreed, see `REVIEW.md`.*
-2. **Run it in AWS `eu-west-1` (Ireland)** (option A), so captured text stays in the EU. *Proposed.*
+2. **Run it in AWS `eu-west-1` (Ireland)** (option A), so captured text stays in the EU. *Agreed, see `REVIEW.md`.*
 3. **Endpoint settings:**
    - Access mode *protected*: public HTTPS with a Hugging Face access token. *Private* endpoints need AWS PrivateLink, which our Cloud Run service can't use.
    - One 24 GB GPU (L4 or A10G), enough for the models the report names (`gpt-oss-20b`, `Qwen3`).
    - Scale to zero after an idle period. The summary job (BAC-58) retries while the endpoint wakes up, so a cold start delays a summary but never fails it.
    - The token is kept in Secret Manager and read only by the server, never by the dashboard or the extension.
+
+   *Agreed, see `REVIEW.md`.*
 4. **Request content stays as the notice promises:** only titles and descriptions, no addresses or engagement data. Source links are added on our server (BAC-30 notice, BAC-58).
-5. **DPA:** don't buy Enterprise Hub for the prototype. While no DPA is in place, summaries run only for the team's own self-testing, and the report and privacy notice name this as a known limitation. A real deployment would need the DPA (or option C).
-6. **Billing:** Hugging Face bills its own card per minute of running time; our Google Cloud trial credits don't cover it. Pause the endpoint between test sessions.
+5. **DPA:** don't buy Enterprise Hub for the prototype. While no DPA is in place, summaries run only for the team's own self-testing, and the report and privacy notice name this as a known limitation. A real deployment would need the DPA (or option C). *Agreed, see `REVIEW.md`.*
+6. **Billing:** Hugging Face bills its own card per minute of running time; our Google Cloud trial credits don't cover it. Pause the endpoint between test sessions. *Proposed.*
 
 NFR-6 keeps the intent #38 gave it: captured content goes only to a model endpoint operated under our own account, not to a third-party AI service. Only the location changes.
 
-## 4. What changes if point 2 is agreed
+## 4. What changes now that point 2 is agreed
 
 Every place that says the endpoint runs "on Google Cloud" changes to "on AWS in the EU (Ireland), operated under our own account". Search the repo for "Inference Endpoint on Google Cloud" and "managed Hugging Face"; on 2026-11-24 this covered:
 
