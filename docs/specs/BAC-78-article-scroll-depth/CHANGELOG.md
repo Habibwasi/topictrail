@@ -4,6 +4,17 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-27 — Second review: adopted articles keep page-mode depth (#86, #87)
+
+**Who:** Habib; Samuel re-reviewed both pull requests on 2026-11-26 and left one should-fix (N1) and three nits (N2 to N4).
+
+**Why:** N1: at the first rewrite the page-mode measurement adopted the first article noted, whatever its size, and an element no taller than the window counts as fully scrolled. An infinite-scroll listing that rewrites `/articles/` to `/articles/page/2/` after 30 s would be saved with depth 1 although less than 25 % of it was scrolled.
+
+**What changed in the spec:**
+- **R-4, Decision 9:** the adopted instance keeps its page-mode depth until the user has scrolled into the element, meaning the element's top is above the window top while the window centre is still inside it. Only then does element depth apply. An adopted article must still be in the document (N3).
+- **Known limitations:** an adopted card taller than half the window that the user scrolls into can still count as fully scrolled.
+- **`plan.md`:** step 2 lists every DOM property read, step 3 describes the held depth, and step 4.2 names `readers: Reader[]` (N4). Step 4.5 says the URL is checked before the stale restart (N2).
+- **`validation.md`:** new probe rows for the held depth, capture rows for a removed first article and a `pushState` before a stale answer, and M10 now includes a paginated infinite-scroll listing.
 ## 2026-11-25 — Review changes (#86, #87)
 
 **Who:** Habib; Samuel reviewed both pull requests and requested changes.
