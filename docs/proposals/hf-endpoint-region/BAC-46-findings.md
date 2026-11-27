@@ -14,8 +14,8 @@ Samuel, 2026-11-24. Answers the five questions in Linear BAC-46 from the documen
 
 ## 2. Go / no-go
 
-**Go, with conditions.** The managed endpoint can run in the EU and is affordable for a prototype. The conditions are the ones agreed in #72: AWS Ireland instead of Google Cloud, no real-user summaries until a DPA is in place, and the limitation stated in the notice and the report. The design documents still say "on Google Cloud" and need the wording change listed in `README.md` §4.
+**Go, with conditions.** The managed endpoint can run in the EU and is affordable for a prototype. The conditions are the ones agreed in #72: AWS Ireland instead of Google Cloud, no real-user summaries until a DPA is in place, and the limitation stated in the notice and the report. This file records the agreement only: until the documents listed in `README.md` §4 are updated, they still say "on Google Cloud" and the region is not yet the current design.
 
 ## 3. Still open (deferred to after the 2026-11-25 demo)
 
-The measured part of the spike: create one protected endpoint in `eu-west-1` with a candidate model, send only synthetic text, record cold-start time, latency per summary and the cost of the session, then delete the endpoint so no running cost is left. It needs a Hugging Face account with a card on file and Samuel's approval of the spend (about $1–2). BAC-46 stays open until this is done.
+The measured part of the spike: create one protected endpoint in `eu-west-1` with a candidate model, send only synthetic text, record cold-start time, latency per summary and the cost of the session, then delete the endpoint so no running cost is left. It needs a Hugging Face account with a card on file, and Habib and Samuel agreeing the spend (about $1–2), which also settles point 6 (billing) in `REVIEW.md`. BAC-46 stays open until this is done.

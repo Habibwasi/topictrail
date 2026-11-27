@@ -4,16 +4,59 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-24 — BAC-46: Hugging Face endpoint spike findings
+## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
 
-**Who:** Samuel.
+**Who:** Samuel; review fixes by Habib.
 
 **Why:** BAC-46 asks five questions about the managed Hugging Face endpoint (region, cost, model, DPA, authentication). The documentation check (PR #65) and the region proposal (PR #72, approved) answer them; the answers were spread over the proposal and its review.
 
 **What changed:**
 - `docs/proposals/hf-endpoint-region/BAC-46-findings.md` (new): the five answers with sources, a conditional go, and what is still open. The measured test endpoint (cold start, latency, cost) is deferred until after the 2026-11-25 demo; it needs a Hugging Face account with a card and approval of about $1–2.
 - `docs/proposals/hf-endpoint-region/REVIEW.md`: points 2, 3 and 5 marked agreed, as approved in the PR #72 review; point 6 (billing) stays proposed.
+- `docs/proposals/hf-endpoint-region/README.md`: §3 marks points 2, 3 and 5 agreed and point 6 proposed, matching `REVIEW.md`; §4 heading reworded.
 - `OVERVIEW.md`: the proposal line and the Hugging Face to-do follow.
+
+This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
+
+**Who:** Habib, on Samuel's PR #63.
+
+**Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
+
+**Who:** Samuel.
+
+**Why:** BAC-49 adds a content script on every http/https page, so Chrome will show "Read and change all your data on all websites" when the extension is installed. The privacy notice must explain the warning.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
+
+## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
+
+**Who:** Habib.
+
+**Why:** Cycle 6 (11 – 24 Nov) ended; the supervisor gets a biweekly report. Both sections come from the Linear cycle 6 and cycle 7 issues as of 2026-11-25.
+
+**What changed:**
+- New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 6.docx` and its PDF export, in the same format as cycle 5. Submission date 25 November.
+- Section 1: 25 tasks, 151 planned hours: 15 Done (85 h), 5 In Progress (30 h, Samuel's tasks waiting for review) and 5 Not Done (36 h: keyword search, topics, summaries, evaluation plan, demo). Includes the unplanned BAC-71, BAC-72 and BAC-73 with estimates added by Habib (2, 3 and 1 h). BAC-41 was planned for Samuel and built by Habib. **Hours are planned estimates, not tracked actual hours.**
+- Section 2: the 23 Linear cycle 7 issues with owners from the Linear assignees as of 2026-11-25, about 133 h: 56 for Habib, 64 for Samuel (30 of them on work already in review), 4 shared for the demo and 9 on the two issues still without an assignee (BAC-51, BAC-74; "owner to be agreed"). BAC-74 estimated at 1 h, also set in Linear.
+- Section 3: why search, topics and summaries slipped, the Hugging Face region and DPA finding (PR #72, #79), the two bugs found in live testing, and the risks for the 10 December hand-in.
+- Linear: BAC-73 marked Done in cycle 6 (fixed by PR #75); new BAC-77 for this report.
+- `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 6.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-11-25 — BAC-60: code review fixes
 
@@ -55,8 +98,6 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Backup:** Git history.
 
 ---
-
-
 
 ## 2026-11-24 — BAC-60: dashboard search code
 
