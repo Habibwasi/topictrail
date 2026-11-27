@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-78 spec: second review changes
+
+**Who:** Habib; Samuel re-reviewed #86 and #87.
+
+**Why:** A short `<article>` card adopted at a site's first URL rewrite still counted as fully scrolled, so an infinite-scroll listing could be saved with depth 1 (review point N1).
+
+**What changed:** `docs/specs/BAC-78-article-scroll-depth/`: R-4 and Decision 9 now keep the page-mode depth until the user has scrolled into the adopted article, and an adopted article must still be in the document. Also a new known limitation, plan wording that matches the code, new validation rows, and a paginated listing added to manual check M10. Accepted as a known limitation: short cards that reach the centre after a rewrite still count as fully scrolled (harness H3).
+
+---
+
 ## 2026-11-27 - High-level architecture guide: review fixes (PR #85)
 
 **Who:** Habib; the region wording by Samuel.
@@ -58,6 +68,32 @@ details.
 This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78 spec: review changes
+
+**Who:** Habib; Samuel reviewed #86.
+
+**Why:** In Samuel's review, short `<article>` cards gave normal pages depth 1 at once, and a `pushState` after going back looked like a URL rewrite.
+
+**What changed:** `docs/specs/BAC-78-article-scroll-depth/`:
+- Decision 9 (new): article mode only after a URL rewrite.
+- Decision 6: navigation is now detected by the history entry key.
+- Decision 7 and R-13: first free URL per article, from the code pull request #87.
+- Also: plan and validation updates, and new manual checks M10 to M12.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78: spec for scroll depth per article on infinite-scroll pages
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** On infinite-scroll news sites the site rewrites the URL for each article it appends. BAC-49 treated each rewrite as a new page: the article the user opened was never captured, and later articles passed the 25 % depth minimum after one scroll because depth was measured against the whole page (tested on iranintl.com, 2026-11-25).
+
+**What changed:** New `docs/specs/BAC-78-article-scroll-depth/` (`requirement.md` R-1 to R-20 with eight decisions, `plan.md`, `validation.md`, `CHANGELOG.md`). Depth and dwell are measured per `<article>` element under the window centre. The URL and title saved for each article are the ones with the most active time, and the site's `replaceState` rewrites are told apart from navigation with `history.length`. The rule becomes `web-dwell-scroll-v2` (thresholds unchanged). No code, API, schema or diagram change in this entry; BAC-7 R-7, the class diagram and the READMEs are updated with the code (R-19).
 
 ---
 
