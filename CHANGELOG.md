@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-55: spec for keyword search and switching HYBRID on
+
+**Who:** Habib.
+
+**Why:** FR-5 needs keyword search as the baseline for semantic and hybrid search, and FR-6's scenarios need it to work before embeddings exist. BAC-56 merged with `KEYWORD`, `HYBRID` and the default `mode` answering `422` until this issue.
+
+**What changed:** `docs/specs/BAC-55-keyword-search/` (new): `requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`. Proposed: BM25 in memory over the decrypted title and description per request, no stored or blind index; `HYBRID` switched on as RRF of keyword and semantic, answering `503` when the model is down. No class-diagram or schema change. Samuel reviews in the spec PR; no code yet.
+
+---
+
 ## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
 
 **Who:** Samuel; review fixes by Habib.
