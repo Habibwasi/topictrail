@@ -77,7 +77,9 @@ For a video, the engagement rule counts time only while:
 - an advertisement is not showing, and
 - playback is not jumping over a seek.
 
-For an article, the rule uses active dwell time and scroll depth.
+For an article, the rule uses active dwell time and scroll depth: an article counts after 30 s of
+active dwell and 25 % scroll depth (`minimumDwellSeconds` and `minimumScrollDepth` in
+[`webpage/engagementProbe.ts`](../../extension/lib/webpage/engagementProbe.ts)).
 
 Once a content script believes an item is ready, the
 [capture handler](../../extension/lib/captureHandler.ts) rechecks:
@@ -136,6 +138,10 @@ applies exponential backoff. A sync can be triggered by:
 - the periodic alarm, or
 - a retry alarm.
 
+The periodic alarm runs every 5 minutes, and a new item triggers a sync 10 s later. After a failed
+sync the wait doubles (1, 2, 4 … minutes, at most 30) before the alarm or a new item may sync
+again (`PERIOD_MINUTES`, `ITEM_DELAY_MS` and `MAX_DELAY_MINUTES` in `syncScheduler.ts`).
+
 ## 2. FastAPI server
 
 The server is a Python package with a route-to-service-to-repository structure:
@@ -171,15 +177,20 @@ dependencies.
 | `server/app/jobs/` | Local/Cloud Tasks queues, embedding jobs, sweeps, and OIDC validation |
 | `server/migrations/` | Transactional PostgreSQL schema migrations |
 
-The implemented REST surface is specified in
-[`docs/design/api/openapi.yaml`](api/openapi.yaml). The main endpoint groups are:
+[`docs/design/api/openapi.yaml`](api/openapi.yaml) specifies the contract, including planned
+endpoints (export, topics, summaries) that have no server route yet. The endpoint groups implemented
+today are:
 
 - account and settings,
 - consent,
 - item synchronization,
-- item browsing and semantic search,
-- item deletion, and
-- internal background jobs.
+- item browsing and semantic search, and
+- item deletion.
+
+The internal background-job callbacks (`/internal/jobs/embed-item` and
+`/internal/jobs/sweep-embeddings` in [`jobs/routes.py`](../../server/app/jobs/routes.py)) are not
+part of the public contract and are not in `openapi.yaml`. They are mounted only when the job queue
+is Cloud Tasks (`create_app` in `main.py`).
 
 ### Authentication and account creation
 
@@ -249,8 +260,17 @@ The initial database tables are created in
 - `engagement_events`
 - `upload_receipts`
 
-Embedding chunks are added in
-[`003_content_chunks.up.sql`](../../server/migrations/003_content_chunks.up.sql).
+Later migrations change this schema:
+
+- [`002_sync_fixes.up.sql`](../../server/migrations/002_sync_fixes.up.sql) aligns column names with the API contract (`text` becomes `description`).
+- [`003_content_chunks.up.sql`](../../server/migrations/003_content_chunks.up.sql) adds the
+  embedding chunks (`content_chunks`).
+- [`004_embedding_skipped.up.sql`](../../server/migrations/004_embedding_skipped.up.sql) records
+  items the embedding job can never process, so the sweep stops retrying them.
+- [`005_items_browse_index.up.sql`](../../server/migrations/005_items_browse_index.up.sql) adds the
+  index for newest-first browsing.
+- [`006_account_deletion.up.sql`](../../server/migrations/006_account_deletion.up.sql) adds
+  `deleted_identities`, the 24-hour tombstone table used during account deletion (it stores an HMAC of the identity, never the raw Firebase UID).
 
 ### Main relationships
 
@@ -262,7 +282,9 @@ users
   │     ├── engagement_events
   │     ├── upload_receipts
   │     └── content_chunks
-  └── deletion state / tombstone identity checks
+  └── deletion state
+
+deleted_identities   (tombstones, not linked to users)
 ```
 
 User-owned dependent rows use foreign keys with cascade deletion.
@@ -289,8 +311,10 @@ Encrypted fields include:
 The URL hash is per-user and HMAC-based. It permits URL deduplication without placing plaintext
 captured URLs in an indexed column.
 
-Destroying a user's KMS key is the final account-deletion security step. It makes residual
-ciphertext, including database backups, unrecoverable.
+Destroying a user's KMS key is the final account-deletion security step. Cloud KMS schedules the
+destruction 24 hours ahead (`DESTROY_SCHEDULED_DURATION` in
+[`crypto/gcp_kms.py`](../../server/app/crypto/gcp_kms.py)). After the 24-hour destroy window,
+residual ciphertext, including database backups, is unrecoverable.
 
 ## 4. Embeddings and semantic search
 
@@ -384,6 +408,19 @@ The deployed design uses:
 - **Cloud Tasks** for asynchronous embedding jobs, and
 - **Cloud Scheduler** for the recovery sweep.
 
+### Regions
+
+The API (Cloud Run), Cloud SQL, Cloud Tasks and the KMS key ring run in `europe-west1`
+(`REGION` in [`server/deploy/env`](../../server/deploy/env)). The KMS backend refuses a key ring
+outside an EU location (`europe`, `europe-<region>` or `eur<n>`), so user keys cannot be created
+outside the EU by mistake.
+
+The summary model is not deployed yet. Hugging Face dedicated endpoints on Google Cloud are only
+offered in the US, so the proposal in
+[`docs/proposals/hf-endpoint-region/`](../proposals/hf-endpoint-region/) (PR #72) suggests running
+the endpoint on AWS `eu-west-1` (Ireland) to keep captured text in the EU. Until that proposal is
+decided, the region of the summary endpoint is open.
+
 The API image is defined in [`server/Dockerfile`](../../server/Dockerfile). Local development can
 use [`compose.yaml`](../../compose.yaml), which starts PostgreSQL and the API.
 
@@ -391,11 +428,12 @@ use [`compose.yaml`](../../compose.yaml), which starts PostgreSQL and the API.
 
 The chosen design also reserves:
 
-- BERTopic for grouping content into topics, and
+- BERTopic for grouping content into topics, with k-means as the baseline it is compared against,
+  and
 - an open-weight LLM on a managed Hugging Face inference endpoint for summaries.
 
 These are current architectural plans, not completed dashboard behavior. The model-hosting region
-and processor terms are tracked in the proposal under
+is described under *Regions* above; it and the processor terms are tracked in the proposal under
 [`docs/proposals/hf-endpoint-region/`](../proposals/hf-endpoint-region/).
 
 ## 7. End-to-end flow

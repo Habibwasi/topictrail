@@ -4,6 +4,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 - High-level architecture guide: review fixes (PR #85)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #85 found statements that overstated what is built or left out
+details.
+
+**What changed:** In `docs/design/TopicTrail_High_Level_Architecture.md`:
+- `openapi.yaml` is now described as the contract including planned endpoints (export, topics,
+  summaries), not as the implemented surface.
+- The internal Cloud Tasks job callbacks are listed separately, since they are not in `openapi.yaml`.
+- A *Regions* section was added: `europe-west1`, the KMS EU-location check, and the open summary
+  endpoint region (proposal #72).
+- The article threshold (30 s active dwell, 25 % scroll) and the sync timing (every 5 min, 10 s
+  after a new item, backoff up to 30 min) are now stated.
+- The text now says that KMS key destruction takes effect after the 24-hour destroy window.
+- Migrations 002–006 are now listed, including the `deleted_identities` tombstone table.
+- The guide now says that k-means is the baseline for BERTopic.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-25 - High-level architecture guide
 
 **Who:** Habib.
