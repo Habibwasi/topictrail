@@ -87,6 +87,7 @@ The real modules (`articleCapture.ts`, `browserAdapter.ts`, `engagementProbe.ts`
 | H0b | From the isolated world: `navigation.currentEntry.key` through the site's rewrites, a `replaceState`, a `pushState`, back, and a `pushState` after going back | Same key on rewrites; a new key on each of the others, also where `history.length` doesn't change | R-10 |
 | H1 | Read article 1 for 35 s parked just past the site's URL switch, scroll through article 2 for 36 s, then go to article 3 before its URL switch and read it for 36 s | Three items, each with its own URL and title, rule v2, depth within its own article; article mode starts at the first rewrite | R-1 to R-9, R-13, R-14 |
 | H2 | A blog index with short `<article>` cards (Smashing Magazine's article list): one wheel turn puts a card at the centre, then 35 s of reading | Page mode only, whole-page depth, nothing saved | R-3, R-4 |
+| H3 | Same index: a card at the centre for 32 s, then the page rewrites its URL to `/articles/page/2/` (`replaceState`, as an infinite-scroll listing does); 20 s more, then on to the next card for 34 s. Again with the first card scrolled past before the rewrite | The adopted measurement keeps its page-mode depth and is not saved on depth 1. The next card is saved with depth 1 after 30 s (known limitation, `requirement.md` section 7) | R-4, R-6 |
 
 ### Manual checks (Chrome, development build, Docker Compose stack as in BAC-49)
 
@@ -103,7 +104,7 @@ Public pages chosen by the tester only. "Saved" means the row in `content_items`
 | M7 | Regression: Vite docs, in-page link from `/guide/` to `/guide/features` | Two items with their own URLs and titles, the second without a description (BAC-49 M12) | R-11, R-14 |
 | M8 | DevTools Performance during M1, 2 min of scrolling | No long tasks from the content script | R-2, R-16 |
 | M9 | `docker compose logs api` and the tab's console after M1–M7 | No titles or URLs in logs | R-16, R-18 |
-| M10 | A blog index with short `<article>` cards: read for 40 s with little scrolling. Then an infinite-scroll listing that rewrites its URL to a next page (`/page/2/`): scroll until it does, read 40 s | Index: nothing saved, or saved only once a quarter of the page is scrolled; the console never says "article mode". Listing: article mode may start, but nothing is saved with depth 1 before a quarter of the page is scrolled | R-3, R-4 |
+| M10 | A blog index with short `<article>` cards: read for 40 s with little scrolling. Then an infinite-scroll listing that rewrites its URL to a next page (`/page/2/`): scroll until it does, read 40 s | Index: nothing saved, or saved only once a quarter of the page is scrolled; the console never says "article mode". Listing: article mode may start; the measurement adopted at the rewrite is not saved with depth 1 before a quarter of the page is scrolled. A card read 30 s after the rewrite may be saved with depth 1 (known limitation) | R-3, R-4 |
 | M11 | A page with comments as `<article>` elements: read the comments for 40 s | Same as M10 | R-3, R-4 |
 | M12 | On a documentation SPA: open page A, go to B by a link, go back, then follow a link to C | C starts a new measurement (log); nothing read on A or B is credited to C | R-10, R-11 |
 
