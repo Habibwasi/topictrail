@@ -376,3 +376,78 @@ describe('sender checks (BAC-49 R-5, R-17)', () => {
     }
   });
 });
+
+// ---- BAC-48: the rule clamp and exclusions end to end ----
+
+describe('the video rule is never weaker than BAC-7 (BAC-48 R-16, R-17)', () => {
+  const alice = () => ExtensionStorage.forAccount(ALICE.uid);
+
+  test('a stored 0 and 0 is answered as 0.1 and 5', async () => {
+    await ready();
+    await ExtensionStorage.updateSettings({ engagementThreshold: 0, continuationTimeSec: 0 });
+    expect(await handleCapture({ type: 'capture-check', url: TAB })).toMatchObject({ allowed: true, threshold: 0.1, continuationTimeSec: 5 });
+  });
+
+  test('with a stored 0 and 0, 3 s of a 100 s video is refused and 10 s is saved with thresholdValue 0.1', async () => {
+    await ready();
+    await ExtensionStorage.updateSettings({ engagementThreshold: 0, continuationTimeSec: 0 });
+    const checked = await allowed();
+    const short = video({ watchedSeconds: 3, durationSeconds: 100, threshold: 0 });
+    expect(await handleCapture({ type: 'capture-video', item: short, ...checked })).toEqual({ saved: false });
+    expect(await ExtensionStorage.loadPending()).toEqual([]);
+    const enough = video({ watchedSeconds: 10, durationSeconds: 100, threshold: 0 });
+    expect(await handleCapture({ type: 'capture-video', item: enough, ...checked })).toEqual({ saved: true });
+    expect((await ExtensionStorage.loadPending())[0]!.events[0]).toMatchObject({ thresholdValue: 0.1 });
+  });
+
+  test('a stricter stored rule is used as it is: 0.5 and 30 is answered, and a video at 40 % is refused', async () => {
+    await ready();
+    await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+    expect(await handleCapture({ type: 'capture-check', url: TAB })).toMatchObject({ allowed: true, threshold: 0.5, continuationTimeSec: 30 });
+    const item = video({ watchedSeconds: 40, durationSeconds: 100 });
+    expect(await handleCapture({ type: 'capture-video', item, ...(await allowed()) })).toEqual({ saved: false });
+    const enough = video({ watchedSeconds: 60, durationSeconds: 100 });
+    expect(await handleCapture({ type: 'capture-video', item: enough, ...(await allowed()) })).toEqual({ saved: true });
+    expect((await ExtensionStorage.loadPending())[0]!.events[0]).toMatchObject({ thresholdValue: 0.5 });
+  });
+
+  test('a rule raised between the check and the save applies at the save, with the same epoch', async () => {
+    await ready();
+    const checked = await allowed();
+    await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+    expect(await alice().getEpoch()).toBe(checked.epoch);
+    const item = video({ watchedSeconds: 20, durationSeconds: 100 });
+    expect(await handleCapture({ type: 'capture-video', item, ...checked })).toEqual({ saved: false });
+    expect(await ExtensionStorage.loadPending()).toEqual([]);
+  });
+});
+
+describe('an exclusion saved after the check stops the capture (BAC-48 R-5, R-11)', () => {
+  const alice = () => ExtensionStorage.forAccount(ALICE.uid);
+
+  test('video: the old epoch is stale, a new check says EXCLUDED, the queue is unchanged', async () => {
+    await ready();
+    const checked = await allowed();
+    await alice().excludeSite('youtube.com');
+    expect(await handleCapture({ type: 'capture-video', item: video(), ...checked })).toEqual({ saved: false, stale: true });
+    expect(await handleCapture({ type: 'capture-check', url: TAB })).toEqual({ allowed: false, reason: 'EXCLUDED' });
+    expect(await ExtensionStorage.loadPending()).toEqual([]);
+  });
+
+  test('article: the old epoch is stale, a new check says EXCLUDED, the queue is unchanged', async () => {
+    await articleReady();
+    const checked = await articleAllowed();
+    await alice().excludeSite('example.com');
+    expect(await handleCapture({ type: 'capture-article', item: article(), ...checked }, ctx)).toEqual({ saved: false, stale: true });
+    expect(await articleCheck()).toEqual({ allowed: false, reason: 'EXCLUDED' });
+    expect(await ExtensionStorage.loadPending()).toEqual([]);
+  });
+
+  test('a pause after the check refuses the save as stale and the next check says TRACKING_PAUSED', async () => {
+    await ready();
+    const checked = await allowed();
+    await ExtensionStorage.updateSettings({ trackingPaused: true });
+    expect(await handleCapture({ type: 'capture-video', item: video(), ...checked })).toEqual({ saved: false, stale: true });
+    expect(await handleCapture({ type: 'capture-check', url: TAB })).toEqual({ allowed: false, reason: 'TRACKING_PAUSED' });
+  });
+});

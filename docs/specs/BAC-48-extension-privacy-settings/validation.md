@@ -51,9 +51,11 @@ npm run build
 | **Merge with the dashboard:** the mock's list gets `x.com` (dashboard) while the device is offline with `add bank.com` → after sync the mock holds both, in order; a dashboard removal of `y.com` stays removed | R-19, Decision 9 |
 | Same host: dashboard removed `bank.com`, device added `bank.com` offline → excluded after sync (device's last change) | R-19 |
 | `PATCH` answered `422` → changes kept and still applied locally; upload runs; `failures` not raised; the next `syncAll` sends no second `PATCH` for the same changes; a new user change sends again | R-21 |
+| `422` on a `PATCH` carrying both a site change and the rule → only the sites are marked refused; the next `syncAll` sends the rule alone and clears it | R-21 |
 | `PATCH` answered `503` → backoff as BAC-32 R-14; changes kept | R-21 |
 | `PATCH` answered `403 CONSENT_REQUIRED` → `GET /v1/consent` called (BAC-59 R-23) | R-21, R-22 |
 | **No upload from an excluded site:** an item for `bank.com` put in the queue directly (bypassing `excludeSite`) with `bank.com` in the local list → `uploadPending` sends no request body containing it, and it is gone from the queue | R-12 |
+| An exclusion (or a pause) saved while a batch request is out and answered `422` → the split halves are checked again and carry none of that site's items (with a pause, no half is sent) | R-12, R-5 |
 | A pause set during the upload of batch 1 of 3 → batches 2 and 3 not sent; queue keeps them | R-5 |
 | Request bodies validate against `UserSettingsUpdate` in `openapi.yaml` (`test/openapi.ts`) | R-19 |
 | `console.*` spied through all of the above: no host, URL, title or token | R-22, R-30 |
@@ -78,6 +80,7 @@ npm run build
 | Two checks at the same due time (alarm and start-up) → one notification | R-25 |
 | A due time passed while the browser was closed (3 periods missed) → one notification at the next check, next due one interval later | R-25 |
 | Interval change at day 2 from weekly to daily → due at day 3 | R-24 |
+| Tracking already on with no reminder stored (an extension update) → the first check starts the count and shows nothing; one interval later the reminder is due | R-24 |
 | Notification options: title and message exactly as R-23, `buttons` = one "Privacy settings"; the message contains only the allowed types (a test title, URL and email set in storage never appear) | R-23, R-30 |
 | `notifications.onClicked` and `onButtonClicked` for the id → `tabs.create` with `privacy.html`, `notifications.clear` | R-23 |
 

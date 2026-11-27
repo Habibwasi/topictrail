@@ -1,5 +1,21 @@
 # BAC-48 – Extension privacy settings and tracking reminders: change log
 
+## 2026-11-27 — Code part 1: rules, storage, sync and the capture clamp (plan steps 1 to 4)
+
+**Who:** Samuel.
+
+**Why:** BAC-48 is due 2026-11-28. Steps 1 to 4 hold the privacy guarantees (an excluded site is never uploaded, offline edits survive, the video rule never below BAC-7) and don't depend on the open decisions about the page, the popup button or notifications. They are prepared while the spec is reviewed and are not merged before it is agreed.
+
+**What changed:**
+- New `extension/lib/privacySettings.ts` with tests: `normalizeHost` (same rules and test inputs as the dashboard), `popupHost`, `coveredBy`, `applySiteChanges`, `effectiveRule`, `RULE_BOUNDS`.
+- `extensionStorage.ts`: `excludeSite` (deletes only the queued and failed items the exclusion itself refuses), `includeSite`, `saveRule` (range-checked), `applyServerSettings` replays the device's site changes on the server list and keeps an unsaved rule, `markSitesPushed` / `markRulePushed`, refusal helpers, `dropExcluded`, and the per-account `reminder` key (in `ACCOUNT_KEY_NAMES`).
+- `syncClient.ts`: the pause first and alone, then one `PATCH` for site changes and the rule; a `422` keeps the changes in effect, is not counted by the backoff and doesn't stop the upload; before every upload request, including each half of a split batch, consent, pause and exclusions are checked again.
+- `captureHandler.ts`: the capture check and the save re-check use `effectiveRule` (never below 0.1 and 5 s).
+- `test/mockApi.ts`: `PATCH /v1/settings` normalizes like the server, and a switch to answer `422`.
+- `plan.md` step 3 and `validation.md`: a `422` on a body with sites is put down to the sites (the rule is range-checked before it is stored, so it goes alone next time); split halves are checked again; tracking already on with no reminder stored starts the count at the first check.
+
+**Backup:** Git history.
+
 ## 2026-11-26 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.

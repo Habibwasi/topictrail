@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-48: extension privacy settings, code part 1 (rules, storage, sync)
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48 is due 2026-11-28. The parts that carry the privacy guarantees are prepared while the spec (pull request #89) is reviewed: an excluded site is never uploaded, offline edits to excluded sites and the video rule survive the next settings fetch and merge with the dashboard's, and capture never runs below the BAC-7 minimums.
+
+**What changed:**
+- `extension/lib/privacySettings.ts` (new), `extensionStorage.ts`, `syncClient.ts`, `captureHandler.ts`, `types.ts`, `test/mockApi.ts`, with tests.
+- `docs/specs/BAC-48-extension-privacy-settings/` `plan.md`, `validation.md` and `CHANGELOG.md`: how a `422` on a combined `PATCH` is attributed, the re-check before split upload halves, and reminders for users whose tracking was already on.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-26 — BAC-48: extension privacy settings and reminders spec
 
 **Who:** Samuel.

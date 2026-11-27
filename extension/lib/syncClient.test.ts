@@ -501,3 +501,241 @@ test('R-23: a consent given on this device and not synced yet is sent once, as b
   await client().syncAll();
   expect(api.requests('POST', '/v1/consent')).toHaveLength(1);
 });
+
+// ---- Privacy settings (BAC-48 R-12, R-18 to R-22) ----
+
+const alice = () => ExtensionStorage.forAccount(ALICE.uid);
+const patches = () => api.requests('PATCH', '/v1/settings').map((r) => r.body);
+const serverList = () => api.user(ALICE.uid).settings.excludedSites;
+const at = (url: string, n = 0) => ({ ...capture(n), sourceUrl: url });
+
+test('R-18, R-19: offline edits fail the sync without loss, then go out in one PATCH', async () => {
+  await readyToUpload();
+  await alice().excludeSite('bank.com');
+  await alice().includeSite('mail.google.com');
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  api.failNext('network', 3);
+  for (let i = 0; i < 3; i++) await expect(client().syncAll()).rejects.toMatchObject({ syncCode: 'NETWORK' });
+  expect(await alice().getSyncState()).toMatchObject({ ruleDirty: true, siteChanges: [{ op: 'add', host: 'bank.com' }, { op: 'remove', host: 'mail.google.com' }] });
+
+  await client().syncAll();
+
+  expect(patches()).toEqual([{ excludedSites: ['bank.com'], engagementThreshold: 0.5, continuationTimeSec: 30 }]);
+  expect(await alice().getSyncState()).toMatchObject({ ruleDirty: false, ruleRejected: false, siteChanges: [], rejectedSiteChanges: [] });
+  expect(api.user(ALICE.uid).settings).toMatchObject({ excludedSites: ['bank.com'], engagementThreshold: 0.5, continuationTimeSec: 30 });
+  expect(await ExtensionStorage.getSettings()).toMatchObject({ excludedSites: ['bank.com'], engagementThreshold: 0.5 });
+  await client().syncAll();
+  expect(patches()).toHaveLength(1); // nothing left to send
+});
+
+test('R-19, Decision 10: an unsaved pause goes first and alone, the sites follow from its response', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await alice().excludeSite('bank.com');
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'x.com']; // dashboard edit before the sync
+  await client().syncAll();
+  expect(patches()).toEqual([{ trackingPaused: true }, { excludedSites: ['mail.google.com', 'x.com', 'bank.com'] }]);
+  expect(uploads()).toHaveLength(0); // paused
+});
+
+test('R-19: a dashboard edit made while the device was offline survives, in order', async () => {
+  await readyToUpload();
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'y.com'];
+  await client().fetchSettings();
+  await alice().excludeSite('bank.com'); // offline
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'x.com']; // dashboard: adds x.com, removes y.com
+  await client().syncAll();
+  expect(serverList()).toEqual(['mail.google.com', 'x.com', 'bank.com']);
+  expect((await ExtensionStorage.getSettings()).excludedSites).toEqual(['mail.google.com', 'x.com', 'bank.com']);
+});
+
+test('R-19: for the same host the device last change wins', async () => {
+  await readyToUpload();
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'bank.com'];
+  await client().fetchSettings();
+  await alice().includeSite('bank.com');
+  await alice().excludeSite('bank.com'); // device: remove, then add again
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com']; // dashboard removed it meanwhile
+  await client().syncAll();
+  expect(serverList()).toEqual(['mail.google.com', 'bank.com']);
+});
+
+test('R-21: a 422 keeps the changes in effect, does not stop the upload, and is not sent again', async () => {
+  await readyToUpload();
+  await queue(1, (n) => at('https://example.com/ok', n));
+  await alice().excludeSite('bank.com');
+  api.refuseSettings.excludedSites = true;
+
+  const result = await client().syncAll(); // resolves: not a sync failure
+  expect(result).toMatchObject({ accepted: 1 });
+  expect(patches()).toHaveLength(1);
+  expect(await alice().getSyncState()).toMatchObject({
+    failures: 0,
+    siteChanges: [],
+    rejectedSiteChanges: [{ op: 'add', host: 'bank.com' }],
+  });
+  expect((await ExtensionStorage.getSettings()).excludedSites).toContain('bank.com');
+  expect(serverList()).not.toContain('bank.com');
+
+  await client().syncAll();
+  expect(patches()).toHaveLength(1);
+  expect((await ExtensionStorage.getSettings()).excludedSites).toContain('bank.com'); // a fetch did not undo it
+
+  await alice().excludeSite('other.com'); // a new change sends again
+  await client().syncAll();
+  expect(patches()).toHaveLength(2);
+  expect(patches()[1]).toEqual({ excludedSites: [...serverList(), 'other.com'] });
+});
+
+test('R-21: a 422 on a body with sites and the rule marks only the sites refused; the rule goes alone next', async () => {
+  await readyToUpload();
+  await alice().excludeSite('bank.com');
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  api.refuseSettings.excludedSites = true;
+  await client().syncAll();
+  expect(patches()).toEqual([{ excludedSites: [...serverList(), 'bank.com'], engagementThreshold: 0.5, continuationTimeSec: 30 }]);
+  expect(await alice().getSyncState()).toMatchObject({
+    ruleDirty: true,
+    ruleRejected: false,
+    rejectedSiteChanges: [{ op: 'add', host: 'bank.com' }],
+  });
+  await client().syncAll();
+  expect(patches()[1]).toEqual({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  expect(await alice().getSyncState()).toMatchObject({ ruleDirty: false, ruleRejected: false });
+  expect(api.user(ALICE.uid).settings.engagementThreshold).toBe(0.5);
+});
+
+test('R-21: a 422 on the rule keeps the values, flags them and does not resend until saved again', async () => {
+  await readyToUpload();
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  api.refuseSettings.rule = true;
+  await client().syncAll();
+  expect(await alice().getSyncState()).toMatchObject({ ruleDirty: true, ruleRejected: true });
+  expect((await ExtensionStorage.getSettings()).engagementThreshold).toBe(0.5);
+  await client().syncAll();
+  expect(patches()).toHaveLength(1);
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 31 });
+  await client().syncAll();
+  expect(patches()).toHaveLength(2);
+});
+
+test('R-21: a 503 on the PATCH follows the backoff path and keeps the changes', async () => {
+  await readyToUpload();
+  await alice().excludeSite('bank.com');
+  api.failNext({ status: 503, code: 'UNAVAILABLE' }, 1, 'PATCH /v1/settings');
+  await expect(client().syncAll()).rejects.toMatchObject({ syncCode: 'SERVER' });
+  expect((await alice().getSyncState()).siteChanges).toEqual([{ op: 'add', host: 'bank.com' }]);
+  await client().syncAll();
+  expect(serverList()).toContain('bank.com');
+});
+
+test('R-21, R-22: a 403 CONSENT_REQUIRED on the PATCH runs the consent check', async () => {
+  await readyToUpload();
+  await alice().excludeSite('bank.com');
+  api.failNext({ status: 403, code: 'CONSENT_REQUIRED' }, 1, 'PATCH /v1/settings');
+  await expect(client().syncAll()).rejects.toMatchObject({ kind: 'CONSENT_REQUIRED' });
+  expect(api.requests('GET', '/v1/consent')).toHaveLength(2); // the start of the sync, and after the 403
+  expect((await alice().getSyncState()).siteChanges).toHaveLength(1);
+});
+
+test('R-12: an item of an excluded site that is in the queue is dropped and never sent', async () => {
+  await readyToUpload();
+  await ExtensionStorage.savePending(at('https://bank.com/a', 1));
+  const [ok] = await queue(1, (n) => at('https://example.com/ok', n + 2));
+  await ExtensionStorage.updateSettings({ excludedSites: ['bank.com'] }); // bypasses excludeSite and its purge
+  await client().uploadPending();
+  expect(uploads()).toHaveLength(1);
+  expect(sentIds(0)).toEqual([ok]);
+  expect(JSON.stringify(api.log.map((r) => r.body))).not.toContain('bank.com');
+  expect(await queuedIds()).toEqual([]);
+});
+
+test('R-12: an exclusion saved during batch 1 of 2 keeps the rest of that site from the second batch', async () => {
+  await readyToUpload();
+  await queue(100, (n) => at(`https://example.com/${n}`, n));
+  await queue(3, (n) => at(`https://bank.com/${n}`, n + 100));
+  const realFetch = api.fetch;
+  api.fetch = async (input, init) => {
+    const res = await realFetch(input, init);
+    // Bypasses excludeSite and its purge, so only the per-batch check can keep the items back.
+    if (String(input).endsWith('/v1/sync/items')) await ExtensionStorage.updateSettings({ excludedSites: ['bank.com'] });
+    return res;
+  };
+  await client().uploadPending();
+  expect(uploads()).toHaveLength(1); // nothing is left for a second request
+  expect(JSON.stringify(api.log.map((r) => r.body))).not.toContain('bank.com');
+  expect(await queuedIds()).toEqual([]);
+});
+
+test('R-12: the halves of a split batch are checked again, so an exclusion saved meanwhile is not sent', async () => {
+  await readyToUpload();
+  const urls = ['https://example.com/1', 'https://bank.com/1', 'https://example.com/2', 'https://bank.com/2'];
+  for (const [n, url] of urls.entries()) await ExtensionStorage.savePending(at(url, n));
+  api.failNext({ status: 422, code: 'VALIDATION_FAILED' }, 1, 'POST /v1/sync/items');
+  const realFetch = api.fetch;
+  let first = true;
+  api.fetch = async (input, init) => {
+    const res = await realFetch(input, init);
+    if (first && String(input).endsWith('/v1/sync/items')) {
+      first = false;
+      await ExtensionStorage.updateSettings({ excludedSites: ['bank.com'] });
+    }
+    return res;
+  };
+  const result = await client().uploadPending();
+  expect(uploads()).toHaveLength(3); // the refused request, then one half each
+  for (const later of uploads().slice(1)) expect(JSON.stringify(later.body)).not.toContain('bank.com');
+  expect(result).toMatchObject({ accepted: 2 });
+  expect(await queuedIds()).toEqual([]);
+});
+
+test('R-12: a pause saved while a batch is refused stops its halves', async () => {
+  await readyToUpload();
+  await queue(4);
+  api.failNext({ status: 422, code: 'VALIDATION_FAILED' }, 1, 'POST /v1/sync/items');
+  const realFetch = api.fetch;
+  api.fetch = async (input, init) => {
+    const res = await realFetch(input, init);
+    if (String(input).endsWith('/v1/sync/items')) await ExtensionStorage.updateSettings({ trackingPaused: true });
+    return res;
+  };
+  await client().uploadPending();
+  expect(uploads()).toHaveLength(1);
+  expect(await queuedIds()).toHaveLength(4);
+});
+
+test('R-5: a pause set during batch 1 of 3 stops batches 2 and 3 and keeps the rest queued', async () => {
+  await readyToUpload();
+  await queue(250);
+  const realFetch = api.fetch;
+  api.fetch = async (input, init) => {
+    const res = await realFetch(input, init);
+    if (String(input).endsWith('/v1/sync/items')) await ExtensionStorage.updateSettings({ trackingPaused: true });
+    return res;
+  };
+  await client().uploadPending();
+  expect(uploads()).toHaveLength(1);
+  expect(await queuedIds()).toHaveLength(150);
+});
+
+test('R-19: every PATCH body validates against UserSettingsUpdate in openapi.yaml', async () => {
+  await readyToUpload();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  await alice().excludeSite('bank.com');
+  await alice().saveRule({ engagementThreshold: 0.25, continuationTimeSec: 12 });
+  await client().syncAll();
+  await client().syncAll();
+  const bodies = api.requests('PATCH', '/v1/settings').map((r) => r.body);
+  expect(bodies.length).toBeGreaterThanOrEqual(2);
+  for (const body of bodies) expect(schemaErrors('UserSettingsUpdate', body)).toBeNull();
+});
+
+test("R-31: one account's unsaved changes are never sent for another account", async () => {
+  await readyToUpload();
+  await alice().excludeSite('bank.com');
+  api.tokens.set('token-bob', BOB.uid);
+  await signInAs(BOB);
+  await client({ uid: BOB.uid, getIdToken: async () => 'token-bob' }).syncAll();
+  expect(api.requests('PATCH', '/v1/settings')).toHaveLength(0);
+  expect(api.user(BOB.uid).settings.excludedSites).not.toContain('bank.com');
+});

@@ -5,6 +5,7 @@ import type { ConsentInput, ConsentState, Problem, ProblemCode, ServerUserSettin
 import { SessionEnded } from './auth';
 import { isActive } from './consentManager';
 import type { AccountStore } from './extensionStorage';
+import { applySiteChanges } from './privacySettings';
 import type { PendingItem, StoredConsent, SyncErrorCode, UserSettings } from './types';
 
 export const BATCH_SIZE = 100;
@@ -137,28 +138,78 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
 
   /** `GET /v1/settings` into the cache, keeping an unpushed local pause choice (R-18). */
   async function fetchSettings(): Promise<UserSettings> {
+    return (await fetchFresh()).settings;
+  }
+
+  /** What a settings response gave: the server's own values, and the device's view after merging (BAC-48 R-19). */
+  interface Fresh {
+    server: ServerUserSettings;
+    settings: UserSettings;
+  }
+
+  async function fetchFresh(): Promise<Fresh> {
     const server = await request<ServerUserSettings>('GET', '/v1/settings');
-    return store.applyServerSettings(server);
+    return { server, settings: await store.applyServerSettings(server) };
   }
 
   /** `PATCH /v1/settings` (R-17). Clears the push flag when the sent value is still current. */
   async function updateSettings(partial: UserSettingsUpdate): Promise<UserSettings> {
+    return (await updateFresh(partial)).settings;
+  }
+
+  async function updateFresh(partial: UserSettingsUpdate): Promise<Fresh> {
     const server = await request<ServerUserSettings>('PATCH', '/v1/settings', partial);
     if (partial.trackingPaused !== undefined) await store.markSettingsPushed({ trackingPaused: partial.trackingPaused });
-    return store.applyServerSettings(server);
+    return { server, settings: await store.applyServerSettings(server) };
   }
 
   /**
    * `PATCH /v1/settings`; a `403 CONSENT_REQUIRED` runs the consent check instead of
    * re-sending consent (BAC-59 R-23). The error is still thrown so the backoff applies.
    */
-  async function pushSettings(partial: UserSettingsUpdate): Promise<UserSettings> {
+  async function pushSettings(partial: UserSettingsUpdate): Promise<Fresh> {
     try {
-      return await updateSettings(partial);
+      return await updateFresh(partial);
     } catch (e) {
       await checkConsentAfter(e);
       throw e;
     }
+  }
+
+  /**
+   * The one `PATCH` for everything but the pause (BAC-48 R-19): the site changes, applied in order
+   * to the server's list from `fresh`, and the video rule. Only what was sent is cleared, and only
+   * after a `200`. A `422` is not a sync failure (R-21): the changes stay in effect on the device,
+   * are marked refused and are not sent again until the user changes them.
+   */
+  async function pushOther(fresh: Fresh): Promise<UserSettings> {
+    const [state, local] = await Promise.all([store.getSyncState(), store.getSettings()]);
+    const sites = state.siteChanges;
+    const rule = { engagementThreshold: local.engagementThreshold, continuationTimeSec: local.continuationTimeSec };
+    const sendRule = state.ruleDirty && !state.ruleRejected;
+    if (sites.length === 0 && !sendRule) return fresh.settings;
+    const body: UserSettingsUpdate = {
+      ...(sites.length > 0 ? { excludedSites: applySiteChanges(fresh.server.excludedSites, sites) } : {}),
+      ...(sendRule ? rule : {}),
+    };
+    let server: ServerUserSettings;
+    try {
+      server = await request<ServerUserSettings>('PATCH', '/v1/settings', body);
+    } catch (e) {
+      signal?.throwIfAborted();
+      if (e instanceof ApiError && e.kind === 'VALIDATION_FAILED') {
+        // `saveRule` only stores values the server accepts, so a refused body with sites in it
+        // was refused for the sites. The rule stays unsaved and goes alone in the next sync.
+        if (sites.length > 0) await store.rejectSiteChanges(sites);
+        else await store.rejectRule(rule);
+        return store.getSettings();
+      }
+      await checkConsentAfter(e);
+      throw e;
+    }
+    if (sites.length > 0) await store.markSitesPushed(sites);
+    if (sendRule) await store.markRulePushed(rule);
+    return store.applyServerSettings(server);
   }
 
   /**
@@ -199,6 +250,19 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     await store.markConsentSynced(consent);
   }
 
+  /**
+   * Re-read before every upload request: a withdrawal, pause or deletion during an earlier
+   * request must stop the old snapshot from leaving the device, and an item of a site excluded
+   * in the meantime is deleted, never sent (BAC-48 R-12). Returns the items that may still be
+   * sent, or `null` when nothing may be sent any more.
+   */
+  async function stillSendable(items: PendingItem[]): Promise<PendingItem[] | null> {
+    const [consent, settings] = await Promise.all([store.getConsent(), store.getSettings()]);
+    if (!isActive(consent) || settings.trackingPaused) return null;
+    const queued = new Set((await store.dropExcluded()).map((c) => c.clientItemId));
+    return items.filter((i) => queued.has(i.clientItemId));
+  }
+
   /** Sends one batch; on 413 or 422 splits it, and moves a single invalid item aside (R-15). */
   async function sendBatch(items: PendingItem[], result: UploadResult): Promise<number | null> {
     let res: UploadResponse;
@@ -214,7 +278,13 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
         return null;
       }
       const mid = Math.ceil(items.length / 2);
-      const generations = [await sendBatch(items.slice(0, mid), result), await sendBatch(items.slice(mid), result)];
+      const generations: (number | null)[] = [];
+      for (const half of [items.slice(0, mid), items.slice(mid)]) {
+        // Each half is a new request, so it gets the same check as a new batch (BAC-48 R-12).
+        const left = await stillSendable(half);
+        if (left === null) break;
+        if (left.length > 0) generations.push(await sendBatch(left, result));
+      }
       const known = generations.filter((g): g is number => g !== null);
       return known.length > 0 ? Math.max(...known) : null;
     }
@@ -235,12 +305,8 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     let newestGeneration = -1;
     try {
       for (let i = 0; i < queue.length; i += BATCH_SIZE) {
-        // Re-read before each batch: a withdrawal, pause or deletion during a request
-        // must stop the rest of the old snapshot from leaving the device.
-        const [current, consent, settings] = await Promise.all([store.loadPending(), store.getConsent(), store.getSettings()]);
-        if (!isActive(consent) || settings.trackingPaused) break;
-        const stillQueued = new Set(current.map((c) => c.clientItemId));
-        const batch = queue.slice(i, i + BATCH_SIZE).filter((q) => stillQueued.has(q.clientItemId));
+        const batch = await stillSendable(queue.slice(i, i + BATCH_SIZE));
+        if (batch === null) break;
         if (batch.length === 0) continue;
         const generation = await sendBatch(batch, result);
         if (generation !== null) newestGeneration = Math.max(newestGeneration, generation);
@@ -265,9 +331,11 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     else if (isActive(consent) && !(await checkConsent())) return null;
 
     const [settings, state] = await Promise.all([store.getSettings(), store.getSyncState()]);
-    const current = state.settingsDirty
+    // The pause goes first and alone (BAC-48 Decision 10); everything else follows in one PATCH.
+    const fresh = state.settingsDirty
       ? await pushSettings({ trackingPaused: settings.trackingPaused })
-      : await fetchSettings();
+      : await fetchFresh();
+    const current = await pushOther(fresh);
 
     if (!isActive(consent) || current.trackingPaused) return null;
     return uploadPending();
