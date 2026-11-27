@@ -201,7 +201,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
     <li style="--c:var(--ext)"><span class="who">EngagementDetector</span><h3>Was it worth keeping?</h3><p>The script sends a signal with seconds watched and length. The detector computes the watch ratio and keeps the item only if it reaches the threshold (0.1 by default). For a web page the signal is active reading time and scroll depth instead: the page is kept once it has at least 30 s of active dwell and 25 % scroll depth.</p></li>
     <li style="--c:var(--ext)"><span class="who">ExtensionStorage</span><h3>Wait locally</h3><p>Engaged items sit in a pending list in the browser, together with a cached copy of the user's settings, until the next sync.</p></li>
     <li style="--c:var(--srv)"><span class="who">SyncClient → SyncService</span><h3>Upload over HTTPS</h3><p>The SyncClient sends pending items and consent to the server and fetches the latest settings. SyncService saves each item as a ContentItem and stores the consent as a ConsentRecord. Every request carries the OAuth login token.</p></li>
-    <li style="--c:var(--srv)"><span class="who">SearchService · Summarizer · PrivacyService</span><h3>The server does the heavy work</h3><p>Background jobs split each item into chunks, compute an embedding for each chunk (for semantic search), group items into topics, and generate summaries with an AI model on a managed Hugging Face inference endpoint under our own account (planned).</p></li>
+    <li style="--c:var(--srv)"><span class="who">SearchService · Summarizer · PrivacyService</span><h3>The server does the heavy work</h3><p>Background jobs split each item into chunks, compute an embedding for each chunk (for semantic search), group items into topics, and generate summaries with an AI model on a managed Hugging Face inference endpoint on AWS in Ireland, under our own account (planned).</p></li>
     <li style="--c:var(--web)"><span class="who">WebApp</span><h3>The user finds it again</h3><p>In the dashboard the user browses topics, searches by keyword or meaning with a date range, reads a summary that links back to the sources, and manages privacy.</p></li>
   </ol>
 </section>
@@ -254,7 +254,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
     <div class="zone" style="--c:var(--srv)"><h3>Server services</h3><dl>
       <dt>SyncService</dt><dd>Receives uploads, saves items, records consent, returns settings.</dd>
       <dt>SearchService</dt><dd>Keyword search, semantic search, grouping into topics.</dd>
-      <dt>Summarizer</dt><dd>Summaries from a model on a managed Hugging Face inference endpoint under our account; <code>expand()</code> for more detail.</dd>
+      <dt>Summarizer</dt><dd>Summaries from a model on a managed Hugging Face inference endpoint (AWS, Ireland) under our account; <code>expand()</code> for more detail.</dd>
       <dt>PrivacyService</dt><dd>Settings, delete items, a date range or all data, export, delete account.</dd>
     </dl></div>
     <div class="zone" style="--c:var(--data)"><h3>Stored data</h3><dl>
@@ -329,7 +329,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
   <div class="callout">
     <h2>Why a server, and how privacy is kept</h2>
     <p>Earlier drafts stored everything on the user's device. The design moved to a server because embeddings, semantic search and summaries need more computing power than a browser has. The requirements (NFR-6) were updated to match. Privacy is protected by:</p>
-    <p>opt-in before any capture · only URL, title, text and timing are stored, never video or audio · per-user encryption, and deleting the account destroys the key · AI model on a managed Hugging Face endpoint under our own account, and no third-party AI service sees the content · pause, exclude site, delete, export · a visible "tracking is on" indicator.</p>
+    <p>opt-in before any capture · only URL, title, text and timing are stored, never video or audio · per-user encryption, and deleting the account destroys the key · AI model on a managed Hugging Face endpoint in the EU (AWS Ireland) under our own account, and no third-party AI service sees the content · pause, exclude site, delete, export · a visible "tracking is on" indicator.</p>
   </div>
 </section>
 
