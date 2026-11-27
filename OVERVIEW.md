@@ -23,9 +23,9 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/project/` | Project proposal and research themes 1–6. |
 | `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
-| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/`, `BAC-33-sync-endpoints/`, `BAC-41-browse-endpoints/`, `BAC-43-delete-endpoints/`, `BAC-44-data-export/`, `BAC-45-chunking-and-embeddings/`, `BAC-47-cloud-kms-backend/`, `BAC-49-webpage-capture/`, `BAC-56-semantic-hybrid-search/` and `BAC-59-dashboard-privacy-settings/`. |
+| `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-17-summarization-design/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/`, `BAC-33-sync-endpoints/`, `BAC-41-browse-endpoints/`, `BAC-43-delete-endpoints/`, `BAC-44-data-export/`, `BAC-45-chunking-and-embeddings/`, `BAC-47-cloud-kms-backend/`, `BAC-49-webpage-capture/`, `BAC-56-semantic-hybrid-search/` and `BAC-59-dashboard-privacy-settings/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
-| `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycle 4 and cycle 5 .docx + PDF). |
+| `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycles 4 to 6 .docx + PDF). |
 | `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema and CRC cards; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
 | `docs/archive/electron-design/` | The old Electron + local-storage design. History only. |
 | `docs/archive/earlier-drafts/` | Backup copies of current documents and diagrams from before earlier edits. |
@@ -44,7 +44,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29; model hosting changed to a managed Hugging Face inference endpoint on 2026-11-10), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
 
 ### `docs/proposals/`
-- `hf-endpoint-region/`: where the Hugging Face endpoint runs (AWS Ireland proposed, since Google Cloud endpoints are US-only) and how the missing DPA is handled for the prototype. Keeping Hugging Face is agreed; the region is under review. Its `REVIEW.md` has the status.
+- `hf-endpoint-region/`: where the Hugging Face endpoint runs (AWS Ireland, since Google Cloud endpoints are US-only) and how the missing DPA is handled for the prototype. Keeping Hugging Face, AWS Ireland and no DPA for the prototype are agreed; `BAC-46-findings.md` answers the BAC-46 spike questions. Its `REVIEW.md` has the status.
 - `bac35-36-diagrams/`: draft activity (BAC-35) and sequence (BAC-36) diagrams for the capture-to-dashboard flow, under review in PR #30; its `REVIEW.md` has the status.
 - `bac30-privacy-notice/`: draft consent screen and privacy notice (BAC-30), under review in PR #29; not for use with participants yet. Its `REVIEW.md` has the status.
 - `bac14-v2-samuel-2026-10-29/`: Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
@@ -59,7 +59,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
 - Re-export `docs/design/TopicTrail Tech Stack.pdf` from the updated Tech Stack Options document; it still says the model is self-hosted on a Cloud Run GPU (changed 2026-11-10).
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
-- Hugging Face endpoint: agree the region and the DPA handling in `docs/proposals/hf-endpoint-region/`, update the documents listed there, then create the endpoint to confirm GPU availability and cost.
+- Hugging Face endpoint: update the documents listed in `docs/proposals/hf-endpoint-region/README.md` §4 (region agreed 2026-11-24), then create one test endpoint to measure cold start, latency and cost (BAC-46, `BAC-46-findings.md` §3).
 - Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.
 - Cloud KMS (BAC-47): the test ring is in Google Cloud project `nomadic-raceway-515009-n8`; the live test and manual checks M1–M9 passed (2026-11-17/18), M10 comes after a week of self-testing. Still to do: remove the temporary Firebase Authentication Viewer grant on `topictrail`.
 - When deploying (BAC-54): set the Cloud SQL backup retention, and say in the report and privacy text that deleted items stay in backups until those expire (found in the BAC-43 spec).

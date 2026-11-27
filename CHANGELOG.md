@@ -6,7 +6,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ## 2026-11-27 - High-level architecture guide: review fixes (PR #85)
 
-**Who:** Habib.
+**Who:** Habib; the region wording by Samuel.
 
 **Why:** Samuel's review of PR #85 found statements that overstated what is built or left out
 details.
@@ -15,13 +15,77 @@ details.
 - `openapi.yaml` is now described as the contract including planned endpoints (export, topics,
   summaries), not as the implemented surface.
 - The internal Cloud Tasks job callbacks are listed separately, since they are not in `openapi.yaml`.
-- A *Regions* section was added: `europe-west1`, the KMS EU-location check, and the open summary
-  endpoint region (proposal #72).
+- A *Regions* section was added: `europe-west1`, the KMS EU-location check, and the summary
+  endpoint region (AWS `eu-west-1`, agreed in proposal #72; wording updated by Samuel).
 - The article threshold (30 s active dwell, 25 % scroll) and the sync timing (every 5 min, 10 s
   after a new item, backoff up to 30 min) are now stated.
 - The text now says that KMS key destruction takes effect after the 24-hour destroy window.
 - Migrations 002–006 are now listed, including the `deleted_identities` tombstone table.
 - The guide now says that k-means is the baseline for BERTopic.
+
+---
+
+## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-46 asks five questions about the managed Hugging Face endpoint (region, cost, model, DPA, authentication). The documentation check (PR #65) and the region proposal (PR #72, approved) answer them; the answers were spread over the proposal and its review.
+
+**What changed:**
+- `docs/proposals/hf-endpoint-region/BAC-46-findings.md` (new): the five answers with sources, a conditional go, and what is still open. The measured test endpoint (cold start, latency, cost) is deferred until after the 2026-11-25 demo; it needs a Hugging Face account with a card and approval of about $1–2.
+- `docs/proposals/hf-endpoint-region/REVIEW.md`: points 2, 3 and 5 marked agreed, as approved in the PR #72 review; point 6 (billing) stays proposed.
+- `docs/proposals/hf-endpoint-region/README.md`: §3 marks points 2, 3 and 5 agreed and point 6 proposed, matching `REVIEW.md`; §4 heading reworded.
+- `OVERVIEW.md`: the proposal line and the Hugging Face to-do follow.
+
+This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
+
+**Who:** Habib, on Samuel's PR #63.
+
+**Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
+
+**Who:** Samuel.
+
+**Why:** BAC-49 adds a content script on every http/https page, so Chrome will show "Read and change all your data on all websites" when the extension is installed. The privacy notice must explain the warning.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
+
+## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
+
+**Who:** Habib.
+
+**Why:** Cycle 6 (11 – 24 Nov) ended; the supervisor gets a biweekly report. Both sections come from the Linear cycle 6 and cycle 7 issues as of 2026-11-25.
+
+**What changed:**
+- New `docs/agile-reports/Formal_Agile_Biweekly_Student_Report_cycle 6.docx` and its PDF export, in the same format as cycle 5. Submission date 25 November.
+- Section 1: 25 tasks, 151 planned hours: 15 Done (85 h), 5 In Progress (30 h, Samuel's tasks waiting for review) and 5 Not Done (36 h: keyword search, topics, summaries, evaluation plan, demo). Includes the unplanned BAC-71, BAC-72 and BAC-73 with estimates added by Habib (2, 3 and 1 h). BAC-41 was planned for Samuel and built by Habib. **Hours are planned estimates, not tracked actual hours.**
+- Section 2: the 23 Linear cycle 7 issues with owners from the Linear assignees as of 2026-11-25, about 133 h: 56 for Habib, 64 for Samuel (30 of them on work already in review), 4 shared for the demo and 9 on the two issues still without an assignee (BAC-51, BAC-74; "owner to be agreed"). BAC-74 estimated at 1 h, also set in Linear.
+- Section 3: why search, topics and summaries slipped, the Hugging Face region and DPA finding (PR #72, #79), the two bugs found in live testing, and the risks for the 10 December hand-in.
+- Linear: BAC-73 marked Done in cycle 6 (fixed by PR #75); new BAC-77 for this report.
+- `OVERVIEW.md`: `docs/agile-reports/` now lists cycle 6.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-60: code review fixes
+
+**Who:** Habib.
+
+**Why:** Review of PR #81. A search that superseded a list reload (for example the one after a delete) left the list out of date, because only the first load set `loading`; the check also read `loading` from an old render after an await. A 503 without a problem body showed the generic text instead of the unavailable one. After a Load more `422` the button stayed and repeated the same `422`. In search view two `role="status"` regions could be live at once. The R-8 and R-11 tests did not yet check what `validation.md` asks after PR #76.
+
+**What changed:** `dashboard/src/App.tsx`: a `listStale` ref marks every list request until its answer applies; a failed search and opening Privacy reload the list when it is set. A plain `503` counts as unavailable. A Load more `422` hides Load more. The row status and search status share one status region. `App.test.tsx`: R-8 checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies; R-11 checks the unavailable text after the list reload and a plain `503`; R-9 checks Load more is gone; new cases for a search that supersedes the reload after a delete, and for the single status region. Spec: R-9 and R-11 say the same; `plan.md` steps 3 and 4 and `validation.md` updated. The slow-search hint keeps the wording R-5 fixes.
 
 **Backup:** Git history.
 
@@ -51,6 +115,61 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Review of PR #76 found that the plan as written would produce bugs: the library could stay on loading when a search supersedes the first list load, the R-11 unavailable message was wiped by the list reload, a bad response showed the generic text instead of R-12's, and deleting from results would end the search instead of re-running it. A `422` on Load more could get the first-page text, the R-8 test checked `history.length` (a number), and the spec still said BAC-59 (#68) was open.
 
 **What changed:** `requirement.md`: R-6 says a superseded list load never leaves the list on loading; R-11 keeps the unavailable message after the list reload, handles Load more `422` first and adds the `badResponse` override; #68 marked merged. `plan.md`: step 3 adds the loading rule, a separate `searchMessage` state and the error order; step 4 checks Load more `422` first; step 5 says `confirmDelete` picks `rerunSearch` or `reloadItems` instead of always reloading; code no longer waits for #68 and the #68 risk row is gone. `validation.md`: new case for a search during the first list load, the R-11 case checks the text after the list reload, and the R-8 case checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies instead of `history.length`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-17: summarization design spec (prompt structure + evaluation)
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-58 (summarizer job) needs the prompt design and the evaluation agreed before code. BAC-17 asks for a prompt that meets FR-N to FR-R and a two-track evaluation: summary quality (RAGAS and human spot checks, NFR-4) separate from learning outcomes, since Candan Şimşek et al. (2025) found no measurable learning advantage from AI summaries.
+
+**What changed:**
+- New `docs/specs/BAC-17-summarization-design/` with `requirement.md` (R-1 to R-23 and R-14a: input limited to titles and descriptions, segmentation inside a topic, prompt structure, captured text and topic names treated as untrusted data, one user per call, output checks, both tiers in one call, a summary deleted with any item that went into it, summaries off by default; eight proposed decisions; thirteen open questions, one settled by the PR #72 review; references to verify against the report's bibliography), `plan.md` (how BAC-58 applies it: job steps, draft prompt template, output shapes, expand flow), `validation.md` (CI tests with a fake endpoint, offline evaluation set from synthetic and public content, metrics with proposed thresholds, human spot-check protocol, learning outcomes handed to BAC-18) and its `CHANGELOG.md`.
+- `OVERVIEW.md` lists the new spec folder.
+- `openapi.yaml`, the class diagram and the schema are unchanged. Where the summary contract doesn't fit the design (no sources per section, how `expand` marks the longer tier, deletion marking summaries stale, no code for "summaries off"), it is an open question in the spec. Review fixes from PR #80 are in the spec's own `CHANGELOG.md`, including Habib's: section limits that can always be met with 7 or 8 segment calls (R-8), and a summary deleted when any item that went into it is deleted, not only a cited one (R-14a); details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-59: export, account details and account deletion specified
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-59 Decision 2 kept the export and account controls disabled until their endpoints exist. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) merged in #52, and the export response is fixed by the BAC-44 spec (#69).
+
+**What changed:** `docs/specs/BAC-59-dashboard-privacy-settings/`: new R-26 to R-31 (export download that is never shown or stored, `/me` details, account deletion with a typed email, sign-out after `202` or a later `401`, wording that matches the contract's scheduled key destruction, what stays in the extension), open question 4, plan step 10 and checks M19 to M25. No code yet. Review fixes: R-30 points at open question 4, and R-29 names all the refresh failures a retry can meet.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
+
+**Who:** Samuel.
+
+**Why:** A captured video stayed on the device instead of reaching the dashboard: re-creating the sync alarm on every service-worker start kept postponing it, and the first item after a worker start did not trigger the 10-second sync.
+
+**What changed:** `extension/lib/syncScheduler.ts` (`ensurePeriodicAlarm`, `queueGrew`), `extension/entrypoints/background.ts`, `extension/lib/syncScheduler.test.ts`, and the BAC-32 `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-60: dashboard search code
+
+**Who:** Samuel.
+
+**Why:** BAC-60 (spec in PR #76): a signed-in user can search their library by meaning in the dashboard. This is the search half of the end-of-sprint demo (BAC-34).
+
+**What changed:**
+- `dashboard/`: search form above the library list (search on submit), `GET /v1/items?q=…&mode=SEMANTIC&limit=25` with "Load more", the matched passage under each result, loading, slow-first-search, empty and error states. Delete from results re-runs the search. The search text stays in component state only.
+- `dashboard/src/items.ts`: the item check is shared with the search response check.
+- `dashboard/README.md`: search section.
+- `docs/specs/BAC-60-dashboard-search/CHANGELOG.md`: code entry.
 
 **Backup:** Git history.
 

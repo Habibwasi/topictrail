@@ -418,8 +418,8 @@ outside the EU by mistake.
 The summary model is not deployed yet. Hugging Face dedicated endpoints on Google Cloud are only
 offered in the US, so the proposal in
 [`docs/proposals/hf-endpoint-region/`](../proposals/hf-endpoint-region/) (PR #72) suggests running
-the endpoint on AWS `eu-west-1` (Ireland) to keep captured text in the EU. Until that proposal is
-decided, the region of the summary endpoint is open.
+the endpoint on AWS `eu-west-1` (Ireland) to keep captured text in the EU. That region was agreed
+on 2026-11-24 (see the proposal's `REVIEW.md`).
 
 The API image is defined in [`server/Dockerfile`](../../server/Dockerfile). Local development can
 use [`compose.yaml`](../../compose.yaml), which starts PostgreSQL and the API.
