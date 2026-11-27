@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-57: spec for topic grouping
+
+**Who:** Habib.
+
+**Why:** BAC-57 (topics) is unblocked since BAC-45, and BAC-58, BAC-61 and BAC-65 wait on it. The team works spec-first.
+
+**What changed:**
+- `docs/specs/BAC-57-topic-grouping/` (new): `requirement.md` (R-1 to R-27, decisions agreed 2026-11-27), `plan.md` (8 steps), `validation.md` (tests, manual checks M1–M7, measurement tables), `CHANGELOG.md`.
+- Main points: BERTopic in production without PyTorch, k-means as baseline, compared by V-measure on a synthetic set; regroup after embed jobs and deletes with a 60 s debounce; topic IDs kept stable by membership overlap (summaries depend on them, BAC-17 R-14a); no topics below 10 items; outliers stay without a topic; names from c-TF-IDF keywords, encrypted.
+- `OVERVIEW.md`: the spec folder list includes BAC-57.
+
+No design document changes yet; the schema diagram and `openapi.yaml` change with the code (plan step 8).
+
+---
+
 ## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
 
 **Who:** Samuel; review fixes by Habib.
