@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { ApiError, apiRequest, messageFor } from './api'
+import { ApiError, apiDownload, apiRequest, messageFor } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -97,4 +97,67 @@ test('call sites can override the not-found and network messages', async () => {
   expect(messageFor(error, { notFound: 'This item was already deleted.' })).toBe('This item was already deleted.')
   expect(messageFor(new ApiError(0, 'NETWORK'), { network: 'Offline.' })).toBe('Offline.')
   expect(messageFor(new Error('raw'))).toBe('Something went wrong. Try again.')
+})
+
+// R-26: apiDownload
+const file = (disposition: string | null, body = '{"formatVersion":1}', contentType = 'application/json') =>
+  new Response(body, { status: 200, headers: { 'Content-Type': contentType, ...(disposition === null ? {} : { 'Content-Disposition': disposition }) } })
+
+test('apiDownload sends the bearer token and returns the body as a Blob with the server filename', async () => {
+  const fetchMock = vi.fn(async () => file('attachment; filename="topictrail-export-2026-11-24.json"'))
+  vi.stubGlobal('fetch', fetchMock)
+  const { blob, filename } = await apiDownload('tok', '/export', 'fallback.json')
+  expect(fetchMock.mock.calls[0]).toEqual(['/v1/export', { method: 'GET', headers: { Authorization: 'Bearer tok' }, body: undefined }])
+  expect(blob).toBeInstanceOf(Blob)
+  expect(await blob.text()).toBe('{"formatVersion":1}')
+  expect(filename).toBe('topictrail-export-2026-11-24.json')
+})
+
+test('apiDownload falls back for a missing or odd Content-Disposition; names are cleaned, capped and end in .json', async () => {
+  const long = 'a'.repeat(1000)
+  for (const [header, expected] of [
+    [null, 'fallback.json'],
+    ['attachment', 'fallback.json'],
+    ['attachment; filename=unquoted.json', 'fallback.json'],
+    ['attachment; filename=""', 'fallback.json'],
+    ['attachment; filename="../.."', 'fallback.json'],
+    ['attachment; filename=".json"', 'fallback.json'],
+    ['attachment; filename="../../etc/pass wd.json"', 'etcpasswd.json'],
+    ['attachment; filename=".hidden.json"', 'hidden.json'],
+    ['attachment; filename="x.html"', 'x.html.json'],
+    ['attachment; filename="Export.JSON"', 'Export.json'],
+    ['attachment; filename="x.json.JSON"', 'x.json'],
+    ['attachment; filename=".json.json"', 'fallback.json'],
+    [`attachment; filename="${long}.json"`, `${'a'.repeat(95)}.json`],
+  ] as const) {
+    vi.stubGlobal('fetch', vi.fn(async () => file(header)))
+    const { filename } = await apiDownload('tok', '/export', 'fallback.json')
+    expect(filename).toBe(expected)
+    expect(filename.length).toBeLessThanOrEqual(100)
+  }
+})
+
+test('apiDownload accepts application/json with parameters and refuses any other 200 as a bad response', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => file(null, '{}', 'application/json; charset=utf-8')))
+  await expect(apiDownload('tok', '/export', 'f.json')).resolves.toMatchObject({ filename: 'f.json' })
+
+  for (const contentType of ['text/html', 'application/problem+json', '']) {
+    vi.stubGlobal('fetch', vi.fn(async () => file('attachment; filename="x.json"', '<!doctype html>', contentType)))
+    const error = await failureOf(apiDownload('tok', '/export', 'f.json'))
+    expect(error.code).toBe('BAD_RESPONSE')
+    expect(messageFor(error)).toBe('Something went wrong. Try again.')
+  }
+})
+
+test('apiDownload maps 401, 500, 503 and a network error as apiRequest does', async () => {
+  for (const [response, message] of [
+    [() => problem(401, { code: 'UNAUTHENTICATED', status: 401 }), 'Your session has expired. Sign in again.'],
+    [() => problem(500, { code: 'INTERNAL', status: 500, detail: 'trace' }), 'Something went wrong. Try again.'],
+    [() => problem(503, { code: 'UNAVAILABLE', status: 503 }), 'Something went wrong. Try again.'],
+  ] as const) {
+    vi.stubGlobal('fetch', vi.fn(async () => response()))
+    expect(messageFor(await failureOf(apiDownload('tok', '/export', 'f.json')))).toBe(message)
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+  expect((await failureOf(apiDownload('tok', '/export', 'f.json'))).code).toBe('NETWORK')
 })

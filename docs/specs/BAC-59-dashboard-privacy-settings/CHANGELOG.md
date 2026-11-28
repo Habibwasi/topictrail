@@ -12,6 +12,12 @@
 
 **Backup:** Git history.
 
+## 2026-11-28 — R-31: export switched on (PR #82)
+- #69 (BAC-44 `GET /v1/export`) merged first, so this PR turns `EXPORT_AVAILABLE` on, as R-31 says for whichever merges second. `features.ts` and `dashboard/README.md` updated. M19 (export in the real stack) is still to run.
+
+## 2026-11-28 — Plan step 10: export filename review fix (PR #82)
+- `api.ts` `downloadName`: every trailing `.json` is stripped before one is added, so `x.json.json` saves as `x.json` and `.json.json` gets the fallback name `topictrail-export.json`. Two cases added to `api.test.ts`.
+
 ## 2026-11-27 — Review fixes in R-29 and R-30 (PR #77)
 
 **Who:** Habib.
@@ -22,6 +28,52 @@
 
 **Backup:** Git history.
 
+## 2026-11-24 — Plan step 10: deleted-account refresh as Firebase reports it (PR #82)
+
+**Who:** Samuel.
+
+**Why:** Re-check finding N1. For a deleted user, Firebase's `getIdToken(true)` fails with `auth/user-token-expired`, not `user-not-found`, and the SDK signs out by itself before rethrowing. The page therefore showed the session message, and `App` (which required the uid to be signed in) never showed "Your account was deleted.". Finding N3: a retry after a failed sign-out ran the refresh and `DELETE` again instead of only signing out. Follows R-29 as updated in PR #77.
+
+**What changed:**
+- `PrivacyPage.tsx`: a refresh failing with `auth/user-token-expired`, `auth/user-disabled` or `auth/user-not-found` is handled as deleted, and no `DELETE` is sent. The dialog captures the account's uid when it opens and passes that uid to `onAccountDeleted`. Once the deletion is known, a retry (after a failed sign-out) only calls `onAccountDeleted` again.
+- `App.tsx`: with no one signed in (Firebase already signed out), the notice is set without calling `signOut`. If the same uid is signed in, the app signs out and then sets the notice. If another account is signed in, it does nothing. The auth listener still clears the notice only on a sign-in, and the notice lives in `App`, so it survives the privacy page unmounting.
+- Tests: the App test's Firebase mock now behaves like the SDK (the listener gets `null`, then the refresh rejects with `user-token-expired`), and the signed-out screen shows the notice without `signOut` or a `DELETE`. Also: a late result with no one signed in; refresh tests for all three codes (with `user-disabled` added); the lost-`202` retry now uses `user-token-expired`; the uid captured at open; the retry after a failed sign-out sends no second refresh or `DELETE`.
+
+**Backup:** Git history.
+
+## 2026-11-24 — Plan step 10: review fixes (PR #82)
+
+**Who:** Samuel.
+
+**Why:** The PR #82 review found 3 major and 9 minor issues. The worst: a retry after a lost `202` could never end as deleted, because the server deletes the Firebase user first, so the retry's token refresh fails. The deletion result was also lost if the page closed while the request ran, and any 2xx counted as deleted.
+
+**What changed:**
+- Deletion outcome (R-29, follows the R-29 change in PR #77): a token refresh failing with `auth/user-not-found` means the account is gone and ends as deleted, whether or not this dialog already sent a `DELETE` (covers M24's curl case). Any other refresh failure still shows "Your session has ended. Sign in again." and sends nothing. Only `202` counts as accepted; any other 2xx is "couldn't confirm". `403`, `404`, `405` and `429` are a clear "not deleted" with their R-15 message; any other 4xx except `401` is "couldn't confirm".
+- `onAccountDeleted(uid)` is called even after the page closed. `App` signs out only if `auth.currentUser?.uid` is that uid, and sets the notice only after the sign-out worked. A failed sign-out shows "Your account was deleted, but signing out failed. Try again." in the dialog; trying again ends as deleted through the `user-not-found` refresh.
+- `ConfirmDialog`: rendered at the end of `<body>`, with everything else `inert` while it is open; `aria-describedby` points at the body; focus returns to the opener on close; a `busyText` status line ("Deleting your account…").
+- "Delete my account" has `aria-haspopup="dialog"` and is disabled while another confirmation is open or an export runs.
+- Export file: the response must be `application/json` (otherwise the generic error and nothing is saved); the filename is capped at 100 characters, loses leading dots and always ends in `.json`.
+- Tests: refresh failures (`user-not-found` with and without an earlier `DELETE`, other codes); `200`/`204`; each clear 4xx and `408`/`409`/`499`; two clicks in one render (fails if the in-flight guard is removed); a result after the page closed; a failed sign-out; account switch during a pending `DELETE` (App); an export answered after the page closed; `inert` and focus return; filename and content-type rules.
+
+**Backup:** Git history.
+
+## 2026-11-24 — Plan step 10: export, account details and account deletion (code)
+
+**Who:** Samuel.
+
+**Why:** R-26 to R-31 (spec in PR #77). BAC-42 is on `main`; the export endpoint (BAC-44) is in PR #69.
+
+**What changed:**
+- `api.ts`: `apiDownload(idToken, path, fallbackName)` returns `{ blob, filename }`. The body is never parsed. The filename is taken from `filename="…"` only, keeping letters, digits, `.`, `-` and `_`; a missing header, an unquoted name or a name with no letter or digit left gives `topictrail-export.json`. `apiRequest` and `apiDownload` share one `send` helper, so the token header and error mapping are the same.
+- `privacy.ts`: `exportData`, `getMe` (guard for `id`, `email` and a parseable `createdAt`), `deleteAccount` (status only: `202` or `401` → deleted; anything else is thrown).
+- `PrivacyPage.tsx` (R-26): "Preparing your export…" with the button disabled, then a hidden `<a download>` added to the document, clicked and removed; the object URL is revoked 1 s later in a timer, so never in the click's task. The blob is not kept in state. If the page closed (sign-out, account switch) before the file arrived, nothing is saved.
+- `PrivacyPage.tsx` (R-27): `GET /v1/me` loads when the page opens, separately from settings and consent, so its failure doesn't block the page; only a `401` shows a message.
+- `PrivacyPage.tsx` (R-28 to R-30): the delete-account dialog lists the R-28 points and the R-30 sentence. The email to type is fixed when the dialog opens. Confirming calls `getIdToken(true)` first (a failure shows "Your session has ended. Sign in again." and sends nothing), then `DELETE /v1/account`. A ref blocks a second request while one is running. A network error, a `5xx` or any non-HTTP failure shows the "couldn't confirm" message and keeps the dialog open; another `4xx` (e.g. `429`) shows its R-15 message.
+- `ConfirmDialog.tsx`: `phraseIgnoresCase` (trim and compare case-insensitively), `error` (an alert inside the dialog, which stays open). An empty phrase never matches, so a missing email can't enable the button.
+- `App.tsx`: `notice` state, set by `onAccountDeleted` before `signOut`, shown on the signed-out screen, left alone by the auth listener on sign-out and cleared on the next sign-in.
+- `features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` off until #69 merges (R-31). With export off, M19 runs when #69 lands.
+- Tests: `apiDownload` (token, blob, filename and fallbacks, `401`/`500`/`503`/network); export (pending state, anchor added, clicked and removed, revoke after the click's task with fake timers, saved status, failure; a marker in the body is not in the DOM, the console, `localStorage`, `sessionStorage` or IndexedDB); `/v1/me` (success, failure, `401`); the dialog (text, email matching, email fixed at open, failed refresh, `202`/`401`, network and `500` then retry, double click). `App.test.tsx`: for `202` with an empty or odd body and for `401`, `signOut` is called once and the notice shows until the next sign-in. Both test files mock `features.ts`; every flag-off test checks that no request went to a switched-off endpoint.
+- Not yet run: manual checks M19 to M25.
 ## 2026-11-24 — R-29: the error code Firebase really returns for a deleted account
 
 **Who:** Samuel.

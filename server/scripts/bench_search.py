@@ -103,7 +103,7 @@ def timed(corpus, embedder, query: str, candidates: int | None) -> tuple[list[uu
             timings=timings,
         )
         timings["total_ms"] = (time.perf_counter() - started) * 1000
-    return [hit.item.row.id for hit in hits], timings
+    return [hit.item.id for hit in hits], timings
 
 
 def main() -> None:

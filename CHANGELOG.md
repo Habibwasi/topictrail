@@ -16,6 +16,42 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-59: export filename review fix and export switched on (PR #82)
+
+**Who:** Habib.
+
+**Why:** Review of PR #82: a server filename ending in `.json` more than once (e.g. `x.json.json`) kept the extra `.json`.
+
+**What changed:** `dashboard/src/api.ts`: `downloadName` strips every trailing `.json` before adding one; two cases added in `api.test.ts`. After #69 merged, `dashboard/src/features.ts` turns `EXPORT_AVAILABLE` on (BAC-59 R-31) and `dashboard/README.md` says so. The BAC-59 entry below was moved under the newer 2026-11-25 entries while merging `main`, so the log stays newest first.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-44: fourth review of PR #69
+
+**Who:** Habib.
+
+**Why:** A second review of the third-review fixes: the export still had its own user dependency and item JSON, two tests didn't check what they claimed, and old wording remained in the BAC-41 and BAC-44 specs.
+
+**What changed:** `server/app/accounts.py` (`signed_in_user`), `server/app/api/json_shapes.py` (`content_item_json`), `browse_routes.py`, `export_json.py`, `search_service.py`, `server/scripts/eval_search.py` and `bench_search.py`; tests in `test_config_kek.py` and `test_export_pg.py`; `docs/specs/BAC-44-data-export/` (`plan.md`, `requirement.md`, `CHANGELOG.md`) and `docs/specs/BAC-41-browse-endpoints/` (`requirement.md`, `plan.md`, `CHANGELOG.md`).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-44: third review of PR #69
+
+**Who:** Habib.
+
+**Why:** Review of PR #69 found three small points: browse and export rounded `engagementScore` by different rules, the BAC-44 `plan.md` no longer matched R-7 and R-11, and `/v1/export` bypassed the `current_user` dependency.
+
+**What changed:** `server/app/api/browse_routes.py` uses `json_shapes.real`; `server/app/accounts.py` gains `current_user_until_return`, used by `server/app/api/privacy_routes.py`; new export outage test in `server/tests/test_config_kek.py`; `docs/specs/BAC-44-data-export/plan.md` and `CHANGELOG.md`; `docs/specs/BAC-41-browse-endpoints/requirement.md` (R-12 note) and `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.
@@ -57,6 +93,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
   - Second review: the embed transaction takes the per-user advisory lock first (R-21), so a regroup can't overwrite its stale marks and the two can't deadlock; sweep wording (10 to 70 minutes), R-19(b) skips users with `topics_skipped_version` and has no item minimum; `mark_stale`'s new parameter named; `MAX_ITEMS`/`MIN_ITEMS` are constants; Decision 7 and M8 order tidied.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-44 code: second review of PR #69
+
+**Who:** Samuel, after Habib's review of PR #69.
+
+**Why:** Habib's second review found that an account deleted during an export answered `500` instead of the deleted-account `401`, that a deletion could destroy the key between the snapshot and the decryption, and that the contract promised 10 000 items where 5 000 were measured.
+
+**What changed:**
+- `server/app/repo/users.py`: `get_profile` raises the deleted-account `401` (BAC-42 R-10) instead of a bare `LookupError`.
+- `server/app/services/privacy_service.py`: the export opens the key inside the read snapshot, right after the reads, so a deletion during the decryption and encoding no longer stops it; a key destroyed before that answers the same `401` instead of `500`. The `events=` log value counts the events written to the file.
+- `server/app/api/privacy_routes.py`: the export's database connection goes back to the pool before the file is sent (`Depends(get_conn, scope="function")`; `fastapi>=0.121` in `pyproject.toml`).
+- `server/app/api/json_shapes.py`: `real()` writes a float4 as the shortest decimal that reads back the same, so `1234.56` no longer exports as `1234.560059`; used by the export and `/v1/settings`.
+- `docs/design/api/openapi.yaml`, `requirement.md` R-7 and R-11, `validation.md`: sized for about 5 000 items as measured; the rounding rule.
+- `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+- This change log: the BAC-44 entries moved into date order.
 
 ---
 
@@ -222,6 +275,31 @@ Details are in the feature `CHANGELOG.md`.
 
 ---
 
+## 2026-11-24 — BAC-44: manual checks on the local stack
+
+**Who:** Samuel.
+
+**Why:** `validation.md` §3 and the definition of done: manual checks recorded here.
+
+**What changed:** Run on the local Docker stack (this branch merged with `main` and #68), with real Google sign-in on the dashboard (adjabeng.sam test account), real Firebase token verification and synthetic data. Three items (two videos, one article, titles with marker strings) were uploaded through `POST /v1/sync/items` in place of extension captures, because the extension wasn't signed in yet.
+- M1: passes. `200`, `Content-Disposition: attachment; filename="topictrail-export-2026-11-24.json"`, `Cache-Control: private, no-store`. A second run included two real extension captures (a YouTube video watched to the end and a Wikipedia article read for 39 s and scrolled to about 32 %), uploaded by the extension's development build with a test token (BAC-32 R-20).
+- M2: passes. The file parses, is indented, and the three titles and the article URL are readable. Top-level keys: `formatVersion`, `exportedAt`, `user`, `settings`, `consentRecords`, `items`, `topics`, `summaries`.
+- M3: passes. No match for `wrapped|kms|urlHash|url_hash|clientItemId|embedding|oauth`.
+- M4: passes. A second Google account (gigwebs) signed in on the dashboard: its list started empty, its export held only its own marker item, and none of the first account's titles, URLs or email appeared; semantic search returned only its own item. In the other direction, the first account's export (5 items) and search held nothing of the second account's.
+- M5: passes. `archiveGeneration` and `updatedAt` are unchanged by the export.
+- M6: passes, with consent withdrawn through `DELETE /v1/consent` rather than the extension. `200`, same three items, one consent record with `revokedAt` set.
+- M7: passes. `401 application/problem+json`.
+- M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
+- M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
+
+## 2026-11-24 — BAC-44 code: PR #69 review fixes
+
+**Who:** Samuel, after Habib's review of PR #69.
+
+**Why:** Browse and search kept their own copy of the item decryption after BAC-41 merged; the review also asked for the export's peak memory.
+
+**What changed:** `search_service._open` now uses `item_crypto.open_item`, so all three endpoints decrypt items the same way. Peak memory of the 5 000-item export (414 MiB process peak, about 300 MiB above a one-item export) recorded in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
 ## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
 
 **Who:** Habib, on Samuel's PR #63.
@@ -229,6 +307,35 @@ Details are in the feature `CHANGELOG.md`.
 **Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
 
 **What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-44 code: merged `main` after BAC-41
+
+**Who:** Samuel.
+
+**Why:** BAC-41 (#57) landed on `main` and imports `rfc3339` from the place BAC-44 moved it out of.
+
+**What changed:** `browse_routes.py` imports it from `json_shapes.py`; `repo/items.py` keeps both features' queries. Details in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-44: data export endpoint (code)
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** BAC-44 implementation of the spec in `docs/specs/BAC-44-data-export/` (PR #62, still in review; this code is stacked on it): the user can download all their data as one JSON file (GDPR Art. 15 and 20), which unblocks the dashboard's "Export my data" button (BAC-59).
+
+**What changed:**
+- `GET /v1/export` in `server/app/api/privacy_routes.py`, with `export_data` in `privacy_service.py`, the document in the new `app/api/export_json.py`, a shared item-decryption helper in the new `app/services/item_crypto.py`, and read functions in `app/repo/`. One read-only snapshot, no lock, no writes; the whole file is built before it is streamed in chunks.
+- `rfc3339`, `settings_json` and `consent_json` moved unchanged from `app/api/routes.py` to the new `app/api/json_shapes.py`, to avoid an import cycle.
+- `docs/design/api/openapi.yaml`: `exportData` describes the snapshot and what is left out, declares the download headers and the `500`/`503` responses; `Export` gets the required `formatVersion: 1`.
+- New tests `test_export_json.py` and `test_export_pg.py`; `test_api_contract.py` extended; `server/README.md` lists the endpoint.
+- Details, test results and the 5 000-item measurement in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+**Backup:** Git history.
 
 ---
 
@@ -296,6 +403,22 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **What changed:** `requirement.md`: R-6 says a superseded list load never leaves the list on loading; R-11 keeps the unavailable message after the list reload, handles Load more `422` first and adds the `badResponse` override; #68 marked merged. `plan.md`: step 3 adds the loading rule, a separate `searchMessage` state and the error order; step 4 checks Load more `422` first; step 5 says `confirmDelete` picks `rerunSearch` or `reloadItems` instead of always reloading; code no longer waits for #68 and the #68 risk row is gone. `validation.md`: new case for a search during the first list load, the R-11 case checks the text after the list reload, and the R-8 case checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies instead of `history.length`.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-59: export and account deletion on the privacy page (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-59 plan step 10. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) is on `main` and BAC-44 (`GET /v1/export`) is in PR #69, so the export and delete-account buttons can do what R-26 to R-31 specify (spec change in PR #77).
+
+**What changed:**
+- `dashboard/src/api.ts`: `apiDownload` reads a file response as a `Blob` with the filename from `Content-Disposition`, sharing the token header and error mapping with `apiRequest`.
+- `dashboard/src/privacy.ts`: `exportData`, `getMe`, `deleteAccount` (`202` or `401` count as deleted).
+- `dashboard/src/PrivacyPage.tsx`, `ConfirmDialog.tsx`, `App.tsx`: export download and status line; email and "Member since" from `/v1/me`; delete-account dialog with the account email typed in any case, token refresh before the request, "couldn't confirm" on a network error or `5xx`, and "Your account was deleted." on the signed-out screen.
+- `dashboard/src/features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` stays off until #69 merges (R-31).
+- Tests for the `validation.md` rows of R-26 to R-31; `dashboard/README.md` updated. Details in the spec's `CHANGELOG.md`.
+- Review fixes (PR #82): a token refresh failing with `auth/user-token-expired`, `auth/user-disabled` or `auth/user-not-found` counts as deleted (covers a lost `202`; Firebase reports a deleted user as `user-token-expired` and signs out by itself, so the notice is shown without another sign-out); only `202` is accepted; the result reaches `App` with the uid even after the page closed, and `App` signs out only that account; the page behind a dialog is `inert`; the export must be JSON and its filename is capped and ends in `.json`.
 
 ---
 
