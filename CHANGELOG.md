@@ -4,6 +4,17 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — Review fix: account deletion takes the topic lock first (BAC-57 R-21d)
+
+**Who:** Samuel (review of PR #102, pushed to Habib's branch after no reply in 12 h).
+
+**Why:** `finish_deletion` locked the users row, then its cascade locked the user's items and topics. The embed job takes the topic lock, then item and topic rows, then updates the users row. The two could deadlock, and the deletion would fail and wait for the reconciler.
+
+**What changed:**
+- `app/services/privacy_service.py`: `finish_deletion` calls `topics.lock_user` before `users.claim_marked`.
+- `requirement.md`: new R-21d. `validation.md`: a test row for it.
+- `tests/test_account_pg.py`: `test_deletion_takes_the_topic_lock_before_the_users_row`.
+
 ## 2026-11-28 — BAC-57: topic grouping, code steps 2 to 6
 
 **Who:** Habib.

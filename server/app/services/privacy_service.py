@@ -246,6 +246,10 @@ def finish_deletion(
     step = "claim"
     try:
         with conn.transaction():
+            # BAC-57 R-21d: the topic lock before the users row. The embed job takes it
+            # before its item and topic rows and then updates the users row; taking the
+            # row first here would deadlock with it on the cascade below.
+            topics.lock_user(conn, user_id)
             marked = users.claim_marked(conn, user_id)
             if marked is None:
                 return False

@@ -89,6 +89,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | The same for a delete by date range and for the single-item `DELETE /v1/items/{id}`, where the IDs are only known after the delete | R-21a |
 | The topic IDs are read before `run()`: with the real cascade, a topic whose member was deleted is still flagged stale (this fails if the lookup runs after the delete) | R-21a |
 | Delete an item that is in no topic (outlier) → no topic is marked | R-21a |
+| Account deletion while another transaction holds the user's topic lock → the deletion waits without having locked the users row (`FOR UPDATE NOWAIT` on it succeeds from a third connection), then finishes with `202` once the lock is released | R-21d |
 | A topic that lost a member: raw `topics.name` is NULL, `GET /v1/topics` returns it with `name: null` and `isStale: true` until the regroup, then with a new name and `isStale: false`; the deleted item's canary word is in no stored name and not in the API response | R-21b, R-22 |
 | Regroup lost (job never runs) after a delete → `name` is still NULL a day later | R-21b |
 | Delete `all: true` → no topics, `topics_built_version` null | R-21c |
