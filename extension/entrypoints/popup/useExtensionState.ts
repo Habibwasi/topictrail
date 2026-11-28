@@ -12,6 +12,8 @@ export interface ExtensionState {
   /** The types the active consent covers; empty without consent (BAC-48 R-7). */
   allowedTypes: ContentType[];
   trackingPaused: boolean;
+  /** The account's excluded sites on this device (BAC-48 R-10). */
+  excludedSites: string[];
   pendingCount: number;
   failedItems: FailedItem[];
   syncState: SyncState;
@@ -25,6 +27,7 @@ const INITIAL: ExtensionState = {
   hasConsent: false,
   allowedTypes: [],
   trackingPaused: true,
+  excludedSites: [],
   pendingCount: 0,
   failedItems: [],
   syncState: DEFAULT_SYNC_STATE,
@@ -56,6 +59,7 @@ export function useExtensionState(): ExtensionState {
         hasConsent: isActive(consent),
         allowedTypes: isActive(consent) ? consent!.record.allowedTypes : [],
         trackingPaused: settings.trackingPaused,
+        excludedSites: settings.excludedSites,
         pendingCount: pending.length,
         failedItems,
         syncState,

@@ -1,5 +1,21 @@
 # BAC-48 – Extension privacy settings and tracking reminders: change log
 
+## 2026-11-28 — Code part 3: the popup button, reminders and permissions (plan steps 6 to 8)
+
+**Who:** Samuel.
+
+**Why:** BAC-48 is due 2026-11-28. Decisions 1 (`notifications` for reminders) and 4 (`activeTab`, not `tabs`, for the popup button) are implemented as the spec proposes them. They are the options with the smallest permission and are still open for Habib's confirmation in #89; if he decides otherwise, the code changes before merging.
+
+**What changed:**
+- New `extension/entrypoints/popup/ExcludeCurrentSite.tsx` with tests: "Don't capture <host>" for the active `http(s)` tab, "<host> is excluded." when the list already covers it, nothing on `chrome://` pages or without a tab address. One click excludes the site as the page does (queued items on it deleted, the count shown, the dashboard sentence) and syncs. The tab is read once when the popup opens, and only the host is kept.
+- New `extension/lib/reminders.ts` with tests: `checkReminder` shows the reminder only with active consent and tracking on, and only once per due time (`markReminderShown` decides inside the account lock); `reminderOptions` names only the allowed types; `onReminderClick` opens the privacy page and closes the notice.
+- `entrypoints/background.ts`: the reminder check runs on the sync alarm and at start-up; clicks on the reminder or its button open the privacy page.
+- `wxt.config.ts` and `manifest.test.ts`: permissions are exactly `storage`, `identity`, `alarms`, `activeTab`, `notifications`; still no `tabs` or `scripting` (R-29).
+- BAC-32 `requirement.md` R-21: a note that BAC-48 adds the two permissions; `extension/README.md`: the privacy page, reminders, the merge rule and its accepted gap, the new permissions.
+- Not yet done: the manual checks in real Chrome (plan step 9, validation section 3).
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Code part 2: the privacy page and the scope line (plan step 5, R-7 of step 6)
 
 **Who:** Samuel.

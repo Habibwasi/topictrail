@@ -6,11 +6,13 @@ import { scopeWords } from '../../lib/privacySettings';
 import type { Account, ContentType, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
 import WithdrawWarning from '../../components/WithdrawWarning';
 import AccountBar from './AccountBar';
+import ExcludeCurrentSite from './ExcludeCurrentSite';
 import FailedItems from './FailedItems';
 
 interface Props {
   account: Account;
   trackingPaused: boolean;
+  excludedSites: string[];
   allowedTypes: ContentType[];
   pendingCount: number;
   failedItems: FailedItem[];
@@ -61,7 +63,7 @@ function addTestItem() {
   });
 }
 
-function MainScreen({ account, trackingPaused, allowedTypes, pendingCount, failedItems, syncState }: Props) {
+function MainScreen({ account, trackingPaused, excludedSites, allowedTypes, pendingCount, failedItems, syncState }: Props) {
   // null = main view; a number = warning view showing that many waiting items (BAC-26 R-26)
   const [withdrawCount, setWithdrawCount] = useState<number | null>(null);
 
@@ -101,6 +103,7 @@ function MainScreen({ account, trackingPaused, allowedTypes, pendingCount, faile
       <p>Captures: {scopeWords(allowedTypes)}</p>
       <p aria-live="polite">{syncStatusText(pendingCount, syncState)}</p>
       <FailedItems items={failedItems} />
+      <ExcludeCurrentSite uid={account.uid} excludedSites={excludedSites} />
       <button type="button" onClick={openPrivacySettings}>
         Privacy settings
       </button>{' '}

@@ -1,0 +1,64 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { ConsentManager } from '../../lib/consentManager';
+import { ExtensionStorage } from '../../lib/extensionStorage';
+import { sendToBackground } from '../../lib/messages';
+import { ALICE, capture, signInAs } from '../../test/helpers';
+import App from './App';
+
+vi.mock('../../lib/messages', () => ({ sendToBackground: vi.fn(async () => ({ ok: true })) }));
+
+let query: ReturnType<typeof vi.spyOn>;
+const activeTab = (url: string | undefined) => query.mockResolvedValue([{ url } as never]);
+
+beforeEach(async () => {
+  fakeBrowser.reset();
+  vi.mocked(sendToBackground).mockClear();
+  query = vi.spyOn(browser.tabs, 'query');
+  await signInAs(ALICE);
+  await ConsentManager.requestOptIn(['ARTICLE']);
+});
+afterEach(cleanup);
+
+test('R-10, R-11: one click excludes the tab host, deletes its queued items and says so; no dialog', async () => {
+  activeTab('https://www.bank.com/x');
+  await ExtensionStorage.savePending({ ...capture(1), sourceUrl: 'https://bank.com/a' });
+  await ExtensionStorage.savePending({ ...capture(2), sourceUrl: 'https://other.com/b' });
+  render(<App />);
+  await userEvent.setup().click(await screen.findByRole('button', { name: "Don't capture bank.com" }));
+  expect(
+    await screen.findByText(
+      'bank.com is excluded. Manage sites in Privacy settings. 1 item from bank.com waiting on this device was deleted. Items already in your account stay there. Delete them in the dashboard.',
+    ),
+  ).toBeTruthy();
+  expect((await ExtensionStorage.getSettings()).excludedSites).toContain('bank.com');
+  expect((await ExtensionStorage.loadPending()).map((i) => i.sourceUrl)).toEqual(['https://other.com/b']);
+  expect(sendToBackground).toHaveBeenCalledWith({ type: 'sync-now' });
+});
+
+test('R-10: a covered host shows "<host> is excluded." and no button', async () => {
+  activeTab('https://news.example.com/a');
+  await ExtensionStorage.forAccount(ALICE.uid).excludeSite('example.com');
+  render(<App />);
+  expect(await screen.findByText('news.example.com is excluded.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Don't capture/ })).toBeNull();
+});
+
+test.each([['chrome://newtab'], [undefined]])('R-10: no button for %s', async (url) => {
+  activeTab(url);
+  render(<App />);
+  await screen.findByRole('switch');
+  await new Promise((r) => setTimeout(r, 0));
+  expect(screen.queryByRole('button', { name: /Don't capture/ })).toBeNull();
+});
+
+test('R-10, R-30: the tab is queried once, on mount, and its address is never stored', async () => {
+  activeTab('https://www.bank.com/secret-path?q=1');
+  render(<App />);
+  await screen.findByRole('button', { name: "Don't capture bank.com" });
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(query).toHaveBeenCalledWith({ active: true, currentWindow: true });
+  expect(JSON.stringify(await fakeBrowser.storage.local.get())).not.toContain('secret-path');
+});

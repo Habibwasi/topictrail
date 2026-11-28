@@ -18,8 +18,9 @@ function manifestWith(env: Record<string, string>): Manifest {
   return manifestFn();
 }
 
-test('permissions are exactly storage, identity and alarms', () => {
-  expect(manifestWith({}).permissions).toEqual(['storage', 'identity', 'alarms']);
+// BAC-48 R-29 adds activeTab ("Don't capture <host>") and notifications (reminders).
+test('permissions are exactly storage, identity, alarms, activeTab and notifications', () => {
+  expect(manifestWith({}).permissions).toEqual(['storage', 'identity', 'alarms', 'activeTab', 'notifications']);
 });
 
 test('the only host permission is the API origin', () => {
@@ -30,10 +31,9 @@ test('the only host permission is the API origin', () => {
   expect(apiHostPermission('not a url')).toBeNull();
 });
 
-test('no tabs, activeTab or scripting permission; no content scripts declared in the config', () => {
+test('no tabs or scripting permission; no content scripts declared in the config', () => {
   const m = manifestWith({ WXT_API_BASE_URL: 'https://api.topictrail.eu' });
   expect(m.permissions).not.toContain('tabs');
-  expect(m.permissions).not.toContain('activeTab');
   expect(m.permissions).not.toContain('scripting');
   expect(m.content_scripts).toBeUndefined();
 });

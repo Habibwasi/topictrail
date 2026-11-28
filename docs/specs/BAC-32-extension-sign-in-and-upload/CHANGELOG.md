@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-28 — R-21 note: BAC-48 adds two permissions
+
+**Who:** Samuel.
+
+**Why:** BAC-48 R-29 adds `activeTab` and `notifications` to the manifest, which R-21 lists exactly.
+
+**What changed:** `requirement.md` R-21 gets a note pointing to BAC-48. The requirement itself is unchanged.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — R-14 and R-16 changed by BAC-59
 
 **Who:** Habib.
