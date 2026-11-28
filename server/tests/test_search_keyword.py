@@ -1,0 +1,152 @@
+"""BAC-55 pure keyword functions: terms and BM25 (R-3 to R-6, R-20). No database or network."""
+
+import math
+import uuid
+
+import pytest
+
+from app.search import keyword
+from app.search.keyword import Doc, bm25, make_doc, terms
+
+ID = {n: uuid.UUID(int=n) for n in range(1, 20)}
+
+
+def idf(n: int, df: int) -> float:
+    return math.log(1 + (n - df + 0.5) / (df + 0.5))
+
+
+def part(tf: int, length: int, avg: float, k1: float = 1.2, b: float = 0.75) -> float:
+    return tf * (k1 + 1) / (tf + k1 * (1 - b + b * length / avg))
+
+
+# --- terms (R-3) ---
+
+
+def test_terms_fold_case_and_accents_and_drop_one_letter_words() -> None:
+    assert terms("Café CRÈME, s'il vous plaît!") == ["cafe", "creme", "il", "vous", "plait"]
+
+
+def test_terms_keep_danish_letters_that_do_not_decompose() -> None:
+    # å decomposes to a + ring and loses the ring; æ and ø have no decomposition; ß casefolds.
+    assert terms("Århus og Ærø, Straße") == ["arhus", "og", "ærø", "strasse"]
+
+
+def test_terms_split_on_punctuation_and_keep_single_digits() -> None:
+    assert terms("GPT-4 vs. C++ in 2024") == ["gpt", "4", "vs", "in", "2024"]
+    assert terms("don't e-mail") == ["don", "mail"]
+    assert terms("snake_case") == ["snake", "case"]
+
+
+def test_terms_of_punctuation_only_or_nothing_are_empty() -> None:
+    assert terms("?!") == []
+    assert terms("") == []
+    assert terms(None) == []
+
+
+def test_terms_apply_nfkc() -> None:
+    assert terms("ＬＬＭ") == ["llm"]  # fullwidth letters
+
+
+def test_terms_are_symmetric_for_query_and_item() -> None:
+    title = "Émile's RÉSUMÉ tips"
+    assert terms(title.upper()) == terms(title.lower()) == ["emile", "resume", "tips"]
+
+
+def test_no_stemming_is_a_known_limit() -> None:
+    assert terms("LLMs") == ["llms"]
+    assert "llm" not in terms("LLMs")
+
+
+# --- make_doc (R-4, R-20) ---
+
+
+def test_make_doc_counts_query_terms_only_with_title_weight_two() -> None:
+    doc = make_doc(ID[1], {"rust", "borrow"}, "Rust ownership", "Rust borrow checker and rust")
+    assert doc == Doc(ID[1], {"rust": 2 + 2, "borrow": 1}, 2 * 2 + 5)
+
+
+def test_make_doc_with_missing_description_counts_it_as_empty() -> None:
+    assert make_doc(ID[1], {"rust"}, "Rust", None) == Doc(ID[1], {"rust": 2}, 2)
+
+
+def test_make_doc_keeps_no_text() -> None:
+    doc = make_doc(ID[1], {"rust"}, "Secret title words", "secret description")
+    assert set(vars(doc)) == {"item_id", "counts", "length"}
+    assert doc.counts == {}
+
+
+# --- bm25 (R-4 to R-6) ---
+
+
+def test_bm25_one_term_matches_hand_computed_scores() -> None:
+    docs = [Doc(ID[1], {"rust": 2}, 4), Doc(ID[2], {"rust": 1}, 10), Doc(ID[3], {}, 6)]
+    avg = (4 + 10 + 6) / 3
+    expected_1 = idf(3, 2) * part(2, 4, avg)
+    expected_2 = idf(3, 2) * part(1, 10, avg)
+    ranked = bm25(["rust"], docs)
+    assert [r.item_id for r in ranked] == [ID[1], ID[2]]
+    assert ranked[0].score == pytest.approx(expected_1, abs=1e-6)
+    assert ranked[1].score == pytest.approx(expected_2, abs=1e-6)
+    assert all(r.matched_chunk is None for r in ranked)
+
+
+def test_bm25_two_terms_add_up() -> None:
+    docs = [
+        Doc(ID[1], {"rust": 2, "borrow": 1}, 8),
+        Doc(ID[2], {"borrow": 2}, 4),
+        Doc(ID[3], {}, 12),
+    ]
+    avg = 8.0
+    expected_1 = idf(3, 1) * part(2, 8, avg) + idf(3, 2) * part(1, 8, avg)
+    expected_2 = idf(3, 2) * part(2, 4, avg)
+    ranked = bm25(["rust", "borrow"], docs)
+    scores = {r.item_id: r.score for r in ranked}
+    assert scores[ID[1]] == pytest.approx(expected_1, abs=1e-6)
+    assert scores[ID[2]] == pytest.approx(expected_2, abs=1e-6)
+    assert ID[3] not in scores
+
+
+def test_title_hit_outscores_description_hit_of_equal_length() -> None:
+    q = {"kafka"}
+    in_title = make_doc(ID[1], q, "Kafka streams", "one two three")
+    in_description = make_doc(ID[2], q, "Streams intro", "kafka two three")
+    ranked = bm25(["kafka"], [in_title, in_description])
+    assert [r.item_id for r in ranked] == [ID[1], ID[2]]
+    assert ranked[0].score > ranked[1].score
+
+
+def test_repeated_query_term_counts_once() -> None:
+    docs = [Doc(ID[1], {"llm": 2}, 4), Doc(ID[2], {}, 4)]
+    assert bm25(["llm", "llm"], docs) == bm25(["llm"], docs)
+
+
+def test_statistics_come_from_the_candidate_set() -> None:
+    """R-5: adding unrelated items lowers nothing but changes IDF, so the score moves."""
+    base = [Doc(ID[1], {"llm": 2}, 4), Doc(ID[2], {"llm": 2}, 4)]
+    more = base + [Doc(ID[n], {}, 4) for n in range(3, 9)]
+    assert bm25(["llm"], base)[0].score != bm25(["llm"], more)[0].score
+
+
+def test_equal_scores_order_by_item_id_and_are_rounded() -> None:
+    docs = [Doc(ID[3], {"x1": 1}, 3), Doc(ID[1], {"x1": 1}, 3), Doc(ID[2], {"x1": 1}, 3)]
+    ranked = bm25(["x1"], docs)
+    assert [r.item_id for r in ranked] == [ID[1], ID[2], ID[3]]
+    assert all(r.score == round(r.score, 6) for r in ranked)
+
+
+def test_depth_cuts_the_list() -> None:
+    docs = [Doc(ID[n], {"x1": n}, 5) for n in range(1, 11)]
+    assert len(bm25(["x1"], docs, depth=4)) == 4
+
+
+def test_no_query_terms_or_no_docs_rank_nothing() -> None:
+    assert bm25([], [Doc(ID[1], {"x1": 1}, 1)]) == []
+    assert bm25(["x1"], []) == []
+
+
+def test_all_empty_items_do_not_divide_by_zero() -> None:
+    assert bm25(["x1"], [Doc(ID[1], {}, 0), Doc(ID[2], {}, 0)]) == []
+
+
+def test_parameters_are_the_proposed_defaults() -> None:
+    assert (keyword.K1, keyword.B, keyword.TITLE_WEIGHT) == (1.2, 0.75, 2)

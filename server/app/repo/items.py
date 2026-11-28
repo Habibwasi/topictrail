@@ -1,6 +1,6 @@
 """`content_items`, `engagement_events` and `upload_receipts`."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -224,6 +224,34 @@ def _item_row(row: tuple[Any, ...]) -> ItemRow:
     return ItemRow(row[0], row[1], row[2], bytes(row[3]), bytes(row[4]), description, *row[6:])
 
 
+def filter_clauses(
+    user_id: UUID,
+    *,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+    alias: str = "",
+) -> tuple[list[str], dict[str, Any]]:
+    """BAC-41's filters as WHERE fragments and parameters, shared by listing, semantic and
+    keyword search so they can't drift (BAC-41 R-4, R-5; BAC-56 R-3; BAC-55 R-2).
+
+    `start`/`end` match the first capture (`captured_at`) in `[start, end)`. `alias` is the
+    table alias (`"i."`) when `content_items` is joined.
+    """
+    where = [f"{alias}user_id = %(user)s"]
+    params: dict[str, Any] = {"user": user_id}
+    if start is not None:
+        where.append(f"{alias}captured_at >= %(start)s")
+        params["start"] = start
+    if end is not None:
+        where.append(f"{alias}captured_at < %(end)s")
+        params["end"] = end
+    if content_type is not None:
+        where.append(f"{alias}content_type = %(type)s::content_type")
+        params["type"] = content_type
+    return where, params
+
+
 def list_page(
     conn: psycopg.Connection,
     user_id: UUID,
@@ -239,20 +267,11 @@ def list_page(
     `after` is the last item of the previous page. `start`/`end` match `captured_at` only
     (R-4, Decision 1), the same rule as `delete_by_range`. Without a description (R-7).
     """
-    where = ["user_id = %(user)s"]
-    params: dict[str, Any] = {"user": user_id, "limit": limit}
+    where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+    params["limit"] = limit
     if after is not None:
         where.append("(captured_at, id) < (%(after_at)s, %(after_id)s)")
         params["after_at"], params["after_id"] = after
-    if start is not None:
-        where.append("captured_at >= %(start)s")
-        params["start"] = start
-    if end is not None:
-        where.append("captured_at < %(end)s")
-        params["end"] = end
-    if content_type is not None:
-        where.append("content_type = %(type)s::content_type")
-        params["type"] = content_type
     rows = conn.execute(
         f"SELECT {_columns(False)} FROM content_items WHERE {' AND '.join(where)} "  # noqa: S608
         "ORDER BY captured_at DESC, id DESC LIMIT %(limit)s",
@@ -281,3 +300,56 @@ def find_by_ids(conn: psycopg.Connection, user_id: UUID, ids: list[UUID]) -> dic
         (user_id, ids),
     ).fetchall()
     return {row[0]: _item_row(row) for row in rows}
+
+
+KEYWORD_BATCH = 500  # BAC-55 R-20.3: rows of plaintext held at once
+
+
+def count_for_search(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    *,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+) -> int:
+    """How many of the caller's items pass the filters. Keyword search checks its cap with
+    this before it reads any text (BAC-55 R-20.1)."""
+    where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+    row = conn.execute(
+        f"SELECT count(*) FROM content_items WHERE {' AND '.join(where)}",  # noqa: S608
+        params,
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def texts_for_search(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    *,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+    batch: int = KEYWORD_BATCH,
+) -> Iterator[list[tuple[UUID, bytes, bytes | None]]]:
+    """The encrypted title and description of the caller's filtered items, in batches of
+    `batch` rows ordered by ID (keyset), so only one batch is in memory at a time
+    (BAC-55 R-7, R-20.3). Every item once, embedded or not (R-2)."""
+    after: UUID | None = None
+    while True:
+        where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+        params["limit"] = batch
+        if after is not None:
+            where.append("id > %(after)s")
+            params["after"] = after
+        rows = conn.execute(
+            f"SELECT id, title, description FROM content_items WHERE {' AND '.join(where)} "  # noqa: S608
+            "ORDER BY id LIMIT %(limit)s",
+            params,
+        ).fetchall()
+        if not rows:
+            return
+        yield [(r[0], bytes(r[1]), None if r[2] is None else bytes(r[2])) for r in rows]
+        if len(rows) < batch:
+            return
+        after = rows[-1][0]
