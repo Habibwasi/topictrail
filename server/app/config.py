@@ -100,3 +100,25 @@ def search_candidates() -> int:
     if value <= 0:
         raise ValueError("TOPICTRAIL_SEARCH_CANDIDATES must be a positive integer")
     return value
+
+
+def topic_algorithm() -> str:
+    """`TOPICTRAIL_TOPIC_ALGORITHM`: `bertopic` (default) or `kmeans` (BAC-57 R-7)."""
+    from .topics.version import ALGORITHMS
+
+    value = os.environ.get("TOPICTRAIL_TOPIC_ALGORITHM", "bertopic")
+    if value not in ALGORITHMS:
+        raise ValueError(f"TOPICTRAIL_TOPIC_ALGORITHM must be one of {', '.join(ALGORITHMS)}")
+    return value
+
+
+REGROUP_DELAY = 60.0  # BAC-57 R-13, Decision 6 (proposed)
+
+
+def regroup_delay() -> float:
+    """`TOPICTRAIL_REGROUP_DELAY`: seconds a regroup waits after its first trigger, so a burst
+    of uploads runs one regroup (BAC-57 R-13). Non-negative; default 60."""
+    value = float(os.environ.get("TOPICTRAIL_REGROUP_DELAY", REGROUP_DELAY))
+    if value < 0:
+        raise ValueError("TOPICTRAIL_REGROUP_DELAY must not be negative")
+    return value
