@@ -1,5 +1,17 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-28 — Step 7: V-measure, memory, `MAX_ITEMS` = 5 000
+
+**Who:** Habib.
+
+**Why:** R-27(a) and (b) need the comparison and the memory numbers before the topics are trusted, and `MAX_ITEMS` was only proposed.
+
+**What changed:**
+- New `tests/fixtures/topics_eval/items.json` (152 synthetic items, 8 topics in overlapping pairs, about a third Danish), `scripts/eval_topics.py` and `scripts/measure_topics.py`. Both ran in the `topictrail-api:bac57` image with the real model, 1 CPU and 2 GB.
+- **V-measure on all 8 topics:** BERTopic 0.496, k-means 0.003. k-means chose `k` = 2 and split by language. Subset runs show that language is the strongest signal in e5 vectors of short titles: close pairs (savings/stocks, bread/pasta) split by language under every method. Centring the item vectors on the batch mean helps BERTopic everywhere (0.496 → 0.574) but breaks k-means' silhouette choice on one subset; it is not adopted, because it changes R-4. A one-topic archive is split into 2 or 3 topics. Details in `validation.md` §4.2.
+- **Memory with the model loaded:** 5 000 items peak at 1 595 MB (BERTopic, 51 s) and 1 493 MB (k-means, 70 s), within both R-27 limits. `MAX_ITEMS` goes from 3 000 to 5 000 in `version.py`, R-20, `openapi.yaml` and the README; M7 on Cloud Run can take it back to 3 000. Details in §4.3.
+- Decision 1 (BERTopic in production) stands on these numbers.
+
 ## 2026-11-28 — Export carries topics and `topicIds` (R-24)
 
 **Who:** Habib.

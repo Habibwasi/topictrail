@@ -158,20 +158,46 @@ Findings:
 
 ### 4.2 V-measure on `tests/fixtures/topics_eval/` (R-27a)
 
-| Algorithm | Topics found | Outlier share | Homogeneity | Completeness | V-measure |
+Run 2026-11-28 with `scripts/eval_topics.py` in the `topictrail-api:bac57` image (real `multilingual-e5-small`, 1 CPU, 2 GB, no network). 152 synthetic items, 8 labelled topics in four overlapping pairs (Rust/Go, savings/stocks, bread/pasta, running/cycling), about a third Danish, mostly titles only. Item vector = mean of its chunks, as the job builds it (R-4).
+
+| Algorithm (as built) | Topics found | Outlier share | Homogeneity | Completeness | V-measure |
 |---|---|---|---|---|---|
-| k-means | | 0 | | | |
-| BERTopic | | | | | |
+| k-means, `k` by silhouette | 2 | 0 | 0.002 | 0.006 | **0.003** |
+| BERTopic | 5 | 0.05 | 0.437 | 0.573 | **0.496** |
 
 (Outliers count as one extra cluster for the V-measure, so leaving items out isn't free.)
 
+k-means chose `k` = 2 and split the items by **language**, English against Danish: each half holds all eight topics. Further runs (`centre_experiment2`, kept out of the repo; numbers below) separate the two causes, the choice of `k` and the vectors themselves:
+
+| Subset (n, true k) | BERTopic | BERTopic, centred | k-means silhouette | k-means silhouette, centred | k-means true `k` | k-means true `k`, centred |
+|---|---|---|---|---|---|---|
+| All 8 (152, 8) | 0.496 | 0.574 | 0.003 | 0.003 | 0.411 | 0.489 |
+| 4 distinct: rust, savings, bread, running (76, 4) | 0.561 | 0.641 | 0.624 | 0.004 | 0.436 | 0.594 |
+| Pair rust + go (38, 2) | 0.216 | 0.271 | 0.850 | 0.000 | 0.850 | 0.000 |
+| Pair savings + stocks (38, 2) | 0.002 | 0.016 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Pair bread + pasta (38, 2) | 0.025 | 0.064 | 0.000 | 0.000 | 0.000 | 0.000 |
+| One topic, rust (19, 1) | split into 2 | split into 3 | split into 3 | split into 2 | – | – |
+
+"Centred" subtracts the mean of the batch's item vectors and renormalises. Subtracting BAC-45's fixed e5 centre instead gave BERTopic 0.491 on all 8 (no gain).
+
+Findings:
+1. **Language is the strongest signal** in e5 vectors of short titles. Close topic pairs (savings/stocks, bread/pasta) split by language under every method (V ≈ 0). This is a limit of the vectors, not of either algorithm, and belongs in the report's discussion and in BAC-65.
+2. **BERTopic is the better production method** on the mixed set (0.496 against 0.003), which keeps Decision 1. k-means with silhouette-chosen `k` is unstable: it wins one pair (0.850) and fails the mixed set.
+3. **Centring on the batch mean helps BERTopic** on every subset (0.496 → 0.574 on all 8, 0.561 → 0.641 on 4 distinct) but breaks k-means' silhouette choice on 4 distinct (0.624 → 0.004). Not adopted yet: it changes R-4 and is a decision for the team.
+4. **A one-topic archive is split** into 2 or 3 topics by every method; R-6's minimum of 10 items doesn't prevent that.
+
 ### 4.3 Memory and time (R-27b)
 
-| Items | Laptop: peak RSS / time | Cloud Run 1 CPU / 2 GiB: peak memory / time |
-|---|---|---|
-| 200 | | |
-| 1 000 | | |
-| 5 000 | | |
+Run 2026-11-28 with `scripts/measure_topics.py` in the `topictrail-api:bac57` image on Habib's laptop, `docker run --cpus=1 --memory=2g --memory-swap=2g`. Each size in a fresh process that first loads the e5 model and embeds one text (1 091 MB peak with the model alone), then groups that many synthetic vectors. The times include numba's compilation that the build-time cache doesn't cover (§4.4).
+
+| Items | BERTopic: peak RSS / time | k-means: peak RSS / time | Cloud Run (M7) |
+|---|---|---|---|
+| 200 | 1 436 MB / 11.6 s | 1 206 MB / 5.6 s | *after deploy* |
+| 1 000 | 1 442 MB / 12.6 s | 1 221 MB / 13.4 s | |
+| 3 000 | 1 483 MB / 18.0 s | 1 316 MB / 37.0 s | |
+| 5 000 | 1 595 MB / 51.0 s | 1 493 MB / 70.3 s | |
+
+All sizes stay below about 1.8 GiB with the model loaded and finish within R-20a's 120 s, so by R-27 `MAX_ITEMS` = **5 000** (was *proposed* 3 000 after step 1). M7 repeats the 5 000 run on Cloud Run's CPU; if it misses 120 s there, `MAX_ITEMS` goes back to 3 000.
 
 ### 4.4 Docker image size (R-27c)
 
@@ -190,7 +216,7 @@ The warm-up step in the build took 77 s. In a fresh container of that image (1 C
 - [x] Decisions in `requirement.md` confirmed (2026-11-27; 3 and 7 as proposed)
 - [x] Step 1 outcome recorded, Decision 2 settled (2026-11-27, §4.1)
 - [ ] All automated tests in section 2 written and passing
-- [ ] V-measure, memory and image size recorded in section 4 (§4.2 to §4.4); `MAX_ITEMS` settled
+- [x] V-measure, memory and image size recorded in section 4 (§4.2 to §4.4); `MAX_ITEMS` settled (5 000, laptop; M7 confirms on Cloud Run)
 - [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
 - [ ] Schema diagram, `openapi.yaml` (including nullable `Topic.name`), server README, Dockerfile updated; class diagram checked
 - [x] Export lists topics and `topicIds` (BAC-57 code, on top of PR #69; 2026-11-28)

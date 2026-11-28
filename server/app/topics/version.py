@@ -8,7 +8,7 @@ TOPICS_VERSION = "topics-1"
 
 ALGORITHMS = ("bertopic", "kmeans")
 MIN_ITEMS = 10  # R-6: fewer input items give no topics
-MAX_ITEMS = 3000  # R-20: most recently captured items grouped per run (step 1, 888 MB at 5 000)
+MAX_ITEMS = 5000  # R-20, R-27: 1 595 MB and 51 s with the model on 1 CPU (validation §4.3)
 K_MAX = 20  # R-8: largest k tried by k-means
 SEED = 42  # R-8, R-9, R-15: fixed, so the same input gives the same topics
 MATCH_MIN = 0.5  # R-14: Jaccard overlap at which a new cluster keeps an old topic's ID

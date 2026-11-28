@@ -499,7 +499,7 @@ paths:
         `SearchService.groupByTopic(userId)`. Topics are computed in the background (BAC-57),
         so a list can be stale for a while after new uploads or deletions (`isStale`).
         Topics without items are left out. An archive with fewer than 10 grouped items has no
-        topics. Items that fit no topic, and items beyond the newest 3 000, are in no topic
+        topics. Items that fit no topic, and items beyond the newest 5 000, are in no topic
         (`topicIds: []`); they are still listed by `GET /v1/items`.
       responses:
         '200':
@@ -922,7 +922,7 @@ components:
           type: array
           description: |
             The topics this item belongs to: at most one for now (BAC-57). Empty while the
-            item waits for grouping, fits no topic, or is older than the newest 3 000 items.
+            item waits for grouping, fits no topic, or is older than the newest 5 000 items.
           items: { type: string, format: uuid }
 
     ItemPage:
