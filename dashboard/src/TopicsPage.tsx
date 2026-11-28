@@ -6,6 +6,7 @@ import { ApiError } from './api'
 import type { User } from './firebase'
 import { ItemRow } from './ItemRow'
 import type { SearchResult } from './search'
+import { SummaryPanel } from './SummaryPanel'
 import { listTopics, loadTopicItems, topicsMessage, type Topic } from './topics'
 
 export type TopicsUser = Pick<User, 'uid' | 'getIdToken'>
@@ -114,6 +115,7 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
         <h2>{selected.name ?? UPDATING}</h2>
         <p>{countText(selected.itemCount)}</p>
         {selected.isStale && <p className="notice">This topic is being updated. Its items and summary may change.</p>}
+        <SummaryPanel key={selected.id} user={user} topicId={selected.id} topicStale={selected.isStale} />
         {itemsLoading && <p role="status">Loading the items…</p>}
         {itemsMessage && <p role="alert">{itemsMessage}</p>}
         {!itemsLoading && !itemsMessage && items.length === 0 && <p>No items in this topic.</p>}

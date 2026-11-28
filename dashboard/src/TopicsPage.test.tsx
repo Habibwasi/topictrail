@@ -5,10 +5,13 @@ import { TopicsPage, type TopicsUser } from './TopicsPage'
 
 type Pending = { url: string; method: string; init: RequestInit; resolve: (response: Response) => void }
 
+// Summary requests are answered at once (404: no summary) and are not queued, so the numbered
+// requests below are only the topic list and the items; SummaryPanel.test.tsx covers the summary.
 function stubFetch() {
   const requests: Pending[] = []
-  vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) =>
-    new Promise<Response>((resolve) => requests.push({ url, method: init.method ?? 'GET', init, resolve }))))
+  vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) => url.includes('/summary')
+    ? Promise.resolve(problem(404, 'NOT_FOUND'))
+    : new Promise<Response>((resolve) => requests.push({ url, method: init.method ?? 'GET', init, resolve }))))
   return requests
 }
 
@@ -173,7 +176,7 @@ test('R-6: a 422 on Load more keeps the items, shows "Start again" and hides Loa
 test('R-6: an empty page shows "No items in this topic."; a 422 on the first page shows "Topics aren\'t available yet."', async () => {
   const requests = await showTopics([topic('abc')])
   fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
-  expect(screen.getByRole('status').textContent).toBe('Loading the items…')
+  expect(screen.getByText('Loading the items…')).toBeTruthy()
   await answer(requests, 1, Response.json({ items: [] }))
   expect(screen.getByText('No items in this topic.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
@@ -195,7 +198,7 @@ test('R-16: an items answer for a topic the user left is dropped', async () => {
   await act(async () => requests[1].resolve(Response.json({ items: [item('a1', { title: 'From A' })] })))
   expect(screen.getByText('From B')).toBeTruthy()
   expect(screen.queryByText('From A')).toBeNull()
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.queryByText('Loading the items…')).toBeNull()
 })
 
 test('R-6, R-14: topic-page rows have no Delete button; a javascript: sourceUrl gives no link and a web URL does', async () => {
@@ -206,4 +209,13 @@ test('R-6, R-14: topic-page rows have no Delete button; a javascript: sourceUrl 
   const links = screen.getAllByRole('link', { name: 'Open source' })
   expect(links).toHaveLength(1)
   expect(links[0].getAttribute('rel')).toBe('noopener noreferrer')
+})
+
+test('R-7: an items failure does not hide the summary panel', async () => {
+  const requests = await showTopics([topic('abc')])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
+  await answer(requests, 1, problem(503, 'UNAVAILABLE'))
+  expect(screen.getByRole('alert').textContent).toBe('Topics aren\'t available right now.')
+  expect(await screen.findByText('No summary yet for this topic.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Generate summary' })).toBeTruthy()
 })
