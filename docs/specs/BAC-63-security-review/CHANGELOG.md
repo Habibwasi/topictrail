@@ -1,5 +1,22 @@
 # BAC-63 – Security review: change log
 
+## 2026-11-28 — Review carried out; findings written up
+
+**Who:** Samuel.
+
+**Why:** Plan steps 1 to 8, before the evaluation (BAC-65) puts real browsing history into the deployed system.
+
+**What changed:** New `findings.md` with the threat model over the nine boundaries, the dependency audit, the endpoint table (all routes, PR #69's export included), the extension and dashboard checks, the read-only check of the deployed Google Cloud and Firebase settings, 19 numbered findings with outcomes, the Linear issues still to open, and the 150 to 250 word summary for the report. The commit under review is written at the top of the file.
+
+- **One blocking finding (S-1):** the API's service account holds Firebase Authentication Viewer, which cannot delete Firebase users, so `DELETE /v1/account` would stop at its first step in production. Fix in PR #95 (custom role with only `firebaseauth.users.delete`); the owner still has to run `setup.sh` once and BAC-54's new check M18. No account has been deleted in production yet.
+- **Fixed:** the development-only npm findings, in PR #96 (lock files only).
+- **Accepted** (reasons in the file): the four high `@grpc/grpc-js` findings, which are not in either build (decision 3); no per-user rate limit while only two people use the system (decision 4); and several low items.
+- **To open as Linear issues:** schedule the deletion reconciler, set the identity pepper in production, a per-user limit and a sign-up restriction before anyone else gets access, pin the Python dependencies (open question 1), require TLS on Cloud SQL, tidy project IAM, confirm the budget alert, and the extra requirements for BAC-58.
+- **Not checked:** the budget alert (the billing account belongs to a second account), the OAuth consent screen's status, and the contents of the deployed image.
+- Open question 2 (the log sample): the review read 7 and 30 days, counting matches only; none held captured content.
+
+The review changed no deployed configuration. The audit tools ran outside the repository, and no raw cloud or log output was kept.
+
 ## 2026-11-26 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.
