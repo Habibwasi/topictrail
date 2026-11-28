@@ -56,16 +56,17 @@ export const exportData = (idToken: string) => apiDownload(idToken, '/export', E
 export const getMe = (idToken: string) => apiRequest(idToken, '/me', { guard: isAccount })
 
 /**
- * R-29: `DELETE /v1/account`, decided by the status alone. Only `202` is accepted (whatever the
- * body); a `401` after a fresh token means the account is already marked or deleted, so it counts
- * as deleted too. Any other 2xx (e.g. a misrouted `200`) is thrown as `UNEXPECTED_STATUS`.
+ * R-29: `DELETE /v1/account`, decided by the status. Only `202` is accepted (whatever the body);
+ * a `401` with code `ACCOUNT_DELETED` (BAC-42 R-17) means the account is already marked or
+ * deleted, so it counts as deleted too. Any other `401` is a refused token and is rethrown. Any
+ * other 2xx (e.g. a misrouted `200`) is thrown as `UNEXPECTED_STATUS`.
  */
 export async function deleteAccount(idToken: string): Promise<void> {
   let status: number
   try {
     status = await apiStatus(idToken, '/account', 'DELETE')
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return
+    if (error instanceof ApiError && error.status === 401 && error.code === 'ACCOUNT_DELETED') return
     throw error
   }
   if (status !== 202) throw new ApiError(status, 'UNEXPECTED_STATUS')

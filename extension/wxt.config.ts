@@ -31,7 +31,8 @@ export default defineConfig({
       name: 'TopicTrail',
       description: 'Captures the videos and pages you engaged with, grouped by topic.',
       // BAC-32 R-21 (replaces BAC-26 R-21): storage, sign-in, timers. No tabs, no content scripts.
-      permissions: ['storage', 'identity', 'alarms'],
+      // BAC-48 R-29: activeTab for "Don't capture <host>", notifications for the reminders.
+      permissions: ['storage', 'identity', 'alarms', 'activeTab', 'notifications'],
       // Only the TopicTrail API. Google's sign-in endpoints allow cross-origin calls.
       ...(apiPermission ? { host_permissions: [apiPermission] } : {}),
       // A fixed key keeps the extension ID, and so the OAuth redirect URI, stable.

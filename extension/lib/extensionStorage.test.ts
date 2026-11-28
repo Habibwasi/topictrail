@@ -3,6 +3,8 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { ALICE, BOB, capture, signInAs } from '../test/helpers';
 import { ExtensionStorage, NotSignedInError } from './extensionStorage';
 import { CONSENT_VERSION } from './consentVersion';
+import { decideCapture } from './captureRules';
+import type { UserSettings } from './types';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -245,4 +247,302 @@ test('a stale writer cannot recreate data of an account that is no longer active
   await expect(alice.updateSyncState({ failures: 1 })).rejects.toThrow(NotSignedInError);
   expect(await alice.getConsent()).toBeNull();
   expect(await ExtensionStorage.waitingCountFor(ALICE.uid)).toBe(0);
+});
+
+// ---- Privacy settings (BAC-48 R-11 to R-14, R-18 to R-21, R-31) ----
+
+const at = (url: string, n = 0) => ({ ...capture(n), sourceUrl: url });
+const alice = () => ExtensionStorage.forAccount(ALICE.uid);
+const serverSettings = (over: Partial<UserSettings> = {}): UserSettings => ({
+  engagementThreshold: 0.1,
+  continuationTimeSec: 5,
+  excludedSites: [],
+  trackingPaused: true,
+  archiveGeneration: 0,
+  ...over,
+});
+const urls = async () => (await ExtensionStorage.loadPending()).map((i) => i.sourceUrl);
+
+test('R-11: excluding a site deletes its queued and failed items, only those, and bumps the epoch', async () => {
+  await ExtensionStorage.savePending(at('https://bank.com/a', 1));
+  await ExtensionStorage.savePending(at('https://login.bank.com/b', 2));
+  await ExtensionStorage.savePending(at('https://other.com/c', 3));
+  await ExtensionStorage.savePending(at('https://notbank.com/d', 4));
+  await ExtensionStorage.savePending(at('https://bank.com.evil.test/e', 5));
+  const failed = await ExtensionStorage.savePending(at('https://bank.com/f', 6));
+  const failedOther = await ExtensionStorage.savePending(at('https://other.com/g', 7));
+  await alice().moveToFailed([failed.clientItemId, failedOther.clientItemId]);
+  const epoch = await alice().getEpoch();
+
+  expect(await alice().excludeSite('bank.com')).toBe(3);
+
+  expect(await urls()).toEqual(['https://other.com/c', 'https://notbank.com/d', 'https://bank.com.evil.test/e']);
+  expect((await ExtensionStorage.loadFailed()).map((f) => f.item.sourceUrl)).toEqual(['https://other.com/g']);
+  expect(await alice().getEpoch()).toBe(epoch + 1);
+  expect((await alice().getSettings()).excludedSites).toEqual(['bank.com']);
+  expect((await alice().getSyncState()).siteChanges).toEqual([{ op: 'add', host: 'bank.com' }]);
+});
+
+test('R-11: the purge touches only the excluded site, not items refused for other reasons', async () => {
+  await ExtensionStorage.savePending(at('https://other.com/login', 1));
+  await ExtensionStorage.savePending(at('https://bank.com/a', 2));
+  expect(await alice().excludeSite('bank.com')).toBe(1);
+  expect(await urls()).toEqual(['https://other.com/login']);
+});
+
+test("R-31: excluding a site for one account never touches another account's data", async () => {
+  await signInAs(BOB);
+  await ExtensionStorage.savePending(at('https://bank.com/bob', 1));
+  await signInAs(ALICE);
+  await ExtensionStorage.savePending(at('https://bank.com/alice', 2));
+  await alice().excludeSite('bank.com');
+  expect(await urls()).toEqual([]);
+  await signInAs(BOB);
+  expect(await urls()).toEqual(['https://bank.com/bob']);
+  expect((await ExtensionStorage.getSettings()).excludedSites).toEqual([]);
+  expect((await ExtensionStorage.getSyncState()).siteChanges).toEqual([]);
+});
+
+test('R-11: after excludeSite an old-epoch save is refused and a fresh one sees the list', async () => {
+  const epoch = await alice().getEpoch();
+  await alice().excludeSite('bank.com');
+  const build = vi.fn(() => at('https://bank.com/x'));
+  expect(await alice().savePendingIf(epoch, build)).toBeNull();
+  expect(build).not.toHaveBeenCalled();
+  let seen: string[] = [];
+  await alice().savePendingIf(await alice().getEpoch(), ({ settings }) => {
+    seen = settings.excludedSites;
+    return null;
+  });
+  expect(seen).toEqual(['bank.com']);
+});
+
+test('excludeSite refuses a value that is not a bare host and changes nothing', async () => {
+  const epoch = await alice().getEpoch();
+  await expect(alice().excludeSite('user@bank.com')).rejects.toThrow();
+  await expect(alice().includeSite('')).rejects.toThrow();
+  expect(await alice().getEpoch()).toBe(epoch);
+  expect((await alice().getSyncState()).siteChanges).toEqual([]);
+});
+
+test('R-14: includeSite deletes nothing, bumps the epoch and records a remove', async () => {
+  await alice().applyServerSettings(serverSettings({ excludedSites: ['mail.google.com', 'bank.com'] }));
+  await ExtensionStorage.savePending(at('https://other.com/a', 1));
+  const epoch = await alice().getEpoch();
+  await alice().includeSite('bank.com');
+  expect((await alice().getSettings()).excludedSites).toEqual(['mail.google.com']);
+  expect(await urls()).toEqual(['https://other.com/a']);
+  expect(await alice().getEpoch()).toBe(epoch + 1);
+  expect((await alice().getSyncState()).siteChanges).toEqual([{ op: 'remove', host: 'bank.com' }]);
+});
+
+test('R-20: an offline change survives a settings fetch', async () => {
+  await alice().excludeSite('bank.com');
+  await alice().includeSite('mail.google.com');
+  const s = await alice().applyServerSettings(serverSettings({ excludedSites: ['mail.google.com', 'x.com'] }));
+  expect(s.excludedSites).toEqual(['x.com', 'bank.com']);
+  expect((await alice().getSyncState()).siteChanges).toHaveLength(2);
+});
+
+test('R-13: an exclusion from the server deletes the matching queue, the failed list and bumps the epoch', async () => {
+  await ExtensionStorage.savePending(at('https://x.com/a', 1));
+  const f = await ExtensionStorage.savePending(at('https://www.x.com/b', 2));
+  await ExtensionStorage.savePending(at('https://other.com/c', 3));
+  await alice().moveToFailed([f.clientItemId]);
+  const epoch = await alice().getEpoch();
+  await alice().applyServerSettings(serverSettings({ excludedSites: ['x.com'] }));
+  expect(await urls()).toEqual(['https://other.com/c']);
+  expect(await ExtensionStorage.loadFailed()).toEqual([]);
+  expect(await alice().getEpoch()).toBe(epoch + 1);
+});
+
+test('R-18, R-20: a saved rule is kept over the server values until it is pushed', async () => {
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  expect((await alice().getSyncState()).ruleDirty).toBe(true);
+  let s = await alice().applyServerSettings(serverSettings({ engagementThreshold: 0.2, continuationTimeSec: 9 }));
+  expect([s.engagementThreshold, s.continuationTimeSec]).toEqual([0.5, 30]);
+  await alice().markRulePushed({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  expect((await alice().getSyncState()).ruleDirty).toBe(false);
+  s = await alice().applyServerSettings(serverSettings({ engagementThreshold: 0.2, continuationTimeSec: 9 }));
+  expect([s.engagementThreshold, s.continuationTimeSec]).toEqual([0.2, 9]);
+});
+
+test('markRulePushed keeps the flag when the rule changed again while it was sent', async () => {
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  await alice().saveRule({ engagementThreshold: 0.6, continuationTimeSec: 30 });
+  await alice().markRulePushed({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  expect((await alice().getSyncState()).ruleDirty).toBe(true);
+});
+
+test.each([
+  [0.05, 30],
+  [1.05, 30],
+  [0.5, 4],
+  [0.5, 121],
+  [0.5, 10.5],
+  [Number.NaN, 30],
+])('saveRule(%s, %s) is outside the allowed range: refused, nothing stored', async (threshold, seconds) => {
+  await expect(alice().saveRule({ engagementThreshold: threshold, continuationTimeSec: seconds })).rejects.toThrow(RangeError);
+  expect((await alice().getSyncState()).ruleDirty).toBe(false);
+  expect((await alice().getSettings()).engagementThreshold).toBe(0.1);
+});
+
+test('R-19: markSitesPushed clears exactly the changes that were sent', async () => {
+  await alice().excludeSite('a.com');
+  await alice().excludeSite('b.com');
+  const sent = (await alice().getSyncState()).siteChanges;
+  await alice().excludeSite('c.com'); // made while the request was on its way
+  await alice().markSitesPushed(sent);
+  expect((await alice().getSyncState()).siteChanges).toEqual([{ op: 'add', host: 'c.com' }]);
+});
+
+test('R-21: refused changes stay in effect, are not sent again, and a new change for the host clears the refusal', async () => {
+  await alice().excludeSite('bank.com');
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  const sentSites = (await alice().getSyncState()).siteChanges;
+  await alice().rejectSiteChanges(sentSites);
+  await alice().rejectRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  let state = await alice().getSyncState();
+  expect(state.siteChanges).toEqual([]);
+  expect(state.rejectedSiteChanges).toEqual([{ op: 'add', host: 'bank.com' }]);
+  expect([state.ruleDirty, state.ruleRejected]).toEqual([true, true]);
+  // A fetch neither drops the exclusion nor the rule.
+  const s = await alice().applyServerSettings(serverSettings());
+  expect(s.excludedSites).toEqual(['bank.com']);
+  expect(s.engagementThreshold).toBe(0.5);
+  // Saving the rule again, or changing the host, asks for a new push.
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 31 });
+  await alice().includeSite('bank.com');
+  state = await alice().getSyncState();
+  expect(state.ruleRejected).toBe(false);
+  expect(state.rejectedSiteChanges).toEqual([]);
+  expect(state.siteChanges).toEqual([{ op: 'remove', host: 'bank.com' }]);
+  expect((await alice().getSettings()).excludedSites).toEqual([]);
+});
+
+test('R-31: withdrawing consent keeps unsaved exclusions and the unsaved rule, and they still apply', async () => {
+  await ExtensionStorage.giveConsent({
+    record: { consentVersion: CONSENT_VERSION, allowedTypes: ['VIDEO'], givenAt: new Date().toISOString(), revokedAt: null },
+    synced: true,
+  });
+  await alice().excludeSite('bank.com');
+  await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  await ExtensionStorage.withdrawConsent();
+  let state = await alice().getSyncState();
+  expect(state.siteChanges).toEqual([{ op: 'add', host: 'bank.com' }]);
+  expect(state.ruleDirty).toBe(true);
+  expect((await alice().getSettings()).excludedSites).toEqual(['bank.com']);
+
+  const consent = (await alice().getConsent())!;
+  await alice().setConsent({ ...consent, record: { ...consent.record, revokedAt: null }, synced: true });
+  expect(await alice().withdrawnElsewhere((await alice().getConsent())!)).toBe(true);
+  state = await alice().getSyncState();
+  expect(state.siteChanges).toEqual([{ op: 'add', host: 'bank.com' }]);
+  expect(state.ruleDirty).toBe(true);
+});
+
+test('R-3, R-31: a writer for account A after a switch to B throws and changes neither account', async () => {
+  const a = alice();
+  await signInAs(BOB);
+  await ExtensionStorage.savePending(at('https://bank.com/bob', 1));
+  await expect(a.excludeSite('bank.com')).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.includeSite('bank.com')).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 })).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.applyServerSettings(serverSettings({ excludedSites: ['bank.com'] }))).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.markSitesPushed([])).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.markRulePushed({ engagementThreshold: 0.5, continuationTimeSec: 30 })).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.dropExcluded()).rejects.toBeInstanceOf(NotSignedInError);
+  await expect(a.setReminderInterval(1)).rejects.toBeInstanceOf(NotSignedInError);
+  expect(await urls()).toEqual(['https://bank.com/bob']);
+  expect((await ExtensionStorage.getSettings()).excludedSites).toEqual([]);
+  expect(await a.getSyncState()).toMatchObject({ siteChanges: [], ruleDirty: false });
+  expect(await a.getSettings()).toMatchObject({ excludedSites: [] });
+});
+
+test('R-12: dropExcluded deletes queued items the current list refuses and returns the rest', async () => {
+  await ExtensionStorage.savePending(at('https://bank.com/a', 1));
+  await ExtensionStorage.savePending(at('https://other.com/b', 2));
+  await ExtensionStorage.updateSettings({ excludedSites: ['bank.com'] }); // list changed without the purge
+  const rest = await alice().dropExcluded();
+  expect(rest.map((i) => i.sourceUrl)).toEqual(['https://other.com/b']);
+  expect(await urls()).toEqual(['https://other.com/b']);
+});
+
+test('R-5: pausing works with no network: paused at once, epoch raised, capture refused', async () => {
+  const spy = vi.spyOn(globalThis, 'fetch');
+  await ExtensionStorage.giveConsent({
+    record: { consentVersion: CONSENT_VERSION, allowedTypes: ['VIDEO'], givenAt: new Date().toISOString(), revokedAt: null },
+    synced: true,
+  });
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  expect((await decideCapture('https://www.youtube.com/watch?v=abcdefghijk', 'VIDEO')).allowed).toBe(true);
+  const epoch = await alice().getEpoch();
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
+  expect(await alice().getEpoch()).toBe(epoch + 1);
+  expect(await decideCapture('https://www.youtube.com/watch?v=abcdefghijk', 'VIDEO')).toEqual({ allowed: false, reason: 'TRACKING_PAUSED' });
+  expect(spy).not.toHaveBeenCalled();
+});
+
+test('R-31: deleteAccountData removes the reminder key; watchActive fires on a reminder change', async () => {
+  await alice().setReminderInterval(30);
+  expect(await alice().getReminder()).toMatchObject({ intervalDays: 30 });
+  const cb = vi.fn();
+  const stop = ExtensionStorage.watchActive(cb);
+  await new Promise((r) => setTimeout(r, 0));
+  cb.mockClear();
+  await alice().setReminderInterval(1);
+  await vi.waitFor(() => expect(cb).toHaveBeenCalled());
+  stop();
+  await ExtensionStorage.setActiveAccount(null);
+  await ExtensionStorage.deleteAccountData(ALICE.uid);
+  await signInAs(ALICE);
+  expect(await alice().getReminder()).toEqual({ intervalDays: 7, nextDueAt: null });
+});
+
+const DAY_MS = 86_400_000;
+
+test('R-24, R-26: resuming sets the next reminder, pausing clears it, an interval change restarts the count', async () => {
+  expect(await alice().getReminder()).toEqual({ intervalDays: 7, nextDueAt: null });
+  await ExtensionStorage.updateSettings({ trackingPaused: false }, 1000);
+  expect(await alice().getReminder()).toEqual({ intervalDays: 7, nextDueAt: 1000 + 7 * DAY_MS });
+  await ExtensionStorage.updateSettings({ trackingPaused: false }, 5000); // already on: not reset
+  expect((await alice().getReminder()).nextDueAt).toBe(1000 + 7 * DAY_MS);
+  await alice().setReminderInterval(1, 2 * DAY_MS);
+  expect(await alice().getReminder()).toEqual({ intervalDays: 1, nextDueAt: 3 * DAY_MS });
+  await ExtensionStorage.updateSettings({ trackingPaused: true });
+  expect((await alice().getReminder()).nextDueAt).toBeNull();
+  await alice().setReminderInterval(30, 9 * DAY_MS); // paused: stays off
+  expect((await alice().getReminder()).nextDueAt).toBeNull();
+});
+
+test('R-25: markReminderShown succeeds once per due time and moves the next one an interval on', async () => {
+  await ExtensionStorage.updateSettings({ trackingPaused: false }, 0);
+  expect(await alice().markReminderShown(6 * DAY_MS)).toBe(false); // not due yet
+  expect(await alice().markReminderShown(21 * DAY_MS)).toBe(true); // three periods missed: one notice
+  expect(await alice().markReminderShown(21 * DAY_MS)).toBe(false);
+  expect((await alice().getReminder()).nextDueAt).toBe(28 * DAY_MS);
+});
+
+test('R-24: tracking already on with no reminder stored (an update) starts the count at the first check', async () => {
+  await ExtensionStorage.updateSettings({ trackingPaused: false }, 0);
+  await fakeBrowser.storage.local.remove(`acct:${ALICE.uid}:reminder`); // as an older version, with no reminder stored
+  expect(await alice().getReminder()).toEqual({ intervalDays: 7, nextDueAt: null });
+  expect(await alice().markReminderShown(DAY_MS)).toBe(false);
+  expect((await alice().getReminder()).nextDueAt).toBe(8 * DAY_MS);
+  expect(await alice().markReminderShown(8 * DAY_MS)).toBe(true);
+});
+
+test('R-24: changing the interval while tracking is on always sets a due time', async () => {
+  await ExtensionStorage.updateSettings({ trackingPaused: false }, 0);
+  await fakeBrowser.storage.local.remove(`acct:${ALICE.uid}:reminder`); // as an older version, with no reminder stored
+  await alice().setReminderInterval(1, 2 * DAY_MS);
+  expect(await alice().getReminder()).toEqual({ intervalDays: 1, nextDueAt: 3 * DAY_MS });
+});
+
+test('a server-side pause or resume also starts and stops the reminder', async () => {
+  await alice().applyServerSettings(serverSettings({ trackingPaused: false }));
+  expect((await alice().getReminder()).nextDueAt).not.toBeNull();
+  await alice().applyServerSettings(serverSettings({ trackingPaused: true }));
+  expect((await alice().getReminder()).nextDueAt).toBeNull();
 });

@@ -10,6 +10,26 @@
 
 **Backup:** Git history.
 
+## 2026-11-28 — Topics view: review fixes (BAC-61)
+
+**Who:** Habib.
+
+**Why:** Review of PR #103. Until BAC-58 is deployed, `POST …/summary` answers `404`, so Generate failed with the generic text on every topic and came back. Item titles on the topic page had the same heading level as the summary's source list.
+
+**What changed:** `SummaryPanel.tsx`: a `404` on Generate shows "Summaries aren't available yet." and hides the button (`SUMMARIES_NOT_AVAILABLE_MESSAGE` in `summary.ts`); a comment typo fixed. `TopicsPage.tsx`: an "Items in this topic" `h3`, item titles `h4` (`ItemRow` accepts `'h4'`). One new test, two heading tests updated (227 tests).
+
+**Backup:** Git history.
+
+## 2026-11-28 — Topics view and topic summary (BAC-61)
+
+**Who:** Samuel.
+
+**Why:** BAC-61: browse by topic and read a short machine-written summary with links to its sources, the topic half of the BAC-34 demo (FR-4, FR-7 to FR-9).
+
+**What changed:** A Topics button and view in `App.tsx`; `TopicsPage.tsx` (list and topic page with items and Load more), `SummaryPanel.tsx` (notice, written time, sections, sources, Expand, Generate and Refresh), `topics.ts` and `summary.ts` (requests, shape checks, messages, polling every 3 s for up to 5 minutes), `ItemRow.tsx` (the library and search row extracted, now also used on the topic page; its link gains `noopener`), an optional `cache` option on `apiRequest` (`no-store` for topic items and summaries), `noRawHtml.test.ts`. Topic names, item titles and summary text stay in React state. Runs on mocked `fetch` until BAC-57 and BAC-58 merge. See `docs/specs/BAC-61-topics-view/`.
+
+**Backup:** Git history.
+
 ## 2026-11-25 — Search (BAC-60)
 
 **Who:** Samuel; review fixes by Habib.
