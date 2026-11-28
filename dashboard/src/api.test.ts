@@ -44,6 +44,12 @@ test('401 UNAUTHENTICATED asks the user to sign in again', async () => {
   expect(messageFor(error)).toBe('Your session has expired. Sign in again.')
 })
 
+test('401 ACCOUNT_DELETED maps like UNAUTHENTICATED (BAC-42 R-17)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => problem(401, { type: 'about:blank', title: 'x', status: 401, code: 'ACCOUNT_DELETED' })))
+  const error = await failureOf(apiRequest('tok', '/settings', { guard: isObject }))
+  expect(messageFor(error)).toBe('Your session has expired. Sign in again.')
+})
+
 test('a 422 problem keeps only status and code; title, detail and errors never reach the message', async () => {
   const marker = 'SECRET-MARKER'
   vi.stubGlobal('fetch', vi.fn(async () => problem(422, {

@@ -1,5 +1,15 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-28 — R-13: `ACCOUNT_DELETED` for a deleted account
+
+**Who:** Samuel.
+
+**Why:** BAC-42 R-17 (PR #99 and #100) gives every `account_gone()` refusal the code `ACCOUNT_DELETED`. PR #69 merged at the same time with two tests that still expected `UNAUTHENTICATED`, so `main`'s server tests failed.
+
+**What changed:** `requirement.md` R-13 lists `401 ACCOUNT_DELETED`. `server/tests/test_export_pg.py`: an account deleted before the snapshot and a key destroyed before it is opened now expect `ACCOUNT_DELETED`. No server code changed.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Code: fourth review of PR #69 (one item builder, account rules, tests)
 
 **Who:** Habib.

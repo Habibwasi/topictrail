@@ -86,6 +86,13 @@ What must never happen:
 - **R-15** The Firebase Admin calls live in one small module behind an interface that `delete_account` receives as a parameter, so tests can use a fake. Logs contain only step names and user IDs: never an email, a token or captured content.
 - **R-16** Lint, type-check, tests and build pass (the `server/` CI job).
 
+### Telling a deleted account from a bad token (added 2026-11-28)
+
+Found in the review of PR #82: every `401` here has the code `UNAUTHENTICATED`, so a client can't tell "this account is deleted" from "this token was rejected". The dashboard (BAC-59 R-29) needs the difference so it never says an account was deleted when it wasn't.
+
+- **R-17** A `401` that is caused by the account being gone carries the problem code `ACCOUNT_DELETED` (title "This account has been deleted"). That is: (i) every `account_gone()` refusal: a marked account on any route except `DELETE /v1/account` (R-1, R-4, R-7), a tombstoned identity (R-9) and a row deleted during the request (R-10); (ii) a token whose Firebase account no longer exists, i.e. `verify_id_token(check_revoked=True)` raises `UserNotFoundError` (R-5 step (a) done, R-13). Every other `401` keeps `UNAUTHENTICATED`: a missing, malformed, expired or revoked token, a disabled Firebase user, an unverified email, and an email that belongs to another account. The status stays `401` in every case, so clients that only look at the status behave as before. Case (ii) also covers a Firebase account deleted outside TopicTrail (e.g. in the Firebase console): no token can reach that `users` row again, so "deleted" is the right answer for the client, but its rows stay until someone deletes them; cleaning those up is out of scope.
+- **R-18** `openapi.yaml` lists `ACCOUNT_DELETED` in the `Problem` codes and says which routes can return it (`GET /v1/me`, `DELETE /v1/account` and every other `/v1` route that needs a user). The extension needs no change: it doesn't know the code and falls back on the status (`kindFromStatus`, 401 → `UNAUTHENTICATED`).
+
 ## 6. Decisions (agreed 2026-11-15)
 
 Habib agreed all five proposals on 2026-11-15; the alternatives are kept for the record.
