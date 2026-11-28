@@ -36,6 +36,13 @@ def list_topics(
 ) -> list[TopicView]:
     rows = topics.list_topics(conn, user_id)
     cipher = open_cipher() if any(row.name is not None for row in rows) else None
+    return open_topics(cipher, rows, "listTopics")
+
+
+def open_topics(
+    cipher: UserCipher | None, rows: list[topics.TopicRow], operation: str
+) -> list[TopicView]:
+    """Decrypt the names; also used by the export (R-24). Logs only the topic ID on failure."""
     found = []
     for row in rows:
         name = None
@@ -43,7 +50,7 @@ def list_topics(
             try:
                 name = cipher.decrypt_str(row.name, table=TABLE, row_id=row.id, field="name")
             except DecryptionError:
-                log.error("outcome=decrypt_failed operation=listTopics topic=%s", row.id)
+                log.error("outcome=decrypt_failed operation=%s topic=%s", operation, row.id)
                 raise ApiError(500, "INTERNAL") from None
         found.append(TopicView(row.id, name, row.item_count, row.is_stale, row.updated_at))
     return found

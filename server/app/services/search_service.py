@@ -27,20 +27,15 @@ from ..repo import chunks, items, topics
 from ..repo.items import ItemRow
 from ..search import hamming, snippet
 from ..search.rank import MatchedChunk, RankedItem, ScoredChunk, best_per_item, cosine
+from .item_crypto import PlainItem, open_item
 
 log = logging.getLogger("topictrail.search")
 
-TABLE = "content_items"
 CipherFactory = Callable[[], UserCipher]
 
 
-@dataclass(frozen=True)
-class BrowsedItem:
-    row: ItemRow
-    source_url: str
-    title: str
-    description: str | None
-    topic_ids: tuple[UUID, ...] = ()  # BAC-57 R-23
+# An item with its fields decrypted: the same type the export builds its items from.
+BrowsedItem = PlainItem
 
 
 def list_items(
@@ -95,21 +90,14 @@ def get_item(
 def _open(
     cipher: UserCipher, row: ItemRow, operation: str, topic_ids: Sequence[UUID] = ()
 ) -> BrowsedItem:
-    def plain(value: bytes | None, field: str) -> str | None:
-        return cipher.decrypt_str(value, table=TABLE, row_id=row.id, field=field)
-
+    # The same decryption as the export (BAC-44 R-15), so the field binding lives in one place.
     try:
-        return BrowsedItem(
-            row,
-            plain(row.source_url, "source_url"),  # type: ignore[arg-type]
-            plain(row.title, "title"),  # type: ignore[arg-type]
-            plain(row.description, "description"),
-            tuple(topic_ids),
-        )
+        plain = open_item(cipher, row, topic_ids)
     except DecryptionError:
         # Decision 4: fail loudly. The item ID is ours, not captured content (R-14).
         log.error("outcome=decrypt_failed operation=%s item=%s", operation, row.id)
         raise ApiError(500, "INTERNAL") from None
+    return plain
 
 
 # --- Search (BAC-56) ---

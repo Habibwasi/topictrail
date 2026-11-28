@@ -193,6 +193,6 @@ The warm-up step in the build took 77 s. In a fresh container of that image (1 C
 - [ ] V-measure, memory and image size recorded in section 4 (§4.2 to §4.4); `MAX_ITEMS` settled
 - [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
 - [ ] Schema diagram, `openapi.yaml` (including nullable `Topic.name`), server README, Dockerfile updated; class diagram checked
-- [ ] Export lists topics and `topicIds` (BAC-57 code, on top of PR #69)
+- [x] Export lists topics and `topicIds` (BAC-57 code, on top of PR #69; 2026-11-28)
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

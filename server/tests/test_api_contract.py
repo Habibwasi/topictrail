@@ -60,6 +60,7 @@ def test_export_accepts_stored_events_with_ids() -> None:
         "events": [{**EVENT, "id": EVENT_ID}],
     }
     export = {
+        "formatVersion": 1,
         "exportedAt": now,
         "user": {"id": EVENT_ID, "email": "test@example.com", "createdAt": now},
         "settings": {
@@ -76,6 +77,20 @@ def test_export_accepts_stored_events_with_ids() -> None:
         "summaries": [],
     }
     validator("Export").validate(export)
+    validator("Export").validate({**export, "items": [{**item, "description": None}]})
+    for version in (None, 2):
+        changed = {k: v for k, v in export.items() if k != "formatVersion"}
+        if version is not None:
+            changed["formatVersion"] = version
+        assert not validator("Export").is_valid(changed)
+
+
+def test_export_operation_lists_its_responses_and_download_headers() -> None:
+    """BAC-44 R-10, R-13."""
+    operation = API["paths"]["/v1/export"]["get"]
+    assert operation["operationId"] == "exportData"
+    assert set(operation["responses"]) == {"200", "401", "429", "500", "503"}
+    assert {"Content-Disposition", "Cache-Control"} <= set(operation["responses"]["200"]["headers"])
 
 
 @pytest.mark.parametrize(("title", "ok"), [("   ", False), ("\t\n", False), (" Rust ", True)])

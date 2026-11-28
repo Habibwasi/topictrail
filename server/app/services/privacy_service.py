@@ -1,8 +1,9 @@
 """`PrivacyService.updateSettings`, `SyncService.getSettings`/`saveConsent`,
-`ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21), `PrivacyService.deleteItems` (BAC-43)
-and `PrivacyService.deleteAccount` (BAC-42)."""
+`ConsentManager.revoke` (BAC-33 R-4 to R-10, R-21), `PrivacyService.deleteItems`
+(BAC-43), `PrivacyService.deleteAccount` (BAC-42) and `PrivacyService.exportData` (BAC-44)."""
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,14 +11,27 @@ from uuid import UUID
 
 import psycopg
 
+from ..api import export_json
 from ..api.schemas import ConsentInput, DeleteItemsRequest, UserSettingsUpdate
-from ..crypto import KeyEncryptionKeys, UnknownKeyError, destroy_user_key
+from ..crypto import (
+    DecryptionError,
+    KeyDestroyedError,
+    KeyEncryptionKeys,
+    UnknownKeyError,
+    UserCipher,
+    destroy_user_key,
+)
 from ..firebase_accounts import FirebaseAccounts
 from ..problems import ApiError
 from ..repo import consent, deleted_identities, items, topics, users
 from ..repo.consent import ConsentRow
+from ..repo.items import EventRow
 from ..repo.users import SettingsRow
 from . import derived
+from .item_crypto import PlainItem, open_item
+from .topic_service import TopicView, open_topics
+
+log = logging.getLogger("topictrail.privacy")
 
 
 def get_settings(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
@@ -120,7 +134,79 @@ def _delete(
     return DeleteResult(len(deleted), settings.archive_generation)
 
 
-log = logging.getLogger("topictrail.privacy")
+@dataclass(frozen=True)
+class ExportResult:
+    body: bytes
+    filename: str
+    item_count: int
+    event_count: int
+
+
+def export_data(
+    conn: psycopg.Connection, user_id: UUID, open_cipher: Callable[[], UserCipher]
+) -> ExportResult:
+    """`PrivacyService.exportData(userId)` (BAC-44 R-2, R-8, R-9, R-14).
+
+    Reads everything in one read-only snapshot without the settings lock, so it writes
+    nothing and never blocks an upload or delete (Decision 4). The whole document is built
+    before anything is sent: a row that fails to decrypt is a clean `500` (R-11).
+
+    The key is opened inside the snapshot, right after the reads, so a deletion that starts
+    while the file is built can't destroy it before it is unwrapped, and the export finishes
+    (requirement.md, open question 1). A deletion that destroys it before then (during the
+    reads, or before the snapshot) gets the same `401` as any request on a deleted account.
+    """
+    started = time.perf_counter()
+    cipher: UserCipher | None = None
+    with conn.transaction():
+        # Must be the transaction's first statement; applies to this transaction only.
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        exported_at = conn.execute("SELECT now()").fetchone()[0]  # type: ignore[index]
+        profile = users.get_profile(conn, user_id)
+        settings = users.get_settings(conn, user_id)
+        consents = consent.all_records(conn, user_id)
+        rows = items.all_items(conn, user_id)
+        events = items.all_events(conn, user_id)
+        topic_rows = topics.list_topics(conn, user_id)  # BAC-57 R-24
+        topic_of_item = topics.topics_of_items(conn, user_id)
+        if rows:  # no items, no key opened (R-9); topics exist only with items
+            try:
+                cipher = open_cipher()
+            except KeyDestroyedError:
+                raise users.account_gone() from None
+
+    events_by_item: dict[UUID, list[EventRow]] = {}
+    for event in events:
+        events_by_item.setdefault(event.content_item_id, []).append(event)
+
+    plain: list[PlainItem] = []
+    topic_views: list[TopicView] = []
+    if cipher is not None:
+        for row in rows:
+            in_topic = [topic_of_item[row.id]] if row.id in topic_of_item else []
+            try:
+                plain.append(open_item(cipher, row, in_topic))
+            except DecryptionError:
+                # Only the item ID: never a URL, title or description (R-14).
+                log.error("outcome=decrypt_failed operation=exportData item=%s", row.id)
+                raise ApiError(500, "INTERNAL") from None
+        topic_views = open_topics(cipher, topic_rows, "exportData")
+        del cipher
+
+    event_count = sum(len(events_by_item.get(item.id, [])) for item in plain)
+    body = export_json.encode(
+        export_json.export_document(
+            exported_at, profile, settings, consents, plain, events_by_item, topic_views
+        )
+    )
+    log.info(
+        "outcome=exported items=%d events=%d bytes=%d ms=%d",
+        len(plain),
+        event_count,
+        len(body),
+        round((time.perf_counter() - started) * 1000),
+    )
+    return ExportResult(body, export_json.filename(exported_at), len(plain), event_count)
 
 
 def delete_account(

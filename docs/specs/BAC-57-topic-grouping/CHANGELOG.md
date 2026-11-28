@@ -1,5 +1,17 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-28 — Export carries topics and `topicIds` (R-24)
+
+**Who:** Habib.
+
+**Why:** PR #69 (BAC-44 export) merged into `main` the same day, so R-24 could be done in this PR as planned.
+
+**What changed:**
+- Merged `main` into `habib/bac-57-topics-code`. `main` had moved the item JSON into `json_shapes.content_item_json` and the decryption into `item_crypto.open_item` / `PlainItem`, shared by browse and the export. `topic_ids` is now a field of `PlainItem` and `topicIds` is written by `content_item_json`, so browse, search and the export can't drift apart. The `Topic` JSON moved into `json_shapes.topic_json`, used by `GET /v1/topics` and the export.
+- `privacy_service.export_data` reads the topics and memberships in the same read-only snapshot as the items and decrypts the names with the same cipher (only the topic ID is logged on failure). `formatVersion` stays 1.
+- Tests: `test_topics_api.py` checks the export against the `Export` schema, with each grouped item's `topicIds` and an empty list for an item in no topic. BAC-44's `test_export_json.py` asserted the export had no `topicIds` ("until BAC-57"); it now expects `[]` for its items, which are in no topic.
+- Full suite on the merged branch: 656 passed, 11 skipped (2 Windows-only tests in `test_crypto_kek.py` deselected).
+
 ## 2026-11-28 — M8: image size and numba warm-up
 
 **Who:** Habib.

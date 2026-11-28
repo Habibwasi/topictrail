@@ -20,7 +20,7 @@ from ..problems import validation_error
 from ..repo.users import UserRow
 from ..services import search_service, topic_service
 from ..services.search_service import BrowsedItem, EmbedderLoader, SearchHit
-from .routes import rfc3339
+from .json_shapes import content_item_json, topic_json
 from .schemas import ContentType
 
 router = APIRouter(prefix="/v1")
@@ -59,24 +59,9 @@ def _utc_in_bounds(value: datetime | None, name: str) -> datetime | None:
 
 
 def item_json(item: BrowsedItem, *, with_description: bool) -> dict[str, Any]:
-    """`ContentItem` (R-7, R-9, R-12), with `topicIds` (BAC-57 R-23)."""
-    row = item.row
-    body: dict[str, Any] = {
-        "id": str(row.id),
-        "platform": row.platform,
-        "platformItemId": row.platform_item_id,
-        "sourceUrl": item.source_url,
-        "title": item.title,
-        "contentType": row.content_type,
-        # `real` column: round off float4 noise (0.1 is read back as 0.10000000149).
-        "engagementScore": round(row.engagement_score, 6),
-        "capturedAt": rfc3339(row.captured_at),
-        "lastCapturedAt": rfc3339(row.last_captured_at),
-        "topicIds": [str(topic_id) for topic_id in item.topic_ids],
-    }
-    if with_description:
-        body["description"] = item.description
-    return body
+    """`ContentItem` (R-7, R-9, R-12), built by the same function as the export's items,
+    with `topicIds` (BAC-57 R-23)."""
+    return content_item_json(item, with_description=with_description)
 
 
 def hit_json(hit: SearchHit) -> dict[str, Any]:
@@ -158,19 +143,7 @@ def list_topics(user: User, conn: Conn, kek: Kek) -> dict[str, Any]:
     """`SearchService.groupByTopic(userId)` (BAC-57 R-22): largest first, no empty topics;
     `name` is null for a topic that lost a member and isn't rebuilt yet (R-21b)."""
     found = topic_service.list_topics(conn, user.id, lambda: open_cipher(kek, user))
-    return {
-        "topics": [
-            {
-                "id": str(t.id),
-                "name": t.name,
-                "itemCount": t.item_count,
-                "isStale": t.is_stale,
-                "hasSummary": False,  # until BAC-58
-                "updatedAt": rfc3339(t.updated_at),
-            }
-            for t in found
-        ]
-    }
+    return {"topics": [topic_json(t) for t in found]}
 
 
 @router.get("/items/{itemId}", operation_id="getItem")

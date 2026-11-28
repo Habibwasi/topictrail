@@ -184,3 +184,20 @@ def test_operation_matches_the_contract(path):
 
     assert API["paths"][path]["get"]["operationId"] == "listTopics"
     assert app.openapi()["paths"][path]["get"]["operationId"] == "listTopics"
+
+
+def test_the_export_lists_topics_and_item_topic_ids(api):
+    """R-24: topics as `Topic` objects, items with `topicIds`, `formatVersion` still 1."""
+    items = seed(api, "alice")
+    regroup(api)
+    (loose,) = upload(api, "alice", ["never embedded"])
+    response = api.get("/v1/export", headers=auth("alice"))
+    assert response.status_code == 200, response.text
+    export = response.json()
+    schema("Export").validate(export)
+    assert export["formatVersion"] == 1
+    assert sorted(t["id"] for t in export["topics"]) == sorted(t["id"] for t in get_topics(api))
+    assert all(t["name"] for t in export["topics"])
+    by_id = {i["id"]: i for i in export["items"]}
+    assert all(len(by_id[str(i)]["topicIds"]) == 1 for i, _ in items)
+    assert by_id[str(loose)]["topicIds"] == []

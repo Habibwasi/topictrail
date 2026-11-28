@@ -22,6 +22,40 @@ _EVENT_FIELDS = (
 
 
 @dataclass(frozen=True)
+class ItemRow:
+    """A stored item as read back: `source_url`, `title` and `description` still encrypted.
+
+    Leaves out `url_hash` and `client_item_id`, which are never shown (BAC-44 R-6).
+    """
+
+    id: UUID
+    platform: str
+    platform_item_id: str | None
+    source_url: bytes
+    title: bytes
+    description: bytes | None
+    content_type: str
+    engagement_score: float
+    captured_at: datetime
+    last_captured_at: datetime
+
+
+@dataclass(frozen=True)
+class EventRow:
+    id: UUID
+    content_item_id: UUID
+    occurred_at: datetime
+    metric: str
+    observed_value: float
+    threshold_value: float
+    rule_version: str
+    watched_seconds: float | None
+    video_duration_seconds: float | None
+    active_dwell_seconds: float | None
+    scroll_depth_ratio: float | None
+
+
+@dataclass(frozen=True)
 class NewItem:
     id: UUID
     client_item_id: UUID
@@ -192,23 +226,45 @@ def delete_all(conn: psycopg.Connection, user_id: UUID) -> list[UUID]:
     return [row[0] for row in rows]
 
 
+def all_items(conn: psycopg.Connection, user_id: UUID) -> list[ItemRow]:
+    """Every item of the user, oldest first capture first (BAC-44 R-2)."""
+    rows = conn.execute(
+        "SELECT id, platform::text, platform_item_id, source_url, title, description, "
+        "content_type::text, engagement_score, captured_at, last_captured_at "
+        "FROM content_items WHERE user_id = %s ORDER BY captured_at, id",
+        (user_id,),
+    ).fetchall()
+    return [
+        ItemRow(
+            row[0],
+            row[1],
+            row[2],
+            bytes(row[3]),
+            bytes(row[4]),
+            None if row[5] is None else bytes(row[5]),
+            row[6],
+            float(row[7]),
+            row[8],
+            row[9],
+        )
+        for row in rows
+    ]
+
+
+def all_events(conn: psycopg.Connection, user_id: UUID) -> list[EventRow]:
+    """Every engagement event of the user in one query, grouped by item, oldest first
+    within an item (BAC-44 R-4)."""
+    rows = conn.execute(
+        "SELECT id, content_item_id, occurred_at, metric::text, observed_value, threshold_value, "
+        "rule_version, watched_seconds, video_duration_seconds, active_dwell_seconds, "
+        "scroll_depth_ratio FROM engagement_events "
+        "WHERE user_id = %s ORDER BY content_item_id, occurred_at, id",
+        (user_id,),
+    ).fetchall()
+    return [EventRow(*row) for row in rows]
+
+
 # --- Browsing (BAC-41) ---
-
-
-@dataclass(frozen=True)
-class ItemRow:
-    """One stored item; `source_url`, `title` and `description` are still encrypted."""
-
-    id: UUID
-    platform: str
-    platform_item_id: str | None
-    source_url: bytes
-    title: bytes
-    description: bytes | None
-    content_type: str
-    engagement_score: float
-    captured_at: datetime
-    last_captured_at: datetime
 
 
 def _columns(with_description: bool) -> str:
