@@ -197,7 +197,7 @@ def ranked_keys(
             limit=TOP,
             candidates=candidates,
         )
-    return [corpus.key_of[hit.item.row.id] for hit in hits]
+    return [corpus.key_of[hit.item.id] for hit in hits]
 
 
 def evaluate(
