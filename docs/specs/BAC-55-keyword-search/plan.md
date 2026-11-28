@@ -42,7 +42,7 @@ Samuel reviews the spec PR, especially Decisions 1 and 5 and R-10 to R-12 (they 
 ### Step 2 – Repository read, test first against PostgreSQL (1.5 h) — R-2, R-13, R-20
 - `items.count_for_search(conn, user_id, *, start, end, content_type) -> int`: `SELECT count(*) FROM content_items WHERE user_id = %s` plus the same filter conditions.
 - `items.texts_for_search(conn, user_id, *, start, end, content_type, batch=500)` yields batches of `(id, title, description)` (keyset on `id`, so one batch is in memory at a time): `SELECT id, title, description FROM content_items WHERE user_id = %s` plus BAC-41's `captured_at` and `content_type` conditions. `list_page` builds its WHERE clauses inline today, so this step extracts them into one helper (`_filters(user_id, start, end, content_type) -> (clauses, params)`) that `list_page`, `count_for_search` and `texts_for_search` all call, so the filters can't drift; BAC-41's existing tests must stay green.
-- The count and the batch reads are separate statements, not one snapshot. An item added between them can slip past the cap, and one deleted between them is dropped later by `_hits` (it skips ids with no row). Harmless, and not worth a transaction.
+- The count and the batch reads are separate statements, not one snapshot. The reads stop at the cap, so an item added between them is left out of that one ranking instead of going past it, and one deleted between them is dropped later by `_hits` (it skips ids with no row). Harmless, and not worth a transaction.
 - Tests: two users with identical titles; filters exclude before ranking and before the count; items without chunks are included; batches cover every item once.
 
 ### Step 3 – `keyword_rank`, HYBRID, mode table (2 h) — R-7 to R-12, R-20

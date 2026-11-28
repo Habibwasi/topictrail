@@ -9,7 +9,7 @@
 **What changed:**
 - `requirement.md` R-16 and R-20.4: `HYBRID` is measured up to 5 000 items, with the reason. `plan.md`: the cap is 2 000 and the `HYBRID` bench sizes are the ones run. `validation.md`: the cap rows match the tests, and the API test heading names `test_search_keyword_pg.py`.
 - `app/search/keyword.py`: `_marks()` is a fixed table of every combining mark, built once from Unicode data, instead of a per-character cache. `_fold` returns the same text.
-- `keyword_rank` stops decrypting at `KEYWORD_MAX_CANDIDATES`, even if items arrived after the count.
+- `keyword_rank` stops decrypting at `KEYWORD_MAX_CANDIDATES`, even if items arrived after the count. R-20.5 and the plan say so.
 - Tests: `test_the_cap_is_inclusive_and_its_422_is_not_logged`, `test_items_stored_after_the_count_are_not_read_past_the_cap`.
 
 ## 2026-11-28 — Code (plan steps 1–7) and measurements
