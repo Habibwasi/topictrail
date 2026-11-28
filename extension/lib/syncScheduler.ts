@@ -111,3 +111,26 @@ export function createSyncScheduler(deps: SchedulerDeps) {
 }
 
 export type SyncScheduler = ReturnType<typeof createSyncScheduler>;
+
+/**
+ * Whether the active account's queue grew since the last look (R-19). The first look after a
+ * service-worker start has nothing to compare with, so every queued item counts as new: the
+ * capture that woke the worker must still trigger a sync.
+ */
+export function queueGrew(seen: { uid: string; count: number } | null, uid: string, count: number): boolean {
+  return count > (seen?.uid === uid ? seen.count : 0);
+}
+
+interface Alarms {
+  get(name: string): Promise<unknown>;
+  create(name: string, info: { periodInMinutes: number }): Promise<void>;
+}
+
+/**
+ * Creates the periodic sync alarm only when it is missing (R-19). Creating it again on every
+ * service-worker start would move the next run 5 minutes ahead each time, so a worker woken
+ * more often than that (every capture and page check wakes it) would never sync.
+ */
+export async function ensurePeriodicAlarm(alarms: Alarms, name: string, minutes: number): Promise<void> {
+  if (!(await alarms.get(name))) await alarms.create(name, { periodInMinutes: minutes });
+}

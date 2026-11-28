@@ -200,9 +200,9 @@ test('buildVideoItem leaves out a missing description', () => {
 });
 
 // BAC-49: the BAC-7 web rule, one source with the probe.
-describe('web-dwell-scroll-v1 (BAC-49 R-7, R-12)', () => {
+describe('web-dwell-scroll-v2 (BAC-49 R-7, R-12)', () => {
   test('constants come from the probe rule', () => {
-    expect(WEB_DWELL_SCROLL_RULE).toEqual({ version: 'web-dwell-scroll-v1', minimumDwellSeconds: 30, minimumScrollDepth: 0.25 });
+    expect(WEB_DWELL_SCROLL_RULE).toEqual({ version: 'web-dwell-scroll-v2', minimumDwellSeconds: 30, minimumScrollDepth: 0.25 });
     expect(WEB_DWELL_SCROLL_RULE.version).toBe(PROVISIONAL_RULE.version);
     expect(WEB_DWELL_SCROLL_RULE.minimumDwellSeconds).toBe(PROVISIONAL_RULE.minimumDwellSeconds);
     expect(WEB_DWELL_SCROLL_RULE.minimumScrollDepth).toBe(PROVISIONAL_RULE.minimumScrollDepth);
@@ -239,7 +239,7 @@ describe('web-dwell-scroll-v1 (BAC-49 R-7, R-12)', () => {
           metric: 'DWELL',
           observedValue: 42,
           thresholdValue: 30,
-          ruleVersion: 'web-dwell-scroll-v1',
+          ruleVersion: 'web-dwell-scroll-v2',
           activeDwellSeconds: 42,
         },
         {
@@ -247,7 +247,7 @@ describe('web-dwell-scroll-v1 (BAC-49 R-7, R-12)', () => {
           metric: 'SCROLL_DEPTH',
           observedValue: 0.5,
           thresholdValue: 0.25,
-          ruleVersion: 'web-dwell-scroll-v1',
+          ruleVersion: 'web-dwell-scroll-v2',
           scrollDepthRatio: 0.5,
         },
       ],

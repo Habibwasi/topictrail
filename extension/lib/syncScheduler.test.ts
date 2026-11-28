@@ -5,7 +5,7 @@ import { BASE_URL, createMockApi, type MockApi } from '../test/mockApi';
 import { ConsentManager } from './consentManager';
 import { ExtensionStorage } from './extensionStorage';
 import { createSyncClient } from './syncClient';
-import { backoffMs, createSyncScheduler, ITEM_DELAY_MS, type SchedulerDeps } from './syncScheduler';
+import { backoffMs, createSyncScheduler, ensurePeriodicAlarm, ITEM_DELAY_MS, queueGrew, type SchedulerDeps } from './syncScheduler';
 
 const MIN = 60_000;
 let api: MockApi;
@@ -143,4 +143,22 @@ test('several new items within 10 s give one sync', async () => {
   vi.useRealTimers();
   await vi.waitFor(async () => expect(await ExtensionStorage.loadPending()).toEqual([]));
   expect(uploads()).toBe(1);
+});
+
+test('queueGrew: the first look after a worker start counts queued items as new (R-19)', () => {
+  expect(queueGrew(null, 'alice', 1)).toBe(true);
+  expect(queueGrew(null, 'alice', 0)).toBe(false);
+  expect(queueGrew({ uid: 'alice', count: 1 }, 'alice', 1)).toBe(false);
+  expect(queueGrew({ uid: 'alice', count: 1 }, 'alice', 2)).toBe(true);
+  expect(queueGrew({ uid: 'bob', count: 3 }, 'alice', 1)).toBe(true);
+});
+
+test('ensurePeriodicAlarm keeps an existing alarm instead of pushing it back (R-19)', async () => {
+  await fakeBrowser.alarms.create('topictrail-sync', { when: 123_000, periodInMinutes: 5 });
+  await ensurePeriodicAlarm(fakeBrowser.alarms, 'topictrail-sync', 5);
+  expect((await fakeBrowser.alarms.get('topictrail-sync'))?.scheduledTime).toBe(123_000);
+
+  await fakeBrowser.alarms.clear('topictrail-sync');
+  await ensurePeriodicAlarm(fakeBrowser.alarms, 'topictrail-sync', 5);
+  expect((await fakeBrowser.alarms.get('topictrail-sync'))?.periodInMinutes).toBe(5);
 });
