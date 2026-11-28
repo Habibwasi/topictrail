@@ -130,4 +130,33 @@ Local Docker stack (server, Postgres) plus `npm run dev`, signed in with a test 
 
 ## 4. Results
 
-Filled in by the code PR.
+Run 2026-11-28 on branch `samuel/bac-61-topics-view` (steps 1 to 6), in `dashboard/`: `npm run lint`, `npm run compile`, `npm test` and `npm run build` all pass. 224 tests in 13 files: 140 existed before this issue, 84 are new. Re-run the same day after the review fixes (Habib, PR #103: `404` on Generate, items heading): all four pass, 227 tests in 13 files.
+
+### Automated rows
+
+| Section of §2 | Test file | New tests | Result |
+|---|---|---|---|
+| `topics.test.ts` | `src/topics.test.ts` | 5 | pass |
+| `summary.test.ts` | `src/summary.test.ts` | 20 | pass |
+| `TopicsPage.test.tsx` | `src/TopicsPage.test.tsx` | 18 | pass |
+| `SummaryPanel.test.tsx` | `src/SummaryPanel.test.tsx` | 33 | pass |
+| `App.test.tsx` (added cases) | `src/App.test.tsx` | 5 | pass; the 40 existing cases pass unchanged after `ItemRow` was extracted (R-18, step 1) |
+| Source check | `src/noRawHtml.test.ts` | 1 | pass |
+| `ItemRow` (not a row in §2) | `src/ItemRow.test.tsx` | 2 | pass: `rel="noopener noreferrer"`, Delete only with `onDelete`, `http`/`https` links only |
+
+Every test name starts with the requirement it proves (for example `R-12 (b): …`), so a row of §2 is found by its R-number. A few §2 rows are folded into one test or shaped differently:
+
+- `SummaryPanel.test.tsx` "An Expand answer that arrives after a Refresh succeeded is dropped": the buttons disable each other, so a late Expand answer cannot meet a newer summary through the page. The test covers the check that does exist: an expand answer whose `generatedAt` differs from the shown summary's is not shown, and the short text and its "Written" time stay. Expanded text is tagged with the answer's `generatedAt` (the same value as the summary asked about in every normal case).
+- `TopicsPage.test.tsx` "Answer for an older request …": the older request is made with `StrictMode` (two loads, the first answer dropped), plus an account switch and a page left before the answer.
+- `App.test.tsx` R-15: one test opens a topic, expands, gets a `429` on Generate, starts a generation and signs out, checking the URL, `history`, both storage areas, cookies and every `console.*` spy after each step, and checks `cache: 'no-store'` on every topic-items, summary, request and expand call. Library and search calls are checked in `summary.test.ts`.
+- R-18, "no change under `dependencies`": `git diff origin/main -- dashboard/package.json dashboard/package-lock.json` is empty.
+- R-19: this pull request changes `dashboard/README.md` (Topics section), `dashboard/CHANGELOG.md` and the top-level `CHANGELOG.md`.
+
+### Manual checks
+
+| Check | Result |
+|---|---|
+| M1 to M4 | not run yet: needs BAC-57 and BAC-58 code |
+| M5 to M13 | not run yet: needs BAC-57 and BAC-58 code |
+
+The manual checks need the running stack: BAC-57's `GET /v1/topics` and `topicId` filter (M1 to M4), BAC-58's summary endpoints with its fake summarizer (M5 to M9), and an allow-listed account. They are run before the end-of-sprint demo (BAC-34), after both merge.
