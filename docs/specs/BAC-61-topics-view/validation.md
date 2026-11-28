@@ -37,6 +37,12 @@ npm run build
 | Polling: `stop()` while a GET is pending drops its answer (no callback), and clears the pending timer (`vi.getTimerCount()` is 0) | R-12 (d) |
 | Polling never has two GETs in flight: with a GET that resolves after 2× the interval, the second GET starts only after the first resolved | R-12 |
 | Polling asks for a fresh token each time (`getToken` called per GET) | R-12 |
+| A GET that never resolves: at `timeoutMs` the deadline timer calls `onTimeout` once, stops, and a late resolution afterwards calls nothing | R-12 (b) |
+| `getToken` rejecting, and a GET that throws a plain `Error` (not `ApiError`), call `onError` once and stop | R-12 (c) |
+| `stop()` clears both the poll timer and the deadline timer (`vi.getTimerCount()` is 0) | R-12 (d) |
+| `guard` rejects `sourceTimestampSec` of `-1`, `NaN` and `"5"`; accepts `0`, `195`, `null`, absent | R-9 |
+| `formatTimestamp(195)` → "3:15", `formatTimestamp(3723)` → "1:02:03" | R-9 |
+| `apiRequest` with `cache: 'no-store'` passes it to `fetch`; `loadTopicItems`, `getSummary`, `requestSummary`, `expandSummary` use it; `searchItems` and `loadItems` don't | R-15 |
 
 ### `src/TopicsPage.test.tsx`
 
@@ -57,7 +63,7 @@ npm run build
 | `404` → "No summary yet for this topic." and a "Generate summary" button; `200` → overview, section headings and bodies, button reads "Refresh summary" | R-7, R-11 |
 | Summary text, headings and source titles with `<img src=x onerror=…>` and `<b>` render as literal text | R-8, R-14 |
 | Notice text, "Written …" from `generatedAt` (and "Written at an unknown time" for `"nope"`), stale notice when `Summary.isStale` or the topic is stale | R-10 |
-| Sources: a link per source with `rel="noopener noreferrer"` and `target="_blank"` and the `href` equal to the API's `sourceUrl`; `javascript:` and `data:` URLs → plain title, no link; timestamp 195 → "at 3:15" text and an unchanged `href` | R-9 |
+| Sources: a link per source with `rel="noopener noreferrer"` and `target="_blank"` and the `href` equal to the API's `sourceUrl`; `javascript:` and `data:` URLs → plain title, no link; timestamp 195 → "at 3:15" text and an unchanged `href`; 3723 → "at 1:02:03"; the list is headed "Sources for this summary" | R-9 |
 | With `sourceIds`: each section lists only its sources, unknown ids ignored; without: no per-section list and one "Sources for this summary" list | R-9 |
 | A response with empty `sources` is not shown (guard failure text), no overview on screen | R-9 |
 | Expand sends one `POST …/expand` per click, shows the returned sections; "Show short version" shows the short text with no request; the expanded text is gone after Refresh succeeds and after unmount and remount for another topic | R-8 |
@@ -69,7 +75,15 @@ npm run build
 | Unmount while polling (render, start, `cleanup()`): no request after unmount, no state-update warning, `vi.getTimerCount()` is 0 | R-12 (d), R-16 |
 | Switching topic while polling (rerender with another `topicId` key): polling for the first topic stops; its late answer is dropped | R-12 (d), R-16 |
 | `404` during polling continues; the summary shows when it appears | R-12 |
-| `POST` `403 SUMMARIES_DISABLED` → "Summaries are not switched on for this account." and no Generate or Expand button; no poll started | R-13 |
+| Unmount, topic change (rerender with another key) and account change, each while the `POST` is still pending: after the `POST` resolves with `202`, no `GET` is sent, no timer is left and no state is set | R-11, R-16 |
+| A GET that never resolves: after 5 minutes (fake timers) the "taking longer" text shows and Generate is enabled again | R-12 (b) |
+| `getToken` rejecting during polling → the generic text, Generate enabled | R-12 (c) |
+| While an Expand is in flight, Generate is disabled; while Generate runs, Expand is disabled; the Expand button reads "Expanding…" in flight | R-8, R-11 |
+| An Expand answer that arrives after a Refresh succeeded (its `generatedAt` differs) is dropped: the new summary and its "Written" date stay | R-8 |
+| `403` on `POST …/expand` with a summary shown: the summary and Generate stay, Expand is gone, the "not switched on" text shows; `403` on `POST …/summary`: Generate gone, Expand stays | R-13 |
+| `403` on the summary `GET`: with nothing shown → the text, Generate hidden; with a summary shown during polling → polling stops, summary kept, the text shows | R-13 |
+| Every dropped answer (older request, left topic, account switch): no button stays disabled and no "Loading…", "Generating…" or "Expanding…" text remains | R-16 |
+| `POST` `403 SUMMARIES_DISABLED` → "Summaries are not switched on for this account." and no Generate button (Expand, if a summary is shown, stays); no poll started | R-13 |
 | `POST` `429` → the rate-limit text, no poll started | R-13 |
 
 ### `src/App.test.tsx` (added cases)
@@ -80,14 +94,18 @@ npm run build
 | A direct account switch while on a topic page returns to the library and shows nothing from the first account | R-4, R-15, R-16 |
 | With a marker topic name and summary text: `location.href`, `location.search`, `location.hash`, `history.state`, `localStorage`, `sessionStorage`, `document.cookie` and every `console.*` spy contain no marker after opening a topic, generating, an error and sign-out; `history.pushState` and `replaceState` never called | R-15 |
 | Heading levels: `h1`, topic `h2`, summary section `h3`; loading and generating use `role="status"`, errors `role="alert"` | R-17 |
+| Row buttons have the accessible name "Open topic <name>"; the topic list, items list and summary region carry `aria-busy` while loading and not after | R-17 |
+| Topic-page item titles are `h3` | R-17 |
+| With a marker item title added to the marker set, the R-15 check also covers it; `fetch` spies show `cache: 'no-store'` on the topic-items, summary and expand calls | R-15 |
 | Existing library, search, privacy and delete cases pass unchanged after `ItemRow` is extracted | R-18 (step 1) |
 
 ### Source check
 
 | Test | Requirement |
 |---|---|
-| A test reads every `dashboard/src/**/*.tsx` and fails if one contains `dangerouslySetInnerHTML` | R-14 |
-| `package.json` runtime dependencies are unchanged (checked in review of the code PR; `git diff main -- dashboard/package.json`) | R-18 |
+| `noRawHtml.test.ts` globs `dashboard/src/**/*.{ts,tsx}` with `?raw` and fails if any file other than itself contains `dangerouslySetInnerHTML` or `innerHTML` | R-14 |
+| `git diff main -- dashboard/package.json` shows no change under `dependencies` (a review step of the code PR; the CI commands in §1 are the rest of R-18) | R-18 |
+| The code PR touches `dashboard/README.md` (a Topics section), `dashboard/CHANGELOG.md` and the top-level `CHANGELOG.md` with a BAC-61 entry; checked in review of the code PR with `git diff --stat main` | R-19 |
 
 ## 3. Manual checks
 
@@ -104,7 +122,7 @@ Local Docker stack (server, Postgres) plus `npm run dev`, signed in with a test 
 | M7 Expand shows the longer text (one `POST …/expand`), Show short version restores the short text with no request; Refresh replaces the summary and collapses it | R-8, R-12 |
 | M8 Make the fake endpoint slow (longer than 5 minutes) or stop the worker: after 5 minutes the "taking longer" text shows and polling stops (Network is quiet); leaving the topic mid-poll also stops it | R-12 |
 | M9 Delete an item of the topic in the Library, return to Topics: the topic shows "Being updated" or a new count, its summary is gone ("No summary yet") or shown stale, never text of the deleted item | R-5, R-7, R-10 |
-| M10 Use an account not on the allow-list: Generate answers with the "not switched on" message and the buttons disappear | R-13 |
+| M10 Use an account not on the allow-list: Generate answers with the "not switched on" message and the Generate button disappears | R-13 |
 | M11 Stop the API: Topics shows the network message; a summary already shown stays when Generate fails | R-3, R-13 |
 | M12 Keyboard and screen reader (VoiceOver): rows, Expand, Generate reachable; the generating and error texts are announced | R-17 |
 | M13 Deployed dashboard against Cloud Run: M1, M3 and M6 again | R-2, R-6, R-9 |

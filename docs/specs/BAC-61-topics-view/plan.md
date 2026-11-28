@@ -1,7 +1,7 @@
 # BAC-61 – Dashboard topics view and topic summary: plan
 
 Requirements: `requirement.md` (R-1 … R-19). Proof: `validation.md`.
-Estimate: 8 h. Spec branch `samuel/bac-61-topics-view-spec` from `main`; code branch `samuel/bac-61-topics-view` from `main`. Steps 1 to 4 need nothing from BAC-57 or BAC-58 (they run on mocked `fetch`); the manual checks need BAC-57 code (M1 to M4) and BAC-58 code (M5 to M9).
+Estimate: 8.5 h. Spec branch `samuel/bac-61-topics-view-spec` from `main`; code branch `samuel/bac-61-topics-view` from `main`. Steps 1 to 4 need nothing from BAC-57 or BAC-58 (they run on mocked `fetch`); the manual checks need BAC-57 code (M1 to M4) and BAC-58 code (M5 to M9).
 Each step ends with `npm run lint && npm run compile && npm test` green in `dashboard/`. No router, state library or UI kit.
 
 ## 1. Target layout
@@ -23,8 +23,9 @@ dashboard/src/
   App.tsx              View gains 'topics'; Topics button; renders <TopicsPage key={user.uid} />;
                        library and search rows use <ItemRow>
   App.test.tsx         + Topics button and account switch cases
-  api.ts               messageFor unchanged; summary and topics messages live in a small
-                       helper next to the callers (step 2)
+  api.ts               apiRequest gets an optional `cache` option (R-15); messageFor unchanged;
+                       summary and topics messages live in a small helper next to the callers (step 2)
+  noRawHtml.test.ts    new: no dangerouslySetInnerHTML or innerHTML in dashboard/src (R-14)
   index.css            topic row, badge, notice and source list styles
 dashboard/README.md    Topics section
 dashboard/CHANGELOG.md entry
@@ -32,13 +33,14 @@ dashboard/CHANGELOG.md entry
 
 ## 2. Steps
 
-1. **`ItemRow.tsx` (0.5 h).** Move the `<li>` body from `App.tsx` (title element, `matchedChunk.snippet`, platform and date line, the `Open source` link, the `Delete` button) into `ItemRow({ item, titleLevel, onDelete?, deleteDisabled? })`. `titleLevel` is `'h2' | 'h3'` (the `ItemTitle` logic in `App.tsx`). The Delete button renders only when `onDelete` is given. Move `isWebUrl` into it (exported, used by `SummaryPanel` too) and give the link `rel="noopener noreferrer"` (it has `noreferrer` today). No behaviour change: `App.test.tsx` and the search tests pass unchanged (R-14, Decision 9).
-2. **`topics.ts` and `summary.ts` (2 h).**
+1. **`ItemRow.tsx` (0.5 h).** Move the `<li>` body from `App.tsx` (title element, `matchedChunk.snippet`, platform and date line, the `Open source` link, the `Delete` button) into `ItemRow({ item, titleLevel, onDelete?, deleteDisabled? })`. `titleLevel` is `'h2' | 'h3'` (the `ItemTitle` logic in `App.tsx`). The Delete button renders only when `onDelete` is given. Move `isWebUrl` into it (exported, used by `SummaryPanel` too) and give the link `rel="noopener noreferrer"` (it has `noreferrer` today; this is the one deliberate change, it only adds `noopener`, and the existing tests don't assert `rel`). Otherwise no behaviour change: `App.test.tsx` and the search tests pass unchanged (R-14, Decision 9). Library and search rows pass `titleLevel` as `App.tsx` does today; topic-page rows pass `'h3'` (topic name is `h2`, R-17).
+2. **`api.ts`, `topics.ts` and `summary.ts` (2.5 h).**
+   - `apiRequest` gets an optional `cache?: RequestCache` option passed to `fetch`; default unchanged. `loadTopicItems`, `getSummary`, `requestSummary` and `expandSummary` pass `cache: 'no-store'` (R-15, Decision 11). Test: the `fetch` call's init has `cache: 'no-store'` for these four, and none for library and search calls.
    - `listTopics` → `apiRequest(token, '/topics', { guard: isTopicList })`; the guard checks each field of R-2, with `name` string or `null`.
    - `loadTopicItems` builds `new URLSearchParams({ topicId, limit: '25' })` plus `cursor`, calls `apiRequest(token, `/items?${params}`, { guard: isSearchPage })` (R-6).
-   - `getSummary`, `requestSummary` (`POST`, no guard: `202` has no body), `expandSummary` (`POST`, guard) with paths built with `encodeURIComponent(topicId)`. `isSummary` checks R-9: strings, `sections[]` with string `heading` and `body` and optional string-array `sourceIds`, non-empty `sources[]` with the `SourceLink` fields, string `generatedAt`, boolean `isStale`; extra fields ignored.
+   - `getSummary`, `requestSummary` (`POST`, no guard: `202` has no body), `expandSummary` (`POST`, guard) with paths built with `encodeURIComponent(topicId)`. `formatTimestamp(sec)` (m:ss, or h:mm:ss from an hour) is exported for the source list. `isSummary` checks R-9: strings, `sections[]` with string `heading` and `body` and optional string-array `sourceIds`, non-empty `sources[]` with the `SourceLink` fields (`sourceTimestampSec` finite and at least 0, or null or absent), string `generatedAt`, boolean `isStale`; extra fields ignored.
    - `topicsMessage(error)` and `summaryMessage(error)`: map by `ApiError.status` and `code` as R-3 and R-13 say, falling back on `messageFor`. They never read `title` or `detail` (`ApiError` doesn't keep them).
-   - `startPolling({ getToken, topicId, baseline, onSuccess, onTimeout, onError, intervalMs = POLL_INTERVAL_MS, timeoutMs = POLL_TIMEOUT_MS })` returns `stop()`. After the `202`, it waits `intervalMs`, then calls `getSummary` with a fresh token; when that answers it checks `stopped` and the deadline, then either finishes or schedules the next wait with `setTimeout`. A `404` continues; a valid summary with `generatedAt !== baseline` calls `onSuccess` and stops; any other `ApiError` calls `onError`; passing the deadline calls `onTimeout`. `stop()` sets `stopped`, clears the timer, and a late answer is dropped. One timer and one in-flight request at most (R-12). Tests use fake timers.
+   - `startPolling({ getToken, topicId, baseline, onSuccess, onTimeout, onError, intervalMs = POLL_INTERVAL_MS, timeoutMs = POLL_TIMEOUT_MS })` returns `stop()`. It is called after the `202` and starts one deadline timer (`setTimeout(timeoutMs)`) that calls `onTimeout` and stops, whether or not a GET is pending. It waits `intervalMs`, then calls `getSummary` with a fresh token; when that answers it checks `stopped`, then either finishes or schedules the next wait with `setTimeout`. A `404` continues; a valid summary with `generatedAt !== baseline` calls `onSuccess` and stops; any other `ApiError` calls `onError`; a `getToken` rejection or any non-`ApiError` throw also calls `onError` (generic text). `stop()` sets `stopped`, clears the poll timer and the deadline timer, and a late answer is dropped. One poll timer, one deadline timer and one in-flight request at most (R-12). Tests use fake timers.
 3. **`TopicsPage.tsx` (2 h).**
    - Prop `{ user }`; `App` owns the header. State: `topics`, `loading`, `message`, `selected: Topic | null`; counters `request` and `account` refs as `App.tsx` uses them. `useEffect` loads the list on mount (the view is mounted fresh each open, R-1). Rows are `<button>`s labelled "Open topic <name>" in a `<ul aria-busy>`.
    - Row text per R-2; `Updating…` for `null`; badges as spans. Empty and error states per R-3.
@@ -46,11 +48,11 @@ dashboard/CHANGELOG.md entry
 4. **`SummaryPanel.tsx` (2 h).**
    - Props `{ user, topicId, topicStale }`; mounted with `key={topicId}` so a topic change resets everything and unmounts polling.
    - State: `summary`, `expanded` (a `Summary` or null), `phase: 'loading' | 'none' | 'shown' | 'disabled' | 'error'`, `generating`, `expanding`, `message`. Refs: `stopPolling`, `request` counter. `useEffect` cleanup calls `stopPolling.current?.()` and bumps the counter (R-12 d, R-16).
-   - Load: `getSummary`; `404` → `none`; `403` (non-consent) → `disabled`; guard failure and others → `error` with `summaryMessage`.
-   - Render: the fixed notice (R-10), "Written …" via `new Date(generatedAt)` (invalid → "Written at an unknown time"), stale notice, overview, sections (`h3`, body in a `<p>`, plus the section's own source list when `sourceIds` exists), the "Sources" list (`<SourceList>` inside the file: title text, link when `isWebUrl`, `target="_blank" rel="noopener noreferrer"`, "at m:ss" text from `sourceTimestampSec`). `expanded ?? summary` is what is shown.
-   - Buttons: Expand ↔ Show short version, Generate or Refresh. Expand calls `expandSummary`, checks the counter, sets `expanded`. Generate calls `requestSummary`, then `startPolling` with the shown `generatedAt` as baseline; callbacks check the counter, set `summary`, clear `expanded`, clear `generating`. `generating` is set before the `await`, so a double click can't send two `POST`s.
-5. **App wiring (0.5 h).** `type View = 'library' | 'privacy' | 'topics'`. A "Topics" button beside Privacy; the Library button returns from either view. The account reset already sets `view` to `'library'`; `TopicsPage` is keyed by `user.uid`. Opening Topics ends a shown search like Privacy does (`openPrivacy` logic shared as `leaveLibrary`). The header `h1` reads "Topics" in that view.
-6. **Docs (1 h).** README: how the views work, that summaries need an allow-listed account (BAC-17 R-18), the interval and timeout, local run against the local stack with BAC-58's fake endpoint. Dashboard `CHANGELOG.md`, top-level `CHANGELOG.md`, `validation.md` §4 results. A test that fails if `dangerouslySetInnerHTML` appears in `dashboard/src/**/*.tsx` (R-14) goes into step 1's commit with `hostingConfig.test.ts`'s pattern of reading files.
+   - Load: `getSummary`; `404` → `none`; `403` (non-consent, not in the contract) → `disabled` (message, Generate hidden; with a summary already shown, the summary stays); guard failure and others → `error` with `summaryMessage`.
+   - Render: the fixed notice (R-10), "Written …" via `new Date(generatedAt)` (invalid → "Written at an unknown time"), stale notice, overview, sections (`h3`, body in a `<p>`, plus the section's own source list when `sourceIds` exists), the "Sources for this summary" list (`<SourceList>` inside the file: title text, link when `isWebUrl`, `target="_blank" rel="noopener noreferrer"`, "at m:ss" or "at h:mm:ss" text from `sourceTimestampSec`). `expanded` holds `{ forGeneratedAt, summary }`; `expanded.summary` is shown only while `expanded.forGeneratedAt === summary.generatedAt`, else `summary`.
+   - Buttons: Expand ↔ Show short version, Generate or Refresh. Expand sets `expanding`, calls `expandSummary`, checks the counter, sets `expanded` tagged with the `generatedAt` it was asked for, clears `expanding`. Generate sets `generating` before the `await`, calls `requestSummary`, and only if the counter is unchanged afterwards calls `startPolling` with the shown `generatedAt` as baseline (if it changed, nothing is started and no state is set); callbacks check the counter, set `summary`, clear `expanded`, clear `generating`. Generate is disabled while `expanding` or `generating`; Expand while `generating` or `expanding`. A refused `403` sets `noGenerate` or `noExpand` for the page's life, hiding only that button.
+5. **App wiring (0.5 h).** `type View = 'library' | 'privacy' | 'topics'`. A "Topics" button beside Privacy; the Library button returns from either view. The account reset already sets `view` to `'library'`; `TopicsPage` is keyed by `user.uid`. Opening Topics ends a shown search like Privacy does (the `openPrivacy` logic, shared in a new function `leaveLibrary`). The header `h1` reads "Topics" in that view.
+6. **Docs (1 h).** README: how the views work, that summaries need an allow-listed account (BAC-17 R-18), the interval and timeout, local run against the local stack with BAC-58's fake endpoint. Dashboard `CHANGELOG.md`, top-level `CHANGELOG.md`, `validation.md` §4 results. A test `noRawHtml.test.ts` (new) uses `import.meta.glob('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })` (as `hostingConfig.test.ts` uses a `?raw` import) and fails if any file other than itself contains `dangerouslySetInnerHTML` or `innerHTML` (R-14); it goes into step 1's commit. Step 6 also checks `git diff main -- dashboard/package.json` shows no runtime dependency change (R-18).
 
 ## 3. Risks
 
@@ -66,4 +68,4 @@ dashboard/CHANGELOG.md entry
 
 ## 4. Open questions
 
-None blocking. The ten decisions in `requirement.md` §6 are proposals; Habib confirms them in the pull request.
+None blocking. The eleven decisions in `requirement.md` §6 are proposals; Habib confirms them in the pull request.

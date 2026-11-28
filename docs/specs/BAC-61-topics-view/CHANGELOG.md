@@ -6,6 +6,14 @@
 
 **Why:** BAC-61 is spec-first. BAC-57 (topic grouping) has its spec merged and BAC-58 (summarizer endpoints) has none yet, so this spec says which parts lean on assumptions about BAC-58 and keeps the dashboard tolerant of them.
 
-**What changed:** New `requirement.md` (R-1 to R-19, ten decisions to confirm, seven dependencies and assumptions), `plan.md` (steps 1 to 6, 8 h, `ItemRow` extracted from `App.tsx`, new `topics.ts`, `summary.ts`, `TopicsPage.tsx`, `SummaryPanel.tsx`) and `validation.md` (unit and page tests, manual checks M1 to M13). Points that need Habib's answer: per-section sources depend on an optional `sections[].sourceIds` (BAC-17 open question 1); polling limit 5 minutes; no Delete button on topic rows; no router.
+**What changed:** New `requirement.md` (R-1 to R-19, eleven decisions to confirm, eight dependencies and assumptions), `plan.md` (steps 1 to 6, 8.5 h, `ItemRow` extracted from `App.tsx`, new `topics.ts`, `summary.ts`, `TopicsPage.tsx`, `SummaryPanel.tsx`) and `validation.md` (unit and page tests, manual checks M1 to M13). Points that need Habib's answer: per-section sources depend on an optional `sections[].sourceIds` (BAC-17 open question 1); polling limit 5 minutes; no Delete button on topic rows; no router.
+
+Review fixes on PR #98 (same day):
+- Poller after the POST: R-11 and plan step 4 start the poller only if the panel's counter is unchanged after the `POST` resolves; new validation rows for unmount, topic change and account change during the `POST`.
+- Timeout: R-12 and plan step 2 use one deadline timer set when Generate starts and cleared on stop, so a GET that never answers still ends in the timeout state; a rejected `getToken` or a non-`ApiError` goes to `onError`; new rows for a GET that never resolves.
+- Expand against Generate: R-8 and R-11 disable Generate while Expand is in flight and Expand while Generate runs; expanded text is tagged with the summary's `generatedAt` and dropped when it changes; new rows.
+- Missing validation: rows for R-19, R-17 (`aria-busy`, "Open topic <name>"), the "Expanding…" label, R-16 (no stuck button or status after a dropped answer) and R-18.
+- HTTP cache: R-15 now covers the browser HTTP cache and item titles; `apiRequest` gets an optional `cache` parameter and the topic-items, summary and expand requests use `no-store` (Decision 11); assumption A8 for BAC-58's `Cache-Control: private, no-store`.
+- Minor: `403` on the summary GET or on Expand with a summary shown keeps the summary and hides only the refused action (R-13, Decision 10); topic-page rows use `h3`; the `noopener` change in `ItemRow` is named as deliberate; `noRawHtml.test.ts` uses `import.meta.glob`, scans `.ts` and `.tsx` and also `innerHTML`; `sourceTimestampSec` must be finite and at least 0 and shows as `h:mm:ss` from an hour; `leaveLibrary` marked new; the source list is "Sources for this summary" everywhere; FR-7 to FR-9 naming noted as BAC-17 open question 3.
 
 **Backup:** Git history.
