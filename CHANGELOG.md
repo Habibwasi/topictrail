@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-48: spec review fixes (PR #89)
+
+**Who:** Habib.
+
+**Why:** Review of the BAC-48 spec: a `422` on the settings `PATCH` doesn't say which site was refused, so R-21 needs a rule for the other changes in the same request, and the 500-site limit was missing.
+
+**What changed:** `docs/specs/BAC-48-extension-privacy-settings/requirement.md` R-10, R-15, R-21 and its `CHANGELOG.md` (details there).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.
