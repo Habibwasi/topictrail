@@ -443,16 +443,50 @@ paths:
       summary: Export all of the user's data
       description: |
         `PrivacyService.exportData(userId)`. Everything stored about the user, decrypted,
-        as one JSON file (GDPR Art. 15 and 20). Embeddings are left out: they are derived
-        numbers, not readable data, and are rebuilt from the text.
+        as one JSON file (GDPR Art. 15 and 20): the account's email and creation date,
+        settings, the full consent history, and every item with its description and
+        engagement events. Always the caller's own data; nothing selects another user.
+
+        All parts come from one read-only snapshot, so an upload or deletion running at the
+        same time shows up entirely or not at all. The export changes nothing (not even
+        `archiveGeneration`) and works without active consent and while tracking is paused.
+        It is answered in one request, sized for a personal archive of up to about 5 000
+        items with long descriptions (measured: 43 MiB, about 300 MiB of server memory).
+
+        Left out, on purpose:
+        - embeddings and chunks: derived numbers, not readable data, rebuilt from the text;
+        - the user's keys and key names: security material, not information about the user;
+        - `urlHash`: a keyed hash of the URL, which is in the file in plain;
+        - `clientItemId` and upload receipts: random IDs that make retries safe;
+        - the sign-in provider and subject: Firebase's identifier for the account.
+
+        `topics` and `summaries` stay empty until topics and summaries are computed.
       responses:
         '200':
-          description: 'The export, sent as a file download (`Content-Disposition: attachment`).'
+          description: |
+            The export, sent as a file download. The whole file is built before the first byte
+            is sent, then streamed; JSON in UTF-8, indented for reading.
+          headers:
+            Content-Disposition:
+              description: 'Always `attachment; filename="topictrail-export-YYYY-MM-DD.json"`, with the UTC date of `exportedAt`.'
+              schema: { type: string, example: 'attachment; filename="topictrail-export-2026-11-23.json"' }
+            Cache-Control:
+              schema: { type: string, const: 'private, no-store' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Export' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        '500':
+          description: '`INTERNAL`: a stored item couldn''t be decrypted, or another unexpected error. No partial file is sent.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: '`UNAVAILABLE`: the database or the key service couldn''t be reached. Try again later.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /v1/topics:
     get:
@@ -989,17 +1023,21 @@ components:
 
     Export:
       type: object
-      required: [exportedAt, user, settings, consentRecords, items, topics, summaries]
+      required: [formatVersion, exportedAt, user, settings, consentRecords, items, topics, summaries]
       properties:
-        exportedAt: { type: string, format: date-time }
+        formatVersion:
+          const: 1
+          description: The layout of this file. Raised only if an existing field changes meaning.
+        exportedAt: { type: string, format: date-time, description: When the snapshot was taken. }
         user: { $ref: '#/components/schemas/User' }
         settings: { $ref: '#/components/schemas/UserSettings' }
         consentRecords:
           type: array
-          description: Full history, including revoked records.
+          description: Full history, including revoked records, oldest `givenAt` first.
           items: { $ref: '#/components/schemas/ConsentRecord' }
         items:
           type: array
+          description: Oldest `capturedAt` first; each item's events oldest `occurredAt` first.
           items:
             allOf:
               - $ref: '#/components/schemas/ContentItem'

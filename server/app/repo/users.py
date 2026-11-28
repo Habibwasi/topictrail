@@ -190,6 +190,24 @@ def raise_generation(conn: psycopg.Connection, user_id: UUID) -> SettingsRow:
     )
 
 
+@dataclass(frozen=True)
+class ProfileRow:
+    """What the export shows about the account (BAC-44 R-2). No sign-in identity or keys."""
+
+    id: UUID
+    email: str
+    created_at: datetime
+
+
+def get_profile(conn: psycopg.Connection, user_id: UUID) -> ProfileRow:
+    row = conn.execute(
+        "SELECT id, email::text, created_at FROM users WHERE id = %s", (user_id,)
+    ).fetchone()
+    if row is None:
+        raise account_gone()  # deleted after the token was checked (BAC-42 R-10)
+    return ProfileRow(*row)
+
+
 def mark_for_deletion(conn: psycopg.Connection, user_id: UUID) -> datetime:
     """Step 1 of `deleteAccount` (BAC-42 R-3). Call inside a transaction.
 
