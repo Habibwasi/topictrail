@@ -1,5 +1,13 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-28 — M8: image size and numba warm-up
+
+**Who:** Habib.
+
+**Why:** R-9a and R-27(c) need the image measured before the code PR.
+
+**What changed:** `validation.md` §4.4 filled in. The image grows from 940 MB to 1.46 GB (about +520 MB, as step 1 predicted). In a fresh container with 1 CPU the clustering imports take 5.9 s instead of 34 s, so the build-time warm-up works. The first 200-item grouping still takes 28 s, because part of UMAP's code is compiled during the fit and isn't cached; this is within R-20a's 120 s but is measured again in step 7 and on Cloud Run (M7). **M8 passed** for size and warm-up. The "before" image was built the same day from another checkout without BAC-57, not from `main` itself.
+
 ## 2026-11-28 — Code steps 2 to 6: topics work end to end
 
 **Who:** Habib.

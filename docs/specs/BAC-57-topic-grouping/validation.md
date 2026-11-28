@@ -175,11 +175,15 @@ Findings:
 
 ### 4.4 Docker image size (R-27c)
 
+Measured 2026-11-28 on Habib's laptop (Docker Desktop, `docker image ls`).
+
 | Image | Size |
 |---|---|
-| `main` (today) | |
-| With BERTopic's libraries (`--no-deps`, numba cache warmed) | |
-| Difference (step 1 measured +515 MB installed) | |
+| `topictrail-api:local`, built the same day from another checkout without BAC-57 (taken as `main`; not rebuilt from `main` itself) | 940 MB |
+| `topictrail-api:bac57` from `habib/bac-57-topics-code` (`--no-deps`, numba cache warmed) | 1.46 GB |
+| Difference (step 1 measured +515 MB installed) | about +520 MB |
+
+The warm-up step in the build took 77 s. In a fresh container of that image (1 CPU, 2 GB, `--network none`): importing `umap`, `hdbscan` and `bertopic` took **5.9 s** (34 s without the cache, §4.1), so the cache is used. The first grouping of 200 synthetic items still took **28 s**, because some numba functions UMAP compiles while fitting are not cached. That is within R-20a's 120 s for a background job; step 7 and M7 measure it at `MAX_ITEMS` and on Cloud Run. `torch` is not installed.
 
 ## 5. Definition of done
 
