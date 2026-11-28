@@ -14,7 +14,7 @@ server/
     api/browse_routes.py              # R-11, R-12: R-2's 422 removed, comment updated
   scripts/
     eval_search.py                    # R-14: no change expected; KEYWORD and HYBRID now run
-    bench_search.py                   # R-16, R-20: --mode, descriptions, HYBRID columns, peak RSS
+    bench_search.py                   # R-16, R-20: --mode, descriptions, HYBRID columns, RSS increase
   tests/
     test_search_keyword.py            # R-3 … R-6 (pure, new)
     test_search_keyword_pg.py         # R-2, R-7, R-9, R-13, R-15, R-20 (PostgreSQL, new)
@@ -68,7 +68,7 @@ Samuel reviews the spec PR, especially Decisions 1 and 5 and R-10 to R-12 (they 
 - `limit=25` (was 10), as R-16 says.
 - Items with synthetic descriptions (lengths from a seeded distribution, median 600, max 5 000 characters) written to `content_items.description`.
 - Columns per mode from `ctx.timings`: KEYWORD `fetch_decrypt_ms` (reading, decrypting and tokenising a batch happen in one loop, so tokenising and counting inside `make_doc` is counted in this column, not in `rank_ms`) and `rank_ms` (`bm25` over the `Doc`s, ordering); HYBRID those plus `embed_ms`, `hamming_ms`, `cosine_ms`; `total_ms` as now.
-- Peak memory: `ru_maxrss` is a high-water mark that would include the corpus build and embedding, so it is not used. A sampler thread reads the process's current RSS (`ps -o rss= -p <pid>`, every 10 ms) from just before the searches until they end. The row reports the baseline (RSS just before, model loaded, corpus built) and the peak minus the baseline; the memory bound of R-20 is checked as (idle RSS of the deployed app with the model loaded, from M6) + that increase. One run per size, each in its own process with its own throwaway schema, so one size's allocator state doesn't carry into the next.
+- Memory (RSS increase): `ru_maxrss` is a high-water mark that would include the corpus build and embedding, so it is not used. A sampler thread reads the process's current RSS (`ps -o rss= -p <pid>`, every 10 ms) from just before the searches until they end. The row reports the baseline (RSS just before, model loaded, corpus built) and the peak minus the baseline; the memory bound of R-20 is checked as (idle RSS of the deployed app with the model loaded, from M6) + that increase. One run per size, each in its own process with its own throwaway schema, so one size's allocator state doesn't carry into the next: the script starts one child process per `--sizes` value. (As built, the sampler reads the working set through the OS on Windows, `/proc/self/status` on Linux and `ps` on macOS, since `psutil` isn't a dependency.)
 - 4 concurrent searches: 4 threads, each with its own connection from `connect()` (the bench's single `conn` can't be shared), same query list.
 - Laptop RSS only approximates Cloud Run (another allocator and unit), so the cap comes from the M6 check on Cloud Run below.
 - Then, with the real model: `eval_search.py` KEYWORD, SEMANTIC, HYBRID rows (it already loops over `MODES`; check "not available" now never prints); `bench_search.py` at 1 000, 5 000, 25 000 items, median of the 30 eval queries. Embedding 25 000 real items on CPU is the long part (most of the 2 h).
@@ -88,7 +88,7 @@ Samuel reviews the spec PR, especially Decisions 1 and 5 and R-10 to R-12 (they 
 | Risk | Effect | Mitigation |
 |---|---|---|
 | Decryption dominates at 5 000+ items (≈ 25 µs per ciphertext, two per item) | `KEYWORD` and `HYBRID` slower than the 500 ms target for large archives | Measure in step 6; the limit goes into Decision 1 and becomes the fixed `422` cap (R-20); BAC-76's cache covers both modes |
-| Concurrent keyword searches use too much memory on the 2 GiB instance | One instance restarts and fails other users' requests | Batches of 500 and per-item integers only (R-20); peak RSS measured in step 6 and part of the cap |
+| Concurrent keyword searches use too much memory on the 2 GiB instance | One instance restarts and fails other users' requests | Batches of 500 and per-item integers only (R-20); RSS increase measured in step 6 and part of the cap |
 | `HYBRID` with the embedder down | Whole archive decrypted for a `503` | Embed first in `hybrid_rank` (R-10); tested with a spy on the repo functions |
 | `HYBRID` pays both costs (≈ semantic + keyword) | Default mode is the slowest | Recorded in §4; dashboard keeps `SEMANTIC` until BAC-60's follow-up decides the default |
 | No stemming hurts recall on word forms | KEYWORD looks worse than it would with a stemmer | Recorded as a known limit in R-3; the FR-5 evaluation shows how much |

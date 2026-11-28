@@ -11,7 +11,9 @@
 - Step 6: `_fold` 3.4× faster (ASCII fast path, cached `translate` table). FR-5: KEYWORD 0.583 / SEMANTIC 0.939 / HYBRID 0.794 recall@10. Keyword latency 165 ms at 1 000 items, 341 ms at 2 000, 577 ms at 2 500, 4.5 s at 25 000; memory increase at most 33 MiB. **Cap set to 2 000** (not the proposed 5 000); HYBRID at the cap is 544 ms. HYBRID 25 000 not run (above the cap; hours of embedding). Details in `validation.md` §4.
 - Step 7: `openapi.yaml`, architecture guide, READMEs, `dashboard/src/search.ts` comment, notes in the BAC-41, BAC-56 and BAC-60 specs.
 
-**Still open:** M1–M3, M5 (local Docker with a real sign-in), M4 and M6 (production, after deploy); Samuel's four wording nits from the PR #93 review ("peak RSS" → "RSS increase" in R-16, R-20.4, plan step 6 and risks; changelog item order).
+- Samuel's four wording nits from the PR #93 review: "RSS increase" instead of "peak RSS" / "peak process memory" in R-16, the validation definition of done and plan (layout, step 6, risks); plan step 6 says the bench starts one process per `--sizes` value; item 9 of the review entry moved to the end.
+
+**Still open:** M1–M3, M5 (local Docker with a real sign-in), M4 and M6 (production, after deploy).
 
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
@@ -23,12 +25,12 @@
 1. Memory and size limit: new R-20 (count first, fixed `422` above `KEYWORD_MAX_CANDIDATES`, texts read in batches of 500, only per-item term counts kept); R-4, R-7, R-16 and Decision 1 updated; peak RSS added to the §4 table. A candidate cap was chosen over a per-process limit because it is stateless and answers the same request the same way.
 2. R-10: `hybrid_rank` embeds the query first, "keyword runs first" removed; plan step 3 splits `semantic_rank`; new validation rows (failing embedder never reads item text, one embed call, `503` before `422`).
 3. Plan step 6 now lists the `bench_search.py` changes (`--mode`, the `KEYWORD_MAX_CANDIDATES` override so 25 000 items don't hit the `422`, `limit` 25, descriptions, HYBRID columns, the `--ks` sweep, 4 connections for the concurrent searches) and a valid memory method (sampled RSS minus the RSS before the searches, one process per size, instead of `ru_maxrss`). New check M6 repeats the memory check on Cloud Run, because laptop RSS only approximates it. Step 6 is 3.5 h; the total is 13 h (the sum of the steps).
-9. Second round (re-review): step 2 says the filter builder is extracted from `list_page` (it builds the clauses inline), not reused, and is 1.5 h; step 6 and R-16 say where tokenising time is counted (in the fetch + decrypt + tokenise column); R-20 says the count and the batch reads are not one snapshot (harmless); R-20 and the BAC-60 note state that a default `HYBRID` search over an archive above the cap gets `422`; step 7 adds `docs/design/TopicTrail_High_Level_Architecture.md:358` ("keyword ranking is not implemented yet").
 4. R-15 and validation: distractors that share only "models" with the query `llm models`, an LLM item with the term only in its description, and a field-weight row.
 5. R-9: caveat that `HYBRID` paging is unstable while embedding jobs finish; plan steps 4 and 7 put it in `openapi.yaml` and the BAC-60 spec.
 6. R-16: the 500 ms budget includes the `_hits` page decryption and excludes HTTP and JSON.
 7. Plan step 7: update the stale comment in `dashboard/src/search.ts:6`.
 8. Wording: the defensive-`422` sentence in plan step 3 is deleted; the "same function" validation row is split into a symmetry row and a no-stemming row.
+9. Second round (re-review): step 2 says the filter builder is extracted from `list_page` (it builds the clauses inline), not reused, and is 1.5 h; step 6 and R-16 say where tokenising time is counted (in the fetch + decrypt + tokenise column); R-20 says the count and the batch reads are not one snapshot (harmless); R-20 and the BAC-60 note state that a default `HYBRID` search over an archive above the cap gets `422`; step 7 adds `docs/design/TopicTrail_High_Level_Architecture.md:358` ("keyword ranking is not implemented yet").
 
 **Backup:** Git history.
 
