@@ -29,17 +29,7 @@ export async function apiRequest<T>(
   path: string,
   { method = 'GET', body, guard }: RequestOptions & { guard?: (value: unknown) => value is T },
 ): Promise<T | void> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${idToken}` }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-
-  let response: Response
-  try {
-    response = await fetch(`/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
-  } catch {
-    throw new ApiError(0, 'NETWORK')
-  }
-
-  if (!response.ok) throw new ApiError(response.status, await problemCode(response))
+  const response = await send(idToken, path, method, body)
   if (!guard) return
 
   let payload: unknown
@@ -50,6 +40,65 @@ export async function apiRequest<T>(
   }
   if (!guard(payload)) throw new ApiError(response.status, 'BAD_RESPONSE')
   return payload
+}
+
+export interface Download {
+  blob: Blob
+  filename: string
+}
+
+const MAX_FILENAME = 100
+
+/**
+ * R-26: a `GET` whose body is a JSON file. Same token header and error mapping as `apiRequest`,
+ * but the body is returned as a `Blob`, never parsed or inspected. A response that isn't
+ * `application/json` (e.g. an HTML fallback page) is a `BAD_RESPONSE`, not a file.
+ */
+export async function apiDownload(idToken: string, path: string, fallbackName: string): Promise<Download> {
+  const response = await send(idToken, path, 'GET')
+  const mediaType = (response.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase()
+  if (mediaType !== 'application/json') throw new ApiError(response.status, 'BAD_RESPONSE', true)
+  let blob: Blob
+  try {
+    blob = await response.blob()
+  } catch {
+    throw new ApiError(0, 'NETWORK')
+  }
+  return { blob, filename: downloadName(response.headers.get('Content-Disposition'), fallbackName) }
+}
+
+/**
+ * `filename="…"` from `Content-Disposition`: only letters, digits, `.`, `-` and `_` kept, no
+ * leading dots or repeated `.json`, always ending in `.json`, at most 100 characters; otherwise `fallbackName`.
+ */
+function downloadName(header: string | null, fallbackName: string): string {
+  const quoted = /filename="([^"]*)"/i.exec(header ?? '')
+  const base = (quoted ? quoted[1] : '')
+    .replace(/[^A-Za-z0-9._-]/g, '')
+    .replace(/(\.json)+$/i, '')
+    .replace(/^\.+/, '')
+    .slice(0, MAX_FILENAME - '.json'.length)
+  return /[A-Za-z0-9]/.test(base) ? `${base}.json` : fallbackName
+}
+
+/** A request whose answer is only its status (R-29). Errors as in `apiRequest`. */
+export async function apiStatus(idToken: string, path: string, method: NonNullable<RequestOptions['method']>): Promise<number> {
+  return (await send(idToken, path, method)).status
+}
+
+/** The fetch every call shares: a thrown fetch is `NETWORK`, a non-2xx status an `ApiError`. */
+async function send(idToken: string, path: string, method: NonNullable<RequestOptions['method']>, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${idToken}` }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(`/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  } catch {
+    throw new ApiError(0, 'NETWORK')
+  }
+  if (!response.ok) throw new ApiError(response.status, await problemCode(response))
+  return response
 }
 
 async function problemCode(response: Response): Promise<string> {
