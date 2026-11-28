@@ -4,6 +4,27 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-55: review fixes (PR #93)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** Review of the BAC-55 spec PR found two points to change before code and six smaller ones; Habib had not answered, so Samuel pushed the fixes. Habib can revert any he disagrees with.
+
+**What changed:** all in `docs/specs/BAC-55-keyword-search/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`):
+- Memory and size limit: new R-20 (count first, fixed `422` above a candidate cap, texts read in batches, only per-item term counts kept); peak RSS added to the measurements.
+- R-10: `HYBRID` embeds the query before any item text is read.
+- Plan step 6: `bench_search.py` changes listed (cap override, `limit` 25, a valid memory method, 4 connections, new Cloud Run memory check M6) and the estimate corrected (13 h total).
+- Second round: filter builder is extracted from `list_page`, not reused; where tokenising time is counted; count and reads are not one snapshot; a default `HYBRID` search above the cap gets `422` (BAC-60 note); `docs/design/TopicTrail_High_Level_Architecture.md:358` added to step 7.
+- R-15: distractor and description-only cases.
+- R-9: `HYBRID` paging caveat, to go into `openapi.yaml` and the BAC-60 spec.
+- R-16: what the 500 ms budget includes.
+- Plan step 7: stale comment in `dashboard/src/search.ts`.
+- Wording: one plan sentence deleted, one validation row split.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-57: review fixes (PR #92)
 
 **Who:** Habib; review fixes by Samuel.
@@ -24,6 +45,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
   - Second review: the embed transaction takes the per-user advisory lock first (R-21), so a regroup can't overwrite its stale marks and the two can't deadlock; sweep wording (10 to 70 minutes), R-19(b) skips users with `topics_skipped_version` and has no item minimum; `mark_stale`'s new parameter named; `MAX_ITEMS`/`MIN_ITEMS` are constants; Decision 7 and M8 order tidied.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-55: spec for keyword search and switching HYBRID on
+
+**Who:** Habib.
+
+**Why:** FR-5 needs keyword search as the baseline for semantic and hybrid search, and FR-6's scenarios need it to work before embeddings exist. BAC-56 merged with `KEYWORD`, `HYBRID` and the default `mode` answering `422` until this issue.
+
+**What changed:** `docs/specs/BAC-55-keyword-search/` (new): `requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`. Proposed: BM25 in memory over the decrypted title and description per request, no stored or blind index; `HYBRID` switched on as RRF of keyword and semantic, answering `503` when the model is down. No class-diagram or schema change. Samuel reviews in the spec PR; no code yet.
 
 ---
 
