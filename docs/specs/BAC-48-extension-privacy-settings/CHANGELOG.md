@@ -13,7 +13,16 @@
 - `wxt.config.ts` and `manifest.test.ts`: permissions are exactly `storage`, `identity`, `alarms`, `activeTab`, `notifications`; still no `tabs` or `scripting` (R-29).
 - BAC-32 `requirement.md` R-21: a note that BAC-48 adds the two permissions; `extension/README.md`: the privacy page, reminders, the merge rule and its accepted gap, the new permissions.
 - Manual check M1, 2026-11-28, Chrome 158 with the production build of this branch loaded unpacked: Chrome lists the permission warnings "Read and change all your data on all websites" (unchanged, from the BAC-49 content script) and "Display notifications" (new). There is no "Read your browsing history". In the same build, `notifications.create` with R-23's options showed the notice (permission level `granted`).
-- Not yet done: the other manual checks in real Chrome (M2 to M13 of validation section 3).
+- Manual checks, 2026-11-28, Chrome 158, the development build of this branch loaded unpacked, against the mock API (`npm run mock-api`) with a test token for a test account, as validation section 3 allows for M1 to M6:
+  - M2 passed: the page opens with its six sections (Tracking, What TopicTrail may capture, Excluded sites, When a video counts, Reminders, Your data in your account) and the account email.
+  - M3 passed: the popup shows "Captures: videos and web pages" and the toolbar title is "TopicTrail: tracking on (videos and web pages)".
+  - M7 passed in part: "Don't capture example.org" shows on `https://example.org/`, nothing shows on `chrome://extensions` or on the dashboard (an own origin). The case of a tab opened before the extension was loaded was not run.
+  - M8 passed: `HTTPS://Example.COM/path` is listed as `example.com`; `news.example.com` then says "news.example.com is already excluded (example.com)."
+  - M9 passed: Cancel leaves `mail.google.com`, Remove site removes it; after the next sync `GET /v1/settings` on the mock agrees. A site added on the page shows "On this device only, not saved to your account yet" until that sync, then the label goes.
+  - The popup button: one click excluded the site, showed the result text, and the next sync sent one `PATCH` with `excludedSites` containing it and `trackingPaused` (checked with `GET /v1/settings`).
+  - M12 passed in part: with the reminder set to daily and `nextDueAt` moved into the past, the sync alarm showed one notification (`topictrail-reminder`, permission `granted`) and moved the next reminder 24 h ahead. The notice text and the click that opens the privacy page are covered by the tests (`reminders.test.ts`); a real click was not run.
+  - M13 passed: with tracking paused, two alarm runs showed no notification.
+  - Not run yet: M4 to M6 (the mock's offline switch needs its terminal), M10 (dashboard merge), M11 (YouTube video rule) and M14 (console review).
 
 **Backup:** Git history.
 
