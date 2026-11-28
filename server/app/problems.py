@@ -24,6 +24,8 @@ MAX_BODY_BYTES = 5 * 1024 * 1024
 
 _TITLES = {
     "UNAUTHENTICATED": "Sign in again",
+    # A 401 for an account that is gone, so clients can tell it from a bad token (BAC-42 R-17).
+    "ACCOUNT_DELETED": "This account has been deleted",
     "CONSENT_REQUIRED": "Consent is required",
     "NOT_FOUND": "Not found",
     "TRACKING_PAUSED": "Tracking is paused",

@@ -33,8 +33,8 @@ class MarkedUser:
 
 
 def account_gone() -> ApiError:
-    """The account was deleted or is being deleted (BAC-42 R-4, R-7, R-10)."""
-    return ApiError(401, "UNAUTHENTICATED", "This account has been deleted")
+    """The account was deleted or is being deleted (BAC-42 R-4, R-7, R-10, R-17)."""
+    return ApiError(401, "ACCOUNT_DELETED")
 
 
 @dataclass(frozen=True)

@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-42: `ACCOUNT_DELETED` for a deleted account (server and contract)
+
+**Who:** Habib.
+
+**Why:** BAC-42 R-17 and R-18 (spec in PR #99, from the review of PR #82): clients must be able to tell a deleted account from a rejected token.
+
+**What changed:** `server/app/` (`repo/users.py`, `auth.py`, `problems.py`): a marked, tombstoned or vanished account, and a token whose Firebase user no longer exists, answer `401 ACCOUNT_DELETED`; all other `401`s stay `UNAUTHENTICATED`. Tests in `test_auth.py`, `test_account_pg.py`, `test_sync_pg.py`. `docs/design/api/openapi.yaml` lists the code; `server/README.md` mentions it. Details in the BAC-42 spec `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-42, BAC-59: `ACCOUNT_DELETED` for a deleted account (spec)
 
 **Who:** Habib.
