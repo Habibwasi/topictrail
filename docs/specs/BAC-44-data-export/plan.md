@@ -30,7 +30,7 @@ The route joins the delete routes in `privacy_routes.py`: both are `PrivacyServi
 ## 2. Steps
 
 ### Step 1 – Export document, test first (0.75 h)
-`app/api/export_json.py`: `export_document(exported_at, user, settings, consents, items, events_by_item) -> dict`, using `settings_json` and `consent_json` from `routes.py` and the same `rfc3339` and 6-decimal rounding (R-7). `event_json` leaves out unstored optional fields (R-4). Item JSON: reuse BAC-41's `item_json(..., with_description=True)` from `browse_routes.py` (on `main`); if importing it from a routes module is awkward, move it with the other JSON helpers to a shared module and let `browse_routes.py` import it from there. `filename(exported_at)` → `topictrail-export-YYYY-MM-DD.json` (UTC date). `encode(document) -> bytes`: `json.dumps(..., ensure_ascii=False, indent=2).encode("utf-8")` (R-10). `formatVersion: 1`, `topics: []`, `summaries: []` (R-2, R-5).
+`app/api/export_json.py`: `export_document(exported_at, user, settings, consents, items, events_by_item) -> dict`, using `settings_json`, `consent_json`, `rfc3339` and `real` from `app/api/json_shapes.py` (moved out of `routes.py`, which importing would make a cycle). `real` writes each `real` column as the shortest decimal that is the same float4 (R-7); `/v1/settings` and BAC-41's `engagementScore` use it too. `event_json` leaves out unstored optional fields (R-4). Item JSON: `json_shapes.content_item_json(item, with_description=True)` plus `events`. Browse's `item_json` (BAC-41) calls the same function, so the two shapes cannot drift; both take the decrypted `item_crypto.PlainItem`. `filename(exported_at)` → `topictrail-export-YYYY-MM-DD.json` (UTC date). `encode(document) -> bytes`: `json.dumps(..., ensure_ascii=False, indent=2).encode("utf-8")` (R-10). `formatVersion: 1`, `topics: []`, `summaries: []` (R-2, R-5).
 
 ### Step 2 – Repository functions (0.5 h)
 All filtered on `user_id`, none returning `url_hash`, `client_item_id` or key columns (R-6, R-12):
@@ -44,12 +44,13 @@ All filtered on `user_id`, none returning `url_hash`, `client_item_id` or key co
 1. `with conn.transaction():` after `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY` as the first statement (R-8). `exported_at` = `now()` from the database, the snapshot's own clock (`SELECT now()`). No `lock_settings`, no writes.
 2. Read profile, settings (`users.get_settings`), consent records, items, events.
 3. If there are items, open the cipher once (R-9) and decrypt each row's three fields with `associated_data` for `content_items`; on `DecryptionError` log `outcome=decrypt_failed operation=exportData item=<id>` and raise `ApiError(500, "INTERNAL")`. Reuse BAC-41's `search_service._open` (on `main`), moved to a shared module, e.g. `services/item_crypto.py`, that search and export both import.
+   The cipher is opened inside the snapshot, after the reads. A key destroyed by a deletion before then (`KeyDestroyedError`) answers `401` like a deleted account (`account_gone()`), never `500`.
 4. Build and encode the document (step 1), log `outcome=exported items=… events=… bytes=… ms=…` (R-14), return.
 
 On `main`, `problems.py` maps a database outage (`psycopg.OperationalError`) and, since BAC-47, a Cloud KMS outage (`KeyServiceUnavailableError`) to `503 UNAVAILABLE`; anything else ends in `CatchAll` as `500 INTERNAL`. This issue adds nothing there: the export gets both `503` cases for free, and the contract lists both codes.
 
 ### Step 4 – Route (0.5 h)
-`GET /v1/export`, `operation_id="exportData"`, dependencies `current_user`, `get_conn`, `get_kek`. Calls the service with `lambda: open_cipher(kek, user)`, then returns a `StreamingResponse` over the finished bytes in 1 MiB chunks (R-11) with `media_type="application/json"`, `Content-Disposition: attachment; filename="…"` and `Cache-Control: private, no-store` (R-10). No query parameters declared (R-12).
+`GET /v1/export`, `operation_id="exportData"`, dependencies `current_user_until_return` (in `accounts.py`, next to `current_user`; both apply the account rules in `signed_in_user`, so a check added there reaches the export too), `get_conn` and `get_kek`. Overrides of `current_user` in tests do not reach the export. Both the user dependency and the route take the connection as `Depends(get_conn, scope="function")`, so they share one connection and it goes back to the pool when the route returns, before the first byte is sent (R-11). Calls the service with `lambda: open_cipher(kek, user)`, then returns a `StreamingResponse` over the finished bytes in 1 MiB chunks (R-11) with `media_type="application/json"`, `Content-Disposition: attachment; filename="…"` and `Cache-Control: private, no-store` (R-10). No query parameters declared (R-12).
 
 ### Step 5 – Integration and contract tests (1 h)
 `test_export_pg.py` on the fixtures of `test_delete_pg.py` (synthetic data, skipped without `BAC28_TEST_DATABASE_URL`). Items are created through `POST /v1/sync/items`, so the export reads what the real upload path stored, merged captures included. Cases in `validation.md` section 2. `test_api_contract.py`: the `Export` schema with `formatVersion` and empty `topics`/`summaries`.
@@ -70,7 +71,7 @@ Run `validation.md` section 3 against Docker Compose with the dev token; record 
 
 | Risk | Handling |
 |---|---|
-| Browse and export drift apart (BAC-41's `ItemRow`, `_open` and `item_json` are on `main`) | Reuse them (R-15); the decrypt helper moves to one shared module so only one copy remains, and the browse tests keep passing after the move. |
+| Browse and export drift apart (BAC-41's `ItemRow`, `_open` and `item_json` are on `main`) | Reuse them (R-15): the decrypt helper (`item_crypto.open_item`) and the item JSON (`json_shapes.content_item_json`) each have one copy, and the browse tests keep passing after the move. |
 | BAC-42 (PR #52) adds a user-profile read for `GET /v1/me` | Use it if merged; otherwise `users.get_profile` here and PR #52 reuses it. Both read the same two columns. |
 | The file is larger than expected (long descriptions, many events per item) | The 5 000-item test records bytes and time (R-11); worst-case item size is in the test too. If it ends near Cloud Run's memory limit, Decision 1's async path becomes its own issue. |
 | Firebase Hosting rewrite limits the response size or time | Check with BAC-54 when the rewrite is set up; in development Vite proxies `/v1` and there is no limit. |
