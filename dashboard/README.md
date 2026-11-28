@@ -35,7 +35,7 @@ Pausing and resuming tracking are not on this page: they live only in the extens
 
 Every change asks for confirmation in an in-page dialog first, and the page shows what the server returned, never what it sent. Error messages are chosen by the problem `code` (`src/api.ts`); a problem's `title`, `detail` and any response body are never shown or logged. If two tabs edit the excluded sites at the same time, the last change wins; each tab shows the list the server returned to it.
 
-Each of these three endpoints has a switch in `src/features.ts`; while a switch is `false` the dashboard never calls that endpoint and shows the button disabled with the reason. `GET /v1/me` and `DELETE /v1/account` (BAC-42) are on. Export (`GET /v1/export`, BAC-44, PR #69) stays off until that pull request is on `main` (BAC-59 R-31); without `/v1/me` the account section uses the Firebase email.
+Each of these three endpoints has a switch in `src/features.ts`; while a switch is `false` the dashboard never calls that endpoint and shows the button disabled with the reason. All three are on: `GET /v1/me` and `DELETE /v1/account` (BAC-42) and `GET /v1/export` (BAC-44, PR #69, BAC-59 R-31). Without `/v1/me` the account section uses the Firebase email.
 
 Code: `src/api.ts` (request helper and error messages), `src/privacy.ts` (API calls, host normalization, day range), `src/ConfirmDialog.tsx`, `src/PrivacyPage.tsx`. Tests run with `TZ=Europe/Copenhagen` (set in `vitest.config.ts`) so the day-range tests give the same result on a UTC CI runner.
 

@@ -1,5 +1,8 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-28 — R-31: export switched on (PR #82)
+- #69 (BAC-44 `GET /v1/export`) merged first, so this PR turns `EXPORT_AVAILABLE` on, as R-31 says for whichever merges second. `features.ts` and `dashboard/README.md` updated. M19 (export in the real stack) is still to run.
+
 ## 2026-11-28 — Plan step 10: export filename review fix (PR #82)
 - `api.ts` `downloadName`: every trailing `.json` is stripped before one is added, so `x.json.json` saves as `x.json` and `.json.json` gets the fallback name `topictrail-export.json`. Two cases added to `api.test.ts`.
 
