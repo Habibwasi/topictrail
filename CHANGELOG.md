@@ -4,6 +4,85 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-27 — BAC-78 spec: second review changes
+
+**Who:** Habib; Samuel re-reviewed #86 and #87.
+
+**Why:** A short `<article>` card adopted at a site's first URL rewrite still counted as fully scrolled, so an infinite-scroll listing could be saved with depth 1 (review point N1).
+
+**What changed:** `docs/specs/BAC-78-article-scroll-depth/`: R-4 and Decision 9 now keep the page-mode depth until the user has scrolled into the adopted article, and an adopted article must still be in the document. Also a new known limitation, plan wording that matches the code, new validation rows, and a paginated listing added to manual check M10. Accepted as a known limitation: short cards that reach the centre after a rewrite still count as fully scrolled (harness H3).
+
+---
+
+## 2026-11-27 - High-level architecture guide: review fixes (PR #85)
+
+**Who:** Habib; the region wording by Samuel.
+
+**Why:** Samuel's review of PR #85 found statements that overstated what is built or left out
+details.
+
+**What changed:** In `docs/design/TopicTrail_High_Level_Architecture.md`:
+- `openapi.yaml` is now described as the contract including planned endpoints (export, topics,
+  summaries), not as the implemented surface.
+- The internal Cloud Tasks job callbacks are listed separately, since they are not in `openapi.yaml`.
+- A *Regions* section was added: `europe-west1`, the KMS EU-location check, and the summary
+  endpoint region (AWS `eu-west-1`, agreed in proposal #72; wording updated by Samuel).
+- The article threshold (30 s active dwell, 25 % scroll) and the sync timing (every 5 min, 10 s
+  after a new item, backoff up to 30 min) are now stated.
+- The text now says that KMS key destruction takes effect after the 24-hour destroy window.
+- Migrations 002–006 are now listed, including the `deleted_identities` tombstone table.
+- The guide now says that k-means is the baseline for BERTopic.
+
+---
+
+## 2026-11-27 — Hugging Face endpoint region in the design documents
+
+**Who:** Habib.
+
+**Why:** The region and DPA handling agreed in PR #72 and recorded in PR #79 (BAC-46) were not yet in the design documents, which still said the endpoint runs "on Google Cloud". Hugging Face endpoints on Google Cloud run only in the US, so the agreed region is AWS `eu-west-1` (Ireland), with no Hugging Face DPA for the prototype and summaries only for the team's own self-testing.
+
+**What changed:** every file in `docs/proposals/hf-endpoint-region/README.md` §4:
+- `AGENTS.md` (Decided stack), `OVERVIEW.md` (stack table, Tech Stack line, proposal line, to-do now only the test endpoint), `server/README.md`.
+- Class diagram v3 (`Summarizer.llmEndpoint` and the background-work note; note made taller to fit), CRC card `Summarizer`, `TopicTrail Class Diagram explainer.html`; `docs/report/Images/class-diagram-v3.pdf` and `crc-cards.pdf` re-exported.
+- Report chapters `Abstract`, `Introduction`, `Problem`, `Project_Background`, `Solution`: endpoint on AWS in the EU (Ireland); "DPA still to be confirmed" replaced by no DPA for the prototype and self-testing only.
+- `TopicTrail Tech Stack Options.docx` (Nov 24 update note, Layer 8 table, Decision table, Why B, GDPR, risks, plan) and `TopicTrail Tech Stack.pdf` re-exported; NFR document and PRD (NFR-6 text, PRD Limited Use note); `ToS Feasibility.odt`; FR/NFR spreadsheet (NFR-6). The FR document has no endpoint wording.
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the region bracket is filled in (Ireland, no DPA yet); the implementation note no longer waits for the region.
+- `docs/proposals/hf-endpoint-region/REVIEW.md` and `BAC-46-findings.md`: points 1–5 are now the current design.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-46: Hugging Face endpoint spike findings
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-46 asks five questions about the managed Hugging Face endpoint (region, cost, model, DPA, authentication). The documentation check (PR #65) and the region proposal (PR #72, approved) answer them; the answers were spread over the proposal and its review.
+
+**What changed:**
+- `docs/proposals/hf-endpoint-region/BAC-46-findings.md` (new): the five answers with sources, a conditional go, and what is still open. The measured test endpoint (cold start, latency, cost) is deferred until after the 2026-11-25 demo; it needs a Hugging Face account with a card and approval of about $1–2.
+- `docs/proposals/hf-endpoint-region/REVIEW.md`: points 2, 3 and 5 marked agreed, as approved in the PR #72 review; point 6 (billing) stays proposed.
+- `docs/proposals/hf-endpoint-region/README.md`: §3 marks points 2, 3 and 5 agreed and point 6 proposed, matching `REVIEW.md`; §4 heading reworded.
+- `OVERVIEW.md`: the proposal line and the Hugging Face to-do follow.
+
+This records the agreement only; the documents in `README.md` §4 still say "on Google Cloud" and change in a follow-up.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-78: second review changes in the extension
+
+**Who:** Habib; Samuel re-reviewed #87.
+
+**Why:** Review point N1 (above), plus two small bugs: a `pushState` just before a stale answer was not treated as a navigation (N2), and an article the site had removed could still be adopted (N3).
+
+**What changed:** `extension/lib/webpage/engagementProbe.ts` and `browserAdapter.ts`: an adopted article keeps the page-mode depth until the user has scrolled into it. `extension/lib/articleCapture.ts`: the URL is checked before restarting after a stale answer, and removed articles are skipped. `extension/lib/webpage/page.ts`: new `isInDocument`. New tests; 412 pass.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-26 — BAC-63: spec for the security review before the evaluation
 
 **Who:** Samuel.
@@ -15,6 +94,82 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `OVERVIEW.md` lists the folder.
 
 **Backup:** Git history.
+
+## 2026-11-25 — BAC-78: review changes (article mode only after a URL rewrite; navigation by history entry key)
+
+**Who:** Habib; Samuel reviewed #86 and #87.
+
+**Why:** In Samuel's review, short `<article>` cards gave normal pages depth 1 at once, and a `pushState` after going back looked like a URL rewrite.
+
+**What changed:**
+- **Article mode:** the extension measures single articles only after the site rewrites its URL with an article at the window centre. Blog indexes and comment pages stay in whole-page mode.
+- **Navigation:** detected by `navigation.currentEntry.key`, with `history.length` as the fallback.
+- **Stale answer:** after a stale answer, each article keeps its URL.
+- **Memory:** removed elements are not kept.
+- **Spec:** `docs/specs/BAC-78-article-scroll-depth/` gets Decision 6 changed and Decision 9 added, plus new tests and checks.
+- **BAC-49 spec:** notes on R-6, R-9, R-12, Decision 9 and validation row 54.
+
+Details are in the feature `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78 spec: review changes
+
+**Who:** Habib; Samuel reviewed #86.
+
+**Why:** In Samuel's review, short `<article>` cards gave normal pages depth 1 at once, and a `pushState` after going back looked like a URL rewrite.
+
+**What changed:** `docs/specs/BAC-78-article-scroll-depth/`:
+- Decision 9 (new): article mode only after a URL rewrite.
+- Decision 6: navigation is now detected by the history entry key.
+- Decision 7 and R-13: first free URL per article, from the code pull request #87.
+- Also: plan and validation updates, and new manual checks M10 to M12.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78: per-article scroll depth in the extension (rule web-dwell-scroll-v2)
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** Build the BAC-78 spec (#86): on infinite-scroll news pages, articles were lost or got fake depth.
+
+**What changed:** The article capture script measures each `<article>` at the window centre on its own (dwell and depth). It tells the site's `replaceState` rewrites from navigation by `history.length` and `popstate`, and gives each article the first URL it is seen with that no other article has taken. Article events now carry `web-dwell-scroll-v2`; thresholds and server unchanged. A run of the real code on the test page showed that the spec's first URL rule ("most active time") saved article 1 under article 2's URL, so R-13 and Decision 7 were changed before merge. Documents stating the rule were updated: BAC-7 R-7, BAC-9, BAC-49 R-9, extension READMEs, the class diagram's rule note. Details in `docs/specs/BAC-78-article-scroll-depth/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-25 — BAC-78: spec for scroll depth per article on infinite-scroll pages
+
+**Who:** Habib; Samuel reviews in the pull request.
+
+**Why:** On infinite-scroll news sites the site rewrites the URL for each article it appends. BAC-49 treated each rewrite as a new page: the article the user opened was never captured, and later articles passed the 25 % depth minimum after one scroll because depth was measured against the whole page (tested on iranintl.com, 2026-11-25).
+
+**What changed:** New `docs/specs/BAC-78-article-scroll-depth/` (`requirement.md` R-1 to R-20 with eight decisions, `plan.md`, `validation.md`, `CHANGELOG.md`). Depth and dwell are measured per `<article>` element under the window centre. The URL and title saved for each article are the ones with the most active time, and the site's `replaceState` rewrites are told apart from navigation with `history.length`. The rule becomes `web-dwell-scroll-v2` (thresholds unchanged). No code, API, schema or diagram change in this entry; BAC-7 R-7, the class diagram and the READMEs are updated with the code (R-19).
+
+---
+
+## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
+
+**Who:** Habib, on Samuel's PR #63.
+
+**Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-30: privacy notice paragraph for the install warning
+
+**Who:** Samuel.
+
+**Why:** BAC-49 adds a content script on every http/https page, so Chrome will show "Read and change all your data on all websites" when the extension is installed. The privacy notice must explain the warning.
+
+**What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md` gained a paragraph under "What we collect and why" covering the warning, and an implementation note to keep it in sync with the article script's read scope and the incognito setting.
 
 ## 2026-11-25 — BAC-77: biweekly Agile report for cycle 6, with the cycle 7 plan
 
@@ -32,6 +187,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
 
 ## 2026-11-25 — BAC-60: code review fixes
 
@@ -69,6 +225,45 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Review of PR #76 found that the plan as written would produce bugs: the library could stay on loading when a search supersedes the first list load, the R-11 unavailable message was wiped by the list reload, a bad response showed the generic text instead of R-12's, and deleting from results would end the search instead of re-running it. A `422` on Load more could get the first-page text, the R-8 test checked `history.length` (a number), and the spec still said BAC-59 (#68) was open.
 
 **What changed:** `requirement.md`: R-6 says a superseded list load never leaves the list on loading; R-11 keeps the unavailable message after the list reload, handles Load more `422` first and adds the `badResponse` override; #68 marked merged. `plan.md`: step 3 adds the loading rule, a separate `searchMessage` state and the error order; step 4 checks Load more `422` first; step 5 says `confirmDelete` picks `rerunSearch` or `reloadItems` instead of always reloading; code no longer waits for #68 and the #68 risk row is gone. `validation.md`: new case for a search during the first list load, the R-11 case checks the text after the list reload, and the R-8 case checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies instead of `history.length`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-17: summarization design spec (prompt structure + evaluation)
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-58 (summarizer job) needs the prompt design and the evaluation agreed before code. BAC-17 asks for a prompt that meets FR-N to FR-R and a two-track evaluation: summary quality (RAGAS and human spot checks, NFR-4) separate from learning outcomes, since Candan Şimşek et al. (2025) found no measurable learning advantage from AI summaries.
+
+**What changed:**
+- New `docs/specs/BAC-17-summarization-design/` with `requirement.md` (R-1 to R-23 and R-14a: input limited to titles and descriptions, segmentation inside a topic, prompt structure, captured text and topic names treated as untrusted data, one user per call, output checks, both tiers in one call, a summary deleted with any item that went into it, summaries off by default; eight proposed decisions; thirteen open questions, one settled by the PR #72 review; references to verify against the report's bibliography), `plan.md` (how BAC-58 applies it: job steps, draft prompt template, output shapes, expand flow), `validation.md` (CI tests with a fake endpoint, offline evaluation set from synthetic and public content, metrics with proposed thresholds, human spot-check protocol, learning outcomes handed to BAC-18) and its `CHANGELOG.md`.
+- `OVERVIEW.md` lists the new spec folder.
+- `openapi.yaml`, the class diagram and the schema are unchanged. Where the summary contract doesn't fit the design (no sources per section, how `expand` marks the longer tier, deletion marking summaries stale, no code for "summaries off"), it is an open question in the spec. Review fixes from PR #80 are in the spec's own `CHANGELOG.md`, including Habib's: section limits that can always be met with 7 or 8 segment calls (R-8), and a summary deleted when any item that went into it is deleted, not only a cited one (R-14a); details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-59: export, account details and account deletion specified
+
+**Who:** Samuel; review fixes by Habib.
+
+**Why:** BAC-59 Decision 2 kept the export and account controls disabled until their endpoints exist. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) merged in #52, and the export response is fixed by the BAC-44 spec (#69).
+
+**What changed:** `docs/specs/BAC-59-dashboard-privacy-settings/`: new R-26 to R-31 (export download that is never shown or stored, `/me` details, account deletion with a typed email, sign-out after `202` or a later `401`, wording that matches the contract's scheduled key destruction, what stays in the extension), open question 4, plan step 10 and checks M19 to M25. No code yet. Review fixes: R-30 points at open question 4, and R-29 names all the refresh failures a retry can meet.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-24 — Extension: automatic sync no longer stalls while in use (BAC-32 R-19)
+
+**Who:** Samuel.
+
+**Why:** A captured video stayed on the device instead of reaching the dashboard: re-creating the sync alarm on every service-worker start kept postponing it, and the first item after a worker start did not trigger the 10-second sync.
+
+**What changed:** `extension/lib/syncScheduler.ts` (`ensurePeriodicAlarm`, `queueGrew`), `extension/entrypoints/background.ts`, `extension/lib/syncScheduler.test.ts`, and the BAC-32 `CHANGELOG.md`.
 
 **Backup:** Git history.
 

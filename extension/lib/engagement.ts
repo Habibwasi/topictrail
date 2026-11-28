@@ -114,7 +114,7 @@ export function buildVideoItem(c: VideoCapture): CaptureFields {
 
 // ---- Web pages (BAC-49) ----
 
-/** BAC-7 R-8 `web-dwell-scroll-v1`, taken from the probe so there is one source (R-7, R-18). */
+/** BAC-7 R-8 rule (`web-dwell-scroll-v2` since BAC-78), taken from the probe so there is one source (R-7, R-18). */
 export const WEB_DWELL_SCROLL_RULE: Readonly<{ version: string; minimumDwellSeconds: number; minimumScrollDepth: number }> =
   Object.freeze({
     version: PROVISIONAL_RULE.version,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { observeCurrentPage, SCROLL_ATTRIBUTION_MS } from './browserAdapter';
+import { type Geometry, observeCurrentPage, SCROLL_ATTRIBUTION_MS } from './browserAdapter';
 import type { EngagementSnapshot } from './engagementProbe';
 
 /** A synthetic page: geometry and focus are plain values, events are fired by hand. */
@@ -191,5 +191,164 @@ describe('BAC-9 browser adapter', () => {
     stop();
     advance(3_000);
     expect(ticks).toBe(3);
+  });
+});
+
+describe('BAC-78: article geometry and pausing', () => {
+  let t: number;
+  let snapshots: EngagementSnapshot[];
+  const last = () => snapshots.at(-1)!;
+  const advance = (ms: number) => {
+    for (let left = ms; left > 0; left -= Math.min(left, 1000)) {
+      const step = Math.min(left, 1000);
+      t += step;
+      vi.advanceTimersByTime(step);
+    }
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    t = 0;
+    snapshots = [];
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** An article of `height` px whose top is at `top` px of the page; the window is 800 px. */
+  const article = (page: ReturnType<typeof fakePage>, top: number, height: number): Geometry =>
+    () => [Math.max(0, page.page.scrollY - top), page.page.innerHeight, height];
+
+  it('measures depth within the article, not the page (R-6)', () => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    page.page.scrollY = 3_000;
+    const { stop } = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t, undefined, article(page, 3_000, 4_000));
+    expect(last().scrollDepthRatio).toBe(0); // starting halfway down the page is not depth
+    page.fire('wheel');
+    page.page.scrollY = 3_000 + 1_600;
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.5); // 1600 of 3200 scrollable px of the article
+    page.page.scrollingElement.scrollHeight = 40_000; // more articles appended: no effect
+    advance(1_000);
+    expect(last().scrollDepthRatio).toBe(0.5);
+    stop();
+  });
+
+  it('a restored or script-made scroll into the article adds no depth (R-6)', () => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    const { stop } = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t, undefined, article(page, 1_000, 4_000));
+    advance(100);
+    page.page.scrollY = 1_400; // restored on reload, no user input
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0);
+    page.fire('wheel');
+    page.page.scrollY = 1_800;
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.25); // 800 of 3200 scrollable px
+    advance(SCROLL_ATTRIBUTION_MS + 1);
+    page.page.scrollY = 4_000; // e.g. an auto-scrolling page script
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.25);
+    stop();
+  });
+
+  it('an article no taller than the window counts as fully scrolled (R-6, BAC-7 R-7)', () => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    const { stop } = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t, undefined, article(page, 100, 718));
+    expect(last().scrollDepthRatio).toBe(1);
+    stop();
+  });
+
+  /** A page-mode probe on a 20 000 px page in an 800 px window, user-scrolled to `scrollY`. */
+  const pageModeAt = (scrollY: number) => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    const o = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t);
+    page.fire('wheel');
+    page.page.scrollY = scrollY;
+    page.fire('scroll');
+    return { page, o };
+  };
+
+  it('N1: an adopted card shorter than half the window keeps the page-mode depth (R-4)', () => {
+    const { page, o } = pageModeAt(1_920); // 10 % of the page
+    advance(10_000);
+    o.measure(article(page, 2_220, 300)); // the card holds the window centre (2320)
+    expect(last().scrollDepthRatio).toBeCloseTo(0.1);
+    page.fire('wheel');
+    page.page.scrollY = 2_300; // its top above the window top, but the centre is below it
+    page.fire('scroll');
+    advance(30_000);
+    expect(last().scrollDepthRatio).toBeCloseTo(0.1); // not 1
+    expect(last().qualified).toBe(false);
+    o.stop();
+  });
+
+  it('N1: an adopted article already scrolled past keeps the page-mode depth (R-4)', () => {
+    const { page, o } = pageModeAt(5_000);
+    o.measure(article(page, 1_000, 718)); // the first card noted, far above the window now
+    advance(5_000);
+    expect(last().scrollDepthRatio).toBeCloseTo(5_000 / 19_200);
+    o.stop();
+  });
+
+  it('N1: an adopted article scrolled into gets its own depth at once (R-4, R-6)', () => {
+    const { page, o } = pageModeAt(2_000);
+    o.measure(article(page, 1_800, 718)); // top 200 px above the window, centre inside
+    expect(last().scrollDepthRatio).toBe(1); // no taller than the window
+    o.stop();
+  });
+
+  it('N1: a tall adopted article switches to its own depth once the user scrolls into it (R-4, R-6)', () => {
+    const { page, o } = pageModeAt(2_000);
+    o.measure(article(page, 2_100, 4_000)); // top still below the window top
+    expect(last().scrollDepthRatio).toBeCloseTo(2_000 / 19_200);
+    page.fire('wheel');
+    page.page.scrollY = 2_100 + 1_600;
+    page.fire('scroll');
+    expect(last().scrollDepthRatio).toBe(0.5); // 1600 of 3200 scrollable px of the article
+    o.stop();
+  });
+
+  it('measure() switches from the page to an article scrolled into: depth starts over, dwell is kept (R-4)', () => {
+    const page = fakePage(20_000);
+    page.page.innerHeight = 800;
+    const o = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t);
+    page.fire('wheel');
+    page.page.scrollY = 5_000;
+    page.fire('scroll');
+    advance(10_000);
+    const dwell = last().activeDwellSeconds;
+    expect(dwell).toBeGreaterThan(0);
+    o.measure(article(page, 4_000, 4_000));
+    expect(last().scrollDepthRatio).toBe(0);
+    expect(last().activeDwellSeconds).toBe(dwell);
+    o.stop();
+  });
+
+  it('a paused probe counts nothing and listens to nothing; resume counts again (R-7)', () => {
+    const page = fakePage(5_000);
+    let ticks = 0;
+    const o = observeCurrentPage((s) => snapshots.push(s), undefined, page.doc, page.win, () => t, () => { ticks += 1; });
+    page.fire('keydown');
+    advance(5_000);
+    o.pause();
+    expect(page.listenerCount()).toBe(0);
+    const before = { dwell: last().activeDwellSeconds, ticks, count: snapshots.length };
+    page.fire('keydown');
+    page.page.scrollY = 3_000;
+    page.fire('scroll');
+    advance(60_000);
+    expect(snapshots.length).toBe(before.count);
+    expect(ticks).toBe(before.ticks);
+    o.resume();
+    expect(last().activeDwellSeconds).toBe(before.dwell); // the paused minute added nothing
+    page.fire('keydown');
+    advance(5_000);
+    expect(last().activeDwellSeconds).toBe(before.dwell + 5);
+    o.stop();
+    expect(page.listenerCount()).toBe(0);
+    o.resume(); // a stopped probe stays stopped
+    expect(page.listenerCount()).toBe(0);
   });
 });
