@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-55: review fixes (PR #105)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** Review of PR #105: the spec still asked for `HYBRID` at 25 000 items and a 5 000 cap; the combining-mark table grew with the characters of users' texts for the life of the process; the cap tests didn't cover the boundary or the logs; items stored between the count and the reads could be decrypted past the cap.
+
+**What changed:**
+- `requirement.md` R-16 and R-20.4: `HYBRID` is measured up to 5 000 items, with the reason. `plan.md`: the cap is 2 000 and the `HYBRID` bench sizes are the ones run. `validation.md`: the cap rows match the tests, and the API test heading names `test_search_keyword_pg.py`.
+- `app/search/keyword.py`: `_marks()` is a fixed table of every combining mark, built once from Unicode data, instead of a per-character cache. `_fold` returns the same text.
+- `keyword_rank` stops decrypting at `KEYWORD_MAX_CANDIDATES`, even if items arrived after the count. R-20.5 and the plan say so.
+- Tests: `test_the_cap_is_inclusive_and_its_422_is_not_logged`, `test_items_stored_after_the_count_are_not_read_past_the_cap`.
+
+## 2026-11-28 — BAC-55: keyword search and HYBRID switched on (code)
+
+**Who:** Habib.
+
+**Why:** BAC-55 spec (PR #93) agreed; FR-5 needs keyword search as the baseline.
+
+**What changed:** `server/` keyword ranking (BM25 in memory over decrypted title and description, no stored index), `HYBRID` and the default `mode` now answer (RRF of keyword and semantic). Keyword candidate cap measured and set to 2 000 items. `openapi.yaml`, `docs/design/TopicTrail_High_Level_Architecture.md`, server and dashboard READMEs, notes in the BAC-41, BAC-56 and BAC-60 specs. Measurements in `docs/specs/BAC-55-keyword-search/validation.md` §4. Merged with `main` after BAC-44's `item_crypto` refactor: keyword search decrypts with its `TABLE`.
+
+---
+
 ## 2026-11-28 — BAC-61: code review fixes (PR #103)
 
 **Who:** Habib.

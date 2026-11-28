@@ -85,7 +85,7 @@ def search_items(
     load_embedder: Embedders,
     q: Annotated[str | None, Query(min_length=1, max_length=500)] = None,
     # The contract's default. Without `q` it is validated and has no effect (BAC-41 R-8);
-    # with `q`, only SEMANTIC is available until BAC-55 (BAC-56 R-2, Decisions 1 and 2).
+    # with `q`, all three modes rank (BAC-55 R-11; BAC-56 R-2 withdrawn).
     mode: Mode = "HYBRID",
     from_: Annotated[AwareDatetime | None, Query(alias="from")] = None,
     to: AwareDatetime | None = None,

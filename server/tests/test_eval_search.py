@@ -44,10 +44,13 @@ def test_metrics(script) -> None:
     assert script.ndcg_at(["x", "a"], relevant) == pytest.approx(expected)
 
 
-def test_every_mode_is_run_or_reported_unavailable(script, pg, kek) -> None:
+def test_every_mode_is_run(script, pg, kek) -> None:
+    """BAC-55 R-14: KEYWORD and HYBRID run next to SEMANTIC."""
     fake = FakeEmbedder()
     corpus = script.load_corpus(pg.connect, kek, fake)
-    report = script.evaluate(corpus, fake, candidates=200)
-    assert report["KEYWORD"] is None and report["HYBRID"] is None  # until BAC-55
-    assert set(report["SEMANTIC"]) == {"recall@10", "MRR", "nDCG@10"}
-    assert all(0 <= value <= 1 for value in report["SEMANTIC"].values())
+    report = script.evaluate(corpus, fake, candidates=400)
+    for mode in ("KEYWORD", "SEMANTIC", "HYBRID"):
+        assert set(report[mode]) == {"recall@10", "MRR", "nDCG@10"}, mode
+        assert all(0 <= value <= 1 for value in report[mode].values())
+    # Keyword ranking doesn't depend on the fake model, so its numbers mean something.
+    assert report["KEYWORD"]["recall@10"] > 0.3

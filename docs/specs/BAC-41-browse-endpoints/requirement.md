@@ -69,7 +69,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 - **R-5** `contentType` (`VIDEO` or `ARTICLE`) keeps only items of that type; any other value is `422`.
 - **R-6** Paging is stable: if nothing is uploaded or deleted between requests, following `nextCursor` with the same filters returns every matching item exactly once, in the R-1 order. Items uploaded meanwhile appear on the first page of a new listing, not in the middle of an old one.
 - **R-7** List items carry `id`, `platform`, `platformItemId`, `sourceUrl`, `title`, `contentType`, `engagementScore`, `capturedAt`, `lastCapturedAt`. They leave out `description` (contract), `score` and `matchedChunk` (no `q`), and `topicIds` (Decision 5).
-- **R-8** `q` and `topicId` are rejected with `422 VALIDATION_FAILED` and a fixed message ("Search is not available yet" / "Topics are not available yet") until BAC-55 and BAC-57 (Decision 3). The message never repeats the value. `mode` is validated as the contract's enum and otherwise has no effect without `q`. (For `q`, replaced by BAC-56 R-2: `q` with `mode=SEMANTIC` searches; `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55.)
+- **R-8** `q` and `topicId` are rejected with `422 VALIDATION_FAILED` and a fixed message ("Search is not available yet" / "Topics are not available yet") until BAC-55 and BAC-57 (Decision 3). The message never repeats the value. `mode` is validated as the contract's enum and otherwise has no effect without `q`. (For `q`, replaced by BAC-56 R-2: `q` with `mode=SEMANTIC` searches; `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55. Since BAC-55 R-11 all three modes search.)
 
 ### One item (`GET /v1/items/{itemId}`)
 

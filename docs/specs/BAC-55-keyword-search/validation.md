@@ -48,10 +48,11 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 | Field weights: an item with `LLM` in the title ranks above an otherwise equal item with `LLM` only in the description | R-4, R-15 |
 | A title that fails to decrypt → `500 INTERNAL`; the log line names operation and field, not the title | R-13 |
 | `KEYWORD` with a fake embedder that raises on load still answers (model not touched) | R-12 |
-| Cap (`KEYWORD_MAX_CANDIDATES` patched to 10) with 11 candidates: `KEYWORD` → `422` with the fixed message (no count, term or title in the body or logs) and `texts_for_search` is not called; a `from`/`to` filter leaving 10 → `200` | R-20 |
+| Cap (`KEYWORD_MAX_CANDIDATES` patched) below the candidate count: `KEYWORD` and `HYBRID` → `422` with the fixed message (no count, term or title in the body or logs) and `texts_for_search` is not called; a `from`/`to` filter under the cap → `200`; a cap equal to the count → `200` (the cap is inclusive) | R-20 |
+| Items stored between the count and the reads (count patched to the cap) → no more than the cap are decrypted and ranked | R-20 |
 | `count_for_search` and `texts_for_search` return only the caller's items, apply the filters, and `texts_for_search` yields batches of at most 500 that together cover every item once | R-2, R-13, R-20 |
 
-### `tests/test_search_api.py`, `tests/test_browse_query.py`
+### API tests: `tests/test_search_keyword_pg.py` (PostgreSQL), `tests/test_search_api.py`, `tests/test_browse_query.py`
 
 | Test | Requirement |
 |---|---|
@@ -87,7 +88,7 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 
 ## 4. Measurements
 
-To be filled in step 6. Machine, Python, numpy and PostgreSQL versions, local KEK, model version as in BAC-56 §4.
+Measured 2026-11-28 by Habib on a Windows 11 laptop (Intel Core i7-10850H, 6 cores / 12 threads, 32 GB), Python 3.14.7, numpy 2.5.4, onnxruntime 1.32.0, psycopg 3.3.8, PostgreSQL 16.16 in Docker on the same machine, local KEK. Model version `614241f622f5|centre-1|chunker-2`. Not the CI Python (3.12) and not a Cloud Run CPU; compare the rows with each other first.
 
 ### FR-5 evaluation (`scripts/eval_search.py`)
 
@@ -95,9 +96,11 @@ To be filled in step 6. Machine, Python, numpy and PostgreSQL versions, local KE
 
 | Mode | recall@10 | MRR | nDCG@10 | Date, model version |
 |---|---|---|---|---|
-| KEYWORD | | | | |
-| SEMANTIC | | | | |
-| HYBRID | | | | |
+| KEYWORD | 0.583 | 0.703 | 0.562 | 2026-11-28, `614241f622f5\|centre-1\|chunker-2` |
+| SEMANTIC | 0.939 | 0.961 | 0.882 | 2026-11-28, same (equal to BAC-56 §4) |
+| HYBRID | 0.794 | 0.844 | 0.729 | 2026-11-28, same |
+
+What the numbers say: on this set, semantic search wins and equal-weight RRF pulls `HYBRID` below `SEMANTIC`. The set was written for BAC-56 to test meaning (paraphrases, Danish queries for English items and the reverse), which keyword search can't match without shared words, so it favours semantic by design; it says little about known-item queries with exact title words (FR-6 known item), where keyword is strong (§2). FR-5 asks for the comparison, not a winner; the default stays `HYBRID` as the contract says, and a weighted fusion or a keyword-heavy query set is follow-up material for the report.
 
 ### Latency (`scripts/bench_search.py --mode …`)
 
@@ -105,25 +108,38 @@ Synthetic items with descriptions (seeded lengths, median 600, max 5 000 charact
 
 | Items | Mode | Fetch + decrypt + tokenise ms | Rank ms | Embed ms | Hamming ms | Cosine ms | Total ms | RSS increase MiB |
 |---|---|---|---|---|---|---|---|---|
-| 1 000 | KEYWORD | | | n/a | n/a | n/a | | |
-| 5 000 | KEYWORD | | | n/a | n/a | n/a | | |
-| 25 000 | KEYWORD | | | n/a | n/a | n/a | | |
-| 1 000 | HYBRID | | | | | | | |
-| 5 000 | HYBRID | | | | | | | |
-| 25 000 | HYBRID | | | | | | | |
+| 1 000 | KEYWORD | 161.5 | 1.0 | n/a | n/a | n/a | 165.5 | 3 |
+| 2 000 | KEYWORD | 336.1 | 2.2 | n/a | n/a | n/a | 341.2 | 9 |
+| 2 500 | KEYWORD | 570.1 | 3.4 | n/a | n/a | n/a | 576.8 | 9 |
+| 3 000 | KEYWORD | 653.0 | 4.1 | n/a | n/a | n/a | 660.1 | 9 |
+| 5 000 | KEYWORD | 1 038.3 | 7.6 | n/a | n/a | n/a | 1 048.8 | 13 |
+| 25 000 | KEYWORD | 4 465.5 | 36.6 | n/a | n/a | n/a | 4 501.0 | 33 |
+| 1 000 (2 300 chunks) | HYBRID | 254.3 | 1.4 | 7.3 | 72.6 | 36.6 | 381.1 | 13 |
+| 2 000 (4 642 chunks) | HYBRID | 370.4 | 2.7 | 6.2 | 117.1 | 31.5 | 544.4 | 18 |
+| 5 000 (11 390 chunks) | HYBRID | 985.4 | 5.9 | 6.3 | 331.7 | 31.6 | 1 393.2 | 34 |
+| 25 000 | HYBRID | not run | | | | | | |
+
+Baseline RSS before the searches: about 1.1 GiB for the KEYWORD runs (model loaded, corpus built), about 3.5 GiB for the HYBRID runs, because embedding the corpus in the same process grows the ONNX arena first. Neither is the deployed app's idle RSS; M6 reads that on Cloud Run.
+
+The 2 000, 2 500 and 3 000 KEYWORD rows were added to find the limit between 1 000 and 5 000. HYBRID was run at 1 000, 2 000 (the cap) and 5 000 instead of 25 000: above the cap both modes answer the R-20 `422`, so a 25 000-item HYBRID row would time a request the service refuses, and embedding about 57 000 real chunks on this CPU takes hours. The bench can still produce it (`--mode HYBRID --sizes 25000`).
+
+What the numbers say:
+- **Latency sets the cap, not memory.** KEYWORD costs about 0.17–0.21 ms per item, mostly reading, decrypting (two ciphertexts per item) and tokenising, so the 500 ms median is crossed between 2 000 (341 ms) and 2 500 items (577 ms). Ranking itself is under 40 ms even at 25 000. Memory stays small because only term counts are kept: at most 33 MiB more with 4 concurrent searches at 25 000 items, far under the 1.5 GiB bound.
+- **HYBRID at the cap is 544 ms**, over the 500 ms target (which R-16 sets for KEYWORD): its keyword half plus the Hamming scan of about 4 600 chunks. The keyword half was slower here than in the KEYWORD runs (254 vs 166 ms at 1 000), probably because the ONNX threads of the corpus build were still busy; the KEYWORD rows are the cleaner figure.
+- **Where the time goes:** `_fold` was 3.4× faster after an ASCII fast path and a cached `translate` table (step 6); what is left is the regex split and the per-row decryption. A per-user cache of decrypted search data (BAC-76) would help both modes; a faster tokeniser could raise the cap somewhat.
 
 Latency uses one search at a time (`limit` 25, 30 queries, medians); the bench raises `KEYWORD_MAX_CANDIDATES` above the largest size so no row is a `422`. RSS increase is the peak of the process's current RSS (sampled every 10 ms) during 4 concurrent searches of that mode on 4 connections, minus the RSS just before them (model loaded, corpus built); it is not `ru_maxrss`, which would include the corpus build. Each size runs in its own process. `HYBRID` rows use `K` = 400, and the existing `--ks` sweep stays available for the semantic half. Real embeddings at every size, so the HYBRID rows include a real semantic half.
 
 Laptop figures approximate Cloud Run only; M6 repeats the memory check there.
 
-Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms and idle RSS + increase under 1.5 GiB): _to fill_. It becomes `KEYWORD_MAX_CANDIDATES` (R-20).
+Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms and idle RSS + increase under 1.5 GiB): **2 000 items** on this laptop (341 ms; 2 500 items take 577 ms; the memory increase is 9 MiB). It is `KEYWORD_MAX_CANDIDATES` = 2 000 (R-20). M6 checks the memory side on Cloud Run; if Cloud Run's CPU is slower, the latency side may call for a lower value there.
 
 ## 5. Definition of done
 
-- [ ] Decisions in `requirement.md` §6 agreed (Samuel, in the spec PR)
-- [ ] §2 tests written and green in CI
-- [ ] §4 filled in (latency and peak RSS); size limit written into Decision 1 and set as `KEYWORD_MAX_CANDIDATES`
+- [x] Decisions in `requirement.md` §6 agreed (Samuel approved spec PR #93, 2026-11-28)
+- [ ] §2 tests written and green in CI (written and green locally, 2026-11-28; CI on the code PR)
+- [x] §4 filled in (latency and RSS increase); size limit written into Decision 1 and set as `KEYWORD_MAX_CANDIDATES` (2 000)
 - [ ] M1–M3 and M5 run and recorded in `CHANGELOG.md`
 - [ ] M4 and M6 run in production after deploy and recorded
-- [ ] `openapi.yaml`, BAC-56 and BAC-60 spec notes, server README updated
-- [ ] Feature and top-level `CHANGELOG.md` entries
+- [x] `openapi.yaml`, BAC-56 and BAC-60 spec notes, server README updated
+- [x] Feature and top-level `CHANGELOG.md` entries

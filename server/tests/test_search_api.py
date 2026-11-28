@@ -1,4 +1,5 @@
-"""BAC-56 API rules and privacy for `GET /v1/items?q=…` (R-1, R-2, R-9, R-10, R-16, R-19, R-20).
+"""BAC-56 API rules and privacy for `GET /v1/items?q=…` (R-1, R-9, R-10, R-16, R-19, R-20;
+R-2 withdrawn by BAC-55 R-11).
 
 The first block needs no database: the request is refused before any query. The rest runs
 against PostgreSQL with the fake embedder (skipped without BAC28_TEST_DATABASE_URL).
@@ -21,7 +22,8 @@ from app.embedding import model
 from app.embedding.errors import ModelUnavailableError
 from app.main import app
 from app.repo.users import UserRow
-from app.services.search_service import MODE_UNAVAILABLE, MODEL_UNAVAILABLE
+from app.services import search_service
+from app.services.search_service import MODEL_UNAVAILABLE
 
 USER = UserRow(uuid.uuid4(), "test-key", b"wrapped")
 SECRET = "zebra-quokka-7731"
@@ -60,13 +62,27 @@ def test_search_text_over_500_characters_is_refused(offline) -> None:
     assert "x" * 501 not in response.text
 
 
-@pytest.mark.parametrize("mode", ["KEYWORD", "HYBRID", None])
-def test_keyword_hybrid_and_no_mode_are_refused_until_bac55(offline, mode) -> None:
-    params = {"q": "rust"} | ({"mode": mode} if mode else {})
-    response = offline.get("/v1/items", params=params)
-    body = refused(response, "query.mode")
-    assert body["errors"][0]["message"] == MODE_UNAVAILABLE
-    assert "rust" not in response.text.replace("use mode=SEMANTIC", "")
+def test_every_mode_has_a_ranker() -> None:
+    """BAC-55 R-11 withdrew R-2: KEYWORD, HYBRID and the default answer (tested with a
+    database in test_search_keyword_pg.py), and the fixed refusal is gone."""
+    assert set(search_service.RANKERS) == {"KEYWORD", "SEMANTIC", "HYBRID"}
+    assert not hasattr(search_service, "MODE_UNAVAILABLE")
+
+
+def test_hybrid_of_disjoint_full_lists_holds_max_results(monkeypatch) -> None:
+    """BAC-56 R-13 (its "after BAC-55" row): the fused list is cut to `depth`."""
+    from types import SimpleNamespace
+
+    from app.search.rank import RankedItem
+
+    full = search_service.MAX_RESULTS
+    by_keyword = [RankedItem(uuid.UUID(int=n), 1 / n, None) for n in range(1, full + 1)]
+    by_meaning = [RankedItem(uuid.UUID(int=10_000 + n), 1 / n, None) for n in range(1, full + 1)]
+    monkeypatch.setattr(search_service, "_embed", lambda ctx: (None, None))
+    monkeypatch.setattr(search_service, "keyword_rank", lambda ctx: by_keyword)
+    monkeypatch.setattr(search_service, "_semantic_from", lambda ctx, e, q: by_meaning)
+    fused = search_service.hybrid_rank(SimpleNamespace(depth=full, timings=None))
+    assert len(fused) == full
 
 
 def test_list_cursor_with_q_is_refused(offline) -> None:
