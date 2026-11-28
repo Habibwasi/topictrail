@@ -104,7 +104,7 @@ export function ownOrigins(): string[] {
 }
 
 /**
- * Whether the dashboard export button works (BAC-44, BAC-59 R-14). Switch to `true` together with
- * it; the privacy page then says the user can export there too (BAC-48 R-28).
+ * Whether the dashboard export button works (BAC-44, BAC-59 R-14). On since PR #82 switched the
+ * dashboard's `EXPORT_AVAILABLE` on; the privacy page then says the user can export there too (BAC-48 R-28).
  */
-export const DASHBOARD_EXPORT_AVAILABLE = false;
+export const DASHBOARD_EXPORT_AVAILABLE = true;

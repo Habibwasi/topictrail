@@ -11,6 +11,7 @@
 - `lib/privacySettings.ts`: `popupHost` returns only a host `normalizeHost` accepts. `ExcludeCurrentSite.tsx`: shows the reason at 500 sites, disables the button while saving, and shows an error (account switch or other) instead of failing silently. New tests.
 - `PrivacyPage.tsx`: "Choose 10 to 100 %, in steps of 5." (R-15).
 - `lib/extensionStorage.ts`: `dropExcluded` uses the same check as the purge on exclusion.
+- `lib/config.ts`: `DASHBOARD_EXPORT_AVAILABLE` is `true`, because PR #82 switched the dashboard's export on (R-28).
 - `plan.md` step 3 and `validation.md` rows follow the new R-21 and R-10.
 - `npm run lint`, `compile`, `test` (542 tests) and `build` pass in `extension/`.
 
@@ -22,7 +23,7 @@
 
 **Why:** Habib's review of #89 and #90. R-21 asked for a message per site, but a `422` refuses the whole `PATCH` and doesn't say which site, so every site change in it would have been marked refused. A refused removal kept and replayed over the server's list could also undo a later dashboard add of the same site. R-21 also missed the 500-site limit.
 
-**What changed:** `requirement.md` R-21: after a `422` on a body with site changes, the changes are sent again one at a time; only a change refused on its own counts as refused; a refused removal is dropped, so the site stays excluded; the 500-site case. R-10: the button only for a host R-9 accepts, and the reason instead at 500 sites. R-15: the message names the steps of 5.
+**What changed:** Export is live on `main` since PR #82, so section 2 item 8, the *Runs alongside* line and R-28 say so (the page shows the export sentence). `requirement.md` R-21: after a `422` on a body with site changes, the changes are sent again one at a time; only a change refused on its own counts as refused; a refused removal is dropped, so the site stays excluded; the 500-site case. R-10: the button only for a host R-9 accepts, and the reason instead at 500 sites. R-15: the message names the steps of 5.
 
 **Backup:** Git history.
 

@@ -10,6 +10,7 @@ from pathlib import Path
 import psycopg
 import pytest
 import yaml
+from conftest import ISSUER
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
@@ -150,9 +151,32 @@ def test_same_email_other_identity_is_not_matched(api) -> None:
 
 
 def test_token_without_verified_email_is_refused(api) -> None:
-    assert api.get("/v1/settings", headers=auth("noemail-carol")).status_code == 401
+    response = api.get("/v1/settings", headers=auth("noemail-carol"))
+    assert response.status_code == 401
+    assert response.json()["code"] == "UNAUTHENTICATED"  # not a deleted account (BAC-42 R-17)
     assert count(api, "users") == 0
     assert api.kek.created == []
+
+
+def test_email_of_another_account_is_unauthenticated_not_deleted(api, monkeypatch) -> None:
+    """A second Firebase identity with an email already in use (BAC-42 R-17)."""
+    from app import auth as auth_module
+
+    assert api.get("/v1/settings", headers=auth("frank")).status_code == 200
+    monkeypatch.setattr(
+        auth_module,
+        "verify_firebase_id_token",
+        lambda token: {
+            "uid": "frank-2",
+            "iss": ISSUER,
+            "email": "frank@example.test",
+            "email_verified": True,
+        },
+    )
+    response = api.get("/v1/settings", headers=auth("frank-2"))
+    assert response.status_code == 401
+    assert response.json()["code"] == "UNAUTHENTICATED"
+    assert count(api, "users") == 1
 
 
 def test_concurrent_first_requests_create_one_user(api) -> None:
