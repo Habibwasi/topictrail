@@ -2,7 +2,7 @@
 
 Linear: BAC-48 "Extension: privacy settings page and tracking reminders (NFR-8, NFR-9)" (6 h, assignee Samuel, due 2026-11-28). Habib reviews this spec in the pull request before any code is written.
 Builds on: BAC-26 (popup, badge, `openPrivacySettings()` placeholder, R-12), BAC-32 (per-account storage, `SyncClient`, settings push, backoff), BAC-8 and BAC-49 (capture re-checks in the background, the capture epoch), BAC-33 (`GET`/`PATCH /v1/settings`), BAC-59 (dashboard privacy page; the extension's consent check, R-22 and R-23), all merged.
-Runs alongside: BAC-44 (export: spec agreed, `GET /v1/export` not on `main` yet; the dashboard's export button is still disabled), BAC-30 (privacy notice, still a draft in `docs/proposals/bac30-privacy-notice/`).
+Runs alongside: BAC-44 (export: `GET /v1/export` on `main`, and the dashboard's export button switched on in PR #82, 2026-11-28), BAC-30 (privacy notice, still a draft in `docs/proposals/bac30-privacy-notice/`).
 Companion files: `plan.md` (how to build it), `validation.md` (how to prove it works).
 
 ## 1. Goal
@@ -50,7 +50,7 @@ Must never happen:
 5. **Both settings only apply to videos.** The web page rule is fixed (BAC-7 R-8, BAC-49 Decision 9). The page has to say so, or users will expect the threshold to affect articles (R-15).
 6. **"Add the current site" needs to read the tab's address, and the extension has no permission for it.** BAC-32 R-21 and `manifest.test.ts` exclude both `tabs` and `activeTab`. The article content script's match patterns let it run on pages but are not host permissions, so they don't reveal `tab.url` to the popup (to confirm in M7) (R-10, Decision 4).
 7. **Reminders that link anywhere need the `notifications` permission.** The badge can't be clicked into the page, and the popup is only seen when the user opens it. `notifications` adds the install warning "Display notifications", and the operating system can still hide the notices (R-23 to R-27, Decision 1).
-8. **The dashboard's privacy page has no address of its own** (BAC-59 Decision 9, no router), so the link opens the dashboard and the user chooses "Privacy". Export isn't on the server yet: there is no `GET /v1/export` route on `main`, and the dashboard's button is off (`EXPORT_AVAILABLE = false`). The page must not say export works (R-28).
+8. **The dashboard's privacy page has no address of its own** (BAC-59 Decision 9, no router), so the link opens the dashboard and the user chooses "Privacy". When this spec was written, export wasn't on the server and the dashboard's button was off. Both are on since 2026-11-28 (PR #82, `EXPORT_AVAILABLE = true`), so the page says the user can export there (R-28).
 9. **The consent scope is shown only once.** Today the allowed types appear only on the consent screen. NFR-5 wants them visible during use (R-6, R-7).
 10. **Excluding a site doesn't remove what is already stored.** Items uploaded before the exclusion stay in the account. Deleting them is the dashboard's job, and the user has to be told so (R-11).
 11. **The notice is still a draft.** The page shows the scope from the stored consent record and uses its own short text. It doesn't quote the BAC-30 draft as final, and the draft's BAC-48 bracket can only be resolved after the manual checks (open question 5).
@@ -143,7 +143,7 @@ Must never happen:
 
 ### Data in your account
 
-- **R-28** *Your data in your account* says: "Items already uploaded are stored in your TopicTrail account. Delete one item, a date range or all of them in the TopicTrail dashboard: open it and choose Privacy." It links to `WXT_DASHBOARD_URL` (new tab, `rel="noopener noreferrer"`). The sentence "You can export your data there too." is added only when a constant `DASHBOARD_EXPORT_AVAILABLE` is `true`, which happens when the dashboard's export button is switched on (BAC-44, BAC-59 R-14). If the build has no dashboard URL, the text is shown without a link. The extension calls no delete or export endpoint.
+- **R-28** *Your data in your account* says: "Items already uploaded are stored in your TopicTrail account. Delete one item, a date range or all of them in the TopicTrail dashboard: open it and choose Privacy." It links to `WXT_DASHBOARD_URL` (new tab, `rel="noopener noreferrer"`). The sentence "You can export your data there too." is added only when a constant `DASHBOARD_EXPORT_AVAILABLE` is `true`, which it is since the dashboard's export button was switched on (BAC-44, BAC-59 R-14, PR #82). If the build has no dashboard URL, the text is shown without a link. The extension calls no delete or export endpoint.
 
 ### Permissions
 
