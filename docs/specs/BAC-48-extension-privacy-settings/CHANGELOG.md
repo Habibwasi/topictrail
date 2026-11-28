@@ -1,5 +1,21 @@
 # BAC-48 – Extension privacy settings and tracking reminders: change log
 
+## 2026-11-28 — Code: review fixes (refused site changes, popup button, percent message)
+
+**Who:** Habib.
+
+**Why:** Habib's review of #90. After a `422` every site change in the `PATCH` was marked refused, so one bad host kept all the others from the account. A refused removal was also replayed on every fetch and could undo a later dashboard add of the same site. The popup button had no error handling and no 500-site check, and the page's percent message didn't say why 12 % was refused.
+
+**What changed:**
+- `lib/syncClient.ts`: after a `422` on a body with site changes, `pushSitesOneByOne` sends them again one at a time; only an add refused on its own is kept as refused; a refused removal is dropped (R-21). New tests in `syncClient.test.ts`; `test/mockApi.ts` gets `refusedHosts`.
+- `lib/privacySettings.ts`: `popupHost` returns only a host `normalizeHost` accepts. `ExcludeCurrentSite.tsx`: shows the reason at 500 sites, disables the button while saving, and shows an error (account switch or other) instead of failing silently. New tests.
+- `PrivacyPage.tsx`: "Choose 10 to 100 %, in steps of 5." (R-15).
+- `lib/extensionStorage.ts`: `dropExcluded` uses the same check as the purge on exclusion.
+- `plan.md` step 3 and `validation.md` rows follow the new R-21 and R-10.
+- `npm run lint`, `compile`, `test` (542 tests) and `build` pass in `extension/`.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Code part 3: the popup button, reminders and permissions (plan steps 6 to 8)
 
 **Who:** Samuel.

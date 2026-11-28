@@ -94,7 +94,7 @@ const REMINDER_CHOICES: ReadonlyArray<{
 ];
 const DASHBOARD_NOTE = 'Items already in your account stay there. Delete them in the dashboard.';
 const SWITCHED = 'You switched accounts. Nothing was changed.';
-const THRESHOLD_ERROR = 'Choose 10 to 100 %.';
+const THRESHOLD_ERROR = 'Choose 10 to 100 %, in steps of 5.';
 const SECONDS_ERROR = 'Choose 5 to 120 seconds.';
 
 /** A web address from the build, only if it is a valid http(s) URL (R-28). */

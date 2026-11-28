@@ -568,7 +568,7 @@ test('R-21: a 422 keeps the changes in effect, does not stop the upload, and is 
 
   const result = await client().syncAll(); // resolves: not a sync failure
   expect(result).toMatchObject({ accepted: 1 });
-  expect(patches()).toHaveLength(1);
+  expect(patches()).toHaveLength(2); // the combined body, then the one change alone
   expect(await alice().getSyncState()).toMatchObject({
     failures: 0,
     siteChanges: [],
@@ -578,13 +578,13 @@ test('R-21: a 422 keeps the changes in effect, does not stop the upload, and is 
   expect(serverList()).not.toContain('bank.com');
 
   await client().syncAll();
-  expect(patches()).toHaveLength(1);
+  expect(patches()).toHaveLength(2);
   expect((await ExtensionStorage.getSettings()).excludedSites).toContain('bank.com'); // a fetch did not undo it
 
   await alice().excludeSite('other.com'); // a new change sends again
   await client().syncAll();
-  expect(patches()).toHaveLength(2);
-  expect(patches()[1]).toEqual({ excludedSites: [...serverList(), 'other.com'] });
+  expect(patches()).toHaveLength(4);
+  expect(patches()[2]).toEqual({ excludedSites: [...serverList(), 'other.com'] });
 });
 
 test('R-21: a 422 on a body with sites and the rule marks only the sites refused; the rule goes alone next', async () => {
@@ -593,16 +593,54 @@ test('R-21: a 422 on a body with sites and the rule marks only the sites refused
   await alice().saveRule({ engagementThreshold: 0.5, continuationTimeSec: 30 });
   api.refuseSettings.excludedSites = true;
   await client().syncAll();
-  expect(patches()).toEqual([{ excludedSites: [...serverList(), 'bank.com'], engagementThreshold: 0.5, continuationTimeSec: 30 }]);
+  expect(patches()).toEqual([
+    { excludedSites: [...serverList(), 'bank.com'], engagementThreshold: 0.5, continuationTimeSec: 30 },
+    { excludedSites: [...serverList(), 'bank.com'] }, // the site change alone
+  ]);
   expect(await alice().getSyncState()).toMatchObject({
     ruleDirty: true,
     ruleRejected: false,
     rejectedSiteChanges: [{ op: 'add', host: 'bank.com' }],
   });
   await client().syncAll();
-  expect(patches()[1]).toEqual({ engagementThreshold: 0.5, continuationTimeSec: 30 });
+  expect(patches()[2]).toEqual({ engagementThreshold: 0.5, continuationTimeSec: 30 });
   expect(await alice().getSyncState()).toMatchObject({ ruleDirty: false, ruleRejected: false });
   expect(api.user(ALICE.uid).settings.engagementThreshold).toBe(0.5);
+});
+
+test('R-21: one refused host among good changes: only that add is refused, the others are saved', async () => {
+  await readyToUpload();
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'y.com'];
+  await client().fetchSettings();
+  await alice().excludeSite('good.com');
+  await alice().excludeSite('bad.example');
+  await alice().includeSite('y.com');
+  api.refusedHosts.add('bad.example');
+
+  await client().syncAll();
+  expect(serverList()).toEqual(['mail.google.com', 'good.com']);
+  expect(await alice().getSyncState()).toMatchObject({
+    failures: 0,
+    siteChanges: [],
+    rejectedSiteChanges: [{ op: 'add', host: 'bad.example' }],
+  });
+  expect((await ExtensionStorage.getSettings()).excludedSites).toEqual(['mail.google.com', 'good.com', 'bad.example']);
+
+  // A removal is never kept as refused, so it can't undo a later dashboard add.
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'good.com', 'y.com'];
+  await client().fetchSettings();
+  expect((await ExtensionStorage.getSettings()).excludedSites).toContain('y.com');
+});
+
+test('R-21: a refused removal is dropped, so the site stays excluded', async () => {
+  await readyToUpload();
+  api.user(ALICE.uid).settings.excludedSites = ['mail.google.com', 'y.com'];
+  await client().fetchSettings();
+  await alice().includeSite('y.com');
+  api.refuseSettings.excludedSites = true;
+  await client().syncAll();
+  expect(await alice().getSyncState()).toMatchObject({ siteChanges: [], rejectedSiteChanges: [] });
+  expect((await ExtensionStorage.getSettings()).excludedSites).toEqual(['mail.google.com', 'y.com']);
 });
 
 test('R-21: a 422 on the rule keeps the values, flags them and does not resend until saved again', async () => {

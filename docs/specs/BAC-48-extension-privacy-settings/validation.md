@@ -50,8 +50,10 @@ npm run build
 | An unsaved pause and an unsaved site change → first `PATCH { trackingPaused }` alone, then `PATCH` with `excludedSites` built from the first response | R-19, Decision 10 |
 | **Merge with the dashboard:** the mock's list gets `x.com` (dashboard) while the device is offline with `add bank.com` → after sync the mock holds both, in order; a dashboard removal of `y.com` stays removed | R-19, Decision 9 |
 | Same host: dashboard removed `bank.com`, device added `bank.com` offline → excluded after sync (device's last change) | R-19 |
-| `PATCH` answered `422` → changes kept and still applied locally; upload runs; `failures` not raised; the next `syncAll` sends no second `PATCH` for the same changes; a new user change sends again | R-21 |
-| `422` on a `PATCH` carrying both a site change and the rule → only the sites are marked refused; the next `syncAll` sends the rule alone and clears it | R-21 |
+| `PATCH` answered `422` → the site change is sent again alone, then kept and still applied locally; upload runs; `failures` not raised; the next `syncAll` sends nothing for the same change; a new user change sends again | R-21 |
+| One refused host among good changes (add `good.com`, add a refused host, remove `y.com`) → the server holds `good.com` and not `y.com`; only the refused add is in `rejectedSiteChanges` | R-21 |
+| A refused removal → dropped, the site stays excluded on the device, nothing kept as refused | R-21 |
+| `422` on a `PATCH` carrying both a site change and the rule → the site change is sent again alone and marked refused; the rule is not; the next `syncAll` sends the rule alone and clears it | R-21 |
 | `PATCH` answered `503` → backoff as BAC-32 R-14; changes kept | R-21 |
 | `PATCH` answered `403 CONSENT_REQUIRED` → `GET /v1/consent` called (BAC-59 R-23) | R-21, R-22 |
 | **No upload from an excluded site:** an item for `bank.com` put in the queue directly (bypassing `excludeSite`) with `bank.com` in the local list → `uploadPending` sends no request body containing it, and it is gone from the queue | R-12 |
@@ -116,7 +118,7 @@ npm run build
 |---|---|
 | Main screen shows "Captures: videos and web pages" (only the allowed types) | R-7 |
 | Active tab `https://www.bank.com/x` → button "Don't capture bank.com"; click → `bank.com` excluded, queue items on it deleted, the R-10 result text; no dialog | R-10, R-11 |
-| Active tab already covered → "<host> is excluded." and no button; `chrome://newtab`, a tab without `url`, or the dashboard origin → no button | R-10 |
+| Active tab already covered → "<host> is excluded." and no button; `chrome://newtab`, a tab without `url`, an IPv6 address, a host with `_`, or the dashboard origin → no button; 500 sites → the reason instead of the button; a write refused after an account switch → "You switched accounts. Nothing was changed." | R-3, R-9, R-10 |
 | `tabs.query` called once, on mount; the tab URL isn't written to storage (only the host, after the click) | R-10, R-30 |
 
 ### `manifest.test.ts`

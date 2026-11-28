@@ -324,7 +324,8 @@ function accountStore(uid: string) {
     dropExcluded(): Promise<PendingItem[]> {
       return write(uid, async () => {
         const [queue, { excludedSites }] = await Promise.all([readPending(), readSettings()]);
-        const keep = queue.filter((i) => isUrlAllowed(i.sourceUrl, excludedSites));
+        // The same check as the purge on exclusion (R-11), so both delete the same items.
+        const keep = queue.filter((i) => !isExcludedBy(i, excludedSites));
         if (keep.length !== queue.length) await set(uid, 'pendingItems', keep);
         return keep;
       });

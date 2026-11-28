@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-48: code review fixes (PR #90)
+
+**Who:** Habib.
+
+**Why:** Review of #90: a `422` on the settings `PATCH` marked every site change refused, and a refused removal could undo a dashboard add; the popup button failed silently and ignored the 500-site limit.
+
+**What changed:** `extension/lib/syncClient.ts`, `privacySettings.ts`, `extensionStorage.ts`, `entrypoints/popup/ExcludeCurrentSite.tsx`, `entrypoints/privacy/PrivacyPage.tsx`, their tests and `test/mockApi.ts`; BAC-48 `plan.md`, `validation.md` and `CHANGELOG.md` (details there).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-48: popup "Don't capture" button, tracking reminders, two new permissions (code part 3)
 
 **Who:** Samuel.

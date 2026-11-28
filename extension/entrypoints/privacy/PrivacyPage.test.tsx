@@ -249,7 +249,7 @@ test('video rule: out-of-range values are refused, valid ones saved, defaults re
   await user.clear(pct);
   await user.type(pct, '5');
   await user.click(screen.getByRole('button', { name: 'Save' }));
-  expect(await screen.findByText('Choose 10 to 100 %.')).toBeTruthy();
+  expect(await screen.findByText('Choose 10 to 100 %, in steps of 5.')).toBeTruthy();
   await user.clear(pct);
   await user.type(pct, '50');
   await user.clear(secs);

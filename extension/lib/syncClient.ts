@@ -6,7 +6,7 @@ import { SessionEnded } from './auth';
 import { isActive } from './consentManager';
 import type { AccountStore } from './extensionStorage';
 import { applySiteChanges } from './privacySettings';
-import type { PendingItem, StoredConsent, SyncErrorCode, UserSettings } from './types';
+import type { PendingItem, SiteChange, StoredConsent, SyncErrorCode, UserSettings } from './types';
 
 export const BATCH_SIZE = 100;
 
@@ -200,8 +200,8 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
       if (e instanceof ApiError && e.kind === 'VALIDATION_FAILED') {
         // `saveRule` only stores values the server accepts, so a refused body with sites in it
         // was refused for the sites. The rule stays unsaved and goes alone in the next sync.
-        if (sites.length > 0) await store.rejectSiteChanges(sites);
-        else await store.rejectRule(rule);
+        if (sites.length > 0) return pushSitesOneByOne(fresh.server, sites);
+        await store.rejectRule(rule);
         return store.getSettings();
       }
       await checkConsentAfter(e);
@@ -209,6 +209,37 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     }
     if (sites.length > 0) await store.markSitesPushed(sites);
     if (sendRule) await store.markRulePushed(rule);
+    return store.applyServerSettings(server);
+  }
+
+  /**
+   * After a `422` on the combined `PATCH` (BAC-48 R-21): sends the site changes one at a time,
+   * in order, so only the change the server actually refuses is marked refused. A refused add
+   * stays in effect on the device. A refused removal is dropped, so the site stays excluded:
+   * a removal must never be replayed over the server's list (it could undo a dashboard add).
+   */
+  async function pushSitesOneByOne(start: ServerUserSettings, sites: readonly SiteChange[]): Promise<UserSettings> {
+    let server = start;
+    for (const change of sites) {
+      const before = server.excludedSites;
+      const list = applySiteChanges(before, [change]);
+      if (list.length === before.length && list.every((h, i) => h === before[i])) {
+        await store.markSitesPushed([change]); // nothing to send for this change
+        continue;
+      }
+      try {
+        server = await request<ServerUserSettings>('PATCH', '/v1/settings', { excludedSites: list });
+        await store.markSitesPushed([change]);
+      } catch (e) {
+        signal?.throwIfAborted();
+        if (!(e instanceof ApiError && e.kind === 'VALIDATION_FAILED')) {
+          await checkConsentAfter(e);
+          throw e;
+        }
+        if (change.op === 'add') await store.rejectSiteChanges([change]);
+        else await store.markSitesPushed([change]);
+      }
+    }
     return store.applyServerSettings(server);
   }
 

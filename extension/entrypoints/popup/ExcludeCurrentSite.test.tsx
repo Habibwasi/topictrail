@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { ConsentManager } from '../../lib/consentManager';
-import { ExtensionStorage } from '../../lib/extensionStorage';
+import { ExtensionStorage, NotSignedInError } from '../../lib/extensionStorage';
 import { sendToBackground } from '../../lib/messages';
 import { ALICE, capture, signInAs } from '../../test/helpers';
 import App from './App';
@@ -46,7 +46,7 @@ test('R-10: a covered host shows "<host> is excluded." and no button', async () 
   expect(screen.queryByRole('button', { name: /Don't capture/ })).toBeNull();
 });
 
-test.each([['chrome://newtab'], [undefined]])('R-10: no button for %s', async (url) => {
+test.each([['chrome://newtab'], [undefined], ['http://[::1]/x'], ['https://my_host.example/']])('R-10: no button for %s', async (url) => {
   activeTab(url);
   render(<App />);
   await screen.findByRole('switch');
@@ -61,4 +61,29 @@ test('R-10, R-30: the tab is queried once, on mount, and its address is never st
   expect(query).toHaveBeenCalledTimes(1);
   expect(query).toHaveBeenCalledWith({ active: true, currentWindow: true });
   expect(JSON.stringify(await fakeBrowser.storage.local.get())).not.toContain('secret-path');
+});
+
+test('R-9, R-10: at 500 excluded sites the button is replaced by the reason', async () => {
+  activeTab('https://bank.com/x');
+  await ExtensionStorage.forAccount(ALICE.uid).applyServerSettings({
+    ...(await ExtensionStorage.getSettings()),
+    excludedSites: Array.from({ length: 500 }, (_, i) => `site${i}.com`),
+  });
+  render(<App />);
+  expect(await screen.findByText(/You have 500 excluded sites/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Don't capture/ })).toBeNull();
+});
+
+test('R-3: a refused write after an account switch is shown, not swallowed', async () => {
+  activeTab('https://bank.com/x');
+  render(<App />);
+  const button = await screen.findByRole('button', { name: "Don't capture bank.com" });
+  vi.spyOn(ExtensionStorage, 'forAccount').mockReturnValue({
+    excludeSite: () => Promise.reject(new NotSignedInError()),
+  } as never);
+  vi.mocked(sendToBackground).mockClear(); // the popup syncs when it opens
+  await userEvent.setup().click(button);
+  expect((await screen.findByRole('alert')).textContent).toBe('You switched accounts. Nothing was changed.');
+  expect(sendToBackground).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
 });

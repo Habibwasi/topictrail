@@ -63,7 +63,9 @@ export function popupHost(url: string | undefined, own: readonly string[] = ownO
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
   if (own.includes(parsed.origin)) return null;
   const host = parsed.hostname.toLowerCase().replace(/\.+$/, '').replace(/^www\./, '');
-  return host || null;
+  // Only a host the add rule (and the server) accepts, so the click can't fail: not `[::1]`, not `my_host`.
+  const normalized = normalizeHost(host);
+  return 'host' in normalized ? normalized.host : null;
 }
 
 /** The listed entry equal to `host` or a parent of it, else null: the subdomain rule of `isUrlAllowed` (R-9, R-10). */

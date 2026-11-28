@@ -34,6 +34,8 @@ export interface MockApi {
   failNext(failure: Failure, count?: number, path?: string): void;
   /** Answer 422 to a `PATCH /v1/settings` that carries these fields (as the server does for a host it refuses). */
   refuseSettings: { excludedSites: boolean; rule: boolean };
+  /** Hosts the server refuses (422 for any body whose `excludedSites` contains one), like an IDNA mismatch. */
+  refusedHosts: Set<string>;
   /** Items the server treats as invalid (422 when they are in a batch). */
   invalidIds: Set<string>;
   /** Largest accepted body in bytes (413 above). */
@@ -83,6 +85,7 @@ export function createMockApi(): MockApi {
     tokens: new Map(),
     invalidIds: new Set(),
     refuseSettings: { excludedSites: false, rule: false },
+    refusedHosts: new Set<string>(),
     maxBodyBytes: 5 * 1024 * 1024,
     user,
     failNext(failure, count = 1, path) {
@@ -126,7 +129,8 @@ export function createMockApi(): MockApi {
           if (bad) return bad;
           const update = body as Partial<ServerUserSettings>;
           const refused =
-            (update.excludedSites !== undefined && api.refuseSettings.excludedSites) ||
+            (update.excludedSites !== undefined &&
+              (api.refuseSettings.excludedSites || update.excludedSites.some((h) => api.refusedHosts.has(h)))) ||
             ((update.engagementThreshold !== undefined || update.continuationTimeSec !== undefined) && api.refuseSettings.rule);
           if (refused) return problem(422, 'VALIDATION_FAILED', { errors: [{ location: 'body', message: 'refused' }] });
           // Like the server: hosts are normalized, a host the rule refuses is a 422, duplicates are dropped in order.

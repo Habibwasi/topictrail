@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ExtensionStorage } from '../../lib/extensionStorage';
+import { ExtensionStorage, NotSignedInError } from '../../lib/extensionStorage';
 import { sendToBackground } from '../../lib/messages';
-import { coveredBy, popupHost } from '../../lib/privacySettings';
+import { coveredBy, MAX_EXCLUDED_SITES, popupHost } from '../../lib/privacySettings';
 
 interface Props {
   uid: string;
@@ -16,6 +16,8 @@ interface Props {
 function ExcludeCurrentSite({ uid, excludedSites }: Props) {
   const [host, setHost] = useState<string | null>(null);
   const [result, setResult] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,9 +33,27 @@ function ExcludeCurrentSite({ uid, excludedSites }: Props) {
   if (result) return <p aria-live="polite">{result}</p>;
   if (!host) return null;
   if (coveredBy(host, excludedSites)) return <p>{host} is excluded.</p>;
+  if (excludedSites.length >= MAX_EXCLUDED_SITES) {
+    return (
+      <p>
+        You have {MAX_EXCLUDED_SITES} excluded sites, the most TopicTrail allows. Remove one in Privacy settings to
+        exclude {host}.
+      </p>
+    );
+  }
 
   const exclude = async () => {
-    const deleted = await ExtensionStorage.forAccount(uid).excludeSite(host);
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    let deleted: number;
+    try {
+      deleted = await ExtensionStorage.forAccount(uid).excludeSite(host);
+    } catch (e) {
+      setError(e instanceof NotSignedInError ? 'You switched accounts. Nothing was changed.' : "Couldn't exclude the site. Try again.");
+      setBusy(false);
+      return;
+    }
     const removed =
       deleted === 0
         ? ''
@@ -45,11 +65,14 @@ function ExcludeCurrentSite({ uid, excludedSites }: Props) {
   };
 
   return (
-    <p>
-      <button type="button" onClick={() => void exclude()}>
-        Don't capture {host}
-      </button>
-    </p>
+    <>
+      <p>
+        <button type="button" disabled={busy} onClick={() => void exclude()}>
+          Don't capture {host}
+        </button>
+      </p>
+      {error && <p role="alert">{error}</p>}
+    </>
   );
 }
 
