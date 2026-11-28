@@ -37,6 +37,8 @@ function App() {
   const [deleting, setDeleting] = useState(false)
   const [rowStatus, setRowStatus] = useState('')
   const [rowAlert, setRowAlert] = useState('')
+  // Kept apart from `message`, which every auth change clears; cleared at the next sign-in (R-29).
+  const [notice, setNotice] = useState('')
   // BAC-60: the search text lives only in this state, never in the URL or storage (R-8).
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState<ShownSearch | null>(null)
@@ -91,6 +93,7 @@ function App() {
       setSearchAlert('')
       listStale.current = false
       setLoading(Boolean(nextUser))
+      if (nextUser) setNotice('')
     })
   }, [endSearch])
 
@@ -227,6 +230,18 @@ function App() {
     void runSearch(user, searchText)
   }
 
+  // R-29: account `uid` was deleted. If it is still signed in, sign it out first (a failed sign-out
+  // rejects, so the dialog can say so). If no one is signed in, Firebase already signed out (it does
+  // so itself when a deleted user's token refresh fails): just show the notice. If another account
+  // is signed in, leave it alone.
+  async function accountDeleted(uid: string) {
+    if (!auth) return
+    const current = auth.currentUser
+    if (current && current.uid !== uid) return
+    if (current) await signOut(auth)
+    setNotice('Your account was deleted.')
+  }
+
   if (!firebaseConfigured || !auth) {
     return <main className="shell"><h1>TopicTrail</h1><p>Sign-in is not configured. Set the Firebase dashboard environment values to continue.</p></main>
   }
@@ -235,6 +250,7 @@ function App() {
     return (
       <main className="shell">
         <header><p className="eyebrow">YOUR PERSONAL LIBRARY</p><h1>TopicTrail</h1><p>Sign in to view the pages and videos you captured.</p></header>
+        {notice && <p role="status">{notice}</p>}
         <button onClick={() => void handleSignIn()}>Continue with Google</button>
         {message && <p role="alert">{message}</p>}
       </main>
@@ -260,7 +276,7 @@ function App() {
         </nav>
       </header>
       {privacy
-        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} />
+        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
         : (
           <>
             <SearchForm

@@ -43,6 +43,9 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | Copy `wrapped_data_key` and an item's `title_enc` before the deletion; afterwards `open_user` on the copy raises `KeyDestroyedError` | R-12 |
 | Second user's items, settings and key are unchanged after the first user is deleted; their upload during the deletion succeeds | R-14 |
 | The log records of a deletion contain no email, token or title (caplog) | R-15 |
+| Marked account: `GET /v1/me`, `GET /v1/settings`, an upload → `401` with code `ACCOUNT_DELETED`; `DELETE /v1/account` still → `202` | R-17 |
+| Tombstoned identity on a first request, and a request whose row was deleted mid-request (the R-9 and R-10 tests above) → code `ACCOUNT_DELETED` | R-17 |
+| Unverified email on a first request, and an email that belongs to another account → code `UNAUTHENTICATED` | R-17 |
 
 ### `tests/test_firebase_accounts.py`
 
@@ -51,6 +54,13 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | The account is deleted with the same Admin SDK app as the token check | R-5, R-15 |
 | `UserNotFoundError` from the Admin SDK → success; any other `FirebaseError` → raised | R-5, R-15 |
 | No `FIREBASE_PROJECT_ID` → `FirebaseAuthUnavailable` (the deletion stays marked) | R-6, R-15 |
+
+### `tests/test_auth.py` (added 2026-11-28)
+
+| Test | Requirement |
+|---|---|
+| The Admin SDK raises `UserNotFoundError` → `401` problem JSON with code `ACCOUNT_DELETED` | R-17 |
+| `UserDisabledError`, `RevokedIdTokenError` and `InvalidIdTokenError` → `401` with code `UNAUTHENTICATED`; a missing bearer token too | R-17 |
 
 ### `tests/test_migrations.py`
 
@@ -64,7 +74,7 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 |---|---|---|---|
 | M1 | Sign in to the dashboard with the test account; call `GET /v1/me` with its token | `200` with that email | R-1 |
 | M2 | Upload one item from the extension, then `DELETE /v1/account` | `202 {deletionRequestedAt}`; the user is gone in the Firebase console; no rows in the database; the key file is replaced by `.destroyed` | R-2, R-5 |
-| M3 | Reuse the same ID token from before M2 on `GET /v1/me` and `GET /v1/settings` | `401` both times | R-13 |
+| M3 | Reuse the same ID token from before M2 on `GET /v1/me` and `GET /v1/settings` | `401` both times, code `ACCOUNT_DELETED` (R-17, from 2026-11-28) | R-13, R-17 |
 | M4 | Sign in again with the same Google account | New Firebase UID; `GET /v1/me` returns a new `id` | R-11 |
 | M5 | Leave a deletion unfinished right after the mark: set `users.deletion_requested_at` by hand in SQL, the state a crash after step 1 leaves. Call `GET /v1/me`, then run `python -m app.reconcile` twice | `401` while marked; the first run finishes the deletion (row, key, Firebase account, tombstone); the second run finishes 0 | R-8 |
 | M6 | Second test account signed in during M2 | Its settings and items are unaffected | R-14 |
