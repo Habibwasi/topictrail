@@ -1,0 +1,51 @@
+# BAC-57 – Topic grouping: change log
+
+## 2026-11-28 — BAC-57: review fixes (PR #92)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** The review of PR #92 found two deletion-correctness gaps and several smaller ones. The author could not be reached, so Samuel pushed the fixes; Habib can revert any of them.
+
+**What changed:**
+- Finding 1 (`requirement.md` R-21a, `plan.md` step 5, `validation.md`): `mark_stale` ran after the cascade had removed the memberships. `_delete` now takes the per-user lock and reads the `item → topic` pairs before `run()`; new validation rows assert the stale flag on a topic whose member was deleted, for ID, range and single-item deletes.
+- Finding 2 (R-1, R-21b, R-22, plan steps 5 and 8, validation): a topic that lost a member gets `name = NULL` in the delete transaction and is returned with `name: null` until the regroup rebuilds it. `openapi.yaml` has no unnamed form, so `Topic.name` becomes nullable in plan step 8 (BAC-61 told).
+- Finding 3 (new R-20a, plan step 4, risks, validation): one regroup at a time per process (module-level lock, contention answers `RETRY`); `dispatchDeadline` 300 s against the 300 s request timeout; a 120 s target at `MAX_ITEMS`.
+- Finding 4 (R-15, R-18): the advisory lock is taken at the start of the write transaction, with the fingerprint checked again under it; no lock or transaction during UMAP and HDBSCAN. Memberships are inserted with `INSERT … SELECT … FROM content_items`, so a deleted item raises no foreign-key error.
+- Finding 5 (R-1, R-19, R-21): `topics.stale_since` (storage-only); the sweep compares it.
+- Finding 6 (R-3, R-19): `users.topics_skipped_version`, like `embedding_skipped_version`, stops the sweep re-queuing a regroup that can't succeed.
+- Finding 7 (R-12, R-21, plan step 5): `embed_item.run` gets an `on_stored` callback that `runtime.run_embed` fills with `enqueue_regroup`; the stale mark is written in the chunk transaction, so a crash before the enqueue is caught by the sweep. One sentence on `LocalJobQueue` running one job at a time.
+- Finding 8 (R-24, plan step 6, validation): BAC-57 adds topics and `topicIds` to the export, `formatVersion` stays 1, with an unconditional validation row.
+- Smaller: validation rows for the `kmeans` switch (R-7), the outlier log line (R-16), KMS unavailable (R-18), image sizes (new §4.4, check M8, R-27c) and the numba cache (R-9a, M7); `NUMBA_CPU_NAME=generic` for a portable cache; new settings listed in the plan (`app/config.py`); items beyond `MAX_ITEMS` have `topicIds: []` (R-20, openapi note); the risk table says the 2026-11-28 date is only feasible for the k-means prototype.
+- `requirement.md`: new section "Review decisions" (8 to 11).
+- Second review (blocking): `embed_item` step 4 takes `pg_advisory_xact_lock(user)` before `lock_item`, the delete path's order, so a regroup can't overwrite the embed's stale marks and the two can't deadlock (R-21, plan step 5); new two-thread validation row.
+- Second review (small): the hourly sweep makes "stale more than 10 minutes" 10 to 70 minutes; R-19(b) excludes users with `topics_skipped_version` set and has no `MIN_ITEMS` condition, so a user below 10 items still gets the stale topics removed; `mark_stale` gets a named fourth parameter `topic_of_item`, and the lookup is skipped for `ALL`; `MAX_ITEMS` and `MIN_ITEMS` are constants, only the two `TOPICTRAIL_` variables are settings; Decision 7 lists `stale_since` and `topics_skipped_version`; M8 moved after M7.
+
+**Backup:** Git history.
+
+## 2026-11-27 — Step 1 spike: BERTopic runs without PyTorch
+
+**Who:** Habib.
+
+**Why:** Decision 2 had to be settled before code: the `bertopic` package depends on sentence-transformers and PyTorch.
+
+**What changed:**
+- Spike in Docker on `python:3.12-slim` with 1 CPU and 2 GB (like Cloud Run), synthetic vectors only. `bertopic` 0.17.4 installed with `--no-deps` imports and fits with our own vectors; `torch`, `sentence_transformers` and `plotly` are not installed. Results in `validation.md` §4.1.
+- Found: the extra libraries add 515 MB (mostly `llvmlite` and `scipy`). The first import takes 34 s on 1 CPU while numba compiles; once its cache is written, 2.4 s. 5 000 items peaked at 888 MB without the model, close to the limit once e5's ~1 GB is added.
+- `requirement.md`: Decision 2 settled (`--no-deps`); new R-9a (pinned install, libraries imported only in the job, numba cache warmed in the Docker build); R-20 `MAX_ITEMS` proposed 3 000 instead of 5 000; R-27 states how `MAX_ITEMS` is chosen. `plan.md` step 1 marked done. `validation.md`: §4.1 filled in, a test for R-9a, done box for step 1 ticked.
+- Still open: the synthetic clusters were too easy (V-measure 1.0 at every size); step 7's labelled set needs overlapping topics.
+
+## 2026-11-27 — Decisions agreed
+
+**Who:** Habib.
+
+**Why:** The decisions had to be settled before code.
+
+**What changed:** `requirement.md` §6 retitled "Decisions (agreed 2026-11-27)". Agreed as proposed: 1 (BERTopic in production, k-means baseline), 2 (no PyTorch; `--no-deps` or the parts-based pipeline, settled by plan step 1), 4 (stable IDs by Jaccard ≥ 0.5), 5 (no topics below 10 items; outliers stay without a topic), 6 (regroup after embed jobs and deletes, 60 s debounce). Decisions 3 (mean chunk vector) and 7 (no class-diagram change) were not asked and stand as proposed. `validation.md` §5 ticks the decisions box.
+
+## 2026-11-27 — Spec first written
+
+**Who:** Habib.
+
+**Why:** BAC-57 is the next open server issue whose blocker (BAC-45, embeddings) is done, and BAC-58, BAC-61 and BAC-65 wait on it. The team works spec-first.
+
+**What changed:** New `requirement.md` (R-1 to R-27, 7 decisions to confirm), `plan.md` (8 steps, about 16 h), `validation.md` (automated tests, manual checks M1–M7, measurement tables). Findings the issue didn't mention: the `bertopic` package pulls in PyTorch; regrouping must follow the embed jobs, not the uploads; topic IDs must survive rebuilds because BAC-17 R-14a ties summaries to memberships; HDBSCAN outliers need a place; seeds and a per-user lock are needed for an idempotent job; the export (BAC-44, PR #69) lists `"topics": []`.
