@@ -6,6 +6,7 @@ import { createDevTokenBackend } from '../lib/devTokenBackend';
 import { ExtensionStorage } from '../lib/extensionStorage';
 import { createFirebaseBackend } from '../lib/firebaseBackend';
 import type { BackgroundRequest } from '../lib/messages';
+import { checkReminder, onReminderClick } from '../lib/reminders';
 import { createSyncClient } from '../lib/syncClient';
 import { createSyncScheduler, ensurePeriodicAlarm, PERIOD_MINUTES, queueGrew } from '../lib/syncScheduler';
 
@@ -93,15 +94,38 @@ export default defineBackground(() => {
     })();
   });
 
+  // Tracking reminders ride on the sync alarm and the start-up check (BAC-48 R-25).
+  const remind = () =>
+    void ready
+      .then(async () => {
+        const account = await ExtensionStorage.getActiveAccount();
+        if (!account) return; // R-26: nobody signed in
+        await checkReminder(ExtensionStorage.forAccount(account.uid), (id, options) =>
+          browser.notifications.create(id, options),
+        );
+      })
+      .catch(() => undefined); // a blocked or failed notice changes nothing else (R-27)
+  const reminderClicked = (id: string) =>
+    void onReminderClick(id, {
+      openPrivacyPage: () => browser.tabs.create({ url: browser.runtime.getURL('/privacy.html') }),
+      clear: (notificationId) => browser.notifications.clear(notificationId),
+    });
+  browser.notifications.onClicked.addListener(reminderClicked);
+  browser.notifications.onButtonClicked.addListener(reminderClicked);
+
   void ensurePeriodicAlarm(browser.alarms, SYNC_ALARM, PERIOD_MINUTES);
   browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === SYNC_ALARM) void ready.then(() => scheduler.run('alarm'));
+    if (alarm.name === SYNC_ALARM) {
+      void ready.then(() => scheduler.run('alarm'));
+      remind();
+    }
     if (alarm.name === RETRY_ALARM) void ready.then(() => scheduler.run('retry'));
   });
 
   const onStart = () => {
     refresh();
     void ready.then(() => scheduler.run('startup'));
+    remind();
   };
   browser.runtime.onInstalled.addListener(onStart);
   browser.runtime.onStartup.addListener(onStart);

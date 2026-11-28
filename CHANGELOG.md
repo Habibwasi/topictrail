@@ -4,6 +4,34 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-48: code review fixes (PR #90)
+
+**Who:** Habib.
+
+**Why:** Review of #90: a `422` on the settings `PATCH` marked every site change refused, and a refused removal could undo a dashboard add; the popup button failed silently and ignored the 500-site limit.
+
+**What changed:** `extension/lib/syncClient.ts`, `privacySettings.ts`, `extensionStorage.ts`, `entrypoints/popup/ExcludeCurrentSite.tsx`, `entrypoints/privacy/PrivacyPage.tsx`, `lib/config.ts` (export sentence on, since PR #82), their tests and `test/mockApi.ts`; BAC-48 `plan.md`, `validation.md` and `CHANGELOG.md` (details there).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-48: popup "Don't capture" button, tracking reminders, two new permissions (code part 3)
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48 (due 2026-11-28): the popup needs a one-click way to exclude the current site, and NFR-9 asks for periodic tracking reminders. The two permissions follow the spec's proposed decisions 1 and 4 (#89), which wait for Habib's confirmation.
+
+**What changed:**
+- Popup: "Don't capture <host>" for the active tab (`activeTab`).
+- Reminders: a Chrome notification at the chosen interval while tracking is on (`notifications`), checked on the sync alarm and at start-up.
+- Manifest permissions: `storage`, `identity`, `alarms`, `activeTab`, `notifications`.
+- BAC-32 R-21 note, `extension/README.md`, and the BAC-48 change log.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-48: spec review fixes (PR #89)
 
 **Who:** Habib.

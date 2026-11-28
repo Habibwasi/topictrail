@@ -80,6 +80,7 @@ test('Agree stores consent and shows the main screen with tracking off', async (
   expect(toggle.checked).toBe(false);
   expect(await ConsentManager.isAllowed('VIDEO')).toBe(true);
   expect(screen.getByText('Tracking is paused')).toBeTruthy();
+  expect(screen.getByText('Captures: videos')).toBeTruthy(); // only the allowed types (BAC-48 R-7)
 });
 
 test('switching the toggle on shows "Tracking is on" and saves it', async () => {
