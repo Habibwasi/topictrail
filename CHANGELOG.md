@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-61: spec for the dashboard topics view and topic summary
+
+**Who:** Samuel.
+
+**Why:** BAC-61 (topics list, topic page, summary with sources, Expand and Generate/Refresh) is spec-first. BAC-57 has its spec merged; BAC-58 has no spec yet, so the spec states what it assumes from `openapi.yaml` and BAC-17 and keeps the dashboard tolerant of it.
+
+**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with ten decisions to confirm and seven dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder. No code, contract or diagram change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.
