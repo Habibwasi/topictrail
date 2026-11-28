@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-44: export tests expect `ACCOUNT_DELETED` (fixes `main`)
+
+**Who:** Samuel.
+
+**Why:** #100 (BAC-42 R-17) changed every `account_gone()` refusal to `401 ACCOUNT_DELETED`; #69 merged alongside it with two export tests that still expected `UNAUTHENTICATED`, so the server job failed on `main` and on every pull request based on it.
+
+**What changed:** `server/tests/test_export_pg.py` (two assertions) and BAC-44 `requirement.md` R-13. No server code changed.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-42: `ACCOUNT_DELETED` for a deleted account (server and contract)
 
 **Who:** Habib.
