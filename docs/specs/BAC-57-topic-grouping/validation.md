@@ -22,7 +22,8 @@ python scripts/measure_topics.py --items 200 1000 5000
 
 | Test | Requirement |
 |---|---|
-| `007` up then down then up leaves the same tables; down removes `topics`, `topic_memberships`, `topic_assignment`, `users.topics_built_version` | R-1, R-3 |
+| `007` up then down then up leaves the same tables; down removes `topics`, `topic_memberships`, `topic_assignment`, `users.topics_built_version`, `users.topics_skipped_version` (and `topics.stale_since` with the table) | R-1, R-3 |
+| `topics.name` accepts `NULL`; `stale_since` accepts `NULL` | R-1 |
 | `algorithm = 'lda'` is refused | R-1 |
 | Membership of user A pointing at user B's topic or item is refused (FK) | R-2 |
 | Second membership for the same item is refused (`UNIQUE (user_id, content_item_id)`) | R-2 |
@@ -37,6 +38,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | 4 items → k-means range is empty → no topics (handled by `MIN_ITEMS` before) | R-6, R-8 |
 | BERTopic finds the 3 clusters and returns the 3 scattered points as unassigned | R-9, R-16 |
 | Both algorithms return identical output on two runs with the same input | R-15 |
+| `TOPICTRAIL_TOPIC_ALGORITHM=kmeans` makes the job use k-means (rows get `algorithm = 'kmeans'`); `bertopic` or unset uses BERTopic | R-7 |
 | Names: cluster titles "Rust borrow checker explained", "Rust ownership and borrowing", … → name contains "rust" and "borrow", no "and", "og", "the", "det", no numbers | R-10 |
 | Name longer than 100 characters is cut at a term boundary | R-10 |
 | Matching: identical clusters keep all IDs; one item added (Jaccard 10/11) keeps the ID; Jaccard 0.4 → new ID; old topic matched at most once; a split keeps the ID on the larger part | R-14 |
@@ -56,8 +58,14 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Second run with unchanged input: same IDs, names, scores and `updated_at` | R-15 |
 | One item added and run again: the topic keeps its ID, gains the item | R-14 |
 | Two runs started at once (two threads) → one set of topics | R-15 |
+| The write transaction opens only after clustering: no transaction and no advisory lock is held while the (patched, slow) clustering function runs | R-15 |
+| Input changed between clustering and the write (item added or removed) → nothing written, outcome `DONE`; `topics_built_version` unchanged | R-15 |
+| A regroup that starts while another runs in the same process → `RETRY`, nothing read or written; after the first ends, a retry succeeds | R-20a |
 | Item deleted between load and write → no membership for it, no FK error, outcome `DONE` | R-18 |
-| User deleted before the run → `DONE`, nothing written; DB unavailable → `RETRY` | R-18 |
+| User deleted before the run → `DONE`, nothing written; DB unavailable → `RETRY`; KMS unavailable → `RETRY` | R-18 |
+| Key destroyed → `DONE`, nothing written, `topics_skipped_version` = `TOPICS_VERSION` | R-18, R-19 |
+| More than half of the items are outliers → one log line with counts and no IDs, names or text | R-16, R-25 |
+| One title that fails to decrypt → the run succeeds, that item is grouped, its words are not in any name | R-5 |
 | Two users with identical titles: each has only their own topics and memberships | R-23, R-25 |
 | A `USER` membership survives a regroup unchanged | R-17 |
 | `MAX_ITEMS` = 20 with 30 items → only the 20 most recent are grouped; log says cap applied with a count | R-20 |
@@ -67,14 +75,24 @@ python scripts/measure_topics.py --items 200 1000 5000
 
 | Test | Requirement |
 |---|---|
-| `embed_item` that stores chunks → user's topics `is_stale` true, one regroup queued after the commit; `embed_item` with nothing to change → nothing queued | R-12, R-21 |
+| `embed_item` that stores chunks → in the same transaction the user's topics are `is_stale` true with `stale_since` set and `topics_built_version` null; one regroup queued after the commit via `on_stored`; `embed_item` with nothing to change → nothing marked, nothing queued | R-12, R-21 |
+| `on_stored` raises (queue down) → the embed job still ends `DONE`, the chunks and stale marks are kept | R-12 |
+| `JobQueue`, `NoJobQueue`, `LocalJobQueue` and `CloudTasksJobQueue` all have `enqueue_regroup` | R-12 |
+| Cloud Tasks adapter: the regroup task carries `dispatchDeadline` 300 s | R-20a |
 | Upload alone queues no regroup | R-12 |
 | Local queue: 5 triggers within `REGROUP_DELAY` → exactly 1 run, not before the delay | R-13 |
 | Cloud Tasks adapter (fake HTTP): task name `regroup-<user>-<bucket>`, `scheduleTime` = now + delay, payload `{userId}` only; `409` → treated as queued | R-13 |
-| Delete one item → its topic `is_stale` true in the same transaction, regroup queued after commit; rolled-back delete queues nothing | R-12, R-21 |
-| Delete `all: true` → no topics, `topics_built_version` null | R-21 |
-| Delete the only members of a topic → topic hidden from `GET /v1/topics` before the regroup, removed after | R-21, R-22 |
-| Sweep: user with 12 current items and null `topics_built_version` → queued; user with a stale topic older than 10 min → queued; fresh user → not queued | R-19 |
+| Delete one member of a topic (by ID) → that topic is `is_stale` true, `stale_since` set and `name` NULL after the commit, other topics only keep their state; regroup queued after commit; rolled-back delete queues nothing and changes nothing | R-12, R-21a |
+| The same for a delete by date range and for the single-item `DELETE /v1/items/{id}`, where the IDs are only known after the delete | R-21a |
+| The topic IDs are read before `run()`: with the real cascade, a topic whose member was deleted is still flagged stale (this fails if the lookup runs after the delete) | R-21a |
+| Delete an item that is in no topic (outlier) → no topic is marked | R-21a |
+| A topic that lost a member: raw `topics.name` is NULL, `GET /v1/topics` returns it with `name: null` and `isStale: true` until the regroup, then with a new name and `isStale: false`; the deleted item's canary word is in no stored name and not in the API response | R-21b, R-22 |
+| Regroup lost (job never runs) after a delete → `name` is still NULL a day later | R-21b |
+| Delete `all: true` → no topics, `topics_built_version` null | R-21c |
+| Delete the only members of a topic → topic hidden from `GET /v1/topics` before the regroup, removed after | R-21c, R-22 |
+| A regroup write and a delete of the same user at once (two threads) → no membership of the deleted item survives and the topic is flagged | R-15, R-21a |
+| Sweep: user with 12 current items and null `topics_built_version` → queued; user with a stale topic whose `stale_since` is older than 10 min → queued; a topic built yesterday and marked stale a second ago → not queued; fresh user → not queued | R-19 |
+| Sweep: user whose `topics_skipped_version` equals `TOPICS_VERSION` → not queued, however often the sweep runs; after `TOPICS_VERSION` changes → queued again | R-19 |
 | `/internal/jobs/regroup-topics` without a valid OIDC token → 401/403 | R-13 |
 
 ### `tests/test_topics_api.py`
@@ -87,7 +105,9 @@ python scripts/measure_topics.py --items 200 1000 5000
 | `topicId` of another user or random UUID → `200`, empty page | R-23 |
 | `mode=SEMANTIC` with `topicId` → only members are ranked | R-23 |
 | `topicIds` present in list items, search results and `GET /v1/items/{id}`; `[]` for an outlier | R-16, R-23 |
-| Export lists topics (only once BAC-44 is merged) | R-24 |
+| An item beyond `MAX_ITEMS` has `topicIds: []` | R-20 |
+| `GET /v1/topics` returns a nameless topic with `name: null`; the response validates against `openapi.yaml` `Topic` (name `string` or `null`) | R-22 |
+| `GET /v1/export` (unconditional): `topics` lists the user's topics with decrypted names (`null` for an unnamed one), each item has `topicIds` (`[]` for an outlier), `formatVersion` is `1`, another user's topics are absent; validates against `ExportBundle` | R-24 |
 
 ## 3. Manual checks (Docker Compose with the real model and local KEK; M7 on the deployed service)
 
@@ -97,9 +117,10 @@ python scripts/measure_topics.py --items 200 1000 5000
 | M2 | Open one topic with `GET /v1/items?topicId=…` | Its items are on one subject; English and Danish items on the same subject are together | R-23 |
 | M3 | Upload 5 more items on an existing subject | Topics turn `isStale` true within seconds, back to false after ~60 s; the topic keeps its ID and its `itemCount` rises | R-13, R-14, R-21 |
 | M4 | Fresh account with 5 items | `GET /v1/topics` → `[]`; items listed normally with `topicIds: []` | R-6, R-16 |
-| M5 | Delete all items of one topic, then "clear all data" | First: topic disappears after the regroup. Second: `GET /v1/topics` → `[]` immediately | R-21 |
+| M5 | Delete one item of a topic, then all items of one topic, then "clear all data" | First: the topic shows no name and `isStale` true at once, a new name after the regroup. Second: the topic disappears after the regroup. Third: `GET /v1/topics` → `[]` immediately | R-21 |
+| M8 | Build the Docker image; read its size before (`main`) and after; run the warm-up check from the Dockerfile | Both sizes and the warmed numba cache are recorded in §4.4 (the image size table the Definition of done asks for) | R-9a, R-27(c) |
 | M6 | `docker compose logs api` after M1–M5 | No titles, topic names or keywords; job lines with counts and durations only | R-25 |
-| M7 | On Cloud Run: run `measure_topics.py` sizes through the deployed job (synthetic account), read the revision's memory metric | No out-of-memory restart at `MAX_ITEMS`; peak memory and time recorded in §4 | R-20, R-27(b) |
+| M7 | On Cloud Run: run `measure_topics.py` sizes through the deployed job (synthetic account), read the revision's memory metric; time the first clustering import on a cold instance; trigger two users' regroups at once on one instance | No out-of-memory restart at `MAX_ITEMS`; peak memory and time recorded in §4; the run finishes within 120 s; the first import is about 2.4 s, not 34 s (the warmed numba cache with `NUMBA_CPU_NAME=generic` is accepted on the Cloud Run CPU); the second regroup answers `RETRY` and runs later | R-9a, R-20, R-20a, R-27(b) |
 
 ## 4. Measurements (filled in during steps 1 and 7)
 
@@ -149,14 +170,22 @@ Findings:
 | 1 000 | | |
 | 5 000 | | |
 
+### 4.4 Docker image size (R-27c)
+
+| Image | Size |
+|---|---|
+| `main` (today) | |
+| With BERTopic's libraries (`--no-deps`, numba cache warmed) | |
+| Difference (step 1 measured +515 MB installed) | |
+
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-27; 3 and 7 as proposed)
 - [x] Step 1 outcome recorded, Decision 2 settled (2026-11-27, §4.1)
 - [ ] All automated tests in section 2 written and passing
-- [ ] V-measure, memory and image size recorded in section 4; `MAX_ITEMS` settled
-- [ ] Manual checks M1–M7 run and recorded in `CHANGELOG.md`
-- [ ] Schema diagram, `openapi.yaml`, server README updated; class diagram checked
-- [ ] Export lists topics (here or in PR #69)
+- [ ] V-measure, memory and image size recorded in section 4 (§4.2 to §4.4); `MAX_ITEMS` settled
+- [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
+- [ ] Schema diagram, `openapi.yaml` (including nullable `Topic.name`), server README, Dockerfile updated; class diagram checked
+- [ ] Export lists topics and `topicIds` (BAC-57 code, on top of PR #69)
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

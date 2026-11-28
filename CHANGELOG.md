@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-57: review fixes (PR #92)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** The review of PR #92 found two deletion-correctness gaps and several smaller ones; the author could not be reached, so Samuel pushed the fixes. Habib can revert any of them.
+
+**What changed:**
+- `docs/specs/BAC-57-topic-grouping/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`):
+  - 1: topic IDs are read before the delete, so the cascade can't hide them (R-21a).
+  - 2: a topic that lost a member loses its stored name and is returned with `name: null` until rebuilt (R-21b, R-22); `Topic.name` becomes nullable in `openapi.yaml` with the code (plan step 8).
+  - 3: one regroup at a time per process, dispatch deadline and time target (R-20a).
+  - 4: the lock covers only the write, with the fingerprint checked again under it; a deleted item can't cause a foreign-key error (R-15, R-18).
+  - 5: `topics.stale_since` for the 10-minute rule (R-19).
+  - 6: `users.topics_skipped_version` so the sweep doesn't re-queue forever (R-19).
+  - 7: the `embed_item` wiring (`on_stored`), the stale mark in the chunk transaction (R-12, R-21).
+  - 8: the export carries topics and `topicIds`, `formatVersion` stays 1 (R-24).
+  - Smaller: missing validation rows, portable numba cache, settings in the plan, `topicIds` beyond `MAX_ITEMS`, deadline risk wording.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-27 — BAC-57: spec for topic grouping
 
 **Who:** Habib.

@@ -1,5 +1,25 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-28 — BAC-57: review fixes (PR #92)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** The review of PR #92 found two deletion-correctness gaps and several smaller ones. The author could not be reached, so Samuel pushed the fixes; Habib can revert any of them.
+
+**What changed:**
+- Finding 1 (`requirement.md` R-21a, `plan.md` step 5, `validation.md`): `mark_stale` ran after the cascade had removed the memberships. `_delete` now takes the per-user lock and reads the `item → topic` pairs before `run()`; new validation rows assert the stale flag on a topic whose member was deleted, for ID, range and single-item deletes.
+- Finding 2 (R-1, R-21b, R-22, plan steps 5 and 8, validation): a topic that lost a member gets `name = NULL` in the delete transaction and is returned with `name: null` until the regroup rebuilds it. `openapi.yaml` has no unnamed form, so `Topic.name` becomes nullable in plan step 8 (BAC-61 told).
+- Finding 3 (new R-20a, plan step 4, risks, validation): one regroup at a time per process (module-level lock, contention answers `RETRY`); `dispatchDeadline` 300 s against the 300 s request timeout; a 120 s target at `MAX_ITEMS`.
+- Finding 4 (R-15, R-18): the advisory lock is taken at the start of the write transaction, with the fingerprint checked again under it; no lock or transaction during UMAP and HDBSCAN. Memberships are inserted with `INSERT … SELECT … FROM content_items`, so a deleted item raises no foreign-key error.
+- Finding 5 (R-1, R-19, R-21): `topics.stale_since` (storage-only); the sweep compares it.
+- Finding 6 (R-3, R-19): `users.topics_skipped_version`, like `embedding_skipped_version`, stops the sweep re-queuing a regroup that can't succeed.
+- Finding 7 (R-12, R-21, plan step 5): `embed_item.run` gets an `on_stored` callback that `runtime.run_embed` fills with `enqueue_regroup`; the stale mark is written in the chunk transaction, so a crash before the enqueue is caught by the sweep. One sentence on `LocalJobQueue` running one job at a time.
+- Finding 8 (R-24, plan step 6, validation): BAC-57 adds topics and `topicIds` to the export, `formatVersion` stays 1, with an unconditional validation row.
+- Smaller: validation rows for the `kmeans` switch (R-7), the outlier log line (R-16), KMS unavailable (R-18), image sizes (new §4.4, check M8, R-27c) and the numba cache (R-9a, M7); `NUMBA_CPU_NAME=generic` for a portable cache; new settings listed in the plan (`app/config.py`); items beyond `MAX_ITEMS` have `topicIds: []` (R-20, openapi note); the risk table says the 2026-11-28 date is only feasible for the k-means prototype.
+- `requirement.md`: new section "Review decisions" (8 to 11).
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Step 1 spike: BERTopic runs without PyTorch
 
 **Who:** Habib.
