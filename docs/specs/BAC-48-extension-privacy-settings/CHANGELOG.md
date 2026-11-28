@@ -12,7 +12,8 @@
 - `entrypoints/background.ts`: the reminder check runs on the sync alarm and at start-up; clicks on the reminder or its button open the privacy page.
 - `wxt.config.ts` and `manifest.test.ts`: permissions are exactly `storage`, `identity`, `alarms`, `activeTab`, `notifications`; still no `tabs` or `scripting` (R-29).
 - BAC-32 `requirement.md` R-21: a note that BAC-48 adds the two permissions; `extension/README.md`: the privacy page, reminders, the merge rule and its accepted gap, the new permissions.
-- Not yet done: the manual checks in real Chrome (plan step 9, validation section 3).
+- Manual check M1, 2026-11-28, Chrome 158 with the production build of this branch loaded unpacked: Chrome lists the permission warnings "Read and change all your data on all websites" (unchanged, from the BAC-49 content script) and "Display notifications" (new). There is no "Read your browsing history". In the same build, `notifications.create` with R-23's options showed the notice (permission level `granted`).
+- Not yet done: the other manual checks in real Chrome (M2 to M13 of validation section 3).
 
 **Backup:** Git history.
 
