@@ -116,9 +116,9 @@ def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
 MAX_RESULTS = 100  # R-9: semantic search always finds something, so the result set is capped
 CHUNKS = "content_chunks"
 MODEL_UNAVAILABLE = "Search is not available right now"
-# BAC-55 R-20: keyword search decrypts every candidate, so it has a cap. Proposed until the
-# step 6 measurements set it (Decision 1).
-KEYWORD_MAX_CANDIDATES = 5000
+# BAC-55 R-20: keyword search decrypts every candidate, so it has a cap. Set from the step 6
+# measurements (validation.md §4): 2 000 items take 341 ms, 2 500 take 577 ms (Decision 1).
+KEYWORD_MAX_CANDIDATES = 2000
 TOO_MANY_FOR_KEYWORD = (
     "Too many items for keyword search; narrow the date range or use mode=SEMANTIC"
 )

@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-55: keyword search and HYBRID switched on (code)
+
+**Who:** Habib.
+
+**Why:** BAC-55 spec (PR #93) agreed; FR-5 needs keyword search as the baseline.
+
+**What changed:** `server/` keyword ranking (BM25 in memory over decrypted title and description, no stored index), `HYBRID` and the default `mode` now answer (RRF of keyword and semantic). Keyword candidate cap measured and set to 2 000 items. `openapi.yaml`, `docs/design/TopicTrail_High_Level_Architecture.md`, server and dashboard READMEs, notes in the BAC-41, BAC-56 and BAC-60 specs. Measurements in `docs/specs/BAC-55-keyword-search/validation.md` §4.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.

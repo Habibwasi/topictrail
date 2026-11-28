@@ -1,5 +1,18 @@
 # BAC-55 – Keyword search baseline: change log
 
+## 2026-11-28 — Code (plan steps 1–7) and measurements
+
+**Who:** Habib.
+
+**Why:** Spec PR #93 merged and approved by Samuel on 2026-11-28; all six decisions agreed.
+
+**What changed:**
+- `app/search/keyword.py` (terms, BM25), `items.filter_clauses` / `count_for_search` / `texts_for_search`, `keyword_rank`, `hybrid_rank`, `RANKERS` with all three modes; BAC-56 R-2's `422` removed. Tests: `test_search_keyword.py`, `test_search_keyword_pg.py`, updated BAC-56 tests. Locally 595 passed, 11 skipped; 2 failures in `test_crypto_kek.py` are POSIX file-mode checks that can't pass on Windows (code untouched; CI runs Linux).
+- Step 6: `_fold` 3.4× faster (ASCII fast path, cached `translate` table). FR-5: KEYWORD 0.583 / SEMANTIC 0.939 / HYBRID 0.794 recall@10. Keyword latency 165 ms at 1 000 items, 341 ms at 2 000, 577 ms at 2 500, 4.5 s at 25 000; memory increase at most 33 MiB. **Cap set to 2 000** (not the proposed 5 000); HYBRID at the cap is 544 ms. HYBRID 25 000 not run (above the cap; hours of embedding). Details in `validation.md` §4.
+- Step 7: `openapi.yaml`, architecture guide, READMEs, `dashboard/src/search.ts` comment, notes in the BAC-41, BAC-56 and BAC-60 specs.
+
+**Still open:** M1–M3, M5 (local Docker with a real sign-in), M4 and M6 (production, after deploy); Samuel's four wording nits from the PR #93 review ("peak RSS" → "RSS increase" in R-16, R-20.4, plan step 6 and risks; changelog item order).
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.
