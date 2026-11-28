@@ -13,7 +13,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** all in `docs/specs/BAC-55-keyword-search/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`):
 - Memory and size limit: new R-20 (count first, fixed `422` above a candidate cap, texts read in batches, only per-item term counts kept); peak RSS added to the measurements.
 - R-10: `HYBRID` embeds the query before any item text is read.
-- Plan step 6: `bench_search.py` changes listed and the estimate corrected (12 h total).
+- Plan step 6: `bench_search.py` changes listed (cap override, `limit` 25, a valid memory method, 4 connections, new Cloud Run memory check M6) and the estimate corrected (13 h total).
+- Second round: filter builder is extracted from `list_page`, not reused; where tokenising time is counted; count and reads are not one snapshot; a default `HYBRID` search above the cap gets `422` (BAC-60 note); `docs/design/TopicTrail_High_Level_Architecture.md:358` added to step 7.
 - R-15: distractor and description-only cases.
 - R-9: `HYBRID` paging caveat, to go into `openapi.yaml` and the BAC-60 spec.
 - R-16: what the 500 ms budget includes.

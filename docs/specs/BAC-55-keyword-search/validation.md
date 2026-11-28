@@ -82,6 +82,7 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 | M2 | Same, after embedding: `mode=HYBRID` and no `mode` | `200`, items with and without `matchedChunk`; scores descending | R-10, R-11 |
 | M3 | Stop the model from loading (unset `TOPICTRAIL_MODEL_DIR`, restart): `HYBRID`, no `mode`, `KEYWORD` | `503`, `503`, `200` | R-12 |
 | M4 | **Production** (after deploy): `KEYWORD` and `HYBRID` search for a distinctive word in a test item; then `gcloud logging read 'resource.type="cloud_run_revision" AND "<word>"' --project=topictrail --freshness=1h` and the same for `cloud_run_job` | Both searches `200`; app access lines read `GET /v1/items 200`; no request-log entry for the URL (exclusion `run-requests-with-query`); both `gcloud` reads return nothing | R-17 |
+| M6 | **Cloud Run memory** (after deploy, with a test account holding about the cap's number of items): run 4 concurrent `KEYWORD` and `HYBRID` searches (`curl`, fresh token) and read the revision's memory utilisation metric in Cloud Monitoring for that window; also note its idle value with the model loaded | Peak stays under 1.5 GiB of the 2 GiB; if not, lower `KEYWORD_MAX_CANDIDATES` | R-20 |
 | M5 | Must **not** happen: a search for a word that is only in another account's items | `200`, no items | R-13 |
 
 ## 4. Measurements
@@ -102,7 +103,7 @@ To be filled in step 6. Machine, Python, numpy and PostgreSQL versions, local KE
 
 Synthetic items with descriptions (seeded lengths, median 600, max 5 000 characters), the 30 eval queries, limit 25, medians. Total is `SearchService.search`, including the page's `_hits` decryption, without HTTP and JSON. For `HYBRID` the extra columns are the embed, Hamming and cosine steps (as in BAC-56 §4); `n/a` for `KEYWORD`.
 
-| Items | Mode | Fetch + decrypt ms | Tokenise + rank ms | Embed ms | Hamming ms | Cosine ms | Total ms | Peak RSS MiB |
+| Items | Mode | Fetch + decrypt + tokenise ms | Rank ms | Embed ms | Hamming ms | Cosine ms | Total ms | RSS increase MiB |
 |---|---|---|---|---|---|---|---|---|
 | 1 000 | KEYWORD | | | n/a | n/a | n/a | | |
 | 5 000 | KEYWORD | | | n/a | n/a | n/a | | |
@@ -111,9 +112,11 @@ Synthetic items with descriptions (seeded lengths, median 600, max 5 000 charact
 | 5 000 | HYBRID | | | | | | | |
 | 25 000 | HYBRID | | | | | | | |
 
-Peak RSS is the process's `ru_maxrss` after 4 concurrent searches of that mode with the model loaded (one process, as on Cloud Run), taken from a fresh process per row. Real embeddings at every size, so the HYBRID rows include a real semantic half.
+Latency uses one search at a time (`limit` 25, 30 queries, medians); the bench raises `KEYWORD_MAX_CANDIDATES` above the largest size so no row is a `422`. RSS increase is the peak of the process's current RSS (sampled every 10 ms) during 4 concurrent searches of that mode on 4 connections, minus the RSS just before them (model loaded, corpus built); it is not `ru_maxrss`, which would include the corpus build. Each size runs in its own process. `HYBRID` rows use `K` = 400, and the existing `--ks` sweep stays available for the semantic half. Real embeddings at every size, so the HYBRID rows include a real semantic half.
 
-Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms and peak RSS under 1.5 GiB): _to fill_. It becomes `KEYWORD_MAX_CANDIDATES` (R-20).
+Laptop figures approximate Cloud Run only; M6 repeats the memory check there.
+
+Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms and idle RSS + increase under 1.5 GiB): _to fill_. It becomes `KEYWORD_MAX_CANDIDATES` (R-20).
 
 ## 5. Definition of done
 
@@ -121,6 +124,6 @@ Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms an
 - [ ] §2 tests written and green in CI
 - [ ] §4 filled in (latency and peak RSS); size limit written into Decision 1 and set as `KEYWORD_MAX_CANDIDATES`
 - [ ] M1–M3 and M5 run and recorded in `CHANGELOG.md`
-- [ ] M4 run in production after deploy and recorded
+- [ ] M4 and M6 run in production after deploy and recorded
 - [ ] `openapi.yaml`, BAC-56 and BAC-60 spec notes, server README updated
 - [ ] Feature and top-level `CHANGELOG.md` entries
