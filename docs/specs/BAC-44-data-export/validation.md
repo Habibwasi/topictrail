@@ -21,7 +21,7 @@ BAC28_TEST_DATABASE_URL=postgresql://... pytest   # what the CI server job runs
 | A document built from one profile, settings, two consent records, two items and three events has exactly the keys `formatVersion`, `exportedAt`, `user`, `settings`, `consentRecords`, `items`, `topics`, `summaries`; `formatVersion` is `1`; `topics` and `summaries` are `[]` | R-2, R-5 |
 | An item has `description` (`null` when none) and `events`, and no `topicIds`, `urlHash`, `clientItemId` | R-2, R-5, R-6 |
 | A `DWELL` event without `watchedSeconds` and `videoDurationSeconds` leaves both keys out (not `null`); a `WATCH_RATIO` event keeps them | R-4 |
-| `real` values read back as `0.10000000149` come out as `0.1` (`engagementScore`, `observedValue`, `thresholdValue`, `scrollDepthRatio`) | R-7 |
+| `real` values read back as `0.10000000149` come out as `0.1` (`engagementScore`, `observedValue`, `thresholdValue`, `scrollDepthRatio`), and `1234.56` as `1234.56` | R-7 |
 | Times with a `+02:00` offset come out in UTC with `Z` | R-7 |
 | `filename()` for `2026-11-23T23:30:00-02:00` is `topictrail-export-2026-11-24.json` (UTC date) | R-10 |
 | `encode()` of a title `Københavns æbler – 東京` contains those characters as UTF-8, not `\u` escapes, and is indented by 2 spaces; `json.loads` of it gives the document back | R-10 |
@@ -78,8 +78,8 @@ Capture only test videos and pages. Use a fresh test account, never a personal o
 ## 4. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed by Habib (2026-11-24)
-- [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks run and recorded in `CHANGELOG.md`
-- [ ] `openapi.yaml` has the `exportData` and `Export` changes (plan step 6); `server/README.md` lists the endpoint
-- [ ] Feature and top-level `CHANGELOG.md` entries written
+- [x] All automated tests in section 2 written and passing
+- [x] Manual checks run and recorded in `CHANGELOG.md` (2026-11-24)
+- [x] `openapi.yaml` has the `exportData` and `Export` changes (plan step 6); `server/README.md` lists the endpoint
+- [x] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green
