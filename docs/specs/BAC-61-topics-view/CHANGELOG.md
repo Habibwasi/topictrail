@@ -1,5 +1,21 @@
 # BAC-61 – Dashboard topics view and topic summary: change log
 
+## 2026-11-28 — Code written (steps 1 to 6)
+
+**Who:** Samuel.
+
+**Why:** The spec is agreed in PR #98; this is the code it asks for. BAC-57's `GET /v1/topics` and `topicId` filter and BAC-58's summary endpoints are not merged, so everything runs on mocked `fetch` in tests and the manual checks wait.
+
+**What changed:** `dashboard/src/ItemRow.tsx` (row extracted from `App.tsx`), `topics.ts`, `summary.ts` (with `startPolling`), `TopicsPage.tsx`, `SummaryPanel.tsx`, `noRawHtml.test.ts`, an optional `cache` option on `apiRequest`, the Topics button and view in `App.tsx`, styles, the dashboard README section and changelogs. Each decision in `requirement.md` §6 is implemented as proposed. 80 new tests; `validation.md` §4 has the results, and the manual checks M1 to M13 are marked "not run yet: needs BAC-57 and BAC-58 code".
+
+Where the spec needed a reading:
+- An Expand answer is tagged with the answer's own `generatedAt` and shown only while it equals the shown summary's. The spec says "the `generatedAt` it was requested for"; the two are equal unless the summary changed in between, and Generate and Expand disable each other, so only the answer's value can be tested through the page.
+- A load error on the first summary `GET` (not `404`, not a refusal) shows its message and no Generate button; the spec only lists the message.
+- The summary sits above the items on the topic page ("beside the items" in R-7 has no layout).
+- Row buttons use `aria-label="Open topic <name>"` with the count and badges as `aria-describedby`, so the name is the accessible name and the details are still read.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.

@@ -1,5 +1,15 @@
 # Dashboard – Change log
 
+## 2026-11-28 — Topics view and topic summary (BAC-61)
+
+**Who:** Samuel.
+
+**Why:** BAC-61: browse by topic and read a short machine-written summary with links to its sources, the topic half of the BAC-34 demo (FR-4, FR-7 to FR-9).
+
+**What changed:** A Topics button and view in `App.tsx`; `TopicsPage.tsx` (list and topic page with items and Load more), `SummaryPanel.tsx` (notice, written time, sections, sources, Expand, Generate and Refresh), `topics.ts` and `summary.ts` (requests, shape checks, messages, polling every 3 s for up to 5 minutes), `ItemRow.tsx` (the library and search row extracted, now also used on the topic page; its link gains `noopener`), an optional `cache` option on `apiRequest` (`no-store` for topic items and summaries), `noRawHtml.test.ts`. Topic names, item titles and summary text stay in React state. Runs on mocked `fetch` until BAC-57 and BAC-58 merge. See `docs/specs/BAC-61-topics-view/`.
+
+**Backup:** Git history.
+
 ## 2026-11-25 — Search (BAC-60)
 
 **Who:** Samuel; review fixes by Habib.
