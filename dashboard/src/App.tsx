@@ -16,8 +16,9 @@ import { PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
 import { searchItems, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
+import { TopicsPage } from './TopicsPage'
 
-type View = 'library' | 'privacy'
+type View = 'library' | 'privacy' | 'topics'
 
 interface ShownSearch {
   text: string
@@ -189,11 +190,12 @@ function App() {
     reloadItems(user)
   }
 
-  function openPrivacy() {
+  // Leaving the library for Privacy or Topics ends a shown search and reloads a list a search had superseded.
+  function leaveLibrary(next: View) {
     setSearchAlert('')
     if (search || searching) endSearch()
     if (user && listStale.current) reloadItems(user)
-    setView('privacy')
+    setView(next)
   }
 
   function askDelete(item: CapturedItem) {
@@ -259,6 +261,7 @@ function App() {
   }
 
   const privacy = view === 'privacy'
+  const topics = view === 'topics'
   const listLoading = loading && !search && !searching
   // Item titles sit one level below the results heading in search view (WCAG 1.3.1).
   const ItemTitle = search ? 'h3' : 'h2'
@@ -268,16 +271,25 @@ function App() {
       <header className="library-header">
         <div>
           <p className="eyebrow">YOUR PERSONAL LIBRARY</p>
-          <h1>{privacy ? 'Privacy settings' : 'Captured items'}</h1>
+          <h1>{privacy ? 'Privacy settings' : topics ? 'Topics' : 'Captured items'}</h1>
           <p>Signed in as {user.email ?? 'your account'}</p>
         </div>
         <nav className="header-actions">
-          <button className="secondary" onClick={() => (privacy ? setView('library') : openPrivacy())}>{privacy ? 'Library' : 'Privacy'}</button>
+          {view === 'library'
+            ? (
+              <>
+                <button className="secondary" onClick={() => leaveLibrary('topics')}>Topics</button>
+                <button className="secondary" onClick={() => leaveLibrary('privacy')}>Privacy</button>
+              </>
+            )
+            : <button className="secondary" onClick={() => setView('library')}>Library</button>}
           <button className="secondary" onClick={() => void signOut(auth)}>Sign out</button>
         </nav>
       </header>
       {privacy
         ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
+        : topics
+        ? <TopicsPage key={user.uid} user={user} />
         : (
           <>
             <SearchForm

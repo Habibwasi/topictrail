@@ -812,3 +812,194 @@ test('a delete in search view announces the row status and the search status in 
   expect(screen.getAllByRole('status')).toHaveLength(1)
   expect(screen.getByRole('status').textContent).toBe('Item deleted. 1 result shown.')
 })
+
+// BAC-61: the Topics view through the whole App. Requests are answered by URL, at once, unless a test holds one.
+type Route = (url: string, method: string) => Response | Promise<Response>
+
+function routeFetch(route: Route) {
+  const fetchMock = vi.fn((url: string, init: RequestInit = {}) => Promise.resolve(route(url, init.method ?? 'GET')))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+const fetchCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([url, init]) => ({ url: url as string, method: (init as RequestInit | undefined)?.method ?? 'GET', cache: (init as RequestInit | undefined)?.cache }))
+
+/** A response the test releases later; safe to release before the request is made. */
+function deferred() {
+  let release: (response: Response) => void = () => undefined
+  const promise = new Promise<Response>((resolve) => { release = resolve })
+  return { promise, release: (response: Response) => act(async () => release(response)) }
+}
+
+const topicRow = (name: string | null, extra: object = {}) => ({ id: 't1', name, itemCount: 2, isStale: false, hasSummary: true, updatedAt: '2026-11-28T10:00:00Z', ...extra })
+const summaryBody = (text: string, extra: object = {}) => ({
+  overview: `Overview ${text}`,
+  sections: [{ heading: `Heading ${text}`, body: `Body ${text}` }],
+  sources: [{ contentItemId: 'i1', title: `Source ${text}`, sourceUrl: 'https://example.test/s' }],
+  generatedAt: '2026-11-28T10:00:00Z',
+  isStale: false,
+  ...extra,
+})
+
+test('R-1: the Topics button opens the view and asks for /v1/topics each time; Library returns; a shown search ends', async () => {
+  const fetchMock = routeFetch((url) => {
+    if (url.includes('q=')) return page([row('r1', 'Search result')])
+    return Response.json({ topics: [topicRow('Rust')] })
+  })
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
+  submitSearch('climate')
+  await screen.findByText('Search result')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Topics' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Open topic Rust' })).toBeTruthy()
+  expect(fetchCalls(fetchMock).filter((call) => call.url === '/v1/topics')).toHaveLength(1)
+  expect(screen.queryByText('Search result')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Captured items' })).toBeTruthy()
+  expect(screen.getByText('Listed video')).toBeTruthy()
+  expect(screen.queryByText('Search result')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  await screen.findByRole('button', { name: 'Open topic Rust' })
+  expect(fetchCalls(fetchMock).filter((call) => call.url === '/v1/topics')).toHaveLength(2)
+})
+
+test('R-4, R-15, R-16: an account switch on a topic page returns to the library and shows nothing from the first account', async () => {
+  routeFetch((url) => {
+    if (url === '/v1/topics') return Response.json({ topics: [topicRow('FIRST-TOPIC')] })
+    if (url.startsWith('/v1/items?topicId')) return page([row('i1', 'FIRST-ITEM')])
+    return Response.json(summaryBody('FIRST-SUMMARY'))
+  })
+  render(<App />)
+  await signedIn('first@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open topic FIRST-TOPIC' }))
+  await screen.findByText('FIRST-ITEM')
+  await screen.findByText('Overview FIRST-SUMMARY')
+
+  await signedIn('second@example.test', [])
+  expect(screen.getByRole('heading', { level: 1, name: 'Captured items' })).toBeTruthy()
+  expect(document.body.textContent).not.toContain('FIRST-')
+})
+
+test('R-15: topic names, item titles and summary text never reach the URL, history, storage, cookies or the console; requests are no-store', async () => {
+  const marker = 'TOPIC-MARKER-5512'
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((name) => vi.spyOn(console, name))
+  const pushState = vi.spyOn(window.history, 'pushState')
+  const replaceState = vi.spyOn(window.history, 'replaceState')
+  let postAnswer: () => Response = () => problemResponse(429, 'RATE_LIMITED')
+  const fetchMock = routeFetch((url, method) => {
+    if (url === '/v1/topics') return Response.json({ topics: [topicRow(`${marker} name`)] })
+    if (url.startsWith('/v1/items?topicId')) return page([row('i1', `${marker} item`)])
+    if (url.endsWith('/summary/expand')) return Response.json(summaryBody(`${marker} long`))
+    if (method === 'POST') return postAnswer()
+    return Response.json(summaryBody(`${marker} short`, { sources: [{ contentItemId: 'i1', title: `${marker} source`, sourceUrl: 'https://example.test/s' }] }))
+  })
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  const check = () => {
+    expect(window.location.href).not.toContain(marker)
+    expect(window.location.search).not.toContain(marker)
+    expect(window.location.hash).not.toContain(marker)
+    expect(JSON.stringify(window.history.state) ?? '').not.toContain(marker)
+    expect(pushState).not.toHaveBeenCalled()
+    expect(replaceState).not.toHaveBeenCalled()
+    expect(JSON.stringify({ ...localStorage })).not.toContain(marker)
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(marker)
+    expect(document.cookie).not.toContain(marker)
+    const logged = spies.flatMap((spy) => spy.mock.calls).map((args) => args.map(String).join(' ')).join('\n')
+    expect(logged).not.toContain(marker)
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  fireEvent.click(await screen.findByRole('button', { name: `Open topic ${marker} name` }))
+  await screen.findByText(`${marker} item`)
+  await screen.findByText(`Overview ${marker} short`)
+  check()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Expand' }))
+  await screen.findByText(`Body ${marker} long`)
+  check()
+  fireEvent.click(screen.getByRole('button', { name: 'Show short version' }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
+  await screen.findByText('Too many requests. Try again in a minute.')
+  check()
+
+  postAnswer = () => new Response(null, { status: 202 })
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
+  await screen.findByText(/^Generating the summary/)
+  check()
+
+  act(() => harness.listener?.(null))
+  expect(document.body.textContent).not.toContain(marker)
+  check()
+
+  const topicCalls = fetchCalls(fetchMock).filter((call) => call.url.startsWith('/v1/items?topicId') || call.url.includes('/summary'))
+  expect(topicCalls.length).toBeGreaterThanOrEqual(5)
+  for (const call of topicCalls) expect(call.cache).toBe('no-store')
+  expect(fetchCalls(fetchMock).filter((call) => call.url.endsWith('/summary/expand'))).toHaveLength(1)
+})
+
+test('R-17: heading levels, role=status while loading and generating, role=alert for errors', async () => {
+  const topics = deferred()
+  routeFetch((url, method) => {
+    if (url === '/v1/topics') return topics.promise
+    if (url.startsWith('/v1/items?topicId')) return page([row('i1', 'Topic item')])
+    if (method === 'POST') return new Response(null, { status: 202 })
+    return Response.json(summaryBody('A'))
+  })
+  render(<App />)
+  await signedIn('me@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(screen.getByRole('status').textContent).toBe('Loading your topics…')
+  await topics.release(Response.json({ topics: [topicRow('Rust')] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
+  await screen.findByText('Overview A')
+
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(screen.getByRole('heading', { level: 2, name: 'Rust' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 3, name: 'Heading A' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 3, name: 'Topic item' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
+  expect((await screen.findByText(/^Generating the summary/)).getAttribute('role')).toBe('status')
+
+  act(() => harness.listener?.(null))
+  routeFetch(() => problemResponse(503, 'UNAVAILABLE'))
+  await signedIn('other@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Topics aren\'t available right now.')
+})
+
+test('R-17: row buttons read "Open topic <name>"; the lists and the summary region carry aria-busy while loading, not after', async () => {
+  const topics = deferred()
+  const items = deferred()
+  const summary = deferred()
+  routeFetch((url) => {
+    if (url === '/v1/topics') return topics.promise
+    if (url.startsWith('/v1/items?topicId')) return items.promise
+    return summary.promise
+  })
+  render(<App />)
+  await signedIn('me@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(document.querySelector('ul.topics')?.getAttribute('aria-busy')).toBe('true')
+  await topics.release(Response.json({ topics: [topicRow('Rust'), topicRow(null, { id: 't2' })] }))
+  expect(document.querySelector('ul.topics')?.hasAttribute('aria-busy')).toBe(false)
+  expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')).filter(Boolean)).toEqual(['Open topic Rust', 'Open topic Updating…'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
+  const itemsList = () => document.querySelector('.topic-page ul.items')
+  const summaryRegion = () => screen.getByRole('region', { name: 'Summary' })
+  await waitFor(() => expect(itemsList()?.getAttribute('aria-busy')).toBe('true'))
+  expect(summaryRegion().getAttribute('aria-busy')).toBe('true')
+  await items.release(page([row('i1', 'Topic item')]))
+  await summary.release(Response.json(summaryBody('A')))
+  expect(itemsList()?.hasAttribute('aria-busy')).toBe(false)
+  expect(summaryRegion().hasAttribute('aria-busy')).toBe(false)
+})
