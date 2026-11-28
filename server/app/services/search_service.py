@@ -9,7 +9,7 @@ exists, `KEYWORD` and `HYBRID` answer `422` (BAC-56 R-2, Decision 1).
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -23,7 +23,7 @@ from ..crypto import DecryptionError, UserCipher
 from ..embedding import vectors
 from ..embedding.errors import ModelUnavailableError
 from ..problems import ApiError, validation_error
-from ..repo import chunks, items
+from ..repo import chunks, items, topics
 from ..repo.items import ItemRow
 from ..search import hamming, snippet
 from ..search.rank import MatchedChunk, RankedItem, ScoredChunk, best_per_item, cosine
@@ -40,6 +40,7 @@ class BrowsedItem:
     source_url: str
     title: str
     description: str | None
+    topic_ids: tuple[UUID, ...] = ()  # BAC-57 R-23
 
 
 def list_items(
@@ -52,6 +53,7 @@ def list_items(
     end: datetime | None,
     content_type: str | None,
     limit: int,
+    topic_id: UUID | None = None,
 ) -> tuple[list[BrowsedItem], str | None]:
     """One page of the caller's items and the cursor of the next page (R-1 to R-6).
 
@@ -66,6 +68,7 @@ def list_items(
         end=end,
         content_type=content_type,
         limit=limit + 1,
+        topic_id=topic_id,
     )
     next_cursor = None
     if len(rows) > limit:
@@ -74,7 +77,8 @@ def list_items(
     if not rows:
         return [], None
     cipher = open_cipher()
-    return [_open(cipher, row, "searchItems") for row in rows], next_cursor
+    found = topics.topic_ids_for(conn, user_id, [row.id for row in rows])
+    return [_open(cipher, row, "searchItems", found.get(row.id, ())) for row in rows], next_cursor
 
 
 def get_item(
@@ -84,10 +88,13 @@ def get_item(
     row = items.find_one(conn, user_id, item_id)
     if row is None:
         raise ApiError(404, "NOT_FOUND")
-    return _open(open_cipher(), row, "getItem")
+    found = topics.topic_ids_for(conn, user_id, [row.id])
+    return _open(open_cipher(), row, "getItem", found.get(row.id, ()))
 
 
-def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
+def _open(
+    cipher: UserCipher, row: ItemRow, operation: str, topic_ids: Sequence[UUID] = ()
+) -> BrowsedItem:
     def plain(value: bytes | None, field: str) -> str | None:
         return cipher.decrypt_str(value, table=TABLE, row_id=row.id, field=field)
 
@@ -97,6 +104,7 @@ def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
             plain(row.source_url, "source_url"),  # type: ignore[arg-type]
             plain(row.title, "title"),  # type: ignore[arg-type]
             plain(row.description, "description"),
+            tuple(topic_ids),
         )
     except DecryptionError:
         # Decision 4: fail loudly. The item ID is ours, not captured content (R-14).
@@ -157,6 +165,7 @@ class Filters:
     start: datetime | None
     end: datetime | None
     content_type: str | None
+    topic_id: UUID | None = None  # BAC-57 R-23
 
 
 @dataclass
@@ -228,6 +237,7 @@ def semantic_rank(ctx: SearchContext) -> list[RankedItem]:
         start=ctx.filters.start,
         end=ctx.filters.end,
         content_type=ctx.filters.content_type,
+        topic_id=ctx.filters.topic_id,
     )
     if not rows:
         return []
@@ -288,6 +298,7 @@ def search(
     limit: int,
     candidates: int | None,
     timings: dict[str, float] | None = None,
+    topic_id: UUID | None = None,
 ) -> tuple[list[SearchHit], str | None]:
     """One page of the caller's items ranked for `q` by `mode`, and the next page's cursor.
 
@@ -304,7 +315,7 @@ def search(
         user_id,
         cipher,
         q,
-        Filters(start, end, content_type),
+        Filters(start, end, content_type, topic_id),
         MAX_RESULTS,
         load_embedder,
         candidates,
@@ -324,6 +335,7 @@ def _hits(ctx: SearchContext, page: list[RankedItem]) -> list[SearchHit]:
     rows = items.find_by_ids(ctx.conn, ctx.user_id, [entry.item_id for entry in page])
     matched = [entry.matched_chunk.chunk_id for entry in page if entry.matched_chunk]
     texts = chunks.texts_for(ctx.conn, ctx.user_id, matched) if matched else {}
+    found = topics.topic_ids_for(ctx.conn, ctx.user_id, list(rows))
     cipher = ctx.cipher()
     hits = []
     for entry in page:
@@ -337,5 +349,6 @@ def _hits(ctx: SearchContext, page: list[RankedItem]) -> list[SearchHit]:
             text = snippet.cut(plain.decode())
         else:
             chunk = None
-        hits.append(SearchHit(_open(cipher, row, "searchItems"), entry.score, chunk, text))
+        item = _open(cipher, row, "searchItems", found.get(row.id, ()))
+        hits.append(SearchHit(item, entry.score, chunk, text))
     return hits

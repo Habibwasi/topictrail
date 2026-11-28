@@ -96,6 +96,7 @@ def bins_for_search(
     start: datetime | None,
     end: datetime | None,
     content_type: str | None,
+    topic_id: UUID | None = None,
 ) -> list[SearchRow]:
     """The chunks semantic search scans (R-3, R-5): only `model_version`'s, only of items
     that pass BAC-41's filters (first capture in `[start, end)`, `content_type`), and none of
@@ -115,6 +116,12 @@ def bins_for_search(
     if content_type is not None:
         where.append("i.content_type = %(type)s::content_type")
         params["type"] = content_type
+    if topic_id is not None:  # BAC-57 R-23: the topic narrows the candidates before ranking
+        where.append(
+            "EXISTS (SELECT 1 FROM topic_memberships m WHERE m.user_id = i.user_id "
+            "AND m.content_item_id = i.id AND m.topic_id = %(topic)s)"
+        )
+        params["topic"] = topic_id
     rows = conn.execute(
         "SELECT c.id, c.content_item_id, c.position, c.text_origin::text, c.embedding_bin "
         "FROM content_chunks c JOIN content_items i "

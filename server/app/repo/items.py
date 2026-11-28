@@ -233,11 +233,13 @@ def list_page(
     end: datetime | None,
     content_type: str | None,
     limit: int,
+    topic_id: UUID | None = None,
 ) -> list[ItemRow]:
     """The caller's items, newest first by first capture, then by ID (BAC-41 R-1).
 
     `after` is the last item of the previous page. `start`/`end` match `captured_at` only
     (R-4, Decision 1), the same rule as `delete_by_range`. Without a description (R-7).
+    `topic_id` keeps the members of that topic of the caller only (BAC-57 R-23).
     """
     where = ["user_id = %(user)s"]
     params: dict[str, Any] = {"user": user_id, "limit": limit}
@@ -253,6 +255,12 @@ def list_page(
     if content_type is not None:
         where.append("content_type = %(type)s::content_type")
         params["type"] = content_type
+    if topic_id is not None:
+        where.append(
+            "EXISTS (SELECT 1 FROM topic_memberships m WHERE m.user_id = content_items.user_id "
+            "AND m.content_item_id = content_items.id AND m.topic_id = %(topic)s)"
+        )
+        params["topic"] = topic_id
     rows = conn.execute(
         f"SELECT {_columns(False)} FROM content_items WHERE {' AND '.join(where)} "  # noqa: S608
         "ORDER BY captured_at DESC, id DESC LIMIT %(limit)s",

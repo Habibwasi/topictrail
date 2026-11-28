@@ -18,7 +18,7 @@ from ..crypto import KeyEncryptionKeys
 from ..db import get_conn
 from ..problems import validation_error
 from ..repo.users import UserRow
-from ..services import search_service
+from ..services import search_service, topic_service
 from ..services.search_service import BrowsedItem, EmbedderLoader, SearchHit
 from .routes import rfc3339
 from .schemas import ContentType
@@ -59,7 +59,7 @@ def _utc_in_bounds(value: datetime | None, name: str) -> datetime | None:
 
 
 def item_json(item: BrowsedItem, *, with_description: bool) -> dict[str, Any]:
-    """`ContentItem` (R-7, R-9, R-12). `topicIds` is left out until BAC-57 (Decision 5)."""
+    """`ContentItem` (R-7, R-9, R-12), with `topicIds` (BAC-57 R-23)."""
     row = item.row
     body: dict[str, Any] = {
         "id": str(row.id),
@@ -72,6 +72,7 @@ def item_json(item: BrowsedItem, *, with_description: bool) -> dict[str, Any]:
         "engagementScore": round(row.engagement_score, 6),
         "capturedAt": rfc3339(row.captured_at),
         "lastCapturedAt": rfc3339(row.last_captured_at),
+        "topicIds": [str(topic_id) for topic_id in item.topic_ids],
     }
     if with_description:
         body["description"] = item.description
@@ -113,8 +114,6 @@ def search_items(
         q = q.strip()
         if not q:
             raise validation_error(("query", "q"), "Search text is empty")
-    if topic_id is not None:
-        raise validation_error(("query", "topicId"), "Topics are not available yet")
     # Bounds first: comparing two aware values with extreme offsets can overflow as well.
     from_ = _utc_in_bounds(from_, "from")
     to = _utc_in_bounds(to, "to")
@@ -134,6 +133,7 @@ def search_items(
             content_type=content_type,
             limit=limit,
             candidates=search_candidates(),
+            topic_id=topic_id,
         )
         return {"items": [hit_json(hit) for hit in hits], "nextCursor": next_cursor}
     page, next_cursor = search_service.list_items(
@@ -145,10 +145,31 @@ def search_items(
         end=to,
         content_type=content_type,
         limit=limit,
+        topic_id=topic_id,
     )
     return {
         "items": [item_json(item, with_description=False) for item in page],
         "nextCursor": next_cursor,
+    }
+
+
+@router.get("/topics", operation_id="listTopics")
+def list_topics(user: User, conn: Conn, kek: Kek) -> dict[str, Any]:
+    """`SearchService.groupByTopic(userId)` (BAC-57 R-22): largest first, no empty topics;
+    `name` is null for a topic that lost a member and isn't rebuilt yet (R-21b)."""
+    found = topic_service.list_topics(conn, user.id, lambda: open_cipher(kek, user))
+    return {
+        "topics": [
+            {
+                "id": str(t.id),
+                "name": t.name,
+                "itemCount": t.item_count,
+                "isStale": t.is_stale,
+                "hasSummary": False,  # until BAC-58
+                "updatedAt": rfc3339(t.updated_at),
+            }
+            for t in found
+        ]
     }
 
 
