@@ -10,6 +10,7 @@ import {
   signOut,
   type User,
 } from './firebase'
+import { ItemRow } from './ItemRow'
 import { loadItems, type CapturedItem } from './items'
 import { PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
@@ -306,15 +307,7 @@ function App() {
             {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
             <ul className="items" aria-busy={searching || undefined}>
               {(search ? search.items : items).map((item: SearchResult) => (
-                <li key={item.id}>
-                  <ItemTitle>{item.title}</ItemTitle>
-                  {item.matchedChunk && <p className="snippet">{item.matchedChunk.snippet}</p>}
-                  <p>{item.platform} · {new Date(item.capturedAt).toLocaleDateString()}</p>
-                  <div className="row">
-                    {isWebUrl(item.sourceUrl) && <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
-                    <button className="secondary" aria-label={`Delete ${item.title}`} disabled={deleting} onClick={() => askDelete(item)}>Delete</button>
-                  </div>
-                </li>
+                <ItemRow key={item.id} item={item} titleLevel={ItemTitle} onDelete={askDelete} deleteDisabled={deleting} />
               ))}
             </ul>
             {search?.nextCursor && (
@@ -342,15 +335,6 @@ function searchStatus(searching: boolean, slow: boolean, search: ShownSearch | n
   const count = search?.items.length ?? 0
   if (count === 0) return 'No matching items. Recently captured items may not be searchable yet.'
   return count === 1 ? '1 result shown.' : `${count} results shown.`
-}
-
-function isWebUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-  } catch {
-    return false
-  }
 }
 
 export default App
