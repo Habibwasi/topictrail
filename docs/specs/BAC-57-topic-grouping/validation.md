@@ -68,7 +68,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | One title that fails to decrypt → the run succeeds, that item is grouped, its words are not in any name | R-5 |
 | Two users with identical titles: each has only their own topics and memberships | R-23, R-25 |
 | A `USER` membership survives a regroup unchanged | R-17 |
-| `MAX_ITEMS` = 20 with 30 items → only the 20 most recent are grouped; log says cap applied with a count | R-20 |
+| `MAX_ITEMS` constant patched to 20 with 30 items → only the 20 most recent are grouped; log says cap applied with a count | R-20 |
 | Captured logs of a run with titles "ZQX-canary …" contain no canary, no name, no keyword | R-25 |
 
 ### `tests/test_topics_triggers_pg.py`
@@ -76,6 +76,8 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Test | Requirement |
 |---|---|
 | `embed_item` that stores chunks → in the same transaction the user's topics are `is_stale` true with `stale_since` set and `topics_built_version` null; one regroup queued after the commit via `on_stored`; `embed_item` with nothing to change → nothing marked, nothing queued | R-12, R-21 |
+| `embed_item` and a regroup write of the same user at once (two threads, the regroup patched to pause after its check): afterwards the topics are `is_stale` true and `topics_built_version` is null (the embed's marks are not overwritten), no deadlock, neither job ends `RETRY` for a deadlock | R-15, R-21 |
+| The embed's chunk transaction takes `pg_advisory_xact_lock(user)` before the item row lock (lock order checked against the delete path's: settings lock, advisory lock, rows) | R-21 |
 | `on_stored` raises (queue down) → the embed job still ends `DONE`, the chunks and stale marks are kept | R-12 |
 | `JobQueue`, `NoJobQueue`, `LocalJobQueue` and `CloudTasksJobQueue` all have `enqueue_regroup` | R-12 |
 | Cloud Tasks adapter: the regroup task carries `dispatchDeadline` 300 s | R-20a |
@@ -92,7 +94,8 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Delete the only members of a topic → topic hidden from `GET /v1/topics` before the regroup, removed after | R-21c, R-22 |
 | A regroup write and a delete of the same user at once (two threads) → no membership of the deleted item survives and the topic is flagged | R-15, R-21a |
 | Sweep: user with 12 current items and null `topics_built_version` → queued; user with a stale topic whose `stale_since` is older than 10 min → queued; a topic built yesterday and marked stale a second ago → not queued; fresh user → not queued | R-19 |
-| Sweep: user whose `topics_skipped_version` equals `TOPICS_VERSION` → not queued, however often the sweep runs; after `TOPICS_VERSION` changes → queued again | R-19 |
+| Sweep: user with 5 items (below `MIN_ITEMS`) and a stale, nameless topic older than 10 min → queued, and the regroup removes the topic; the 10 to 70 minute delay (hourly sweep) is stated in R-19 | R-6, R-19 |
+| Sweep: user whose `topics_skipped_version` equals `TOPICS_VERSION` → not queued by (a) or (b), however often the sweep runs, even with an old stale topic; after `TOPICS_VERSION` changes → queued again | R-19 |
 | `/internal/jobs/regroup-topics` without a valid OIDC token → 401/403 | R-13 |
 
 ### `tests/test_topics_api.py`
@@ -118,9 +121,9 @@ python scripts/measure_topics.py --items 200 1000 5000
 | M3 | Upload 5 more items on an existing subject | Topics turn `isStale` true within seconds, back to false after ~60 s; the topic keeps its ID and its `itemCount` rises | R-13, R-14, R-21 |
 | M4 | Fresh account with 5 items | `GET /v1/topics` → `[]`; items listed normally with `topicIds: []` | R-6, R-16 |
 | M5 | Delete one item of a topic, then all items of one topic, then "clear all data" | First: the topic shows no name and `isStale` true at once, a new name after the regroup. Second: the topic disappears after the regroup. Third: `GET /v1/topics` → `[]` immediately | R-21 |
-| M8 | Build the Docker image; read its size before (`main`) and after; run the warm-up check from the Dockerfile | Both sizes and the warmed numba cache are recorded in §4.4 (the image size table the Definition of done asks for) | R-9a, R-27(c) |
 | M6 | `docker compose logs api` after M1–M5 | No titles, topic names or keywords; job lines with counts and durations only | R-25 |
 | M7 | On Cloud Run: run `measure_topics.py` sizes through the deployed job (synthetic account), read the revision's memory metric; time the first clustering import on a cold instance; trigger two users' regroups at once on one instance | No out-of-memory restart at `MAX_ITEMS`; peak memory and time recorded in §4; the run finishes within 120 s; the first import is about 2.4 s, not 34 s (the warmed numba cache with `NUMBA_CPU_NAME=generic` is accepted on the Cloud Run CPU); the second regroup answers `RETRY` and runs later | R-9a, R-20, R-20a, R-27(b) |
+| M8 | Build the Docker image; read its size before (`main`) and after; run the warm-up check from the Dockerfile | Both sizes and the warmed numba cache are recorded in §4.4 (the image size table the Definition of done asks for) | R-9a, R-27(c) |
 
 ## 4. Measurements (filled in during steps 1 and 7)
 

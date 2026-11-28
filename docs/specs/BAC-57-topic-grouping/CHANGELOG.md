@@ -17,6 +17,8 @@
 - Finding 8 (R-24, plan step 6, validation): BAC-57 adds topics and `topicIds` to the export, `formatVersion` stays 1, with an unconditional validation row.
 - Smaller: validation rows for the `kmeans` switch (R-7), the outlier log line (R-16), KMS unavailable (R-18), image sizes (new §4.4, check M8, R-27c) and the numba cache (R-9a, M7); `NUMBA_CPU_NAME=generic` for a portable cache; new settings listed in the plan (`app/config.py`); items beyond `MAX_ITEMS` have `topicIds: []` (R-20, openapi note); the risk table says the 2026-11-28 date is only feasible for the k-means prototype.
 - `requirement.md`: new section "Review decisions" (8 to 11).
+- Second review (blocking): `embed_item` step 4 takes `pg_advisory_xact_lock(user)` before `lock_item`, the delete path's order, so a regroup can't overwrite the embed's stale marks and the two can't deadlock (R-21, plan step 5); new two-thread validation row.
+- Second review (small): the hourly sweep makes "stale more than 10 minutes" 10 to 70 minutes; R-19(b) excludes users with `topics_skipped_version` set and has no `MIN_ITEMS` condition, so a user below 10 items still gets the stale topics removed; `mark_stale` gets a named fourth parameter `topic_of_item`, and the lookup is skipped for `ALL`; `MAX_ITEMS` and `MIN_ITEMS` are constants, only the two `TOPICTRAIL_` variables are settings; Decision 7 lists `stale_since` and `topics_skipped_version`; M8 moved after M7.
 
 **Backup:** Git history.
 

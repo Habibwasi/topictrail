@@ -21,6 +21,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
   - 7: the `embed_item` wiring (`on_stored`), the stale mark in the chunk transaction (R-12, R-21).
   - 8: the export carries topics and `topicIds`, `formatVersion` stays 1 (R-24).
   - Smaller: missing validation rows, portable numba cache, settings in the plan, `topicIds` beyond `MAX_ITEMS`, deadline risk wording.
+  - Second review: the embed transaction takes the per-user advisory lock first (R-21), so a regroup can't overwrite its stale marks and the two can't deadlock; sweep wording (10 to 70 minutes), R-19(b) skips users with `topics_skipped_version` and has no item minimum; `mark_stale`'s new parameter named; `MAX_ITEMS`/`MIN_ITEMS` are constants; Decision 7 and M8 order tidied.
 
 **Backup:** Git history.
 
