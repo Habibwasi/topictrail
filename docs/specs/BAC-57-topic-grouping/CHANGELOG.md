@@ -1,5 +1,29 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-28 — Code steps 2 to 6: topics work end to end
+
+**Who:** Habib.
+
+**Why:** BAC-61 (dashboard topics view) and BAC-58 (summaries) wait on topics, and the plan puts a working end-to-end path first.
+
+**What changed:** on `habib/bac-57-topics-code`, one commit per step.
+- Step 2: migration `007` (R-1 to R-3).
+- Step 3: `app/topics/` (item vectors, k-means, BERTopic, c-TF-IDF names in English and Danish, Jaccard matching, fingerprint).
+- Step 4: `app/repo/topics.py` and the `regroup_topics` job (R-4 to R-20a).
+- Step 5: `enqueue_regroup` on every queue (local timers, named Cloud Tasks with `scheduleTime` and `dispatchDeadline` 300 s), `POST /internal/jobs/regroup-topics`, stale marks in the embed transaction, deletes that read item→topic before the cascade and null the names, and the sweep (R-12, R-13, R-19, R-21 to R-21c).
+- Step 6: `GET /v1/topics`, `topicId` in list and semantic search, and `topicIds` (R-22, R-23).
+- Dependencies are pinned in `pyproject.toml`, with `bertopic` in `requirements-nodeps.txt` (CI installs it `--no-deps`). The Dockerfile warms numba's cache with `NUMBA_CPU_NAME=generic` (R-9a). Server README section added.
+- Design documents: `openapi.yaml` (`Topic.name` nullable, `topicId` and `topicIds` notes, `hasSummary` note); schema diagram (`topics.name` encrypted and nullable, `algorithm` values, `staleSince`, `UNIQUE (userId, contentItemId)`, `users.topicsBuiltVersion` and `topicsSkippedVersion`, the delete note). The class diagram already has `Topic —groups→ ContentItem`, so it is unchanged (Decision 7).
+
+Found while building:
+1. **BERTopic's own c-TF-IDF fails on a one-word vocabulary** (`scipy.sparse.diags` gets a scalar). Its words are discarded anyway, so it now gets placeholder documents and never sees captured text. R-9 says so.
+2. **UMAP pulls a few scattered points into the nearest cluster**, so HDBSCAN often finds no outliers in small tests. The BERTopic test checks that the clusters are whole and that scattered points never form their own cluster; a second test with 30 scattered points checks that outliers do appear. R-16 notes it; the `validation.md` row is reworded.
+3. **Two BAC-41 tests pinned the old `topicId` → `422`,** and one pinned the item fields without `topicIds`. They now follow R-23. A BAC-43 test stubbed `mark_stale` with three arguments; the stub now accepts R-21a's fourth.
+
+Tests on Habib's laptop (Windows, Python 3.14, PostgreSQL 16 in Docker): 619 passed, 11 skipped. The 2 tests in `test_crypto_kek.py` that check POSIX file modes were deselected; they already fail on Windows on `main`. New tests: `test_topics_pure.py` (20), `test_regroup_pg.py` (15), `test_topics_triggers_pg.py` (18), `test_topics_api.py` (10), 3 regroup tests in `test_jobs_oidc.py` and 3 migration tests. The OpenAPI lint passes.
+
+Still open: step 7 (the labelled set, V-measure, memory with the model loaded), the export (R-24, on top of PR #69), manual checks M1 to M8, and CI on Python 3.12.
+
 ## 2026-11-28 — BAC-57: review fixes (PR #92)
 
 **Who:** Habib; review fixes by Samuel.

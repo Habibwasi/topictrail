@@ -76,4 +76,5 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
   - Switch `KEYWORD` and `HYBRID` on in `RANKERS` (`HYBRID` = `fuse_rrf([keyword_rank, semantic_rank])`), drop the `422` notes in `openapi.yaml`, and run the BAC-56 tests marked "after BAC-55".
   - Run `server/scripts/eval_search.py` for all three modes and add the numbers to BAC-56 `validation.md` §4 (FR-5).
 - Migration checksums are taken over the file bytes, so they depend on line endings: production's were recorded from Windows (CRLF) checkouts. A deploy from macOS or Linux would fail with "Applied migration has changed". Fix by hashing with normalised line endings, or `*.sql text eol=lf` plus a one-off checksum update in production.
+- BAC-57 (topics), after the code PR: step 7 (labelled set, V-measure k-means vs. BERTopic, memory with the model loaded, which settles `MAX_ITEMS`); the export's topics and `topicIds` (R-24, on top of PR #69); manual checks M1–M8, M7 on Cloud Run (first import time with the warmed numba cache).
 - BAC-76: semantic search misses 500 ms at 25 000 chunks (per-user cache of the bits or one encrypted blob per user).

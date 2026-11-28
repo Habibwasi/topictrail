@@ -78,6 +78,8 @@ jobs:
           cache: pip
           cache-dependency-path: server/pyproject.toml
       - run: pip install -e ".[dev]"
+      # BAC-57 R-9a: bertopic without its dependencies, so PyTorch is never installed.
+      - run: pip install --no-deps -r requirements-nodeps.txt
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest

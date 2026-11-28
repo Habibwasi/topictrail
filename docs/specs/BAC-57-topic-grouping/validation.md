@@ -36,7 +36,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Item with chunks `[1,0,…]` and `[0,1,…]` → vector `[0.707, 0.707, 0, …]` | R-4 |
 | k-means picks k = 3 and puts each cluster together; every item assigned; scores in [0, 1] | R-8 |
 | 4 items → k-means range is empty → no topics (handled by `MIN_ITEMS` before) | R-6, R-8 |
-| BERTopic finds the 3 clusters and returns the 3 scattered points as unassigned | R-9, R-16 |
+| BERTopic finds the 3 clusters whole and unmerged; a scattered point is either pulled into its nearest cluster or unassigned, never a cluster of its own (UMAP pulled them in, step 3). With 30 scattered points, some come back unassigned | R-9, R-16 |
 | Both algorithms return identical output on two runs with the same input | R-15 |
 | `TOPICTRAIL_TOPIC_ALGORITHM=kmeans` makes the job use k-means (rows get `algorithm = 'kmeans'`); `bertopic` or unset uses BERTopic | R-7 |
 | Names: cluster titles "Rust borrow checker explained", "Rust ownership and borrowing", … → name contains "rust" and "borrow", no "and", "og", "the", "det", no numbers | R-10 |
