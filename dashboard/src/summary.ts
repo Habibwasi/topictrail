@@ -79,6 +79,8 @@ function isSource(value: unknown): value is SourceLink {
 }
 
 export const SUMMARIES_DISABLED_MESSAGE = 'Summaries are not switched on for this account.'
+/** R-13: a `404` on `POST …/summary` (topic gone, or the summary routes not deployed yet). */
+export const SUMMARIES_NOT_AVAILABLE_MESSAGE = 'Summaries aren\'t available yet.'
 
 /** Assumption (BAC-17 R-18, open question 13): a refusal because summaries are off is a 403 that isn't `CONSENT_REQUIRED`. */
 export function isSummariesDisabled(error: unknown): boolean {

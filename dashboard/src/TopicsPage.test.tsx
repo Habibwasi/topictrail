@@ -158,7 +158,8 @@ test('R-6: Load more appends and skips a duplicate id; a null cursor shows no bu
   await waitFor(() => expect(requests).toHaveLength(3))
   expect(requests[2].url).toBe('/v1/items?topicId=abc&limit=25&cursor=c1')
   await answer(requests, 2, Response.json({ items: [item('i2'), item('i3')], nextCursor: null }))
-  expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Item i1', 'Item i2', 'Item i3'])
+  expect(screen.getByRole('heading', { level: 3, name: 'Items in this topic' })).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Item i1', 'Item i2', 'Item i3'])
   expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
 })
 

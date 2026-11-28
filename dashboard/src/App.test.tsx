@@ -965,7 +965,8 @@ test('R-17: heading levels, role=status while loading and generating, role=alert
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   expect(screen.getByRole('heading', { level: 2, name: 'Rust' })).toBeTruthy()
   expect(screen.getByRole('heading', { level: 3, name: 'Heading A' })).toBeTruthy()
-  expect(screen.getByRole('heading', { level: 3, name: 'Topic item' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 3, name: 'Items in this topic' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 4, name: 'Topic item' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
   expect((await screen.findByText(/^Generating the summary/)).getAttribute('role')).toBe('status')
 

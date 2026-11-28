@@ -117,11 +117,12 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
         <p>{countText(selected.itemCount)}</p>
         {selected.isStale && <p className="notice">This topic is being updated. Its items and summary may change.</p>}
         <SummaryPanel key={selected.id} user={user} topicId={selected.id} topicStale={selected.isStale} />
+        <h3>Items in this topic</h3>
         {itemsLoading && <p role="status">Loading the items…</p>}
         {itemsMessage && <p role="alert">{itemsMessage}</p>}
         {!itemsLoading && !itemsMessage && items.length === 0 && <p>No items in this topic.</p>}
         <ul className="items" aria-busy={itemsLoading || undefined}>
-          {items.map((item) => <ItemRow key={item.id} item={item} titleLevel="h3" />)}
+          {items.map((item) => <ItemRow key={item.id} item={item} titleLevel="h4" />)}
         </ul>
         {nextCursor && <button className="secondary" disabled={itemsLoading} onClick={() => void loadItems(selected.id, nextCursor)}>Load more</button>}
       </section>

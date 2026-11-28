@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
-import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS, type Summary } from './summary'
+import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS, SUMMARIES_NOT_AVAILABLE_MESSAGE, type Summary } from './summary'
 import { SummaryPanel } from './SummaryPanel'
 import type { TopicsUser } from './TopicsPage'
 
@@ -469,6 +469,22 @@ test('R-13: 429 on POST summary shows the rate-limit text and starts no poll', a
   expect((screen.getByRole('button', { name: 'Generate summary' }) as HTMLButtonElement).disabled).toBe(false)
   await advance(POLL_INTERVAL_MS * 3)
   expect(count(calls, 'GET')).toBe(1)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('R-13: 404 on POST summary (routes not deployed yet) shows "not available yet", hides Generate and starts no poll', async () => {
+  vi.useFakeTimers()
+  const calls = stub({ gets: [() => problem(404, 'NOT_FOUND')], post: () => problem(404, 'NOT_FOUND') })
+  render(panel())
+  await flush()
+  click('Generate summary')
+  await flush()
+  expect(screen.getByRole('alert').textContent).toBe(SUMMARIES_NOT_AVAILABLE_MESSAGE)
+  expect(screen.queryByRole('button', { name: 'Generate summary' })).toBeNull()
+  expect(screen.getByText('No summary yet for this topic.')).toBeTruthy()
+  await advance(POLL_INTERVAL_MS * 3)
+  expect(count(calls, 'GET')).toBe(1)
+  expect(count(calls, 'POST')).toBe(1)
   expect(vi.getTimerCount()).toBe(0)
 })
 

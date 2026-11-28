@@ -7,7 +7,7 @@ import { ApiError } from './api'
 import { isWebUrl } from './ItemRow'
 import {
   expandSummary, formatTimestamp, getSummary, isSummariesDisabled, POLL_TIMEOUT_MESSAGE, requestSummary,
-  startPolling, summaryMessage, type SourceLink, type Summary,
+  startPolling, SUMMARIES_NOT_AVAILABLE_MESSAGE, summaryMessage, type SourceLink, type Summary,
 } from './summary'
 import type { TopicsUser } from './TopicsPage'
 
@@ -69,7 +69,7 @@ export function SummaryPanel({ user, topicId, topicStale }: SummaryPanelProps) {
       request.current += 1
       stopPolling.current?.()
       stopPolling.current = undefined
-      // If only  changed the panel stays mounted: a dropped POST, poll or expand must not
+      // If only `user` changed the panel stays mounted: a dropped POST, poll or expand must not
       // leave a busy status or a disabled button behind (R-16).
       generatingNow.current = false
       expandingNow.current = false
@@ -97,8 +97,10 @@ export function SummaryPanel({ user, topicId, topicStale }: SummaryPanelProps) {
       await requestSummary(await user.getIdToken(), topicId)
     } catch (error) {
       if (request.current !== mine) return
-      if (isSummariesDisabled(error)) setNoGenerate(true)
-      setActionMessage(summaryMessage(error))
+      // R-13: a 404 here means Generate can't work on this page (no summary routes before BAC-58), so hide it.
+      const notAvailable = error instanceof ApiError && error.status === 404
+      if (notAvailable || isSummariesDisabled(error)) setNoGenerate(true)
+      setActionMessage(notAvailable ? SUMMARIES_NOT_AVAILABLE_MESSAGE : summaryMessage(error))
       endGeneration()
       return
     }

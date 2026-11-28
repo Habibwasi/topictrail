@@ -1,5 +1,15 @@
 # Dashboard – Change log
 
+## 2026-11-28 — Topics view: review fixes (BAC-61)
+
+**Who:** Habib.
+
+**Why:** Review of PR #103. Until BAC-58 is deployed, `POST …/summary` answers `404`, so Generate failed with the generic text on every topic and came back. Item titles on the topic page had the same heading level as the summary's source list.
+
+**What changed:** `SummaryPanel.tsx`: a `404` on Generate shows "Summaries aren't available yet." and hides the button (`SUMMARIES_NOT_AVAILABLE_MESSAGE` in `summary.ts`); a comment typo fixed. `TopicsPage.tsx`: an "Items in this topic" `h3`, item titles `h4` (`ItemRow` accepts `'h4'`). One new test, two heading tests updated (227 tests).
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Topics view and topic summary (BAC-61)
 
 **Who:** Samuel.

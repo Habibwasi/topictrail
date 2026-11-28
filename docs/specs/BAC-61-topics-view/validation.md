@@ -130,7 +130,7 @@ Local Docker stack (server, Postgres) plus `npm run dev`, signed in with a test 
 
 ## 4. Results
 
-Run 2026-11-28 on branch `samuel/bac-61-topics-view` (steps 1 to 6), in `dashboard/`: `npm run lint`, `npm run compile`, `npm test` and `npm run build` all pass. 224 tests in 13 files: 140 existed before this issue, 84 are new.
+Run 2026-11-28 on branch `samuel/bac-61-topics-view` (steps 1 to 6), in `dashboard/`: `npm run lint`, `npm run compile`, `npm test` and `npm run build` all pass. 224 tests in 13 files: 140 existed before this issue, 84 are new. Re-run the same day after the review fixes (Habib, PR #103: `404` on Generate, items heading): all four pass, 227 tests in 13 files.
 
 ### Automated rows
 

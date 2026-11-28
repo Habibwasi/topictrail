@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-61: code review fixes (PR #103)
+
+**Who:** Habib.
+
+**Why:** Review of #103, following the spec fixes in #98: Generate failed with a generic error on every topic until BAC-58 is deployed, and item titles shared the summary's heading level.
+
+**What changed:** `dashboard/src/SummaryPanel.tsx`, `summary.ts`, `TopicsPage.tsx`, `ItemRow.tsx` and their tests; `dashboard/CHANGELOG.md`, the BAC-61 spec `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-61: spec review fixes (PR #98)
 
 **Who:** Habib.

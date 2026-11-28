@@ -13,7 +13,7 @@ export function isWebUrl(value: string): boolean {
 
 interface ItemRowProps {
   item: SearchResult
-  titleLevel: 'h2' | 'h3'
+  titleLevel: 'h2' | 'h3' | 'h4'
   /** No Delete button when this is missing (the topic page, Decision 3). */
   onDelete?: (item: SearchResult) => void
   deleteDisabled?: boolean
