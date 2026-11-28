@@ -16,6 +16,16 @@
 
 **Backup:** Git history.
 
+## 2026-11-28 — Review fixes: refused site changes, popup button, percent message
+
+**Who:** Habib.
+
+**Why:** Habib's review of #89 and #90. R-21 asked for a message per site, but a `422` refuses the whole `PATCH` and doesn't say which site, so every site change in it would have been marked refused. A refused removal kept and replayed over the server's list could also undo a later dashboard add of the same site. R-21 also missed the 500-site limit.
+
+**What changed:** `requirement.md` R-21: after a `422` on a body with site changes, the changes are sent again one at a time; only a change refused on its own counts as refused; a refused removal is dropped, so the site stays excluded; the 500-site case. R-10: the button only for a host R-9 accepts, and the reason instead at 500 sites. R-15: the message names the steps of 5.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Code part 3: the popup button, reminders and permissions (plan steps 6 to 8)
 
 **Who:** Samuel.
