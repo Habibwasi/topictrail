@@ -1,16 +1,26 @@
 # BAC-61 – Dashboard topics view and topic summary: change log
 
+## 2026-11-28 — Review fixes on code PR #103
+
+**Who:** Samuel.
+
+**Why:** Review of the code PR.
+
+**What changed:** (1) R-16: the `SummaryPanel` effect cleanup also clears the generating and expanding state, so a new `user` object without a remount leaves no stuck status or disabled button. (2) R-4: "Back to topics" clears the old rows while the list reloads. (3) R-7: a failed first summary load (not `404`, not a refusal) shows a "Try again" button; `requirement.md` R-7 says so. Also: source list keys include the index, and a per-section source list is labelled "Sources for section: <heading>". Four new tests (224 in all).
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Code written (steps 1 to 6)
 
 **Who:** Samuel.
 
 **Why:** The spec is agreed in PR #98; this is the code it asks for. BAC-57's `GET /v1/topics` and `topicId` filter and BAC-58's summary endpoints are not merged, so everything runs on mocked `fetch` in tests and the manual checks wait.
 
-**What changed:** `dashboard/src/ItemRow.tsx` (row extracted from `App.tsx`), `topics.ts`, `summary.ts` (with `startPolling`), `TopicsPage.tsx`, `SummaryPanel.tsx`, `noRawHtml.test.ts`, an optional `cache` option on `apiRequest`, the Topics button and view in `App.tsx`, styles, the dashboard README section and changelogs. Each decision in `requirement.md` §6 is implemented as proposed. 80 new tests; `validation.md` §4 has the results, and the manual checks M1 to M13 are marked "not run yet: needs BAC-57 and BAC-58 code".
+**What changed:** `dashboard/src/ItemRow.tsx` (row extracted from `App.tsx`), `topics.ts`, `summary.ts` (with `startPolling`), `TopicsPage.tsx`, `SummaryPanel.tsx`, `noRawHtml.test.ts`, an optional `cache` option on `apiRequest`, the Topics button and view in `App.tsx`, styles, the dashboard README section and changelogs. Each decision in `requirement.md` §6 is implemented as proposed. 80 new tests at first (84 after the review fixes above); `validation.md` §4 has the results, and the manual checks M1 to M13 are marked "not run yet: needs BAC-57 and BAC-58 code".
 
 Where the spec needed a reading:
 - An Expand answer is tagged with the answer's own `generatedAt` and shown only while it equals the shown summary's. The spec says "the `generatedAt` it was requested for"; the two are equal unless the summary changed in between, and Generate and Expand disable each other, so only the answer's value can be tested through the page.
-- A load error on the first summary `GET` (not `404`, not a refusal) shows its message and no Generate button; the spec only lists the message.
+- A load error on the first summary `GET` (not `404`, not a refusal) shows its message and no Generate button; the spec only listed the message (a Try again button was added after review, see above).
 - The summary sits above the items on the topic page ("beside the items" in R-7 has no layout).
 - Row buttons use `aria-label="Open topic <name>"` with the count and badges as `aria-describedby`, so the name is the accessible name and the details are still read.
 

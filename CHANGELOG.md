@@ -10,7 +10,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** BAC-61 code, following the spec in `docs/specs/BAC-61-topics-view/` (PR #98). A signed-in user can open Topics, see topics largest first, open one, read its items and a machine-written summary with links to its sources, expand it, and ask for a new one.
 
-**What changed:** `dashboard/`: new `ItemRow.tsx`, `topics.ts`, `summary.ts`, `TopicsPage.tsx`, `SummaryPanel.tsx` and their tests, `noRawHtml.test.ts`; `App.tsx` gets the Topics button and view; `api.ts` gets an optional `cache` option; README Topics section; dashboard `CHANGELOG.md`. Spec folder: `validation.md` §4 results and `CHANGELOG.md`. 80 new tests (220 in all). The manual checks wait for BAC-57 and BAC-58 code, which are not merged. No server, extension, contract or diagram change.
+**What changed:** `dashboard/`: new `ItemRow.tsx`, `topics.ts`, `summary.ts`, `TopicsPage.tsx`, `SummaryPanel.tsx` and their tests, `noRawHtml.test.ts`; `App.tsx` gets the Topics button and view; `api.ts` gets an optional `cache` option; README Topics section; dashboard `CHANGELOG.md`. Spec folder: `validation.md` §4 results and `CHANGELOG.md`. 84 new tests (224 in all). The manual checks wait for BAC-57 and BAC-58 code, which are not merged. No server, extension, contract or diagram change.
 
 **Backup:** Git history.
 

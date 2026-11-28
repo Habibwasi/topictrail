@@ -219,3 +219,16 @@ test('R-7: an items failure does not hide the summary panel', async () => {
   expect(await screen.findByText('No summary yet for this topic.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Generate summary' })).toBeTruthy()
 })
+
+test('R-4: Back to topics hides the old rows while the list reloads, so only the fresh list can be clicked', async () => {
+  const requests = await showTopics([topic('old', { name: 'Old row' })])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Old row' }))
+  await answer(requests, 1, Response.json({ items: [] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  expect(screen.queryByRole('button', { name: 'Open topic Old row' })).toBeNull()
+  expect(screen.getByText('Loading your topics…')).toBeTruthy()
+  await answer(requests, 2, Response.json({ topics: [topic('new', { name: 'Fresh row' })] }))
+  expect(screen.getByRole('button', { name: 'Open topic Fresh row' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Open topic Old row' })).toBeNull()
+})

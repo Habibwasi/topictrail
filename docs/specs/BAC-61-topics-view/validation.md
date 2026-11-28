@@ -129,7 +129,7 @@ Local Docker stack (server, Postgres) plus `npm run dev`, signed in with a test 
 
 ## 4. Results
 
-Run 2026-11-28 on branch `samuel/bac-61-topics-view` (steps 1 to 6), in `dashboard/`: `npm run lint`, `npm run compile`, `npm test` and `npm run build` all pass. 220 tests in 13 files: 140 existed before this issue, 80 are new.
+Run 2026-11-28 on branch `samuel/bac-61-topics-view` (steps 1 to 6), in `dashboard/`: `npm run lint`, `npm run compile`, `npm test` and `npm run build` all pass. 224 tests in 13 files: 140 existed before this issue, 84 are new.
 
 ### Automated rows
 
@@ -137,8 +137,8 @@ Run 2026-11-28 on branch `samuel/bac-61-topics-view` (steps 1 to 6), in `dashboa
 |---|---|---|---|
 | `topics.test.ts` | `src/topics.test.ts` | 5 | pass |
 | `summary.test.ts` | `src/summary.test.ts` | 20 | pass |
-| `TopicsPage.test.tsx` | `src/TopicsPage.test.tsx` | 17 | pass |
-| `SummaryPanel.test.tsx` | `src/SummaryPanel.test.tsx` | 30 | pass |
+| `TopicsPage.test.tsx` | `src/TopicsPage.test.tsx` | 18 | pass |
+| `SummaryPanel.test.tsx` | `src/SummaryPanel.test.tsx` | 33 | pass |
 | `App.test.tsx` (added cases) | `src/App.test.tsx` | 5 | pass; the 40 existing cases pass unchanged after `ItemRow` was extracted (R-18, step 1) |
 | Source check | `src/noRawHtml.test.ts` | 1 | pass |
 | `ItemRow` (not a row in §2) | `src/ItemRow.test.tsx` | 2 | pass: `rel="noopener noreferrer"`, Delete only with `onDelete`, `http`/`https` links only |

@@ -105,6 +105,7 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
     setNextCursor(null)
     setItemsLoading(false)
     setItemsMessage('')
+    setTopics([])
     loadList()
   }
 

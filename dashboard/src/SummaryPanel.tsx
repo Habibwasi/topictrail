@@ -40,7 +40,8 @@ export function SummaryPanel({ user, topicId, topicStale }: SummaryPanelProps) {
   const generatingNow = useRef(false)
   const expandingNow = useRef(false)
 
-  useEffect(() => {
+  // R-7: the first load, also repeated by Try again. 404 is "no summary yet", not an error.
+  function requestLoad() {
     const mine = ++request.current
     const isCurrent = () => request.current === mine
     void user.getIdToken()
@@ -48,18 +49,34 @@ export function SummaryPanel({ user, topicId, topicStale }: SummaryPanelProps) {
       .then((found) => { if (isCurrent()) { setSummary(found); setLoading(false) } })
       .catch((error: unknown) => {
         if (!isCurrent()) return
-        // 404 is "no summary yet", not an error (R-7).
         if (!(error instanceof ApiError && error.status === 404)) {
           if (isSummariesDisabled(error)) setNoGenerate(true)
           setLoadMessage(summaryMessage(error))
         }
         setLoading(false)
       })
+  }
+
+  function retryLoad() {
+    setLoading(true)
+    setLoadMessage('')
+    requestLoad()
+  }
+
+  useEffect(() => {
+    requestLoad()
     return () => {
       request.current += 1
       stopPolling.current?.()
       stopPolling.current = undefined
+      // If only  changed the panel stays mounted: a dropped POST, poll or expand must not
+      // leave a busy status or a disabled button behind (R-16).
+      generatingNow.current = false
+      expandingNow.current = false
+      setGenerating(false)
+      setExpanding(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, topicId])
 
   function endGeneration() {
@@ -148,6 +165,7 @@ export function SummaryPanel({ user, topicId, topicStale }: SummaryPanelProps) {
     <section className="summary" aria-label="Summary" aria-busy={loading || generating || undefined}>
       {loading && <p role="status">Loading the summary…</p>}
       {loadMessage && <p role="alert">{loadMessage}</p>}
+      {loadMessage && !noGenerate && <button className="secondary" onClick={retryLoad}>Try again</button>}
       {!loading && !loadMessage && !shown && <p>{NO_SUMMARY}</p>}
       {shown && (
         <>
@@ -161,7 +179,7 @@ export function SummaryPanel({ user, topicId, topicStale }: SummaryPanelProps) {
               <div key={index}>
                 <h3>{section.heading}</h3>
                 <p>{section.body}</p>
-                {own.length > 0 && <SourceList label="Sources for this section" sources={own} />}
+                {own.length > 0 && <SourceList label={`Sources for section: ${section.heading}`} sources={own} />}
               </div>
             )
           })}
@@ -198,8 +216,8 @@ function writtenText(generatedAt: string): string {
 function SourceList({ label, sources }: { label: string, sources: SourceLink[] }) {
   return (
     <ul className="sources" aria-label={label}>
-      {sources.map((source) => (
-        <li key={source.contentItemId}>
+      {sources.map((source, index) => (
+        <li key={`${source.contentItemId}-${index}`}>
           {isWebUrl(source.sourceUrl)
             ? <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer">{source.title}</a>
             : <span>{source.title}</span>}
