@@ -43,3 +43,12 @@ def insert(
         (uuid4(), user_id, consent_version, allowed_types),
     ).fetchone()
     return ConsentRow(*row)
+
+
+def all_records(conn: psycopg.Connection, user_id: UUID) -> list[ConsentRow]:
+    """Every record of the user, revoked ones included, oldest first (BAC-44 R-2)."""
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM consent_records WHERE user_id = %s ORDER BY given_at, id",
+        (user_id,),
+    ).fetchall()
+    return [ConsentRow(*row) for row in rows]

@@ -49,6 +49,9 @@ In `openapi.yaml`, under `deleteAccount`: the `401` for marked accounts on other
 ### Step 7 – Manual checks in the real runtime (1 h)
 Run `validation.md` section 3 against Docker PostgreSQL and the real Firebase project `topictrail` with a throwaway test account. Record the results in `CHANGELOG.md`.
 
+### Step 8 – `ACCOUNT_DELETED` for a deleted account (1 h, added 2026-11-28)
+`repo/users.py` `account_gone()` returns `ApiError(401, "ACCOUNT_DELETED", …)`; `problems.py` gets the title. In `auth.py`, `UserNotFoundError` from `verify_id_token` raises its own exception (e.g. `FirebaseAccountGone`), which `require_firebase_identity` turns into the same `ACCOUNT_DELETED` problem; `InvalidIdTokenError` (revoked included) and `UserDisabledError` stay `UNAUTHENTICATED`. Tests first: the R-17 rows in `validation.md` (update the existing `401` assertions in `test_account_pg.py` to check the code). Then `openapi.yaml` (R-18) and a line in `server/README.md`. (R-17, R-18)
+
 ## 3. Risks
 
 | Risk | Handling |

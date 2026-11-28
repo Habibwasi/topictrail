@@ -2,7 +2,6 @@
 `openapi.yaml`."""
 
 import logging
-from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import psycopg
@@ -15,9 +14,9 @@ from ..db import get_conn
 from ..firebase_accounts import FirebaseAccounts
 from ..jobs.queue import JobQueue
 from ..jobs.runtime import get_queue
-from ..repo.consent import ConsentRow
-from ..repo.users import SettingsRow, UserRow
+from ..repo.users import UserRow
 from ..services import privacy_service, sync_service
+from .json_shapes import consent_json, rfc3339, settings_json
 from .schemas import ConsentInput, UploadRequest, UserSettingsUpdate
 
 router = APIRouter(prefix="/v1")
@@ -28,32 +27,6 @@ Kek = Annotated[KeyEncryptionKeys, Depends(get_kek)]
 Queue = Annotated[JobQueue, Depends(get_queue)]
 
 log = logging.getLogger("topictrail.api")
-
-
-def rfc3339(value: datetime) -> str:
-    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
-
-
-def settings_json(s: SettingsRow) -> dict[str, Any]:
-    return {
-        # `real` column: round off float4 noise (0.1 is read back as 0.10000000149).
-        "engagementThreshold": round(s.engagement_threshold, 6),
-        "continuationTimeSec": s.continuation_time_sec,
-        "excludedSites": s.excluded_sites,
-        "trackingPaused": s.tracking_paused,
-        "archiveGeneration": s.archive_generation,
-        "updatedAt": rfc3339(s.updated_at),
-    }
-
-
-def consent_json(c: ConsentRow) -> dict[str, Any]:
-    return {
-        "id": str(c.id),
-        "consentVersion": c.consent_version,
-        "allowedTypes": c.allowed_types,
-        "givenAt": rfc3339(c.given_at),
-        "revokedAt": rfc3339(c.revoked_at) if c.revoked_at else None,
-    }
 
 
 @router.get("/me", operation_id="getMe")

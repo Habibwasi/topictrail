@@ -164,7 +164,7 @@ def timed(
     finally:
         if own:
             conn.close()
-    return [hit.item.row.id for hit in hits], timings
+    return [hit.item.id for hit in hits], timings
 
 
 def rss_bytes() -> int:

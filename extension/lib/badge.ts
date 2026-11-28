@@ -1,5 +1,6 @@
 import { isActive } from './consentManager';
 import { ExtensionStorage } from './extensionStorage';
+import { scopeWords } from './privacySettings';
 
 /** Toolbar badge: green "ON" while tracking, nothing while paused (R-11, NFR-9). */
 export async function updateBadge(trackingPaused: boolean): Promise<void> {
@@ -18,5 +19,13 @@ export async function refreshBadge(): Promise<void> {
     ExtensionStorage.getSettings(),
     ExtensionStorage.getConsent(),
   ]);
-  await updateBadge(settings.trackingPaused || !isActive(consent));
+  const active = isActive(consent);
+  await updateBadge(settings.trackingPaused || !active);
+  // The tooltip names the state and the scope, never captured content (BAC-48 R-7).
+  const title = !active
+    ? 'TopicTrail: no consent'
+    : settings.trackingPaused
+      ? 'TopicTrail: tracking paused'
+      : `TopicTrail: tracking on (${scopeWords(consent!.record.allowedTypes)})`;
+  await browser.action.setTitle({ title });
 }

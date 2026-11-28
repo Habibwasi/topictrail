@@ -4,7 +4,7 @@ The API and background jobs: receives uploads from the extension, stores them en
 
 **Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on AWS in the EU (Ireland, `eu-west-1`), operated under our own account (planned, not yet deployed), and BERTopic (k-means as baseline). NFR-6: captured content is never sent to a third-party AI service; the model runs on an endpoint operated under our own account. No Hugging Face DPA for the prototype, so summaries are for the team's own self-testing only.
 
-Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33) and the account endpoints (BAC-42) below, and the chunking and embeddings job (BAC-45).
+Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33), the delete endpoints (BAC-43), the account endpoints (BAC-42) and the data export (BAC-44) below, and the chunking and embeddings job (BAC-45).
 
 ## Sync endpoints (BAC-33)
 
@@ -26,7 +26,7 @@ Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `TOPICTRAIL_IDENTITY_PEPPER`
 
 `GET /v1/me` and `DELETE /v1/account`, as in the contract. Spec: `docs/specs/BAC-42-account-endpoints/`.
 
-- **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401, and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
+- **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401 with code `ACCOUNT_DELETED` (as does any token whose Firebase account is gone; other 401s stay `UNAUTHENTICATED`, BAC-42 R-17), and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
 - **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. Until BAC-54 schedules it, run it by hand.
 - **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h.
 - **Firebase calls** live only in `app/firebase_accounts.py`; tests replace it with a fake (`tests/conftest.py`).
@@ -92,6 +92,20 @@ After an upload commits, each newly inserted item gets one `embed_item` job. The
 | `TOPICTRAIL_TASKS_AUDIENCE` | `cloudtasks` only, optional: the token audience (default: the worker URL) |
 
 To run the real-model tests outside Docker, download the files once with `python scripts/fetch_model.py <folder>` (about 490 MB), then set `TOPICTRAIL_MODEL_DIR=<folder>` and run `pytest -m model`.
+
+## Data export (BAC-44)
+
+`GET /v1/export`: everything stored about the caller, decrypted, as one JSON file (GDPR Art. 15 and 20): account email and creation date, settings, the full consent history, and every item with its description and engagement events. `formatVersion` is `1`; `topics` and `summaries` are empty until BAC-57 and BAC-58. Keys, `url_hash`, `client_item_id`, upload receipts, embeddings and the sign-in identity are left out on purpose (listed in the contract).
+
+- **One read-only snapshot** (`app/services/privacy_service.py: export_data`): `REPEATABLE READ, READ ONLY`, no settings lock, no writes, so it never blocks an upload or delete and never raises `archiveGeneration`. It works without active consent and while paused.
+- **Built first, then streamed** (`app/api/privacy_routes.py`): every item is decrypted (key opened once, and only if there is an item) and the whole document encoded before the first byte goes out, so a row that fails to decrypt is a clean `500 INTERNAL`. The bytes are then sent in 1 MiB chunks, past Cloud Run's 32 MiB cap on non-streamed responses. The document shape is in `app/api/export_json.py`, the shared item decryption in `app/services/item_crypto.py`.
+- **Download headers:** `Content-Disposition: attachment; filename="topictrail-export-YYYY-MM-DD.json"` (UTC date) and `Cache-Control: private, no-store`. The log line holds counts only: `outcome=exported items=… events=… bytes=… ms=…`.
+
+```
+curl -sS -D headers.txt -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/v1/export -o export.json
+```
+
+Spec: `docs/specs/BAC-44-data-export/`.
 
 ## Firebase token verification (BAC-31 candidate)
 
