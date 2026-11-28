@@ -22,6 +22,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-59: export filename review fix and export switched on (PR #82)
+
+**Who:** Habib.
+
+**Why:** Review of PR #82: a server filename ending in `.json` more than once (e.g. `x.json.json`) kept the extra `.json`.
+
+**What changed:** `dashboard/src/api.ts`: `downloadName` strips every trailing `.json` before adding one; two cases added in `api.test.ts`. After #69 merged, `dashboard/src/features.ts` turns `EXPORT_AVAILABLE` on (BAC-59 R-31) and `dashboard/README.md` says so. The BAC-59 entry below was moved under the newer 2026-11-25 entries while merging `main`, so the log stays newest first.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-44: fourth review of PR #69
 
 **Who:** Habib.
@@ -397,6 +409,22 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **What changed:** `requirement.md`: R-6 says a superseded list load never leaves the list on loading; R-11 keeps the unavailable message after the list reload, handles Load more `422` first and adds the `badResponse` override; #68 marked merged. `plan.md`: step 3 adds the loading rule, a separate `searchMessage` state and the error order; step 4 checks Load more `422` first; step 5 says `confirmDelete` picks `rerunSearch` or `reloadItems` instead of always reloading; code no longer waits for #68 and the #68 risk row is gone. `validation.md`: new case for a search during the first list load, the R-11 case checks the text after the list reload, and the R-8 case checks `location.search`, `location.hash`, `history.state` and `pushState`/`replaceState` spies instead of `history.length`.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-24 — BAC-59: export and account deletion on the privacy page (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-59 plan step 10. BAC-42 (`GET /v1/me`, `DELETE /v1/account`) is on `main` and BAC-44 (`GET /v1/export`) is in PR #69, so the export and delete-account buttons can do what R-26 to R-31 specify (spec change in PR #77).
+
+**What changed:**
+- `dashboard/src/api.ts`: `apiDownload` reads a file response as a `Blob` with the filename from `Content-Disposition`, sharing the token header and error mapping with `apiRequest`.
+- `dashboard/src/privacy.ts`: `exportData`, `getMe`, `deleteAccount` (`202` or `401` count as deleted).
+- `dashboard/src/PrivacyPage.tsx`, `ConfirmDialog.tsx`, `App.tsx`: export download and status line; email and "Member since" from `/v1/me`; delete-account dialog with the account email typed in any case, token refresh before the request, "couldn't confirm" on a network error or `5xx`, and "Your account was deleted." on the signed-out screen.
+- `dashboard/src/features.ts`: `ME_AVAILABLE` and `ACCOUNT_DELETE_AVAILABLE` on; `EXPORT_AVAILABLE` stays off until #69 merges (R-31).
+- Tests for the `validation.md` rows of R-26 to R-31; `dashboard/README.md` updated. Details in the spec's `CHANGELOG.md`.
+- Review fixes (PR #82): a token refresh failing with `auth/user-token-expired`, `auth/user-disabled` or `auth/user-not-found` counts as deleted (covers a lost `202`; Firebase reports a deleted user as `user-token-expired` and signs out by itself, so the notice is shown without another sign-out); only `202` is accepted; the result reaches `App` with the uid even after the page closed, and `App` signs out only that account; the page behind a dialog is `inert`; the export must be JSON and its filename is capped and ends in `.json`.
 
 ---
 
