@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-61: spec review fixes (PR #98)
+
+**Who:** Habib.
+
+**Why:** Review of #98 and #103: until BAC-58 is deployed, Generate failed with a generic error on every topic and kept coming back; the topic page's item titles had the same heading level as the summary's source list.
+
+**What changed:** `docs/specs/BAC-61-topics-view/` `requirement.md` (R-6, R-13, R-17, Decision 10), `plan.md` (steps 1 and 4), `validation.md` (two rows), `CHANGELOG.md`. `main` merged into the spec branch (conflicts in this file and `OVERVIEW.md`).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-61: spec for the dashboard topics view and topic summary
 
 **Who:** Samuel.

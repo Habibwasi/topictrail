@@ -85,6 +85,7 @@ npm run build
 | Every dropped answer (older request, left topic, account switch): no button stays disabled and no "Loading…", "Generating…" or "Expanding…" text remains | R-16 |
 | `POST` `403 SUMMARIES_DISABLED` → "Summaries are not switched on for this account." and no Generate button (Expand, if a summary is shown, stays); no poll started | R-13 |
 | `POST` `429` → the rate-limit text, no poll started | R-13 |
+| `POST …/summary` `404` → "Summaries aren't available yet.", Generate gone, no poll started; `summaryMessage` gives that text only for the `POST` | R-13 |
 
 ### `src/App.test.tsx` (added cases)
 
@@ -95,7 +96,7 @@ npm run build
 | With a marker topic name and summary text: `location.href`, `location.search`, `location.hash`, `history.state`, `localStorage`, `sessionStorage`, `document.cookie` and every `console.*` spy contain no marker after opening a topic, generating, an error and sign-out; `history.pushState` and `replaceState` never called | R-15 |
 | Heading levels: `h1`, topic `h2`, summary section `h3`; loading and generating use `role="status"`, errors `role="alert"` | R-17 |
 | Row buttons have the accessible name "Open topic <name>"; the topic list, items list and summary region carry `aria-busy` while loading and not after | R-17 |
-| Topic-page item titles are `h3` | R-17 |
+| Topic page: "Items in this topic" is an `h3` and item titles are `h4` | R-17 |
 | With a marker item title added to the marker set, the R-15 check also covers it; `fetch` spies show `cache: 'no-store'` on the topic-items, summary and expand calls | R-15 |
 | Existing library, search, privacy and delete cases pass unchanged after `ItemRow` is extracted | R-18 (step 1) |
 
