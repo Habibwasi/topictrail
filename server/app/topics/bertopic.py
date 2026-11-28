@@ -17,9 +17,22 @@ from .grouping import Grouping, build
 from .version import SEED, UMAP_COMPONENTS, UMAP_NEIGHBOURS, min_cluster_size
 
 
+def centre(matrix: np.ndarray) -> np.ndarray:
+    """Subtract the batch's mean vector and renormalise (R-9, decided 2026-11-28).
+
+    e5 vectors share one dominant direction (mean-vector norm 0.92 on the step 7 set), which
+    hides the topic signal; removing it lifted V-measure from 0.496 to 0.533 (validation
+    §4.2). k-means keeps the raw vectors: there it broke the silhouette choice of `k`.
+    """
+    shifted = np.asarray(matrix, dtype=np.float64) - np.asarray(matrix).mean(axis=0)
+    norms = np.linalg.norm(shifted, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    return (shifted / norms).astype(np.float32)
+
+
 def group(ids: list[UUID], matrix: np.ndarray, seed: int = SEED) -> Grouping:
-    """UMAP to 5 dimensions, HDBSCAN, fixed seed. HDBSCAN's outliers stay unassigned
-    (R-16); a member's score is HDBSCAN's membership probability."""
+    """Centre, UMAP to 5 dimensions, HDBSCAN, fixed seed. HDBSCAN's outliers stay
+    unassigned (R-16); a member's score is HDBSCAN's membership probability."""
     from bertopic import BERTopic
     from hdbscan import HDBSCAN
     from sklearn.feature_extraction.text import CountVectorizer
@@ -46,7 +59,7 @@ def group(ids: list[UUID], matrix: np.ndarray, seed: int = SEED) -> Grouping:
         verbose=False,
     )
     placeholders = [f"item{index}" for index in range(n)]
-    labels, probabilities = model.fit_transform(placeholders, embeddings=np.asarray(matrix))
+    labels, probabilities = model.fit_transform(placeholders, embeddings=centre(matrix))
     scores = (
         np.asarray(probabilities, dtype=float).reshape(-1)
         if probabilities is not None

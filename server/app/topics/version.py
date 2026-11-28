@@ -4,7 +4,7 @@ Changing a value that changes the result raises `TOPICS_VERSION`, so every user 
 and the sweep retries users it gave up on (R-15, R-19).
 """
 
-TOPICS_VERSION = "topics-1"
+TOPICS_VERSION = "topics-2"  # 2: BERTopic centres the vectors (2026-11-28)
 
 ALGORITHMS = ("bertopic", "kmeans")
 MIN_ITEMS = 10  # R-6: fewer input items give no topics

@@ -1,5 +1,17 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-28 — Decision 12: BERTopic centres the item vectors
+
+**Who:** Habib (decided); code by Habib.
+
+**Why:** Step 7 showed that e5 vectors share one dominant direction that hides the topic signal, and that centring helps BERTopic on every subset tried.
+
+**What changed:**
+- `app/topics/bertopic.py`: `centre()` subtracts the batch's mean vector and renormalises before UMAP. k-means keeps the raw vectors, since centring broke its silhouette choice of `k`. `TOPICS_VERSION` = `topics-2`, so every user is regrouped once after deploy.
+- `requirement.md`: R-9 says so; Decision 12 records the choice and the two rejected options. `validation.md`: a test row for the centring, and §4.2 finding 3 records the re-run.
+- Re-run of `scripts/eval_topics.py` with the shipped code: BERTopic **0.533** (10 topics, 10.5 % outliers), k-means 0.003 unchanged. The experiment's 0.574 came from centring in float32; the shipped code centres in float64, and UMAP moves that much on rounding. So differences of a few hundredths on this set are noise, and the gain over 0.496 is modest. Worth saying in the report.
+- `test_topics_pure.py`: new test that a shared direction is removed and doesn't change the grouping. The test that expected 30 random points to come back as outliers now checks that they don't contaminate the real clusters: after centring, HDBSCAN groups them instead. Outliers on the realistic set: 10.5 %.
+
 ## 2026-11-28 — Step 7: V-measure, memory, `MAX_ITEMS` = 5 000
 
 **Who:** Habib.

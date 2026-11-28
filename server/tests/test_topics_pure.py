@@ -113,12 +113,31 @@ def test_bertopic_finds_the_clusters():
     assert all(0.0 <= s <= 1.0 for c in grouping.clusters for _, s in c.members)
 
 
-def test_bertopic_leaves_a_scattered_crowd_unassigned():
-    """R-16: with many scattered points, HDBSCAN leaves some out."""
+def test_a_scattered_crowd_doesnt_contaminate_the_clusters():
+    """R-16: 30 random points beside the 3 clusters. Whether HDBSCAN leaves them out or
+    groups them (it groups them once the vectors are centred), each true cluster stays in
+    a cluster of its own with no other true cluster's items. Outliers on realistic data:
+    10.5 % of the step 7 set (validation §4.2)."""
     item_ids, matrix, labels = clustered(outliers=30)
     grouping = bertopic.group(item_ids, matrix)
-    scattered = {i for i, lab in zip(item_ids, labels, strict=True) if lab < 0}
-    assert grouping.unassigned and set(grouping.unassigned) <= scattered
+    label = dict(zip(item_ids, labels, strict=True))
+    for expected in truth(item_ids, labels):
+        (home,) = [c for c in sets(grouping) if c & expected]
+        assert expected <= home
+        assert {label[i] for i in home} - {-1} == {label[next(iter(expected))]}
+
+
+def test_bertopic_centres_the_vectors_so_a_shared_direction_doesnt_matter():
+    """R-9 (2026-11-28): a large direction common to every vector, like e5's, is removed."""
+    item_ids, matrix, _ = clustered(outliers=0)
+    shared = np.zeros(384, dtype=np.float32)
+    shared[383] = 5.0
+    shifted = matrix + shared
+    shifted /= np.linalg.norm(shifted, axis=1, keepdims=True)
+    centred = bertopic.centre(shifted)
+    assert np.allclose(np.linalg.norm(centred, axis=1), 1.0, atol=1e-5)
+    assert abs(float(centred.mean(axis=0) @ np.eye(384)[383])) < 1e-3
+    assert sets(bertopic.group(item_ids, shifted)) == sets(bertopic.group(item_ids, matrix))
 
 
 @pytest.mark.parametrize("algorithm", ["kmeans", "bertopic"])

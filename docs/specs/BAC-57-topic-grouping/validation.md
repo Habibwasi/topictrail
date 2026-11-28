@@ -36,7 +36,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Item with chunks `[1,0,…]` and `[0,1,…]` → vector `[0.707, 0.707, 0, …]` | R-4 |
 | k-means picks k = 3 and puts each cluster together; every item assigned; scores in [0, 1] | R-8 |
 | 4 items → k-means range is empty → no topics (handled by `MIN_ITEMS` before) | R-6, R-8 |
-| BERTopic finds the 3 clusters whole and unmerged; a scattered point is either pulled into its nearest cluster or unassigned, never a cluster of its own (UMAP pulled them in, step 3). With 30 scattered points, some come back unassigned | R-9, R-16 |
+| BERTopic finds the 3 clusters whole and unmerged; a scattered point is either pulled into its nearest cluster or unassigned, never a cluster of its own (UMAP pulled them in, step 3). With 30 scattered points beside the clusters, each true cluster still lands whole in a cluster with no other true cluster's items (after centring, HDBSCAN groups the random points instead of leaving them out; outliers on realistic data: 10.5 % in §4.2) | R-9, R-16 |
 | Both algorithms return identical output on two runs with the same input | R-15 |
 | `TOPICTRAIL_TOPIC_ALGORITHM=kmeans` makes the job use k-means (rows get `algorithm = 'kmeans'`); `bertopic` or unset uses BERTopic | R-7 |
 | Names: cluster titles "Rust borrow checker explained", "Rust ownership and borrowing", … → name contains "rust" and "borrow", no "and", "og", "the", "det", no numbers | R-10 |
@@ -45,6 +45,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Fingerprint changes when an item ID, a chunk fingerprint, the algorithm, `TOPICS_VERSION` or `MODEL_VERSION` changes; unchanged when input order changes | R-15 |
 | `app/topics/` imports no `psycopg`, `httpx`, `app.jobs`, `app.repo`; only `bertopic.py` imports `umap`/`hdbscan`/`bertopic` | R-11 |
 | `torch` and `sentence_transformers` are not importable in the CI environment | R-9 |
+| BERTopic centres the vectors: a large direction shared by all vectors is removed (unit norms, mean ≈ 0 along it) and the grouping equals that of the unshifted vectors | R-9 |
 | Importing `app.main` doesn't load `umap`, `hdbscan`, `bertopic` or `numba` (`sys.modules` check) | R-9a |
 
 ### `tests/test_regroup_pg.py`
@@ -183,7 +184,7 @@ k-means chose `k` = 2 and split the items by **language**, English against Danis
 Findings:
 1. **Language is the strongest signal** in e5 vectors of short titles. Close topic pairs (savings/stocks, bread/pasta) split by language under every method (V ≈ 0). This is a limit of the vectors, not of either algorithm, and belongs in the report's discussion and in BAC-65.
 2. **BERTopic is the better production method** on the mixed set (0.496 against 0.003), which keeps Decision 1. k-means with silhouette-chosen `k` is unstable: it wins one pair (0.850) and fails the mixed set.
-3. **Centring on the batch mean helps BERTopic** on every subset (0.496 → 0.574 on all 8, 0.561 → 0.641 on 4 distinct) but breaks k-means' silhouette choice on 4 distinct (0.624 → 0.004). Not adopted yet: it changes R-4 and is a decision for the team.
+3. **Centring on the batch mean helps BERTopic** on every subset (0.496 → 0.574 on all 8, 0.561 → 0.641 on 4 distinct) but breaks k-means' silhouette choice on 4 distinct (0.624 → 0.004). **Adopted for BERTopic only** (Decision 12, 2026-11-28). Re-run with the shipped code (`bertopic.centre`, which centres in float64): **V-measure 0.533** (10 topics, 10.5 % outliers, H 0.546, C 0.521), not the experiment's 0.574 (centred in float32). UMAP is that sensitive to rounding, so differences of a few hundredths on this set are noise; the gain over 0.496 is modest.
 4. **A one-topic archive is split** into 2 or 3 topics by every method; R-6's minimum of 10 items doesn't prevent that.
 
 ### 4.3 Memory and time (R-27b)
