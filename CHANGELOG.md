@@ -4,6 +4,38 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-61: spec review fixes (PR #98)
+
+**Who:** Habib.
+
+**Why:** Review of #98 and #103: until BAC-58 is deployed, Generate failed with a generic error on every topic and kept coming back; the topic page's item titles had the same heading level as the summary's source list.
+
+**What changed:** `docs/specs/BAC-61-topics-view/` `requirement.md` (R-6, R-13, R-17, Decision 10), `plan.md` (steps 1 and 4), `validation.md` (two rows), `CHANGELOG.md`. `main` merged into the spec branch (conflicts in this file and `OVERVIEW.md`).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-61: spec for the dashboard topics view and topic summary
+
+**Who:** Samuel.
+
+**Why:** BAC-61 (topics list, topic page, summary with sources, Expand and Generate/Refresh) is spec-first. BAC-57 has its spec merged; BAC-58 has no spec yet, so the spec states what it assumes from `openapi.yaml` and BAC-17 and keeps the dashboard tolerant of it.
+
+**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with eleven decisions to confirm and eight dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder. No code, contract or diagram change.
+
+Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
+- Poller starts only if the panel's counter is unchanged after the `POST` resolves (R-11, plan step 4, new tests).
+- One deadline timer for the 5 minute limit; a rejected token request or a non-`ApiError` goes to `onError` (R-12, plan step 2, new tests).
+- Generate and Expand disable each other while in flight; expanded text is tagged with `generatedAt` and dropped when it changes (R-8, R-11).
+- Missing validation rows added for R-16 to R-19 and the "Expanding…" label.
+- R-15 covers the browser HTTP cache and item titles; `cache: 'no-store'` on the topic-items, summary and expand requests (Decision 11, assumption A8).
+- Minor: `403` handling with a summary shown, `h3` rows, `noopener` named as deliberate, a stricter raw-HTML check, timestamp bounds and `h:mm:ss`, `leaveLibrary` marked new, one source-list label, FR numbering note.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-48: code review fixes (PR #90)
 
 **Who:** Habib.
