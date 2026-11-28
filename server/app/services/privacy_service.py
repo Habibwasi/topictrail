@@ -14,7 +14,7 @@ from ..api.schemas import ConsentInput, DeleteItemsRequest, UserSettingsUpdate
 from ..crypto import KeyEncryptionKeys, UnknownKeyError, destroy_user_key
 from ..firebase_accounts import FirebaseAccounts
 from ..problems import ApiError
-from ..repo import consent, deleted_identities, items, users
+from ..repo import consent, deleted_identities, items, topics, users
 from ..repo.consent import ConsentRow
 from ..repo.users import SettingsRow
 from . import derived
@@ -109,8 +109,13 @@ def _delete(
     # commits before the delete or sees the raised generation (R-13).
     with conn.transaction():
         users.lock_settings(conn, user_id)
+        # BAC-57 R-21a: the topic lock before any row, so a regroup can't add a membership
+        # between the lookup and the delete; the lookup before `run()`, whose cascade
+        # removes the deleted items' memberships.
+        topics.lock_user(conn, user_id)
+        topic_of_item = None if everything else derived.topics_of_items(conn, user_id)
         deleted = run()
-        derived.mark_stale(conn, user_id, derived.ALL if everything else deleted)
+        derived.mark_stale(conn, user_id, derived.ALL if everything else deleted, topic_of_item)
         settings = users.raise_generation(conn, user_id)
     return DeleteResult(len(deleted), settings.archive_generation)
 
