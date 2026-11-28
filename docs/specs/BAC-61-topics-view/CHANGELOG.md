@@ -16,4 +16,6 @@ Review fixes on PR #98 (same day):
 - HTTP cache: R-15 now covers the browser HTTP cache and item titles; `apiRequest` gets an optional `cache` parameter and the topic-items, summary and expand requests use `no-store` (Decision 11); assumption A8 for BAC-58's `Cache-Control: private, no-store`.
 - Minor: `403` on the summary GET or on Expand with a summary shown keeps the summary and hides only the refused action (R-13, Decision 10); topic-page rows use `h3`; the `noopener` change in `ItemRow` is named as deliberate; `noRawHtml.test.ts` uses `import.meta.glob`, scans `.ts` and `.tsx` and also `innerHTML`; `sourceTimestampSec` must be finite and at least 0 and shows as `h:mm:ss` from an hour; `leaveLibrary` marked new; the source list is "Sources for this summary" everywhere; FR-7 to FR-9 naming noted as BAC-17 open question 3.
 
+- Second review: R-12's deadline starts at the `202`, matching the plan; Decision 11 and A8 cite the server's existing `no-store` middleware (`server/app/no_store.py`) instead of calling the header unspecified.
+
 **Backup:** Git history.
