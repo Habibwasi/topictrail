@@ -69,13 +69,13 @@ export async function apiDownload(idToken: string, path: string, fallbackName: s
 
 /**
  * `filename="…"` from `Content-Disposition`: only letters, digits, `.`, `-` and `_` kept, no
- * leading dots, always ending in `.json`, at most 100 characters; otherwise `fallbackName`.
+ * leading dots or repeated `.json`, always ending in `.json`, at most 100 characters; otherwise `fallbackName`.
  */
 function downloadName(header: string | null, fallbackName: string): string {
   const quoted = /filename="([^"]*)"/i.exec(header ?? '')
   const base = (quoted ? quoted[1] : '')
     .replace(/[^A-Za-z0-9._-]/g, '')
-    .replace(/\.json$/i, '')
+    .replace(/(\.json)+$/i, '')
     .replace(/^\.+/, '')
     .slice(0, MAX_FILENAME - '.json'.length)
   return /[A-Za-z0-9]/.test(base) ? `${base}.json` : fallbackName

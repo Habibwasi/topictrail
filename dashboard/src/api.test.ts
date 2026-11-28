@@ -126,6 +126,8 @@ test('apiDownload falls back for a missing or odd Content-Disposition; names are
     ['attachment; filename=".hidden.json"', 'hidden.json'],
     ['attachment; filename="x.html"', 'x.html.json'],
     ['attachment; filename="Export.JSON"', 'Export.json'],
+    ['attachment; filename="x.json.JSON"', 'x.json'],
+    ['attachment; filename=".json.json"', 'fallback.json'],
     [`attachment; filename="${long}.json"`, `${'a'.repeat(95)}.json`],
   ] as const) {
     vi.stubGlobal('fetch', vi.fn(async () => file(header)))

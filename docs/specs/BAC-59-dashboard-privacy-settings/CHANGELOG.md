@@ -1,5 +1,8 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-28 — Plan step 10: export filename review fix (PR #82)
+- `api.ts` `downloadName`: every trailing `.json` is stripped before one is added, so `x.json.json` saves as `x.json` and `.json.json` gets the fallback name `topictrail-export.json`. Two cases added to `api.test.ts`.
+
 ## 2026-11-27 — Review fixes in R-29 and R-30 (PR #77)
 
 **Who:** Habib.

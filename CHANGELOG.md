@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-59: export filename review fix (PR #82)
+
+**Who:** Habib.
+
+**Why:** Review of PR #82: a server filename ending in `.json` more than once (e.g. `x.json.json`) kept the extra `.json`.
+
+**What changed:** `dashboard/src/api.ts`: `downloadName` strips every trailing `.json` before adding one; two cases added in `api.test.ts`. The BAC-59 entry below was moved under the newer 2026-11-25 entries while merging `main`, so the log stays newest first.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.
