@@ -87,7 +87,7 @@ afterEach(() => {
 const accepted = [
   ['202 with an empty body', () => new Response(null, { status: 202 })],
   ['202 with an odd body', () => new Response('not json', { status: 202 })],
-  ['401 (already marked or deleted)', () => new Response(JSON.stringify({ code: 'UNAUTHENTICATED', status: 401 }), {
+  ['401 ACCOUNT_DELETED (already marked or deleted)', () => new Response(JSON.stringify({ code: 'ACCOUNT_DELETED', status: 401 }), {
     status: 401, headers: { 'Content-Type': 'application/problem+json' },
   })],
 ] as const

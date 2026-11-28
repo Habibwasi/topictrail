@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-59: only a `401 ACCOUNT_DELETED` counts as a deleted account (dashboard)
+
+**Who:** Habib.
+
+**Why:** BAC-59 R-29 as amended in PR #99: a `401` from `DELETE /v1/account` can be a refused token, so treating every `401` as a deletion could tell the user their account was deleted when it wasn't. The server side is PR #100.
+
+**What changed:** `dashboard/src/privacy.ts`, `PrivacyPage.tsx`: only `401 ACCOUNT_DELETED` ends as deleted; any other `401` keeps the dialog open with "Your session has ended. Sign in again." Tests in `PrivacyPage.test.tsx`, `App.test.tsx`, `api.test.ts`; `dashboard/README.md`. Details in the BAC-59 spec `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-44: export tests expect `ACCOUNT_DELETED` (fixes `main`)
 
 **Who:** Samuel.
