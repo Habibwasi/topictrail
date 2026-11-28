@@ -419,7 +419,8 @@ def test_a_key_destroyed_before_it_is_opened_is_401(api, monkeypatch) -> None:
     _after_sign_in(api, monkeypatch, lambda user: api.kek.destroy(user.kms_key_name))
     response = export(api)
     assert response.status_code == 401
-    assert response.json()["code"] == "ACCOUNT_DELETED"  # a destroyed key is account_gone() (BAC-42 R-17)
+    # A destroyed key is account_gone() (BAC-42 R-17).
+    assert response.json()["code"] == "ACCOUNT_DELETED"
     assert "items" not in response.json()
 
 
