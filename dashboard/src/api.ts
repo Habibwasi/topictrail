@@ -20,6 +20,8 @@ export class ApiError extends Error {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
+  /** Passed to `fetch`; BAC-61 R-15 uses `'no-store'` so topic and summary text never sits in the HTTP cache. */
+  cache?: RequestCache
 }
 
 export function apiRequest<T>(idToken: string, path: string, options: RequestOptions & { guard: (value: unknown) => value is T }): Promise<T>
@@ -27,9 +29,9 @@ export function apiRequest(idToken: string, path: string, options: RequestOption
 export async function apiRequest<T>(
   idToken: string,
   path: string,
-  { method = 'GET', body, guard }: RequestOptions & { guard?: (value: unknown) => value is T },
+  { method = 'GET', body, cache, guard }: RequestOptions & { guard?: (value: unknown) => value is T },
 ): Promise<T | void> {
-  const response = await send(idToken, path, method, body)
+  const response = await send(idToken, path, method, body, cache)
   if (!guard) return
 
   let payload: unknown
@@ -87,13 +89,18 @@ export async function apiStatus(idToken: string, path: string, method: NonNullab
 }
 
 /** The fetch every call shares: a thrown fetch is `NETWORK`, a non-2xx status an `ApiError`. */
-async function send(idToken: string, path: string, method: NonNullable<RequestOptions['method']>, body?: unknown): Promise<Response> {
+async function send(idToken: string, path: string, method: NonNullable<RequestOptions['method']>, body?: unknown, cache?: RequestCache): Promise<Response> {
   const headers: Record<string, string> = { Authorization: `Bearer ${idToken}` }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   let response: Response
   try {
-    response = await fetch(`/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    response = await fetch(`/v1${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      ...(cache === undefined ? {} : { cache }),
+    })
   } catch {
     throw new ApiError(0, 'NETWORK')
   }
