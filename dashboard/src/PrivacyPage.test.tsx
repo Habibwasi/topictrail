@@ -552,9 +552,9 @@ test('after a lost 202, the retry\'s user-token-expired refresh ends as deleted'
   expect(callsTo('DELETE /v1/account')).toHaveLength(1)
 })
 
-test('202 or a later 401 refreshes the token first and reports the deletion once, with the uid', async () => {
+test('202 or a later 401 ACCOUNT_DELETED refreshes the token first and reports the deletion once, with the uid', async () => {
   flags.ACCOUNT_DELETE_AVAILABLE = true
-  for (const answer of [() => new Response(null, { status: 202 }), problem(401, 'UNAUTHENTICATED')]) {
+  for (const answer of [() => new Response(null, { status: 202 }), problem(401, 'ACCOUNT_DELETED')]) {
     route('DELETE /v1/account', answer)
     user.getIdToken.mockClear()
     const { onAccountDeleted } = await renderPage()
@@ -562,6 +562,20 @@ test('202 or a later 401 refreshes the token first and reports the deletion once
     await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1))
     expect(onAccountDeleted).toHaveBeenCalledWith('uid-me')
     expect(user.getIdToken).toHaveBeenLastCalledWith(true)
+    cleanup()
+  }
+  expect(callsTo('DELETE /v1/account')).toHaveLength(2)
+})
+
+test('any other 401 is a refused token: the session message, dialog open, nothing reported as deleted', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  for (const answer of [problem(401, 'UNAUTHENTICATED'), () => new Response('not problem json', { status: 401 })]) {
+    route('DELETE /v1/account', answer)
+    const { onAccountDeleted } = await renderPage()
+    confirmAccountDeletion()
+    expect((await within(dialog()).findByRole('alert')).textContent).toBe(SESSION_ENDED)
+    expect(dialog()).toBeTruthy()
+    expect(onAccountDeleted).not.toHaveBeenCalled()
     cleanup()
   }
   expect(callsTo('DELETE /v1/account')).toHaveLength(2)

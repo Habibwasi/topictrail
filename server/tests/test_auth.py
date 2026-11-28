@@ -130,7 +130,31 @@ def test_admin_sdk_token_rejection_becomes_authentication_failure(monkeypatch):
         auth._firebase_app.cache_clear()
 
 
-def test_disabled_or_deleted_account_becomes_authentication_failure(monkeypatch):
+def _sdk_error(name: str) -> Exception:
+    from firebase_admin import auth as firebase_auth
+
+    if name == "UserNotFoundError":
+        return firebase_auth.UserNotFoundError("no user")
+    if name == "UserDisabledError":
+        return firebase_auth.UserDisabledError("disabled")
+    if name == "RevokedIdTokenError":
+        return firebase_auth.RevokedIdTokenError("revoked")
+    return firebase_auth.InvalidIdTokenError("invalid token")
+
+
+@pytest.mark.parametrize(
+    ("sdk_error", "expected"),
+    [
+        # BAC-42 R-17: after step (a) the Firebase user is gone, so `check_revoked` fails here.
+        ("UserNotFoundError", "FirebaseAccountGone"),
+        ("UserDisabledError", "InvalidFirebaseToken"),
+        ("RevokedIdTokenError", "InvalidFirebaseToken"),
+        ("InvalidIdTokenError", "InvalidFirebaseToken"),
+    ],
+)
+def test_disabled_or_deleted_account_becomes_authentication_failure(
+    monkeypatch, sdk_error, expected
+):
     import firebase_admin
     from firebase_admin import auth as firebase_auth
 
@@ -139,15 +163,38 @@ def test_disabled_or_deleted_account_becomes_authentication_failure(monkeypatch)
     fake_app = SimpleNamespace(project_id="expected-project")
     monkeypatch.setattr(firebase_admin, "initialize_app", lambda **kwargs: fake_app)
 
-    def reject_disabled_user(token, **kwargs):
-        raise firebase_auth.UserDisabledError("disabled")
+    def reject(token, **kwargs):
+        raise _sdk_error(sdk_error)
 
-    monkeypatch.setattr(firebase_auth, "verify_id_token", reject_disabled_user)
+    monkeypatch.setattr(firebase_auth, "verify_id_token", reject)
     try:
-        with pytest.raises(auth.InvalidFirebaseToken):
+        with pytest.raises(auth.InvalidFirebaseToken) as raised:
             auth.verify_firebase_id_token("signed-token")
+        assert type(raised.value).__name__ == expected
     finally:
         auth._firebase_app.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (auth.FirebaseAccountGone, "ACCOUNT_DELETED"),
+        (auth.InvalidFirebaseToken, "UNAUTHENTICATED"),
+    ],
+)
+def test_deleted_firebase_account_has_its_own_problem_code(monkeypatch, error, code):
+    """BAC-42 R-17: clients can tell a deleted account from a rejected token."""
+
+    def reject(token):
+        raise error
+
+    monkeypatch.setattr(auth, "verify_firebase_id_token", reject)
+    response = _protected_client().post(
+        "/protected", headers={"Authorization": "Bearer signed"}, json={}
+    )
+    assert response.status_code == 401
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["code"] == code
 
 
 def test_admin_sdk_outage_is_not_misclassified_as_bad_credentials(monkeypatch):

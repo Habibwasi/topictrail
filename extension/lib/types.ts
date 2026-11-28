@@ -93,6 +93,22 @@ export type SyncErrorCode =
   | 'NETWORK'
   | 'UNEXPECTED';
 
+/** One excluded-site change made on this device and not yet saved to the account (BAC-48 R-18). */
+export interface SiteChange {
+  op: 'add' | 'remove';
+  host: string;
+}
+
+/** How often the tracking reminder shows, in days (BAC-48 R-24). */
+export type ReminderInterval = 1 | 7 | 30;
+
+/** Per-account reminder bookkeeping (BAC-48 R-24, R-26). */
+export interface ReminderState {
+  intervalDays: ReminderInterval;
+  /** Epoch ms when the next reminder is due, or null while tracking is off. */
+  nextDueAt: number | null;
+}
+
 /** Per-account sync bookkeeping (BAC-32 R-14, R-17). */
 export interface SyncState {
   /** A local `trackingPaused` change waits for `PATCH /v1/settings`. */
@@ -103,4 +119,12 @@ export interface SyncState {
   nextAttemptAt: number | null;
   lastSyncAt: string | null;
   lastError: SyncErrorCode | null;
+  /** The video rule was changed on this device and waits for `PATCH /v1/settings` (BAC-48 R-18). */
+  ruleDirty: boolean;
+  /** The server refused the rule (422): kept on the device, not sent again until it is saved anew (R-21). */
+  ruleRejected: boolean;
+  /** Excluded-site changes waiting to be sent, oldest first (R-18). */
+  siteChanges: SiteChange[];
+  /** Site changes the server refused (422): still in effect on the device, not sent again (R-21). */
+  rejectedSiteChanges: SiteChange[];
 }

@@ -68,13 +68,15 @@ def test_marked_account_is_refused_everywhere_but_delete(api) -> None:
     for method, path in (("GET", "/v1/me"), ("GET", "/v1/settings"), ("GET", "/v1/consent")):
         response = api.request(method, path, headers=auth())
         assert response.status_code == 401, path
-        assert response.json()["code"] == "UNAUTHENTICATED"
-    assert (
-        api.patch("/v1/settings", headers=auth(), json={"trackingPaused": True}).status_code == 401
-    )
+        assert response.json()["code"] == "ACCOUNT_DELETED", path  # R-17
     consent = {"consentVersion": "2026-10-30", "allowedTypes": ["VIDEO"]}
-    assert api.post("/v1/consent", headers=auth(), json=consent).status_code == 401
-    assert upload(api, video()).status_code == 401
+    for response in (
+        api.patch("/v1/settings", headers=auth(), json={"trackingPaused": True}),
+        api.post("/v1/consent", headers=auth(), json=consent),
+        upload(api, video()),
+    ):
+        assert response.status_code == 401
+        assert response.json()["code"] == "ACCOUNT_DELETED"
     assert count(api, "content_items") == 0
 
 
@@ -141,6 +143,7 @@ def test_upload_that_locks_after_the_mark_stores_nothing(api, monkeypatch) -> No
     monkeypatch.setattr(users_repo, "lock_settings", mark_first)
     response = upload(api, video())
     assert response.status_code == 401
+    assert response.json()["code"] == "ACCOUNT_DELETED"
     assert count(api, "content_items") == count(api, "upload_receipts") == 0
 
 
@@ -259,6 +262,7 @@ def test_deleted_identity_is_not_recreated(api) -> None:
     # Firebase account was deleted.
     response = api.get("/v1/me", headers=auth())
     assert response.status_code == 401
+    assert response.json()["code"] == "ACCOUNT_DELETED"  # tombstone (R-9, R-17)
     assert count(api, "users") == 0
     assert len(api.kek.created) == created
 
@@ -278,6 +282,7 @@ def test_deletion_between_token_check_and_lookup_creates_nothing(api) -> None:
     response = api.get("/v1/settings", headers=auth())
     assert fired.is_set()
     assert response.status_code == 401
+    assert response.json()["code"] == "ACCOUNT_DELETED"
     assert count(api, "users") == 0
     assert live_keys(api) == set()
 
@@ -336,6 +341,7 @@ def test_creation_waits_for_a_deletion_holding_the_identity_lock(api) -> None:
         deleted_identities_repo.insert(holder, digest)  # the deletion commits its tombstone
     thread.join(timeout=10)
     assert result["response"].status_code == 401
+    assert result["response"].json()["code"] == "ACCOUNT_DELETED"
     assert count(api, "users") == 0
     assert live_keys(api) == set()
 
@@ -353,7 +359,7 @@ def test_request_that_loaded_the_user_before_the_deletion_gets_401(api, monkeypa
     monkeypatch.setattr(users_repo, "lock_settings", delete_first)
     response = upload(api, video())
     assert response.status_code == 401
-    assert response.json()["code"] == "UNAUTHENTICATED"
+    assert response.json()["code"] == "ACCOUNT_DELETED"  # R-10, R-17
     assert count(api, "content_items") == 0
 
 

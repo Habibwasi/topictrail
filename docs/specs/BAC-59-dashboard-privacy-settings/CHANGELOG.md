@@ -1,5 +1,22 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-28 — Plan step 11: only a `401 ACCOUNT_DELETED` counts as deleted (code)
+- R-29 as amended in PR #99 (server side in PR #100). `privacy.ts` `deleteAccount`: a `401` counts as deleted only with code `ACCOUNT_DELETED`; any other `401` is rethrown. `PrivacyPage.tsx`: that `401` shows "Your session has ended. Sign in again." (`SESSION_ENDED`), the dialog stays open and `onAccountDeleted` isn't called.
+- Tests: `PrivacyPage.test.tsx` (`401 ACCOUNT_DELETED` reports the deletion; `401 UNAUTHENTICATED` and a non-problem `401` show the session message, checked to fail on the old code); `App.test.tsx` signs out on `401 ACCOUNT_DELETED`; `api.test.ts`: `ACCOUNT_DELETED` maps like `UNAUTHENTICATED`. `dashboard/README.md` account row updated.
+- Lint, compile, 142 tests and build pass.
+
+## 2026-11-28 — R-29: only a `401 ACCOUNT_DELETED` counts as deleted
+
+**Who:** Habib.
+
+**Why:** Review of PR #82: the server also answers `401` for a token it rejects (invalid, revoked, a clock more than 10 s off), so treating every `401` as "deleted" could tell the user their account was deleted when it wasn't. BAC-42 R-17 (same day) gives a deleted account its own code.
+
+**What changed:** `requirement.md` R-29: a `401` is handled like `202` only with code `ACCOUNT_DELETED`; any other `401` keeps the dialog open with "Your session has ended. Sign in again."; until the server sends the code, a racing deletion ends at the session message, never at a false "deleted". `plan.md`: new step 11; step 10 points to it. `validation.md`: the `202`/`401` row needs the code, a new row for the other `401`s, M22 and M24 expect `ACCOUNT_DELETED`.
+
+**Review fix (Samuel, PR #99):** R-29 "In both cases … signs out" now reads "For `202` and `401 ACCOUNT_DELETED`", so a refused token is never read as a sign-out with "Your account was deleted."; `ACCOUNT_DELETED` means deleted, not merely marked (a marked account gets `202`); a retry that gets another `401` ends at the session message.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — R-31: export switched on (PR #82)
 - #69 (BAC-44 `GET /v1/export`) merged first, so this PR turns `EXPORT_AVAILABLE` on, as R-31 says for whichever merges second. `features.ts` and `dashboard/README.md` updated. M19 (export in the real stack) is still to run.
 

@@ -1,5 +1,19 @@
 import { storage, type StorageItemKey } from 'wxt/utils/storage';
-import type { Account, CaptureFields, FailedItem, PendingItem, PendingSwitch, StoredConsent, SyncState, UserSettings } from './types';
+import { applySiteChanges, normalizeHost, RULE_BOUNDS } from './privacySettings';
+import type {
+  Account,
+  CaptureFields,
+  FailedItem,
+  PendingItem,
+  PendingSwitch,
+  ReminderInterval,
+  ReminderState,
+  SiteChange,
+  StoredConsent,
+  SyncState,
+  UserSettings,
+} from './types';
+import { isUrlAllowed } from './urlRules';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   trackingPaused: true,
@@ -15,7 +29,21 @@ export const DEFAULT_SYNC_STATE: SyncState = {
   nextAttemptAt: null,
   lastSyncAt: null,
   lastError: null,
+  ruleDirty: false,
+  ruleRejected: false,
+  siteChanges: [],
+  rejectedSiteChanges: [],
 };
+
+export const DEFAULT_REMINDER: ReminderState = { intervalDays: 7, nextDueAt: null };
+
+const DAY_MS = 86_400_000;
+
+/** The video rule values that travel together (BAC-48 R-15). */
+export interface VideoRule {
+  engagementThreshold: number;
+  continuationTimeSec: number;
+}
 
 /** Thrown when something needs an account but nobody is signed in (BAC-32 R-8). */
 export class NotSignedInError extends Error {
@@ -36,8 +64,21 @@ const pendingSwitchItem = storage.defineItem<PendingSwitch | null>('session:pend
 /** Shown on the sign-in screen after the session ended by itself (R-10). */
 const signInNoticeItem = storage.defineItem<'SESSION_EXPIRED' | null>('local:signInNotice', { fallback: null });
 
-type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState' | 'epoch';
-const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = ['settings', 'pendingItems', 'consent', 'failedItems', 'syncState', 'epoch'];
+type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState' | 'epoch' | 'reminder';
+const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = [
+  'settings',
+  'pendingItems',
+  'consent',
+  'failedItems',
+  'syncState',
+  'epoch',
+  'reminder',
+];
+
+/** An item the list refuses although nothing else would: only what an exclusion itself causes (BAC-48 R-11). */
+const isExcludedBy = (item: PendingItem, list: readonly string[]) => isUrlAllowed(item.sourceUrl, []) && !isUrlAllowed(item.sourceUrl, list);
+
+const sameChange = (a: SiteChange, b: SiteChange) => a.op === b.op && a.host === b.host;
 
 export function accountKey(uid: string, name: AccountKeyName): StorageItemKey {
   return `local:acct:${uid}:${name}`;
@@ -106,9 +147,48 @@ function accountStore(uid: string) {
     await set(uid, 'settings', { ...before, trackingPaused: true });
     await markPauseChoice();
     if (!before.trackingPaused) await bumpEpoch();
+    await reminderFollowsPause(before.trackingPaused, true, Date.now());
   };
   const readPending = () => get<PendingItem[]>(uid, 'pendingItems', []);
   const readFailed = () => get<FailedItem[]>(uid, 'failedItems', []);
+  const readReminder = async (): Promise<ReminderState> => ({
+    ...DEFAULT_REMINDER,
+    ...(await get<Partial<ReminderState>>(uid, 'reminder', {})),
+  });
+  /** Inside the lock: tracking turned on starts the reminder count, turned off stops it (BAC-48 R-24, R-26). */
+  const reminderFollowsPause = async (wasPaused: boolean, isPaused: boolean, now: number) => {
+    if (wasPaused === isPaused) return;
+    const reminder = await readReminder();
+    await set(uid, 'reminder', { ...reminder, nextDueAt: isPaused ? null : now + reminder.intervalDays * DAY_MS });
+  };
+  /** Inside the lock: deletes the items an exclusion refuses from the queue and the failed list; returns how many. */
+  const purgeExcluded = async (list: readonly string[]): Promise<number> => {
+    const [pending, failed] = await Promise.all([readPending(), readFailed()]);
+    const keepPending = pending.filter((i) => !isExcludedBy(i, list));
+    const keepFailed = failed.filter((f) => !isExcludedBy(f.item, list));
+    if (keepPending.length !== pending.length) await set(uid, 'pendingItems', keepPending);
+    if (keepFailed.length !== failed.length) await set(uid, 'failedItems', keepFailed);
+    return pending.length - keepPending.length + (failed.length - keepFailed.length);
+  };
+  /**
+   * Inside the lock: records a site change made on this device, applies it to the local list,
+   * and bumps the epoch (BAC-48 R-11, R-14). A refusal for the same host no longer applies.
+   */
+  const changeSite = async (op: SiteChange['op'], input: string): Promise<{ list: string[] }> => {
+    const normalized = normalizeHost(input);
+    if ('error' in normalized) throw new Error('Not a site');
+    const change: SiteChange = { op, host: normalized.host };
+    const [settings, state] = await Promise.all([readSettings(), readSyncState()]);
+    const list = applySiteChanges(settings.excludedSites, [change]);
+    await set(uid, 'settings', { ...settings, excludedSites: list });
+    await set(uid, 'syncState', {
+      ...state,
+      siteChanges: [...state.siteChanges, change],
+      rejectedSiteChanges: state.rejectedSiteChanges.filter((c) => c.host !== change.host),
+    });
+    await bumpEpoch();
+    return { list };
+  };
 
   return {
     uid,
@@ -119,14 +199,52 @@ function accountStore(uid: string) {
      * A change made on this device. Changing `trackingPaused` marks it for the
      * settings push (BAC-32 R-17).
      */
-    updateSettings(partial: Partial<UserSettings>): Promise<UserSettings> {
+    updateSettings(partial: Partial<UserSettings>, now = Date.now()): Promise<UserSettings> {
       return write(uid, async () => {
         const before = await readSettings();
         const next = { ...before, ...partial };
         await set(uid, 'settings', next);
         if (permissionsOf(next) !== permissionsOf(before)) await bumpEpoch();
         if ('trackingPaused' in partial) await markPauseChoice();
+        await reminderFollowsPause(before.trackingPaused, next.trackingPaused, now);
         return next;
+      });
+    },
+
+    /**
+     * Excludes a site on this device at once (BAC-48 R-11): in one locked write the host joins
+     * the local list, the change is recorded for the next push, the queued and "couldn't upload"
+     * items the exclusion refuses are deleted, and the capture epoch is bumped. Returns how many
+     * items were deleted. Refuses anything that is not a bare host after normalizing.
+     */
+    excludeSite(host: string): Promise<number> {
+      return write(uid, async () => {
+        const { list } = await changeSite('add', host);
+        return purgeExcluded(list);
+      });
+    },
+
+    /** Removes a site from the local list at once and records the change; deletes nothing (BAC-48 R-14). */
+    includeSite(host: string): Promise<void> {
+      return write(uid, async () => {
+        await changeSite('remove', host);
+      });
+    },
+
+    /** Saves the video rule on this device and marks it for the next push (BAC-48 R-15, R-18). */
+    saveRule(rule: VideoRule): Promise<void> {
+      const { threshold, continuationTimeSec } = RULE_BOUNDS;
+      const valid =
+        Number.isFinite(rule.engagementThreshold) &&
+        rule.engagementThreshold >= threshold.min &&
+        rule.engagementThreshold <= threshold.max &&
+        Number.isInteger(rule.continuationTimeSec) &&
+        rule.continuationTimeSec >= continuationTimeSec.min &&
+        rule.continuationTimeSec <= continuationTimeSec.max;
+      if (!valid) return Promise.reject(new RangeError('Video rule out of range'));
+      return write(uid, async () => {
+        await set(uid, 'settings', { ...(await readSettings()), ...rule });
+        await set(uid, 'syncState', { ...(await readSyncState()), ruleDirty: true, ruleRejected: false });
       });
     },
 
@@ -134,19 +252,112 @@ function accountStore(uid: string) {
      * Settings from the server (BAC-32 R-18). The local `trackingPaused` wins while
      * a local change is not pushed yet (BAC-26 decision 4).
      */
-    applyServerSettings(server: UserSettings): Promise<UserSettings> {
+    applyServerSettings(server: UserSettings, now = Date.now()): Promise<UserSettings> {
       return write(uid, async () => {
         const [local, state] = await Promise.all([readSettings(), readSyncState()]);
         const next: UserSettings = {
-          engagementThreshold: server.engagementThreshold,
-          continuationTimeSec: server.continuationTimeSec,
-          excludedSites: [...server.excludedSites],
+          // An unsaved video rule wins over the server's (BAC-48 R-20).
+          engagementThreshold: state.ruleDirty ? local.engagementThreshold : server.engagementThreshold,
+          continuationTimeSec: state.ruleDirty ? local.continuationTimeSec : server.continuationTimeSec,
+          // The device's unsaved site changes are replayed on the server's list (R-20), refused ones included (R-21).
+          excludedSites: applySiteChanges(server.excludedSites, [...state.rejectedSiteChanges, ...state.siteChanges]),
           archiveGeneration: server.archiveGeneration,
           trackingPaused: state.settingsDirty ? local.trackingPaused : server.trackingPaused,
         };
         await set(uid, 'settings', next);
         if (permissionsOf(next) !== permissionsOf(local)) await bumpEpoch();
+        // An exclusion that arrived from the server removes what it refuses from the device (R-13).
+        await purgeExcluded(next.excludedSites);
+        await reminderFollowsPause(local.trackingPaused, next.trackingPaused, now);
         return next;
+      });
+    },
+
+    /** Clears exactly the site changes that were sent, from the front of the list (BAC-48 R-19). */
+    markSitesPushed(sent: readonly SiteChange[]): Promise<void> {
+      return write(uid, async () => {
+        const state = await readSyncState();
+        const isPrefix = sent.every((change, i) => state.siteChanges[i] && sameChange(state.siteChanges[i]!, change));
+        if (isPrefix) await set(uid, 'syncState', { ...state, siteChanges: state.siteChanges.slice(sent.length) });
+      });
+    },
+
+    /** The server refused these site changes (422): they stay in effect here but are not sent again (BAC-48 R-21). */
+    rejectSiteChanges(sent: readonly SiteChange[]): Promise<void> {
+      return write(uid, async () => {
+        const state = await readSyncState();
+        const isPrefix = sent.every((change, i) => state.siteChanges[i] && sameChange(state.siteChanges[i]!, change));
+        if (!isPrefix) return;
+        await set(uid, 'syncState', {
+          ...state,
+          siteChanges: state.siteChanges.slice(sent.length),
+          rejectedSiteChanges: [...state.rejectedSiteChanges, ...sent],
+        });
+      });
+    },
+
+    /** Clears the rule's flag, unless the values changed again since they were sent (BAC-48 R-19). */
+    markRulePushed(sent: VideoRule): Promise<void> {
+      return write(uid, async () => {
+        const [local, state] = await Promise.all([readSettings(), readSyncState()]);
+        if (local.engagementThreshold === sent.engagementThreshold && local.continuationTimeSec === sent.continuationTimeSec) {
+          await set(uid, 'syncState', { ...state, ruleDirty: false, ruleRejected: false });
+        }
+      });
+    },
+
+    /** The server refused the rule (422): kept here, not sent again until it is saved anew (BAC-48 R-21). */
+    rejectRule(sent: VideoRule): Promise<void> {
+      return write(uid, async () => {
+        const [local, state] = await Promise.all([readSettings(), readSyncState()]);
+        if (local.engagementThreshold === sent.engagementThreshold && local.continuationTimeSec === sent.continuationTimeSec) {
+          await set(uid, 'syncState', { ...state, ruleRejected: true });
+        }
+      });
+    },
+
+    /**
+     * Before an upload batch (BAC-48 R-12): deletes, without sending, every queued item the
+     * current excluded sites refuse. The list is read inside the lock, so an exclusion saved
+     * a moment ago is always seen. Returns the queue that is left.
+     */
+    dropExcluded(): Promise<PendingItem[]> {
+      return write(uid, async () => {
+        const [queue, { excludedSites }] = await Promise.all([readPending(), readSettings()]);
+        // The same check as the purge on exclusion (R-11), so both delete the same items.
+        const keep = queue.filter((i) => !isExcludedBy(i, excludedSites));
+        if (keep.length !== queue.length) await set(uid, 'pendingItems', keep);
+        return keep;
+      });
+    },
+
+    getReminder: readReminder,
+
+    /** A new interval restarts the count from `now`; while tracking is off there is no due time (BAC-48 R-24). */
+    setReminderInterval(intervalDays: ReminderInterval, now = Date.now()): Promise<void> {
+      return write(uid, async () => {
+        const { trackingPaused } = await readSettings();
+        await set(uid, 'reminder', { intervalDays, nextDueAt: trackingPaused ? null : now + intervalDays * DAY_MS });
+      });
+    },
+
+    /**
+     * Marks the reminder shown, only if it is due: returns true for the one caller that may
+     * show it, false for any other (BAC-48 R-25). The next one is an interval from `now`.
+     */
+    markReminderShown(now = Date.now()): Promise<boolean> {
+      return write(uid, async () => {
+        const reminder = await readReminder();
+        if (reminder.nextDueAt === null) {
+          // Tracking was already on before reminders existed: start the count now (R-24).
+          if (!(await readSettings()).trackingPaused) {
+            await set(uid, 'reminder', { ...reminder, nextDueAt: now + reminder.intervalDays * DAY_MS });
+          }
+          return false;
+        }
+        if (now < reminder.nextDueAt) return false;
+        await set(uid, 'reminder', { ...reminder, nextDueAt: now + reminder.intervalDays * DAY_MS });
+        return true;
       });
     },
 
@@ -197,6 +408,7 @@ function accountStore(uid: string) {
         const before = await readSettings();
         await set(uid, 'settings', { ...before, trackingPaused: true });
         await set(uid, 'syncState', { ...(await readSyncState()), settingsDirty: false });
+        await reminderFollowsPause(before.trackingPaused, true, Date.now());
         if (!stored.record.revokedAt) {
           await set(uid, 'consent', { record: { ...stored.record, revokedAt: new Date().toISOString() }, synced: true });
         }
@@ -407,8 +619,14 @@ export const ExtensionStorage = {
     return store ? store.getSettings() : { ...DEFAULT_SETTINGS };
   },
 
-  async updateSettings(partial: Partial<UserSettings>): Promise<UserSettings> {
-    return (await requireActive()).updateSettings(partial);
+  async updateSettings(partial: Partial<UserSettings>, now?: number): Promise<UserSettings> {
+    return (await requireActive()).updateSettings(partial, now);
+  },
+
+  /** Reminder state of the signed-in account; the default when nobody is signed in. */
+  async getReminder(): Promise<ReminderState> {
+    const store = await activeStore();
+    return store ? store.getReminder() : { ...DEFAULT_REMINDER };
   },
 
   async getConsent(): Promise<StoredConsent | null> {

@@ -94,7 +94,7 @@ Must never happen: another user's data in the file; ciphertext, key material or 
 ### Isolation, errors and privacy
 
 - **R-12** Every query filters on the `user_id` from the verified token (BAC-33 R-23). No query parameter, header or body selects whose data is exported; an unknown query parameter is ignored.
-- **R-13** Errors are `application/problem+json` with the contract's codes: `401 UNAUTHENTICATED` (no or bad token), `500 INTERNAL` (decryption failure, unexpected error), `503 UNAVAILABLE` (database or Cloud KMS unreachable; `problems.py` maps `psycopg.OperationalError` and, since BAC-47, `KeyServiceUnavailableError`). `429 RATE_LIMITED` stays in the contract for a gateway limit (Decision 7). The contract gets the `500` and `503` responses.
+- **R-13** Errors are `application/problem+json` with the contract's codes: `401 UNAUTHENTICATED` (no or bad token), `401 ACCOUNT_DELETED` (an account deleted during the request, or whose key was destroyed before it was opened; BAC-42 R-17, 2026-11-28), `500 INTERNAL` (decryption failure, unexpected error), `503 UNAVAILABLE` (database or Cloud KMS unreachable; `problems.py` maps `psycopg.OperationalError` and, since BAC-47, `KeyServiceUnavailableError`). `429 RATE_LIMITED` stays in the contract for a gateway limit (Decision 7). The contract gets the `500` and `503` responses.
 - **R-14** No URL, title, description or event value appears in a log record or error body. The service logs one line per export with counts only: `outcome=exported items=<n> events=<n> bytes=<n> ms=<n>`.
 
 ### Code

@@ -1,5 +1,15 @@
 # BAC-61 – Dashboard topics view and topic summary: change log
 
+## 2026-11-28 — Review fixes from Habib (PR #98, PR #103)
+
+**Who:** Habib.
+
+**Why:** BAC-58 has no code yet, so the summary routes answer `404`: a click on Generate sent a `POST` that failed with the generic text and the button came back, on every topic. On the topic page the item titles were `h3` like the summary's "Sources for this summary" heading, so a screen reader read the items as part of that list.
+
+**What changed:** R-13 and Decision 10: a `404` on `POST …/summary` shows "Summaries aren't available yet." and hides Generate for the page's life. R-6, R-17 and plan steps 1 and 4: an "Items in this topic" `h3` above the topic's items, item titles `h4`. Two validation rows.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Review fixes on code PR #103
 
 **Who:** Samuel.

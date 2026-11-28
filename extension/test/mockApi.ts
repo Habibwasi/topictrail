@@ -2,6 +2,7 @@
 // (BAC-32 plan step 3). Request bodies are validated against the spec's schemas,
 // so a client that drifts from the spec gets 422 here too (R-25).
 import type { ServerUserSettings, UploadResponse } from '../lib/apiTypes';
+import { normalizeHost } from '../lib/privacySettings';
 import type { ConsentRecord, PendingItem } from '../lib/types';
 import { schemaErrors, type SchemaName } from './openapi';
 
@@ -29,8 +30,12 @@ export interface MockApi {
   /** Tokens the server accepts, mapped to the user they belong to. */
   tokens: Map<string, string>;
   user(uid: string): MockUser;
-  /** The next `count` requests (optionally only to `path`) fail like this. */
+  /** The next `count` requests (optionally only to `path`, or `METHOD path`) fail like this. */
   failNext(failure: Failure, count?: number, path?: string): void;
+  /** Answer 422 to a `PATCH /v1/settings` that carries these fields (as the server does for a host it refuses). */
+  refuseSettings: { excludedSites: boolean; rule: boolean };
+  /** Hosts the server refuses (422 for any body whose `excludedSites` contains one), like an IDNA mismatch. */
+  refusedHosts: Set<string>;
   /** Items the server treats as invalid (422 when they are in a batch). */
   invalidIds: Set<string>;
   /** Largest accepted body in bytes (413 above). */
@@ -79,6 +84,8 @@ export function createMockApi(): MockApi {
     log,
     tokens: new Map(),
     invalidIds: new Set(),
+    refuseSettings: { excludedSites: false, rule: false },
+    refusedHosts: new Set<string>(),
     maxBodyBytes: 5 * 1024 * 1024,
     user,
     failNext(failure, count = 1, path) {
@@ -95,7 +102,7 @@ export function createMockApi(): MockApi {
 
       if (url.origin !== BASE_URL) throw new TypeError('Failed to fetch');
 
-      const failIndex = failures.findIndex((f) => !f.path || f.path === path);
+      const failIndex = failures.findIndex((f) => !f.path || f.path === path || f.path === `${method} ${path}`);
       if (failIndex >= 0) {
         const { failure } = failures.splice(failIndex, 1)[0]!;
         if (failure === 'network') throw new TypeError('Failed to fetch');
@@ -120,7 +127,24 @@ export function createMockApi(): MockApi {
         case 'PATCH /v1/settings': {
           const bad = invalid('UserSettingsUpdate');
           if (bad) return bad;
-          u.settings = touch({ ...u.settings, ...(body as object) });
+          const update = body as Partial<ServerUserSettings>;
+          const refused =
+            (update.excludedSites !== undefined &&
+              (api.refuseSettings.excludedSites || update.excludedSites.some((h) => api.refusedHosts.has(h)))) ||
+            ((update.engagementThreshold !== undefined || update.continuationTimeSec !== undefined) && api.refuseSettings.rule);
+          if (refused) return problem(422, 'VALIDATION_FAILED', { errors: [{ location: 'body', message: 'refused' }] });
+          // Like the server: hosts are normalized, a host the rule refuses is a 422, duplicates are dropped in order.
+          let excludedSites = update.excludedSites;
+          if (excludedSites) {
+            const hosts: string[] = [];
+            for (const entry of excludedSites) {
+              const normalized = normalizeHost(entry);
+              if ('error' in normalized) return problem(422, 'VALIDATION_FAILED', { errors: [{ location: 'body.excludedSites', message: 'invalid' }] });
+              if (!hosts.includes(normalized.host)) hosts.push(normalized.host);
+            }
+            excludedSites = hosts;
+          }
+          u.settings = touch({ ...u.settings, ...update, ...(excludedSites ? { excludedSites } : {}) });
           return json(u.settings);
         }
         case 'GET /v1/consent':
