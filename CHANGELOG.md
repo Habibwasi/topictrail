@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-61: code review fixes (PR #103)
+
+**Who:** Habib.
+
+**Why:** Review of #103, following the spec fixes in #98: Generate failed with a generic error on every topic until BAC-58 is deployed, and item titles shared the summary's heading level.
+
+**What changed:** `dashboard/src/SummaryPanel.tsx`, `summary.ts`, `TopicsPage.tsx`, `ItemRow.tsx` and their tests; `dashboard/CHANGELOG.md`, the BAC-61 spec `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-61: spec review fixes (PR #98)
 
 **Who:** Habib.
@@ -11,6 +23,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Review of #98 and #103: until BAC-58 is deployed, Generate failed with a generic error on every topic and kept coming back; the topic page's item titles had the same heading level as the summary's source list.
 
 **What changed:** `docs/specs/BAC-61-topics-view/` `requirement.md` (R-6, R-13, R-17, Decision 10), `plan.md` (steps 1 and 4), `validation.md` (two rows), `CHANGELOG.md`. `main` merged into the spec branch (conflicts in this file and `OVERVIEW.md`).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-61: dashboard topics view and topic summary (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-61 code, following the spec in `docs/specs/BAC-61-topics-view/` (PR #98). A signed-in user can open Topics, see topics largest first, open one, read its items and a machine-written summary with links to its sources, expand it, and ask for a new one.
+
+**What changed:** `dashboard/`: new `ItemRow.tsx`, `topics.ts`, `summary.ts`, `TopicsPage.tsx`, `SummaryPanel.tsx` and their tests, `noRawHtml.test.ts`; `App.tsx` gets the Topics button and view; `api.ts` gets an optional `cache` option; README Topics section; dashboard `CHANGELOG.md`. Spec folder: `validation.md` §4 results and `CHANGELOG.md`. 84 new tests (224 in all). The manual checks wait for BAC-57 and BAC-58 code, which are not merged. No server, extension, contract or diagram change.
 
 **Backup:** Git history.
 
