@@ -123,13 +123,23 @@ def _usable(user: UserRow, allow_marked: bool) -> UserRow:
     return user
 
 
+def signed_in_user(
+    conn: psycopg.Connection, kek: KeyEncryptionKeys, identity: FirebaseIdentity
+) -> UserRow:
+    """The account rules for every `/v1` route except `DELETE /v1/account`. Put a new check
+    here, not in a dependency below, so `current_user` and `current_user_until_return` both
+    apply it."""
+    return get_or_create_user(conn, kek, identity)
+
+
 def current_user(
     identity: Annotated[FirebaseIdentity, Depends(require_firebase_identity)],
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
     kek: Annotated[KeyEncryptionKeys, Depends(get_kek)],
 ) -> UserRow:
-    """FastAPI dependency for every `/v1` route: the caller's own `users` row."""
-    return get_or_create_user(conn, kek, identity)
+    """FastAPI dependency for every `/v1` route: the caller's own `users` row. Overriding it
+    in a test does not reach `GET /v1/export`, which uses `current_user_until_return`."""
+    return signed_in_user(conn, kek, identity)
 
 
 def current_user_until_return(
@@ -140,9 +150,10 @@ def current_user_until_return(
     """`current_user` for a route whose connection goes back to the pool when the route
     returns, before a streamed body is sent (`GET /v1/export`, BAC-44 R-11). The route must
     take its connection as `Depends(get_conn, scope="function")` too, so both share one.
-    Only the connection's scope differs from `current_user`: the account rules are the same
-    `get_or_create_user` call."""
-    return get_or_create_user(conn, kek, identity)
+    Only the connection's scope differs from `current_user`; both apply `signed_in_user`.
+    It cannot simply depend on `current_user`: that takes a request-scoped connection, so
+    the export would hold a second one until the download ends."""
+    return signed_in_user(conn, kek, identity)
 
 
 def current_user_for_deletion(

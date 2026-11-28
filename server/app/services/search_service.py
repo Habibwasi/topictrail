@@ -27,19 +27,15 @@ from ..repo import chunks, items
 from ..repo.items import ItemRow
 from ..search import hamming, snippet
 from ..search.rank import MatchedChunk, RankedItem, ScoredChunk, best_per_item, cosine
-from .item_crypto import open_item
+from .item_crypto import PlainItem, open_item
 
 log = logging.getLogger("topictrail.search")
 
 CipherFactory = Callable[[], UserCipher]
 
 
-@dataclass(frozen=True)
-class BrowsedItem:
-    row: ItemRow
-    source_url: str
-    title: str
-    description: str | None
+# An item with its fields decrypted: the same type the export builds its items from.
+BrowsedItem = PlainItem
 
 
 def list_items(
@@ -95,7 +91,7 @@ def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
         # Decision 4: fail loudly. The item ID is ours, not captured content (R-14).
         log.error("outcome=decrypt_failed operation=%s item=%s", operation, row.id)
         raise ApiError(500, "INTERNAL") from None
-    return BrowsedItem(row, plain.source_url, plain.title, plain.description)
+    return plain
 
 
 # --- Search (BAC-56) ---

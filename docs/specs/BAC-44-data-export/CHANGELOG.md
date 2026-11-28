@@ -1,10 +1,25 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-28 — Code: fourth review of PR #69 (one item builder, account rules, tests)
+
+**Who:** Habib.
+
+**Why:** Second look at the third-review fixes: the export still had its own user dependency and its own item JSON, the new outage test would have passed without the fix and missed the export's own KMS call, the round-trip test still checked 6-decimal rounding, and old wording remained in both specs.
+
+**What changed:**
+- `accounts.signed_in_user` holds the account rules; `current_user` and `current_user_until_return` both call it. The export can't depend on `current_user`, whose request-scoped connection would stay open during the download, so overrides of `current_user` still don't reach the export (said in `plan.md`).
+- `json_shapes.content_item_json` builds `ContentItem` for browse, search and the export; `search_service.BrowsedItem` is now `item_crypto.PlainItem` (`scripts/eval_search.py` and `bench_search.py` read `hit.item.id`). The export file's key order is unchanged.
+- Tests: a KMS outage while the export opens the key is `503 UNAVAILABLE` and names no key; `signed_in_user` reaches both `/v1/settings` and `/v1/export`; a stored 1234.56 reads `1234.56` in the export and browse, and the round-trip test compares with `json_shapes.real`.
+- Found while writing the float4 test: psycopg's text protocol already sends PostgreSQL's shortest decimal, so the old 6-decimal rounding gave the same output today. `real()` keeps it right for a binary read or a float8 cast.
+- `plan.md` step 1, step 4 and the drift risk row; `requirement.md` "Builds on" row; BAC-41 `requirement.md` R-12 and its row, `plan.md` and change log.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Code: third review of PR #69 (rounding, plan, user dependency)
 
 **Who:** Habib.
 
-**Why:** Review of PR #69: browse and export rounded the same `engagementScore` differently, `plan.md` still described the old R-7 and R-11, and the export resolved its user by calling `current_user()` as a plain function, so overrides of it and anything later added to its signature did not reach `/v1/export`.
+**Why:** Review of PR #69: browse and export rounded `engagementScore` by different rules, `plan.md` still described the old R-7 and R-11, and the export resolved its user by calling `current_user()` as a plain function, so overrides of it and anything later added to its signature did not reach `/v1/export`.
 
 **What changed:**
 - `browse_routes.item_json` uses `json_shapes.real` for `engagementScore` (BAC-41 R-12 updated, note in its change log).

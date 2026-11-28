@@ -109,14 +109,17 @@ def test_key_service_outage_is_503_problem(caplog):
     assert "cryptoKeys" not in caplog.text
 
 
-def test_key_service_outage_on_export_is_503_problem(monkeypatch, caplog):
-    """The export resolves its user through `current_user_until_return` (BAC-44 R-11), so
-    the outage path is checked there too, not only through `current_user`."""
+@pytest.mark.parametrize("path", ["/v1/settings", "/v1/export"])
+def test_the_account_rules_reach_every_route_including_the_export(monkeypatch, caplog, path):
+    """`/v1/export` resolves its user through `current_user_until_return` (BAC-44 R-11), not
+    `current_user`. Both must apply `accounts.signed_in_user`, so a check there (here: a key
+    service outage) reaches the export too. The outage while the export opens the key is
+    in `test_export_pg.py`."""
 
     def down(*_args, **_kwargs):
-        raise KeyServiceUnavailableError("the key service is unavailable")
+        raise KeyServiceUnavailableError("projects/p/locations/l/keyRings/r/cryptoKeys/k")
 
-    monkeypatch.setattr(accounts, "get_or_create_user", down)
+    monkeypatch.setattr(accounts, "signed_in_user", down)
     app.dependency_overrides[auth.require_firebase_identity] = lambda: FirebaseIdentity(
         "uid", "https://securetoken.google.com/test", "a@example.com", True
     )
@@ -124,12 +127,13 @@ def test_key_service_outage_on_export_is_503_problem(monkeypatch, caplog):
     app.dependency_overrides[config.get_kek] = lambda: None
     try:
         with caplog.at_level(logging.INFO):
-            resp = TestClient(app).get("/v1/export", headers={"Authorization": "Bearer x"})
+            resp = TestClient(app).get(path, headers={"Authorization": "Bearer x"})
     finally:
         app.dependency_overrides.clear()
     assert resp.status_code == 503
     assert resp.headers["content-type"].startswith("application/problem+json")
     assert resp.json()["code"] == "UNAVAILABLE"
+    assert "cryptoKeys" not in resp.text
     assert "cryptoKeys" not in caplog.text
 
 

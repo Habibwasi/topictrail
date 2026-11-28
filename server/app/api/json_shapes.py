@@ -1,4 +1,5 @@
-"""JSON shapes shared by several routes: `/v1/settings`, `/v1/consent` and the export.
+"""JSON shapes shared by several routes: `/v1/settings`, `/v1/consent`, browse and search
+(`ContentItem`) and the export.
 
 Kept apart from `routes.py` so the export (BAC-44) can use them without importing the
 routers, which would make an import cycle through the services.
@@ -10,6 +11,7 @@ from typing import Any
 
 from ..repo.consent import ConsentRow
 from ..repo.users import SettingsRow
+from ..services.item_crypto import PlainItem
 
 
 def real(value: float) -> float:
@@ -37,6 +39,28 @@ def settings_json(s: SettingsRow) -> dict[str, Any]:
         "archiveGeneration": s.archive_generation,
         "updatedAt": rfc3339(s.updated_at),
     }
+
+
+def content_item_json(item: PlainItem, *, with_description: bool) -> dict[str, Any]:
+    """`ContentItem`, the one item shape for browse, search (BAC-41 R-7, R-9, R-12) and the
+    export (BAC-44 R-2, R-7), so they cannot drift apart. `topicIds` is left out until
+    BAC-57."""
+    body: dict[str, Any] = {
+        "id": str(item.id),
+        "platform": item.platform,
+        "platformItemId": item.platform_item_id,
+        "sourceUrl": item.source_url,
+        "title": item.title,
+    }
+    if with_description:
+        body["description"] = item.description
+    body |= {
+        "contentType": item.content_type,
+        "engagementScore": real(item.engagement_score),
+        "capturedAt": rfc3339(item.captured_at),
+        "lastCapturedAt": rfc3339(item.last_captured_at),
+    }
+    return body
 
 
 def consent_json(c: ConsentRow) -> dict[str, Any]:

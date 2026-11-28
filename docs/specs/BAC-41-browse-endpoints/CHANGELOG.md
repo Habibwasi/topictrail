@@ -6,9 +6,9 @@ Newest first.
 
 **Who:** Habib, in Samuel's BAC-44 code PR #69.
 
-**Why:** BAC-44 R-7 writes `real` values as the shortest decimal that is the same float4. Browse still rounded to 6 decimals, so one item showed `1234.560059` in `GET /v1/items` and `1234.56` in the export.
+**Why:** BAC-44 R-7 writes `real` values as the shortest decimal that is the same float4; browse still rounded to 6 decimals. Today both give the same number, because psycopg's text protocol already sends PostgreSQL's shortest decimal (`1234.56`). They would differ for a binary read or a float8 cast, which reads `1234.56005859375`. Browse and export also built the item JSON in two places.
 
-**What changed:** `requirement.md` R-12 gets a note; `browse_routes.item_json` uses `json_shapes.real` for `engagementScore`. The search `score` is computed in float8, not read from a `real` column, so it keeps its 6-decimal rounding.
+**What changed:** `requirement.md` R-12 and `plan.md` (the item JSON step) say `json_shapes.real()` and `json_shapes.rfc3339()`. `browse_routes.item_json` calls `json_shapes.content_item_json`, the export's builder too, and `search_service.BrowsedItem` is now `item_crypto.PlainItem`. The search `score` is computed in float8, not read from a `real` column, so it keeps its 6-decimal rounding.
 
 **Backup:** Git history.
 

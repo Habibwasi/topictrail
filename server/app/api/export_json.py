@@ -14,7 +14,7 @@ from ..repo.consent import ConsentRow
 from ..repo.items import EventRow
 from ..repo.users import ProfileRow, SettingsRow
 from ..services.item_crypto import PlainItem
-from .json_shapes import consent_json, real, rfc3339, settings_json
+from .json_shapes import consent_json, content_item_json, real, rfc3339, settings_json
 
 FORMAT_VERSION = 1
 
@@ -45,20 +45,11 @@ def event_json(e: EventRow) -> dict[str, Any]:
 
 
 def item_json(item: PlainItem, events: Iterable[EventRow]) -> dict[str, Any]:
-    """An item with its description and events; no `topicIds` until BAC-57 (R-2, R-5)."""
-    return {
-        "id": str(item.id),
-        "platform": item.platform,
-        "platformItemId": item.platform_item_id,
-        "sourceUrl": item.source_url,
-        "title": item.title,
-        "description": item.description,
-        "contentType": item.content_type,
-        "engagementScore": real(item.engagement_score),
-        "capturedAt": rfc3339(item.captured_at),
-        "lastCapturedAt": rfc3339(item.last_captured_at),
-        "events": [event_json(e) for e in events],
-    }
+    """An item with its description and events: browse's `ContentItem` plus `events`
+    (R-2, R-15); no `topicIds` until BAC-57 (R-5)."""
+    body = content_item_json(item, with_description=True)
+    body["events"] = [event_json(e) for e in events]
+    return body
 
 
 def user_json(profile: ProfileRow) -> dict[str, Any]:

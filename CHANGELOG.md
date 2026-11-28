@@ -4,11 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-44: fourth review of PR #69
+
+**Who:** Habib.
+
+**Why:** A second review of the third-review fixes: the export still had its own user dependency and item JSON, two tests didn't check what they claimed, and old wording remained in the BAC-41 and BAC-44 specs.
+
+**What changed:** `server/app/accounts.py` (`signed_in_user`), `server/app/api/json_shapes.py` (`content_item_json`), `browse_routes.py`, `export_json.py`, `search_service.py`, `server/scripts/eval_search.py` and `bench_search.py`; tests in `test_config_kek.py` and `test_export_pg.py`; `docs/specs/BAC-44-data-export/` (`plan.md`, `requirement.md`, `CHANGELOG.md`) and `docs/specs/BAC-41-browse-endpoints/` (`requirement.md`, `plan.md`, `CHANGELOG.md`).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-44: third review of PR #69
 
 **Who:** Habib.
 
-**Why:** Review of PR #69 found three small points: browse and export rounded the same `engagementScore` differently, the BAC-44 `plan.md` no longer matched R-7 and R-11, and `/v1/export` bypassed the `current_user` dependency.
+**Why:** Review of PR #69 found three small points: browse and export rounded `engagementScore` by different rules, the BAC-44 `plan.md` no longer matched R-7 and R-11, and `/v1/export` bypassed the `current_user` dependency.
 
 **What changed:** `server/app/api/browse_routes.py` uses `json_shapes.real`; `server/app/accounts.py` gains `current_user_until_return`, used by `server/app/api/privacy_routes.py`; new export outage test in `server/tests/test_config_kek.py`; `docs/specs/BAC-44-data-export/plan.md` and `CHANGELOG.md`; `docs/specs/BAC-41-browse-endpoints/requirement.md` (R-12 note) and `CHANGELOG.md`.
 

@@ -19,7 +19,8 @@ from test_sync_pg import auth, conforms, count, ready, upload, user_row
 
 from app import accounts, db
 from app.api import privacy_routes
-from app.crypto import open_user
+from app.api.json_shapes import real
+from app.crypto import KeyServiceUnavailableError, open_user
 from app.repo import items as items_repo
 
 VIDEO_TITLE = "A synthetic video about vector search"
@@ -193,9 +194,29 @@ def test_items_are_decrypted_and_equal_the_stored_rows(api) -> None:
         assert item["contentType"] == content_type
         assert datetime.fromisoformat(item["capturedAt"]) == first
         assert datetime.fromisoformat(item["lastCapturedAt"]) == last
-        assert item["engagementScore"] == round(score, 6)
+        assert item["engagementScore"] == real(score)
     assert clip["engagementScore"] == 0.5
     assert by_title[ARTICLE_TITLE]["engagementScore"] == 0.7
+
+
+def test_a_large_real_score_is_its_shortest_decimal(api) -> None:
+    """R-7 on the real database: the stored float4 is 1234.56005859375, and the file and
+    browse both say 1234.56. psycopg's text protocol already sends the shortest decimal;
+    `json_shapes.real` keeps it so for a binary read or a float8 cast too."""
+    three_items(api)
+    with api.pg.connect() as conn:
+        conn.execute(
+            "UPDATE content_items SET engagement_score = 1234.56 WHERE platform = 'YOUTUBE'"
+        )
+        (exact,) = conn.execute(
+            "SELECT engagement_score::float8 FROM content_items WHERE platform = 'YOUTUBE'"
+        ).fetchone()
+    assert exact != 1234.56 and real(exact) == 1234.56
+    (clip,) = [i for i in exported(api)["items"] if i["title"] == VIDEO_TITLE]
+    assert clip["engagementScore"] == 1234.56
+    browsed = api.get(f"/v1/items/{clip['id']}", headers=auth("alice"))
+    assert browsed.status_code == 200, browsed.text
+    assert browsed.json()["engagementScore"] == 1234.56
 
 
 def test_a_merged_url_appears_once_with_both_captures(api) -> None:
@@ -400,6 +421,26 @@ def test_a_key_destroyed_before_it_is_opened_is_401(api, monkeypatch) -> None:
     assert response.status_code == 401
     assert response.json()["code"] == "UNAUTHENTICATED"
     assert "items" not in response.json()
+
+
+def test_a_key_service_outage_while_the_key_is_opened_is_503(api, monkeypatch, caplog) -> None:
+    """The export's own KMS call: opening the user's key inside the snapshot (R-9). A Cloud
+    KMS outage there is `503 UNAVAILABLE`, never `500`, and names no key."""
+    three_items(api)
+    key_name = user_row(api, "alice").kms_key_name
+
+    def down(*_args):
+        raise KeyServiceUnavailableError(f"cannot reach {key_name}")
+
+    monkeypatch.setattr(accounts, "open_user", down)
+    caplog.set_level(logging.DEBUG)
+    response = export(api)
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["code"] == "UNAVAILABLE"
+    assert "content-disposition" not in response.headers
+    assert key_name not in response.text
+    assert key_name not in caplog.text
 
 
 def test_the_connection_goes_back_before_the_file_is_sent(api, monkeypatch) -> None:
