@@ -1,5 +1,15 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-11-28 — R-29: only a `401 ACCOUNT_DELETED` counts as deleted
+
+**Who:** Habib.
+
+**Why:** Review of PR #82: the server also answers `401` for a token it rejects (invalid, revoked, a clock more than 10 s off), so treating every `401` as "deleted" could tell the user their account was deleted when it wasn't. BAC-42 R-17 (same day) gives a deleted account its own code.
+
+**What changed:** `requirement.md` R-29: a `401` is handled like `202` only with code `ACCOUNT_DELETED`; any other `401` keeps the dialog open with "Your session has ended. Sign in again."; until the server sends the code, a racing deletion ends at the session message, never at a false "deleted". `plan.md`: new step 11; step 10 points to it. `validation.md`: the `202`/`401` row needs the code, a new row for the other `401`s, M22 and M24 expect `ACCOUNT_DELETED`.
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Review fixes in R-29 and R-30 (PR #77)
 
 **Who:** Habib.

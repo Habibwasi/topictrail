@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-28 — R-17, R-18: `ACCOUNT_DELETED` for a deleted account (spec)
+
+**Who:** Habib.
+
+**Why:** Review of PR #82 (BAC-59 export and account deletion). Every `401` had the code `UNAUTHENTICATED`, so the dashboard treated any `401` from `DELETE /v1/account` as "deleted". A token the server rejects for another reason (e.g. a clock more than 10 s off) would show "Your account was deleted." and sign the user out while the account still exists. After step (a) the Firebase user is gone, so the usual answer is `UserNotFoundError` in `verify_id_token`, not `account_gone()`: both paths need the code.
+
+**What changed:** `requirement.md`: new section with R-17 (which `401`s carry `ACCOUNT_DELETED`, which stay `UNAUTHENTICATED`) and R-18 (contract; the extension needs no change). `plan.md`: step 8. `validation.md`: three rows in `test_account_pg.py`, a new `test_auth.py` table, M3 checks the code. Code and `openapi.yaml` follow in a separate pull request.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — BAC-42: merged `main` again, migration renumbered to 006
 
 **Who:** Habib (with Claude Code).
