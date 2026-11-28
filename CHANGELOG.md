@@ -4,6 +4,50 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-55: review fixes (PR #93)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** Review of the BAC-55 spec PR found two points to change before code and six smaller ones; Habib had not answered, so Samuel pushed the fixes. Habib can revert any he disagrees with.
+
+**What changed:** all in `docs/specs/BAC-55-keyword-search/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`):
+- Memory and size limit: new R-20 (count first, fixed `422` above a candidate cap, texts read in batches, only per-item term counts kept); peak RSS added to the measurements.
+- R-10: `HYBRID` embeds the query before any item text is read.
+- Plan step 6: `bench_search.py` changes listed (cap override, `limit` 25, a valid memory method, 4 connections, new Cloud Run memory check M6) and the estimate corrected (13 h total).
+- Second round: filter builder is extracted from `list_page`, not reused; where tokenising time is counted; count and reads are not one snapshot; a default `HYBRID` search above the cap gets `422` (BAC-60 note); `docs/design/TopicTrail_High_Level_Architecture.md:358` added to step 7.
+- R-15: distractor and description-only cases.
+- R-9: `HYBRID` paging caveat, to go into `openapi.yaml` and the BAC-60 spec.
+- R-16: what the 500 ms budget includes.
+- Plan step 7: stale comment in `dashboard/src/search.ts`.
+- Wording: one plan sentence deleted, one validation row split.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-57: review fixes (PR #92)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** The review of PR #92 found two deletion-correctness gaps and several smaller ones; the author could not be reached, so Samuel pushed the fixes. Habib can revert any of them.
+
+**What changed:**
+- `docs/specs/BAC-57-topic-grouping/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`):
+  - 1: topic IDs are read before the delete, so the cascade can't hide them (R-21a).
+  - 2: a topic that lost a member loses its stored name and is returned with `name: null` until rebuilt (R-21b, R-22); `Topic.name` becomes nullable in `openapi.yaml` with the code (plan step 8).
+  - 3: one regroup at a time per process, dispatch deadline and time target (R-20a).
+  - 4: the lock covers only the write, with the fingerprint checked again under it; a deleted item can't cause a foreign-key error (R-15, R-18).
+  - 5: `topics.stale_since` for the 10-minute rule (R-19).
+  - 6: `users.topics_skipped_version` so the sweep doesn't re-queue forever (R-19).
+  - 7: the `embed_item` wiring (`on_stored`), the stale mark in the chunk transaction (R-12, R-21).
+  - 8: the export carries topics and `topicIds`, `formatVersion` stays 1 (R-24).
+  - Smaller: missing validation rows, portable numba cache, settings in the plan, `topicIds` beyond `MAX_ITEMS`, deadline risk wording.
+  - Second review: the embed transaction takes the per-user advisory lock first (R-21), so a regroup can't overwrite its stale marks and the two can't deadlock; sweep wording (10 to 70 minutes), R-19(b) skips users with `topics_skipped_version` and has no item minimum; `mark_stale`'s new parameter named; `MAX_ITEMS`/`MIN_ITEMS` are constants; Decision 7 and M8 order tidied.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-27 — BAC-44 code: second review of PR #69
 
 **Who:** Samuel, after Habib's review of PR #69.
@@ -18,6 +62,31 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `docs/design/api/openapi.yaml`, `requirement.md` R-7 and R-11, `validation.md`: sized for about 5 000 items as measured; the rounding rule.
 - `docs/specs/BAC-44-data-export/CHANGELOG.md`.
 - This change log: the BAC-44 entries moved into date order.
+
+---
+
+## 2026-11-27 — BAC-55: spec for keyword search and switching HYBRID on
+
+**Who:** Habib.
+
+**Why:** FR-5 needs keyword search as the baseline for semantic and hybrid search, and FR-6's scenarios need it to work before embeddings exist. BAC-56 merged with `KEYWORD`, `HYBRID` and the default `mode` answering `422` until this issue.
+
+**What changed:** `docs/specs/BAC-55-keyword-search/` (new): `requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`. Proposed: BM25 in memory over the decrypted title and description per request, no stored or blind index; `HYBRID` switched on as RRF of keyword and semantic, answering `503` when the model is down. No class-diagram or schema change. Samuel reviews in the spec PR; no code yet.
+
+---
+
+## 2026-11-27 — BAC-57: spec for topic grouping
+
+**Who:** Habib.
+
+**Why:** BAC-57 (topics) is unblocked since BAC-45, and BAC-58, BAC-61 and BAC-65 wait on it. The team works spec-first.
+
+**What changed:**
+- `docs/specs/BAC-57-topic-grouping/` (new): `requirement.md` (R-1 to R-27, decisions agreed 2026-11-27), `plan.md` (8 steps), `validation.md` (tests, manual checks M1–M7, measurement tables), `CHANGELOG.md`.
+- Main points: BERTopic in production without PyTorch, k-means as baseline, compared by V-measure on a synthetic set; regroup after embed jobs and deletes with a 60 s debounce; topic IDs kept stable by membership overlap (summaries depend on them, BAC-17 R-14a); no topics below 10 items; outliers stay without a topic; names from c-TF-IDF keywords, encrypted.
+- `OVERVIEW.md`: the spec folder list includes BAC-57.
+
+No design document changes yet; the schema diagram and `openapi.yaml` change with the code (plan step 8).
 
 ---
 
@@ -158,6 +227,31 @@ Details are in the feature `CHANGELOG.md`.
 
 ---
 
+## 2026-11-24 — BAC-44: manual checks on the local stack
+
+**Who:** Samuel.
+
+**Why:** `validation.md` §3 and the definition of done: manual checks recorded here.
+
+**What changed:** Run on the local Docker stack (this branch merged with `main` and #68), with real Google sign-in on the dashboard (adjabeng.sam test account), real Firebase token verification and synthetic data. Three items (two videos, one article, titles with marker strings) were uploaded through `POST /v1/sync/items` in place of extension captures, because the extension wasn't signed in yet.
+- M1: passes. `200`, `Content-Disposition: attachment; filename="topictrail-export-2026-11-24.json"`, `Cache-Control: private, no-store`. A second run included two real extension captures (a YouTube video watched to the end and a Wikipedia article read for 39 s and scrolled to about 32 %), uploaded by the extension's development build with a test token (BAC-32 R-20).
+- M2: passes. The file parses, is indented, and the three titles and the article URL are readable. Top-level keys: `formatVersion`, `exportedAt`, `user`, `settings`, `consentRecords`, `items`, `topics`, `summaries`.
+- M3: passes. No match for `wrapped|kms|urlHash|url_hash|clientItemId|embedding|oauth`.
+- M4: passes. A second Google account (gigwebs) signed in on the dashboard: its list started empty, its export held only its own marker item, and none of the first account's titles, URLs or email appeared; semantic search returned only its own item. In the other direction, the first account's export (5 items) and search held nothing of the second account's.
+- M5: passes. `archiveGeneration` and `updatedAt` are unchanged by the export.
+- M6: passes, with consent withdrawn through `DELETE /v1/consent` rather than the extension. `200`, same three items, one consent record with `revokedAt` set.
+- M7: passes. `401 application/problem+json`.
+- M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
+- M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
+
+## 2026-11-24 — BAC-44 code: PR #69 review fixes
+
+**Who:** Samuel, after Habib's review of PR #69.
+
+**Why:** Browse and search kept their own copy of the item decryption after BAC-41 merged; the review also asked for the export's peak memory.
+
+**What changed:** `search_service._open` now uses `item_crypto.open_item`, so all three endpoints decrypt items the same way. Peak memory of the 5 000-item export (414 MiB process peak, about 300 MiB above a one-item export) recorded in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
 ## 2026-11-24 — BAC-30: install-warning paragraph matches the article script
 
 **Who:** Habib, on Samuel's PR #63.
@@ -165,6 +259,35 @@ Details are in the feature `CHANGELOG.md`.
 **Why:** Review against the BAC-49 code in #67. The paragraph said the script reads only title, address and description, but it also measures time on the page and scrolling, which the next paragraph of the notice already collects. It said the browser enforces the exclusions, but only the incognito ban is Chrome's; excluded sites and sections are checked by the extension's own code.
 
 **What changed:** `docs/proposals/bac30-privacy-notice/notice-draft.md`: the paragraph names time and scrolling, says "what you type" instead of "your input", and says the extension checks the exclusions while Chrome blocks incognito. The implementation note lists the engagement files and says to merge after #67.
+
+---
+
+## 2026-11-23 — BAC-44 code: merged `main` after BAC-41
+
+**Who:** Samuel.
+
+**Why:** BAC-41 (#57) landed on `main` and imports `rfc3339` from the place BAC-44 moved it out of.
+
+**What changed:** `browse_routes.py` imports it from `json_shapes.py`; `repo/items.py` keeps both features' queries. Details in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-23 — BAC-44: data export endpoint (code)
+
+**Who:** Samuel; Habib reviews in the pull request.
+
+**Why:** BAC-44 implementation of the spec in `docs/specs/BAC-44-data-export/` (PR #62, still in review; this code is stacked on it): the user can download all their data as one JSON file (GDPR Art. 15 and 20), which unblocks the dashboard's "Export my data" button (BAC-59).
+
+**What changed:**
+- `GET /v1/export` in `server/app/api/privacy_routes.py`, with `export_data` in `privacy_service.py`, the document in the new `app/api/export_json.py`, a shared item-decryption helper in the new `app/services/item_crypto.py`, and read functions in `app/repo/`. One read-only snapshot, no lock, no writes; the whole file is built before it is streamed in chunks.
+- `rfc3339`, `settings_json` and `consent_json` moved unchanged from `app/api/routes.py` to the new `app/api/json_shapes.py`, to avoid an import cycle.
+- `docs/design/api/openapi.yaml`: `exportData` describes the snapshot and what is left out, declares the download headers and the `500`/`503` responses; `Export` gets the required `formatVersion: 1`.
+- New tests `test_export_json.py` and `test_export_pg.py`; `test_api_contract.py` extended; `server/README.md` lists the endpoint.
+- Details, test results and the 5 000-item measurement in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
+
+**Backup:** Git history.
 
 ---
 
@@ -234,31 +357,6 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Backup:** Git history.
 
 ---
-
-## 2026-11-24 — BAC-44: manual checks on the local stack
-
-**Who:** Samuel.
-
-**Why:** `validation.md` §3 and the definition of done: manual checks recorded here.
-
-**What changed:** Run on the local Docker stack (this branch merged with `main` and #68), with real Google sign-in on the dashboard (adjabeng.sam test account), real Firebase token verification and synthetic data. Three items (two videos, one article, titles with marker strings) were uploaded through `POST /v1/sync/items` in place of extension captures, because the extension wasn't signed in yet.
-- M1: passes. `200`, `Content-Disposition: attachment; filename="topictrail-export-2026-11-24.json"`, `Cache-Control: private, no-store`. A second run included two real extension captures (a YouTube video watched to the end and a Wikipedia article read for 39 s and scrolled to about 32 %), uploaded by the extension's development build with a test token (BAC-32 R-20).
-- M2: passes. The file parses, is indented, and the three titles and the article URL are readable. Top-level keys: `formatVersion`, `exportedAt`, `user`, `settings`, `consentRecords`, `items`, `topics`, `summaries`.
-- M3: passes. No match for `wrapped|kms|urlHash|url_hash|clientItemId|embedding|oauth`.
-- M4: passes. A second Google account (gigwebs) signed in on the dashboard: its list started empty, its export held only its own marker item, and none of the first account's titles, URLs or email appeared; semantic search returned only its own item. In the other direction, the first account's export (5 items) and search held nothing of the second account's.
-- M5: passes. `archiveGeneration` and `updatedAt` are unchanged by the export.
-- M6: passes, with consent withdrawn through `DELETE /v1/consent` rather than the extension. `200`, same three items, one consent record with `revokedAt` set.
-- M7: passes. `401 application/problem+json`.
-- M8: passes. Saved through a Blob, an object URL and `<a download>` in the dashboard page as `topictrail-export-2026-11-24.json` (3 765 bytes).
-- M9: passes. One `outcome=exported items=3 events=3 bytes=… ms=…` line per export; no title, description or URL in the API log.
-
-## 2026-11-24 — BAC-44 code: PR #69 review fixes
-
-**Who:** Samuel, after Habib's review of PR #69.
-
-**Why:** Browse and search kept their own copy of the item decryption after BAC-41 merged; the review also asked for the export's peak memory.
-
-**What changed:** `search_service._open` now uses `item_crypto.open_item`, so all three endpoints decrypt items the same way. Peak memory of the 5 000-item export (414 MiB process peak, about 300 MiB above a one-item export) recorded in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
 
 ## 2026-11-24 — BAC-17: summarization design spec (prompt structure + evaluation)
 
@@ -557,35 +655,6 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Review of the BAC-56 spec: BAC-41 had merged since it was written, results could end below `MAX_RESULTS` without the spec saying so, the fused `HYBRID` list had no length limit, and BAC-41's R-8 needed a note like BAC-45's R-23.
 
 **What changed:** `docs/specs/BAC-56-semantic-hybrid-search/` `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md` (details there). Decisions 1 and 2 (`KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55) and the R-12 ranker interface agreed by Habib. `keyword_rank` (BAC-55) may return `matched_chunk` `None`, or later the chunk its words matched.
-
----
-
-## 2026-11-23 — BAC-44 code: merged `main` after BAC-41
-
-**Who:** Samuel.
-
-**Why:** BAC-41 (#57) landed on `main` and imports `rfc3339` from the place BAC-44 moved it out of.
-
-**What changed:** `browse_routes.py` imports it from `json_shapes.py`; `repo/items.py` keeps both features' queries. Details in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
-
-**Backup:** Git history.
-
----
-
-## 2026-11-23 — BAC-44: data export endpoint (code)
-
-**Who:** Samuel; Habib reviews in the pull request.
-
-**Why:** BAC-44 implementation of the spec in `docs/specs/BAC-44-data-export/` (PR #62, still in review; this code is stacked on it): the user can download all their data as one JSON file (GDPR Art. 15 and 20), which unblocks the dashboard's "Export my data" button (BAC-59).
-
-**What changed:**
-- `GET /v1/export` in `server/app/api/privacy_routes.py`, with `export_data` in `privacy_service.py`, the document in the new `app/api/export_json.py`, a shared item-decryption helper in the new `app/services/item_crypto.py`, and read functions in `app/repo/`. One read-only snapshot, no lock, no writes; the whole file is built before it is streamed in chunks.
-- `rfc3339`, `settings_json` and `consent_json` moved unchanged from `app/api/routes.py` to the new `app/api/json_shapes.py`, to avoid an import cycle.
-- `docs/design/api/openapi.yaml`: `exportData` describes the snapshot and what is left out, declares the download headers and the `500`/`503` responses; `Export` gets the required `formatVersion: 1`.
-- New tests `test_export_json.py` and `test_export_pg.py`; `test_api_contract.py` extended; `server/README.md` lists the endpoint.
-- Details, test results and the 5 000-item measurement in `docs/specs/BAC-44-data-export/CHANGELOG.md`.
-
-**Backup:** Git history.
 
 ---
 
