@@ -1,0 +1,209 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { TopicsPage, type TopicsUser } from './TopicsPage'
+
+type Pending = { url: string; method: string; init: RequestInit; resolve: (response: Response) => void }
+
+function stubFetch() {
+  const requests: Pending[] = []
+  vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) =>
+    new Promise<Response>((resolve) => requests.push({ url, method: init.method ?? 'GET', init, resolve }))))
+  return requests
+}
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const user = (uid = 'u1'): TopicsUser => ({ uid, getIdToken: async () => `token-${uid}` })
+const topic = (id: string, extra: object = {}) => ({ id, name: `Topic ${id}`, itemCount: 3, isStale: false, hasSummary: false, updatedAt: '2026-11-28T10:00:00Z', ...extra })
+const item = (id: string, extra: object = {}) => ({ id, title: `Item ${id}`, platform: 'YOUTUBE', sourceUrl: `https://example.test/${id}`, capturedAt: '2026-11-08T12:00:00Z', ...extra })
+const problem = (status: number, code: string) => new Response(JSON.stringify({ code, title: 'MARKER', detail: 'MARKER' }), { status, headers: { 'Content-Type': 'application/problem+json' } })
+
+async function answer(requests: Pending[], index: number, response: Response) {
+  await waitFor(() => expect(requests.length).toBeGreaterThan(index))
+  await act(async () => requests[index].resolve(response))
+}
+
+async function showTopics(topics: object[]) {
+  const requests = stubFetch()
+  render(<TopicsPage user={user()} />)
+  await answer(requests, 0, Response.json({ topics }))
+  return requests
+}
+
+test('R-2: rows show name, "3 items", "1 item", "Being updated", the summary state and "Updating…" for a null name; server order is kept', async () => {
+  await showTopics([
+    topic('small', { name: 'Small first', itemCount: 1, hasSummary: true }),
+    topic('big', { name: 'Big second', itemCount: 30, isStale: true }),
+    topic('none', { name: null }),
+  ])
+  const rows = screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))
+  expect(rows).toEqual(['Open topic Small first', 'Open topic Big second', 'Open topic Updating…'])
+  const [small, big, none] = screen.getAllByRole('listitem')
+  expect(small.textContent).toContain('Small first')
+  expect(small.textContent).toContain('1 item')
+  expect(small.textContent).not.toContain('1 items')
+  expect(small.textContent).toContain('Summary available')
+  expect(small.textContent).not.toContain('Being updated')
+  expect(big.textContent).toContain('30 items')
+  expect(big.textContent).toContain('Being updated')
+  expect(big.textContent).toContain('No summary yet')
+  expect(none.textContent).toContain('Updating…')
+})
+
+test('R-14: topic names and item titles with markup render as literal text', async () => {
+  const markup = '<img src=x onerror=alert(1)>'
+  const requests = await showTopics([topic('a', { name: markup })])
+  expect(screen.getByText(markup)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: `Open topic ${markup}` }))
+  await answer(requests, 1, Response.json({ items: [item('i', { title: markup })] }))
+  expect(screen.getAllByText(markup).length).toBe(2)
+  expect(document.querySelector('img')).toBeNull()
+})
+
+test('R-3: loading status, then the empty text for no topics', async () => {
+  const requests = stubFetch()
+  render(<TopicsPage user={user()} />)
+  expect(screen.getByRole('status').textContent).toBe('Loading your topics…')
+  await answer(requests, 0, Response.json({ topics: [] }))
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByText(/^No topics yet\./)).toBeTruthy()
+})
+
+test.each([
+  ['503 UNAVAILABLE', () => problem(503, 'UNAVAILABLE'), 'Topics aren\'t available right now.'],
+  ['404', () => problem(404, 'NOT_FOUND'), 'Topics aren\'t available yet.'],
+  ['422', () => problem(422, 'VALIDATION_FAILED'), 'Topics aren\'t available yet.'],
+  ['429', () => problem(429, 'RATE_LIMITED'), 'Too many requests. Try again in a minute.'],
+  ['a guard failure', () => Response.json({ topics: [{ id: 5 }] }), 'The server returned an unexpected result.'],
+])('R-3: %s shows its message and never a problem title or detail', async (_name, response, text) => {
+  const requests = stubFetch()
+  render(<TopicsPage user={user()} />)
+  await answer(requests, 0, response())
+  expect(screen.getByRole('alert').textContent).toBe(text)
+})
+
+test('R-3: a network failure shows the network message', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+  render(<TopicsPage user={user()} />)
+  expect((await screen.findByRole('alert')).textContent).toBe('Could not reach the API server.')
+})
+
+test('R-4, R-16: an older list request, a request from another account and one after leaving are dropped', async () => {
+  // Older request: StrictMode starts the load twice; only the second answer counts.
+  const requests = stubFetch()
+  render(<StrictMode><TopicsPage user={user()} /></StrictMode>)
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => requests[1].resolve(Response.json({ topics: [topic('new', { name: 'Newer answer' })] })))
+  await act(async () => requests[0].resolve(Response.json({ topics: [topic('old', { name: 'Older answer' })] })))
+  expect(screen.getByText('Newer answer')).toBeTruthy()
+  expect(screen.queryByText('Older answer')).toBeNull()
+  cleanup()
+
+  // Another account: App keys the page by uid, so the first page unmounts.
+  const second = stubFetch()
+  const { rerender } = render(<TopicsPage key="a" user={user('a')} />)
+  await waitFor(() => expect(second).toHaveLength(1))
+  rerender(<TopicsPage key="b" user={user('b')} />)
+  await waitFor(() => expect(second).toHaveLength(2))
+  await act(async () => second[1].resolve(Response.json({ topics: [topic('b', { name: 'Account B' })] })))
+  await act(async () => second[0].resolve(Response.json({ topics: [topic('a', { name: 'Account A' })] })))
+  expect(screen.getByText('Account B')).toBeTruthy()
+  expect(screen.queryByText('Account A')).toBeNull()
+  cleanup()
+
+  // Left the view: the answer arrives after unmount and nothing breaks.
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const third = stubFetch()
+  const view = render(<TopicsPage user={user()} />)
+  await waitFor(() => expect(third).toHaveLength(1))
+  view.unmount()
+  await act(async () => third[0].resolve(Response.json({ topics: [topic('x', { name: 'After leaving' })] })))
+  expect(screen.queryByText('After leaving')).toBeNull()
+  expect(errors).not.toHaveBeenCalled()
+})
+
+test('R-5: opening a topic shows its heading, count, stale notice and Back, requests its items; Back reloads the list', async () => {
+  const requests = await showTopics([topic('abc', { name: 'Rust', itemCount: 2, isStale: true })])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
+  expect(screen.getByRole('heading', { level: 2, name: 'Rust' })).toBeTruthy()
+  expect(screen.getByText('2 items')).toBeTruthy()
+  expect(screen.getByText('This topic is being updated. Its items and summary may change.')).toBeTruthy()
+  await waitFor(() => expect(requests).toHaveLength(2))
+  expect(requests[1].url).toBe('/v1/items?topicId=abc&limit=25')
+  expect(requests[1].init.cache).toBe('no-store')
+  await answer(requests, 1, Response.json({ items: [item('i1')] }))
+  expect(screen.getByText('Item i1')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  expect(requests[2].url).toBe('/v1/topics')
+  expect(screen.getByRole('status').textContent).toBe('Loading your topics…')
+  await answer(requests, 2, Response.json({ topics: [topic('abc', { name: 'Rust' })] }))
+  expect(screen.getByRole('button', { name: 'Open topic Rust' })).toBeTruthy()
+})
+
+test('R-6: Load more appends and skips a duplicate id; a null cursor shows no button', async () => {
+  const requests = await showTopics([topic('abc')])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
+  await answer(requests, 1, Response.json({ items: [item('i1'), item('i2')], nextCursor: 'c1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  expect(requests[2].url).toBe('/v1/items?topicId=abc&limit=25&cursor=c1')
+  await answer(requests, 2, Response.json({ items: [item('i2'), item('i3')], nextCursor: null }))
+  expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Item i1', 'Item i2', 'Item i3'])
+  expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+})
+
+test('R-6: a 422 on Load more keeps the items, shows "Start again" and hides Load more', async () => {
+  const requests = await showTopics([topic('abc')])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
+  await answer(requests, 1, Response.json({ items: [item('i1')], nextCursor: 'c1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+  await answer(requests, 2, problem(422, 'VALIDATION_FAILED'))
+  expect(screen.getByRole('alert').textContent).toBe('Start again from the topic list to see more.')
+  expect(screen.getByText('Item i1')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+})
+
+test('R-6: an empty page shows "No items in this topic."; a 422 on the first page shows "Topics aren\'t available yet."', async () => {
+  const requests = await showTopics([topic('abc')])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
+  expect(screen.getByRole('status').textContent).toBe('Loading the items…')
+  await answer(requests, 1, Response.json({ items: [] }))
+  expect(screen.getByText('No items in this topic.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await answer(requests, 2, Response.json({ topics: [topic('abc')] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
+  await answer(requests, 3, problem(422, 'VALIDATION_FAILED'))
+  expect(screen.getByRole('alert').textContent).toBe('Topics aren\'t available yet.')
+  expect(screen.queryByText('No items in this topic.')).toBeNull()
+})
+
+test('R-16: an items answer for a topic the user left is dropped', async () => {
+  const requests = await showTopics([topic('a'), topic('b')])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic a' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await answer(requests, 2, Response.json({ topics: [topic('a'), topic('b')] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic b' }))
+  await answer(requests, 3, Response.json({ items: [item('b1', { title: 'From B' })] }))
+  await act(async () => requests[1].resolve(Response.json({ items: [item('a1', { title: 'From A' })] })))
+  expect(screen.getByText('From B')).toBeTruthy()
+  expect(screen.queryByText('From A')).toBeNull()
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+test('R-6, R-14: topic-page rows have no Delete button; a javascript: sourceUrl gives no link and a web URL does', async () => {
+  const requests = await showTopics([topic('abc')])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic abc' }))
+  await answer(requests, 1, Response.json({ items: [item('i1'), item('i2', { sourceUrl: 'javascript:alert(1)' })] }))
+  expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull()
+  const links = screen.getAllByRole('link', { name: 'Open source' })
+  expect(links).toHaveLength(1)
+  expect(links[0].getAttribute('rel')).toBe('noopener noreferrer')
+})
