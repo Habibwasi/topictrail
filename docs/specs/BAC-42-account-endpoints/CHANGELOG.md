@@ -4,6 +4,23 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-28 — Step 8: `ACCOUNT_DELETED` for a deleted account (code)
+
+**Who:** Habib.
+
+**Why:** R-17 and R-18 (spec in PR #99).
+
+**What changed:**
+- `app/repo/users.py`: `account_gone()` answers `401 ACCOUNT_DELETED`; `app/problems.py` has its title.
+- `app/auth.py`: `UserNotFoundError` from `verify_id_token` raises `FirebaseAccountGone` (a subclass of `InvalidFirebaseToken`), which `require_firebase_identity` turns into `401 ACCOUNT_DELETED`. Revoked and invalid tokens and disabled users stay `UNAUTHENTICATED`.
+- Tests: `test_auth.py` (each SDK error, and the problem code at the HTTP level); `test_account_pg.py` checks `ACCOUNT_DELETED` for a marked account on every route, a tombstone, and a row deleted mid-request (R-10); `test_sync_pg.py` checks that an unverified email and an email of another account stay `UNAUTHENTICATED`.
+- `docs/design/api/openapi.yaml`: `ACCOUNT_DELETED` in the `Problem` codes and enum, in the `Unauthenticated` response, `getMe` and `deleteAccount` (R-18). `server/README.md`: the deletion paragraph names the code.
+- Checks: `ruff check`, `ruff format --check` and `pytest` (556 passed against Docker PostgreSQL 16; the two `test_crypto_kek.py` file-mode tests fail on Windows on the base branch too, and pass on the Linux CI). Redocly lint passes. Not yet run: M3 against the real Firebase project.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — R-17, R-18: `ACCOUNT_DELETED` for a deleted account (spec)
 
 **Who:** Habib.
