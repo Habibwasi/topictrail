@@ -351,6 +351,29 @@ def test_over_the_cap_is_a_fixed_422_before_reading_text(
     assert len(narrowed["items"]) >= 1
 
 
+@pytest.mark.parametrize("mode", ["KEYWORD", "HYBRID"])
+def test_the_cap_is_inclusive_and_its_422_is_not_logged(
+    api, fake, monkeypatch, caplog, mode
+) -> None:
+    ready(api)
+    store(api, fake, *(item(n, f"Kafka {n}", None) for n in range(5)), embed=False)
+    caplog.set_level(logging.DEBUG)
+    monkeypatch.setattr(search_service, "KEYWORD_MAX_CANDIDATES", 4)
+    assert search(api, "kafka", mode).status_code == 422
+    text = server_logs(caplog)
+    assert "kafka" not in text.lower()
+    monkeypatch.setattr(search_service, "KEYWORD_MAX_CANDIDATES", 5)
+    assert len(found(api, "kafka", mode)["items"]) == 5
+
+
+def test_items_stored_after_the_count_are_not_read_past_the_cap(api, fake, monkeypatch) -> None:
+    ready(api)
+    store(api, fake, *(item(n, f"Kafka {n}", None) for n in range(5)), embed=False)
+    monkeypatch.setattr(search_service, "KEYWORD_MAX_CANDIDATES", 3)
+    monkeypatch.setattr(items_repo, "count_for_search", lambda *a, **k: 3)  # 2 arrive later
+    assert len(found(api, "kafka")["items"]) == 3
+
+
 def test_model_failure_wins_over_the_cap(api, fake, monkeypatch) -> None:
     ready(api)
     store(api, fake, *(item(n, f"Kafka {n}", None) for n in range(5)), embed=False)

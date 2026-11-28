@@ -5,6 +5,7 @@ the weighted counts of the query's terms and the weighted length are kept (`Doc`
 decrypted text is dropped as soon as it is counted (R-4, R-20).
 """
 
+import functools
 import math
 import re
 import unicodedata
@@ -21,17 +22,12 @@ TITLE_WEIGHT = 2  # a title term counts twice (R-4, BM25F-simple)
 _WORD = re.compile(r"[^\W_]+")  # runs of characters for which str.isalnum() is true
 
 
-class _Marks(dict):
-    """`str.translate` table that deletes combining marks (category `Mn`). Filled lazily, one
-    entry per distinct character, so translating stays in C."""
-
-    def __missing__(self, code: int) -> int | None:
-        value = None if unicodedata.category(chr(code)) == "Mn" else code
-        self[code] = value
-        return value
-
-
-_MARKS = _Marks()
+@functools.cache
+def _marks() -> dict[int, None]:
+    """`str.translate` table that deletes every combining mark (category `Mn`, about 2 000
+    code points). Built once per process on the first non-ASCII text, from Unicode data only,
+    so it holds nothing from any user's items or queries and never grows (R-5)."""
+    return {code: None for code in range(0x110000) if unicodedata.category(chr(code)) == "Mn"}
 
 
 def _fold(text: str) -> str:
@@ -40,7 +36,7 @@ def _fold(text: str) -> str:
     folded = unicodedata.normalize("NFKC", text).casefold()
     if folded.isascii():
         return folded
-    stripped = unicodedata.normalize("NFD", folded).translate(_MARKS)
+    stripped = unicodedata.normalize("NFD", folded).translate(_marks())
     return unicodedata.normalize("NFC", stripped)
 
 

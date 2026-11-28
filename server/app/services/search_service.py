@@ -312,7 +312,10 @@ def keyword_rank(ctx: SearchContext) -> list[RankedItem]:
     for batch in items.texts_for_search(
         ctx.conn, ctx.user_id, start=f.start, end=f.end, content_type=f.content_type
     ):
-        for item_id, title, description in batch:
+        # Items stored between the count and these reads are not decrypted past the cap,
+        # so the R-20 memory bound holds (R-20.5).
+        room = KEYWORD_MAX_CANDIDATES - len(docs)
+        for item_id, title, description in batch[:room]:
             docs.append(
                 keyword.make_doc(
                     item_id,
@@ -321,6 +324,8 @@ def keyword_rank(ctx: SearchContext) -> list[RankedItem]:
                     _item_text(cipher, item_id, "description", description),
                 )
             )
+        if len(docs) >= KEYWORD_MAX_CANDIDATES:
+            break
     counted = time.perf_counter()
     ranked = keyword.bm25(query_terms, docs, depth=ctx.depth)
     if ctx.timings is not None:

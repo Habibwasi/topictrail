@@ -48,10 +48,11 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 | Field weights: an item with `LLM` in the title ranks above an otherwise equal item with `LLM` only in the description | R-4, R-15 |
 | A title that fails to decrypt → `500 INTERNAL`; the log line names operation and field, not the title | R-13 |
 | `KEYWORD` with a fake embedder that raises on load still answers (model not touched) | R-12 |
-| Cap (`KEYWORD_MAX_CANDIDATES` patched to 10) with 11 candidates: `KEYWORD` → `422` with the fixed message (no count, term or title in the body or logs) and `texts_for_search` is not called; a `from`/`to` filter leaving 10 → `200` | R-20 |
+| Cap (`KEYWORD_MAX_CANDIDATES` patched) below the candidate count: `KEYWORD` and `HYBRID` → `422` with the fixed message (no count, term or title in the body or logs) and `texts_for_search` is not called; a `from`/`to` filter under the cap → `200`; a cap equal to the count → `200` (the cap is inclusive) | R-20 |
+| Items stored between the count and the reads (count patched to the cap) → no more than the cap are decrypted and ranked | R-20 |
 | `count_for_search` and `texts_for_search` return only the caller's items, apply the filters, and `texts_for_search` yields batches of at most 500 that together cover every item once | R-2, R-13, R-20 |
 
-### `tests/test_search_api.py`, `tests/test_browse_query.py`
+### API tests: `tests/test_search_keyword_pg.py` (PostgreSQL), `tests/test_search_api.py`, `tests/test_browse_query.py`
 
 | Test | Requirement |
 |---|---|
