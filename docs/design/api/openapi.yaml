@@ -98,7 +98,8 @@ paths:
       summary: The signed-in user
       description: |
         Returns the user from the login token (creates the user on first sign-in).
-        `401` if the account has been deleted or its deletion has been requested.
+        `401` with code `ACCOUNT_DELETED` if the account has been deleted or its deletion
+        has been requested.
       responses:
         '200':
           description: The user.
@@ -119,7 +120,9 @@ paths:
         because KMS key destruction completes after its scheduled-destruction period.
 
         The account is first marked (`deletionRequestedAt`). From then on every other route
-        answers `401`, and nothing more is stored for it. If a later step fails, the server
+        answers `401` with code `ACCOUNT_DELETED`, and nothing more is stored for it.
+        Once the Firebase account is deleted, this route answers `401 ACCOUNT_DELETED` too,
+        so a client that lost the `202` can tell the deletion happened. If a later step fails, the server
         still answers `202` and finishes the deletion later. Calling this again before the
         deletion has finished is safe and returns the same `deletionRequestedAt`.
         A sign-in with the same Google account afterwards creates a new, empty account.
@@ -588,7 +591,10 @@ components:
 
   responses:
     Unauthenticated:
-      description: '`UNAUTHENTICATED`: the token is missing, invalid or expired. Sign in again.'
+      description: |
+        `UNAUTHENTICATED`: the token is missing, invalid, expired or revoked. Sign in again.
+        `ACCOUNT_DELETED`: the account was deleted or its deletion was requested (on any
+        route that needs a user). Signing in again creates a new, empty account.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -631,9 +637,9 @@ components:
       type: object
       description: |
         RFC 9457 problem details. Clients branch on `code`, never on `title` or `detail`.
-        Codes: `UNAUTHENTICATED` (401), `CONSENT_REQUIRED` (403), `NOT_FOUND` (404),
-        `TRACKING_PAUSED` (409), `PAYLOAD_TOO_LARGE` (413), `VALIDATION_FAILED` (422),
-        `RATE_LIMITED` (429), `INTERNAL` (500), `UNAVAILABLE` (503).
+        Codes: `UNAUTHENTICATED` (401), `ACCOUNT_DELETED` (401), `CONSENT_REQUIRED` (403),
+        `NOT_FOUND` (404), `TRACKING_PAUSED` (409), `PAYLOAD_TOO_LARGE` (413),
+        `VALIDATION_FAILED` (422), `RATE_LIMITED` (429), `INTERNAL` (500), `UNAVAILABLE` (503).
       required: [type, title, status, code]
       properties:
         type: { type: string, format: uri-reference, example: about:blank }
@@ -641,7 +647,7 @@ components:
         status: { type: integer, example: 409 }
         code:
           type: string
-          enum: [UNAUTHENTICATED, CONSENT_REQUIRED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
+          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, CONSENT_REQUIRED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
         detail: { type: string, description: Never contains captured content. }
         errors:
           type: array

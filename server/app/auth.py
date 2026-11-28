@@ -11,12 +11,18 @@ from typing import Annotated, Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from .problems import ApiError
+
 _bearer = HTTPBearer(auto_error=False)
 _APP_NAME = "topictrail-api-auth"
 
 
 class InvalidFirebaseToken(Exception):
     """The Admin SDK rejected a token or found it revoked."""
+
+
+class FirebaseAccountGone(InvalidFirebaseToken):
+    """The token is genuine, but its Firebase account no longer exists (BAC-42 R-17)."""
 
 
 class FirebaseAuthUnavailable(Exception):
@@ -88,11 +94,11 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
         return auth.verify_id_token(
             id_token, app=app, check_revoked=True, clock_skew_seconds=TOKEN_CLOCK_SKEW_SECONDS
         )
-    except (
-        auth.InvalidIdTokenError,
-        auth.UserDisabledError,
-        auth.UserNotFoundError,
-    ) as exc:
+    except auth.UserNotFoundError as exc:
+        # `check_revoked` looks the user up: after BAC-42 step (a) it is gone (R-17).
+        raise FirebaseAccountGone from exc
+    except (auth.InvalidIdTokenError, auth.UserDisabledError) as exc:
+        # Revoked tokens (`RevokedIdTokenError`) and disabled users stay UNAUTHENTICATED.
         raise InvalidFirebaseToken from exc
     except (FirebaseError, DefaultCredentialsError, ImportError, RuntimeError) as exc:
         raise FirebaseAuthUnavailable from exc
@@ -120,6 +126,8 @@ def require_firebase_identity(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service is not configured",
         ) from exc
+    except FirebaseAccountGone as exc:
+        raise ApiError(401, "ACCOUNT_DELETED") from exc
     except InvalidFirebaseToken as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
