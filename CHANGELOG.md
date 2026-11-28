@@ -12,6 +12,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `docs/specs/BAC-42-account-endpoints/`: R-17 and R-18 (a deleted or marked account, or a token whose Firebase user no longer exists, answers `401` with code `ACCOUNT_DELETED`; other `401`s stay `UNAUTHENTICATED`), plan step 8, validation rows. `docs/specs/BAC-59-dashboard-privacy-settings/`: R-29 counts a `401` as deleted only with that code, plan step 11, validation rows. Each spec's `CHANGELOG.md` has the details. Code and `openapi.yaml` come in a later pull request.
 
+**Review fix (Samuel, PR #99):** BAC-59 R-29 signs out only for `202` and `401 ACCOUNT_DELETED`; `ACCOUNT_DELETED` from `DELETE /v1/account` means deleted, not merely marked (a marked account gets `202`).
+
+
 **Backup:** Git history.
 
 ---
