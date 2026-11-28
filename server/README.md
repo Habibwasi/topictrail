@@ -243,7 +243,7 @@ bash server/deploy/setup.sh
 The project needs a billing account linked first. The script then:
 - turns on the APIs;
 - creates the Artifact Registry repository, which keeps the 5 newest images;
-- creates the two service accounts and their grants;
+- creates the two service accounts and their grants, including `topictrailAuthDelete`, the one-permission role that lets the API delete a Firebase user when an account is deleted (run the script again once to add it to an existing project);
 - creates the KMS ring and its narrow key role;
 - creates the Cloud SQL instance, database, user and the database URL secret (the first run takes about 10 minutes);
 - creates the Cloud Tasks queue;
