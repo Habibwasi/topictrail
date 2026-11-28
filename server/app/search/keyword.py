@@ -21,12 +21,26 @@ TITLE_WEIGHT = 2  # a title term counts twice (R-4, BM25F-simple)
 _WORD = re.compile(r"[^\W_]+")  # runs of characters for which str.isalnum() is true
 
 
+class _Marks(dict):
+    """`str.translate` table that deletes combining marks (category `Mn`). Filled lazily, one
+    entry per distinct character, so translating stays in C."""
+
+    def __missing__(self, code: int) -> int | None:
+        value = None if unicodedata.category(chr(code)) == "Mn" else code
+        self[code] = value
+        return value
+
+
+_MARKS = _Marks()
+
+
 def _fold(text: str) -> str:
     """NFKC and casefold, then combining marks dropped: `café` → `cafe`, `Å` → `a`; `æ`, `ø`
-    have no decomposition and stay (R-3)."""
+    have no decomposition and stay (R-3). ASCII text has nothing to decompose."""
     folded = unicodedata.normalize("NFKC", text).casefold()
-    decomposed = unicodedata.normalize("NFD", folded)
-    stripped = "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+    if folded.isascii():
+        return folded
+    stripped = unicodedata.normalize("NFD", folded).translate(_MARKS)
     return unicodedata.normalize("NFC", stripped)
 
 

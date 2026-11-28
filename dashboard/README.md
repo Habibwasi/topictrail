@@ -12,7 +12,7 @@ The current skeleton signs in with Google through Firebase Authentication and re
 
 The search form above the library list (BAC-60, spec in `docs/specs/BAC-60-dashboard-search/`) searches the user's items by meaning. It sends `GET /v1/items?q=…&mode=SEMANTIC&limit=25` when the user presses Enter or Search, not while typing. Results keep the server's order and show the passage that matched under each title; "Load more" follows `nextCursor` (a search returns at most 100 items). Clear returns to the newest-first list.
 
-- Only semantic search exists. The API answers `422` for keyword and hybrid search until BAC-55, so the dashboard always sends `mode=SEMANTIC` and shows no mode switch.
+- The dashboard always sends `mode=SEMANTIC` and shows no mode switch. The API has had keyword and hybrid search since BAC-55; BAC-60's follow-up adds the switch.
 - Items captured a moment ago have no embedding yet and don't appear in results; the empty state says so.
 - The first search after the API starts loads the model and can take a few seconds; after 1 s the status says so.
 - The search text stays in React state: it is never put in the address bar, browser history, storage, the console or an error message. Signing out or switching account clears it.

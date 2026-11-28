@@ -43,6 +43,10 @@ def test_terms_of_punctuation_only_or_nothing_are_empty() -> None:
     assert terms(None) == []
 
 
+def test_terms_fold_decomposed_input_like_composed() -> None:
+    assert terms("café Måne") == terms("café Måne") == ["cafe", "mane"]
+
+
 def test_terms_apply_nfkc() -> None:
     assert terms("ＬＬＭ") == ["llm"]  # fullwidth letters
 

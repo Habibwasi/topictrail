@@ -69,6 +69,22 @@ def test_every_mode_has_a_ranker() -> None:
     assert not hasattr(search_service, "MODE_UNAVAILABLE")
 
 
+def test_hybrid_of_disjoint_full_lists_holds_max_results(monkeypatch) -> None:
+    """BAC-56 R-13 (its "after BAC-55" row): the fused list is cut to `depth`."""
+    from types import SimpleNamespace
+
+    from app.search.rank import RankedItem
+
+    full = search_service.MAX_RESULTS
+    by_keyword = [RankedItem(uuid.UUID(int=n), 1 / n, None) for n in range(1, full + 1)]
+    by_meaning = [RankedItem(uuid.UUID(int=10_000 + n), 1 / n, None) for n in range(1, full + 1)]
+    monkeypatch.setattr(search_service, "_embed", lambda ctx: (None, None))
+    monkeypatch.setattr(search_service, "keyword_rank", lambda ctx: by_keyword)
+    monkeypatch.setattr(search_service, "_semantic_from", lambda ctx, e, q: by_meaning)
+    fused = search_service.hybrid_rank(SimpleNamespace(depth=full, timings=None))
+    assert len(fused) == full
+
+
 def test_list_cursor_with_q_is_refused(offline) -> None:
     from datetime import UTC, datetime
 
