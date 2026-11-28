@@ -360,7 +360,8 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         try {
           await deleteAccount(idToken)
         } catch (error) {
-          fail(isClearRefusal(error) ? messageFor(error) : DELETE_UNCONFIRMED)
+          // A `401` other than `ACCOUNT_DELETED` refused the token before the deletion ran (R-29).
+          fail(isRefusedToken(error) ? SESSION_ENDED : isClearRefusal(error) ? messageFor(error) : DELETE_UNCONFIRMED)
           return
         }
       }
@@ -513,6 +514,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
 }
 
 const isClearRefusal = (error: unknown) => error instanceof ApiError && CLEAR_REFUSALS.has(error.status)
+const isRefusedToken = (error: unknown) => error instanceof ApiError && error.status === 401
 
 const firebaseCode = (error: unknown) =>
   typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : ''

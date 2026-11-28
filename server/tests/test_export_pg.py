@@ -410,7 +410,7 @@ def test_an_account_deleted_before_the_snapshot_is_401(api, monkeypatch) -> None
     _after_sign_in(api, monkeypatch, delete_rows)
     response = export(api)
     assert response.status_code == 401  # as every route answers a deleted account (BAC-42 R-10)
-    assert response.json()["code"] == "UNAUTHENTICATED"
+    assert response.json()["code"] == "ACCOUNT_DELETED"  # BAC-42 R-17
     assert "content-disposition" not in response.headers
 
 
@@ -419,7 +419,8 @@ def test_a_key_destroyed_before_it_is_opened_is_401(api, monkeypatch) -> None:
     _after_sign_in(api, monkeypatch, lambda user: api.kek.destroy(user.kms_key_name))
     response = export(api)
     assert response.status_code == 401
-    assert response.json()["code"] == "UNAUTHENTICATED"
+    # A destroyed key is account_gone() (BAC-42 R-17).
+    assert response.json()["code"] == "ACCOUNT_DELETED"
     assert "items" not in response.json()
 
 
