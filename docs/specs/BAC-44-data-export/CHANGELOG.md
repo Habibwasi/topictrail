@@ -1,5 +1,18 @@
 # BAC-44 – Data export: change log
 
+## 2026-11-28 — Code: third review of PR #69 (rounding, plan, user dependency)
+
+**Who:** Habib.
+
+**Why:** Review of PR #69: browse and export rounded the same `engagementScore` differently, `plan.md` still described the old R-7 and R-11, and the export resolved its user by calling `current_user()` as a plain function, so overrides of it and anything later added to its signature did not reach `/v1/export`.
+
+**What changed:**
+- `browse_routes.item_json` uses `json_shapes.real` for `engagementScore` (BAC-41 R-12 updated, note in its change log).
+- `accounts.current_user_until_return` replaces `privacy_routes._export_user`: next to `current_user`, the same `get_or_create_user` call, with a function-scoped connection. New test: a key service outage on `/v1/export` is `503 UNAVAILABLE`.
+- `plan.md` steps 1, 3 and 4: `json_shapes` and `real` (R-7), the key opened inside the snapshot and `KeyDestroyedError` as `401`, and the function-scoped user and connection (R-11).
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Code: second review of PR #69 (deletion during an export, size, connection)
 
 **Who:** Samuel, after Habib's review of PR #69.

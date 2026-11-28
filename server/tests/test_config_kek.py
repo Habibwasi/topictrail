@@ -10,7 +10,7 @@ import pytest
 from fake_kms import FakeKms  # tests/ is on sys.path (pytest rootdir mode)
 from fastapi.testclient import TestClient
 
-from app import accounts, config, db
+from app import accounts, auth, config, db
 from app.auth import FirebaseIdentity
 from app.crypto import (
     CloudKmsKeyEncryptionKeys,
@@ -106,6 +106,30 @@ def test_key_service_outage_is_503_problem(caplog):
     assert resp.headers["content-type"].startswith("application/problem+json")
     assert resp.json()["code"] == "UNAVAILABLE"
     assert "cryptoKeys" not in resp.text
+    assert "cryptoKeys" not in caplog.text
+
+
+def test_key_service_outage_on_export_is_503_problem(monkeypatch, caplog):
+    """The export resolves its user through `current_user_until_return` (BAC-44 R-11), so
+    the outage path is checked there too, not only through `current_user`."""
+
+    def down(*_args, **_kwargs):
+        raise KeyServiceUnavailableError("the key service is unavailable")
+
+    monkeypatch.setattr(accounts, "get_or_create_user", down)
+    app.dependency_overrides[auth.require_firebase_identity] = lambda: FirebaseIdentity(
+        "uid", "https://securetoken.google.com/test", "a@example.com", True
+    )
+    app.dependency_overrides[db.get_conn] = lambda: None
+    app.dependency_overrides[config.get_kek] = lambda: None
+    try:
+        with caplog.at_level(logging.INFO):
+            resp = TestClient(app).get("/v1/export", headers={"Authorization": "Bearer x"})
+    finally:
+        app.dependency_overrides.clear()
+    assert resp.status_code == 503
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    assert resp.json()["code"] == "UNAVAILABLE"
     assert "cryptoKeys" not in caplog.text
 
 

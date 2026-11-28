@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — BAC-44: third review of PR #69
+
+**Who:** Habib.
+
+**Why:** Review of PR #69 found three small points: browse and export rounded the same `engagementScore` differently, the BAC-44 `plan.md` no longer matched R-7 and R-11, and `/v1/export` bypassed the `current_user` dependency.
+
+**What changed:** `server/app/api/browse_routes.py` uses `json_shapes.real`; `server/app/accounts.py` gains `current_user_until_return`, used by `server/app/api/privacy_routes.py`; new export outage test in `server/tests/test_config_kek.py`; `docs/specs/BAC-44-data-export/plan.md` and `CHANGELOG.md`; `docs/specs/BAC-41-browse-endpoints/requirement.md` (R-12 note) and `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #93)
 
 **Who:** Habib; review fixes by Samuel.

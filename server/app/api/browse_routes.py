@@ -20,7 +20,7 @@ from ..problems import validation_error
 from ..repo.users import UserRow
 from ..services import search_service
 from ..services.search_service import BrowsedItem, EmbedderLoader, SearchHit
-from .json_shapes import rfc3339
+from .json_shapes import real, rfc3339
 from .schemas import ContentType
 
 router = APIRouter(prefix="/v1")
@@ -68,8 +68,8 @@ def item_json(item: BrowsedItem, *, with_description: bool) -> dict[str, Any]:
         "sourceUrl": item.source_url,
         "title": item.title,
         "contentType": row.content_type,
-        # `real` column: round off float4 noise (0.1 is read back as 0.10000000149).
-        "engagementScore": round(row.engagement_score, 6),
+        # `real` column: the shortest decimal that is the same float4, as in the export.
+        "engagementScore": real(row.engagement_score),
         "capturedAt": rfc3339(row.captured_at),
         "lastCapturedAt": rfc3339(row.last_captured_at),
     }

@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2026-11-28 — R-12 changed by BAC-44
+
+**Who:** Habib, in Samuel's BAC-44 code PR #69.
+
+**Why:** BAC-44 R-7 writes `real` values as the shortest decimal that is the same float4. Browse still rounded to 6 decimals, so one item showed `1234.560059` in `GET /v1/items` and `1234.56` in the export.
+
+**What changed:** `requirement.md` R-12 gets a note; `browse_routes.item_json` uses `json_shapes.real` for `engagementScore`. The search `score` is computed in float8, not read from a `real` column, so it keeps its 6-decimal rounding.
+
+**Backup:** Git history.
+
 ## 2026-11-24 — R-8 changed by BAC-56
 
 **Who:** Habib, in Samuel's BAC-56 code PR #70.

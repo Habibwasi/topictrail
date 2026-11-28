@@ -132,6 +132,19 @@ def current_user(
     return get_or_create_user(conn, kek, identity)
 
 
+def current_user_until_return(
+    identity: Annotated[FirebaseIdentity, Depends(require_firebase_identity)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn, scope="function")],
+    kek: Annotated[KeyEncryptionKeys, Depends(get_kek)],
+) -> UserRow:
+    """`current_user` for a route whose connection goes back to the pool when the route
+    returns, before a streamed body is sent (`GET /v1/export`, BAC-44 R-11). The route must
+    take its connection as `Depends(get_conn, scope="function")` too, so both share one.
+    Only the connection's scope differs from `current_user`: the account rules are the same
+    `get_or_create_user` call."""
+    return get_or_create_user(conn, kek, identity)
+
+
 def current_user_for_deletion(
     identity: Annotated[FirebaseIdentity, Depends(require_firebase_identity)],
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
