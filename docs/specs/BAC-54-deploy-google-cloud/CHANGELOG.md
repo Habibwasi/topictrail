@@ -14,8 +14,6 @@
 
 **Still to do (owner):** run `bash server/deploy/setup.sh` against `topictrail`, then M18. The review changed no deployed configuration.
 
----
-
 ## 2026-11-17 — Open items handed over in Linear
 
 **Who:** Habib (with Claude Code).
