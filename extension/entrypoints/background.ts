@@ -8,7 +8,7 @@ import { createFirebaseBackend } from '../lib/firebaseBackend';
 import type { BackgroundRequest } from '../lib/messages';
 import { checkReminder, onReminderClick } from '../lib/reminders';
 import { createSyncClient } from '../lib/syncClient';
-import { createSyncScheduler, PERIOD_MINUTES } from '../lib/syncScheduler';
+import { createSyncScheduler, ensurePeriodicAlarm, PERIOD_MINUTES, queueGrew } from '../lib/syncScheduler';
 
 const SYNC_ALARM = 'topictrail-sync';
 const RETRY_ALARM = 'topictrail-retry';
@@ -83,7 +83,7 @@ export default defineBackground(() => {
     void (async () => {
       const account = await ExtensionStorage.getActiveAccount();
       const count = (await ExtensionStorage.loadPending()).length;
-      if (account && seen?.uid === account.uid && count > seen.count) scheduler.noteNewItem();
+      if (account && queueGrew(seen, account.uid, count)) scheduler.noteNewItem();
       seen = account ? { uid: account.uid, count } : null;
       // A consent change (notably a withdrawal) reaches the server soon, not at the next period.
       // Only a new consent record (not every later write) triggers it, so a failing push cannot loop.
@@ -113,7 +113,7 @@ export default defineBackground(() => {
   browser.notifications.onClicked.addListener(reminderClicked);
   browser.notifications.onButtonClicked.addListener(reminderClicked);
 
-  void browser.alarms.create(SYNC_ALARM, { periodInMinutes: PERIOD_MINUTES });
+  void ensurePeriodicAlarm(browser.alarms, SYNC_ALARM, PERIOD_MINUTES);
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === SYNC_ALARM) {
       void ready.then(() => scheduler.run('alarm'));

@@ -16,6 +16,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-11-24 — R-19: the automatic sync could stop while the extension was in use
+
+**Who:** Samuel.
+
+**Why:** In a live run a captured video stayed in the queue for over ten minutes. Two causes: the background created the 5-minute sync alarm again on every service-worker start, which moves its next run 5 minutes ahead, so a worker woken more often than that (every capture and YouTube page check wakes it) never synced; and the first item queued after a worker start did not trigger the 10-second sync, because the background had no earlier count to compare with.
+
+**What changed:** Code only, R-19 unchanged. `syncScheduler.ts`: `ensurePeriodicAlarm` creates the alarm only when it is missing, and `queueGrew` counts every queued item as new on the first look after a start. `background.ts` uses both. Two tests in `syncScheduler.test.ts`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-24 — R-14 and R-16 changed by BAC-59
 
 **Who:** Habib.
