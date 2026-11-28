@@ -1,5 +1,23 @@
 # BAC-55 – Keyword search baseline: change log
 
+## 2026-11-28 — BAC-55: review fixes (PR #93)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** Review of the spec PR found two points to change before code and six smaller ones. Habib had not answered, so Samuel pushed the fixes; Habib can revert any he disagrees with.
+
+**What changed:**
+1. Memory and size limit: new R-20 (count first, fixed `422` above `KEYWORD_MAX_CANDIDATES`, texts read in batches of 500, only per-item term counts kept); R-4, R-7, R-16 and Decision 1 updated; peak RSS added to the §4 table. A candidate cap was chosen over a per-process limit because it is stateless and answers the same request the same way.
+2. R-10: `hybrid_rank` embeds the query first, "keyword runs first" removed; plan step 3 splits `semantic_rank`; new validation rows (failing embedder never reads item text, one embed call, `503` before `422`).
+3. Plan step 6 now lists the `bench_search.py` changes (`--mode`, descriptions, HYBRID columns, peak RSS), is re-estimated at 3 h, and the total is 12 h (the sum of the steps).
+4. R-15 and validation: distractors that share only "models" with the query `llm models`, an LLM item with the term only in its description, and a field-weight row.
+5. R-9: caveat that `HYBRID` paging is unstable while embedding jobs finish; plan steps 4 and 7 put it in `openapi.yaml` and the BAC-60 spec.
+6. R-16: the 500 ms budget includes the `_hits` page decryption and excludes HTTP and JSON.
+7. Plan step 7: update the stale comment in `dashboard/src/search.ts:6`.
+8. Wording: the defensive-`422` sentence in plan step 3 is deleted; the "same function" validation row is split into a symmetry row and a no-stemming row.
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Spec written
 
 **Who:** Habib.

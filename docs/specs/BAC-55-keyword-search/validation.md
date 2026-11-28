@@ -24,7 +24,9 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 | `terms("Café CRÈME, s'il vous plaît!")` → `["cafe", "creme", "il", "vous", "plait"]` (`s` dropped) | R-3 |
 | `terms("Århus og Ærø, Straße")` → `["arhus", "og", "ærø", "strasse"]`: `å`→`a`, `æ` and `ø` kept, `ß`→`ss` | R-3 |
 | `terms("GPT-4 vs. C++ in 2024")` → `["gpt", "4", "vs", "in", "2024"]`; `"?!"` → `[]`; fullwidth `ＬＬＭ` → `["llm"]` (NFKC) | R-3 |
-| Query and item use the same function: an item titled `LLMs` is not matched by `llm` (no stemming, documented limit) | R-3 |
+| Query and item go through the same `terms`: an item titled `Café` is matched by the query `cafe`, an item titled `cafe` by the query `CAFÉ` | R-3 |
+| No stemming (documented limit): an item titled `LLMs` is not matched by the query `llm` | R-3 |
+| `make_doc` keeps no text: the returned `Doc` holds only `item_id`, the counts of the query terms (`2·tf_title + tf_description`) and the weighted length; terms not in the query are absent | R-4, R-20 |
 | `bm25` on three hand-built docs matches scores computed by hand to 1e-6 (one-term and two-term query) | R-4 |
 | A term in the title outscores the same term in the description of an equal-length item | R-4 |
 | A repeated query term (`llm llm`) scores the same as `llm` | R-4 |
@@ -42,9 +44,12 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 | Paging with `limit` 2 over 7 hits returns every hit once in order; last page has `nextCursor` `null` | R-9 |
 | **FR-6 known item:** "kubernetes operator tutorial" with `from`/`to` around last week → the one item of that week with that title is first, although an older item has the same words | R-15 |
 | **FR-6 single fact:** among 40 items, the one whose description mentions "photosynthesis" is first for `photosynthesis` | R-15 |
-| **FR-6 multi-item:** `llm` returns all 6 items labelled LLM (title or description holds `LLM`), and no unrelated item ranks above any of them | R-15 |
+| **FR-6 multi-item:** `llm models` returns all 6 items labelled LLM (5 with `LLM` in the title, 1 with it only in the description); about 10 distractors share only "models" (in their description) with the query, and none ranks above any LLM item | R-15 |
+| Field weights: an item with `LLM` in the title ranks above an otherwise equal item with `LLM` only in the description | R-4, R-15 |
 | A title that fails to decrypt → `500 INTERNAL`; the log line names operation and field, not the title | R-13 |
 | `KEYWORD` with a fake embedder that raises on load still answers (model not touched) | R-12 |
+| Cap (`KEYWORD_MAX_CANDIDATES` patched to 10) with 11 candidates: `KEYWORD` → `422` with the fixed message (no count, term or title in the body or logs) and `texts_for_search` is not called; a `from`/`to` filter leaving 10 → `200` | R-20 |
+| `count_for_search` and `texts_for_search` return only the caller's items, apply the filters, and `texts_for_search` yields batches of at most 500 that together cover every item once | R-2, R-13, R-20 |
 
 ### `tests/test_search_api.py`, `tests/test_browse_query.py`
 
@@ -55,8 +60,12 @@ npx @redocly/cli lint docs/design/api/openapi.yaml
 | `mode=HYBRID` and no `mode` → `200`; an item found by both modes carries the semantic `matchedChunk`; an item found only by keyword has none; at most 100 items | R-10, R-11 |
 | BAC-56's `422` tests for `KEYWORD`/`HYBRID`/no `mode` are replaced by the two rows above; `MODE_UNAVAILABLE` no longer exists in the code | R-11 |
 | Failing embedder: `HYBRID` and no `mode` → `503 UNAVAILABLE` with BAC-56's fixed message; `KEYWORD` → `200` | R-12 |
+| `HYBRID` with a failing embedder never reads item text: spies on `items.count_for_search` and `items.texts_for_search` are not called | R-10 |
+| `HYBRID` embeds the query once (a counting fake embedder sees one `embed_query` call) | R-10 |
+| Over the cap, `HYBRID` → `422` with the fixed message; over the cap with a failing embedder → `503` (model check first) | R-20, R-10 |
 | Logs: a search with query `zebrafishxq` over a title containing it, in `KEYWORD` and `HYBRID`: captured app logs (all levels) and the formatted access line contain neither the word nor the title; access line is `GET /v1/items 200` | R-13 |
 | Response keeps `Cache-Control: private, no-store` in all three modes | R-8 |
+| `openapi.yaml` states the `HYBRID` paging caveat and the cap `422` (read in review; the OpenAPI lint in CI checks the syntax) | R-9, R-20 |
 
 ### CI
 
@@ -91,24 +100,26 @@ To be filled in step 6. Machine, Python, numpy and PostgreSQL versions, local KE
 
 ### Latency (`scripts/bench_search.py --mode …`)
 
-Synthetic items with descriptions (seeded lengths, median 600, max 5 000 characters), the 30 eval queries, limit 25, medians.
+Synthetic items with descriptions (seeded lengths, median 600, max 5 000 characters), the 30 eval queries, limit 25, medians. Total is `SearchService.search`, including the page's `_hits` decryption, without HTTP and JSON. For `HYBRID` the extra columns are the embed, Hamming and cosine steps (as in BAC-56 §4); `n/a` for `KEYWORD`.
 
-| Items | Mode | Fetch + decrypt ms | Tokenise + rank ms | Total ms |
-|---|---|---|---|---|
-| 1 000 | KEYWORD | | | |
-| 5 000 | KEYWORD | | | |
-| 25 000 | KEYWORD | | | |
-| 1 000 | HYBRID | | | |
-| 5 000 | HYBRID | | | |
-| 25 000 | HYBRID | | | |
+| Items | Mode | Fetch + decrypt ms | Tokenise + rank ms | Embed ms | Hamming ms | Cosine ms | Total ms | Peak RSS MiB |
+|---|---|---|---|---|---|---|---|---|
+| 1 000 | KEYWORD | | | n/a | n/a | n/a | | |
+| 5 000 | KEYWORD | | | n/a | n/a | n/a | | |
+| 25 000 | KEYWORD | | | n/a | n/a | n/a | | |
+| 1 000 | HYBRID | | | | | | | |
+| 5 000 | HYBRID | | | | | | | |
+| 25 000 | HYBRID | | | | | | | |
 
-Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms): _to fill_.
+Peak RSS is the process's `ru_maxrss` after 4 concurrent searches of that mode with the model loaded (one process, as on Cloud Run), taken from a fresh process per row. Real embeddings at every size, so the HYBRID rows include a real semantic half.
+
+Size limit for Decision 1 (largest archive with `KEYWORD` median under 500 ms and peak RSS under 1.5 GiB): _to fill_. It becomes `KEYWORD_MAX_CANDIDATES` (R-20).
 
 ## 5. Definition of done
 
 - [ ] Decisions in `requirement.md` §6 agreed (Samuel, in the spec PR)
 - [ ] §2 tests written and green in CI
-- [ ] §4 filled in; size limit written into Decision 1
+- [ ] §4 filled in (latency and peak RSS); size limit written into Decision 1 and set as `KEYWORD_MAX_CANDIDATES`
 - [ ] M1–M3 and M5 run and recorded in `CHANGELOG.md`
 - [ ] M4 run in production after deploy and recorded
 - [ ] `openapi.yaml`, BAC-56 and BAC-60 spec notes, server README updated

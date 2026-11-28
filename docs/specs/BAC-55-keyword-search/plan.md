@@ -1,29 +1,30 @@
 # BAC-55 – Keyword search baseline: plan
 
-Requirements: `requirement.md` (R-1 … R-19). Proof: `validation.md`.
-Estimate: about 9 h (Linear: 6 points). The code goes on a branch from `main` after the spec PR is agreed. Each step ends with `ruff check`, `ruff format --check` and `pytest` green.
+Requirements: `requirement.md` (R-1 … R-20). Proof: `validation.md`.
+Estimate: 12 h, the sum of the step estimates (0.5 + 2 + 1.25 + 2 + 1 + 1 + 3 + 0.75 + 0.5); Linear says 6 points. The code goes on a branch from `main` after the spec PR is agreed. Each step ends with `ruff check`, `ruff format --check` and `pytest` green.
 
 ## 1. Target layout
 
 ```
 server/
   app/
-    search/keyword.py                 # R-3, R-4, R-5, R-6: terms(), bm25() (pure, new)
-    repo/items.py                     # R-2, R-13: texts_for_search() (new)
-    services/search_service.py        # R-7, R-10, R-11: keyword_rank, RANKERS gets KEYWORD + HYBRID
+    search/keyword.py                 # R-3 … R-6: terms(), make_doc(), bm25() (pure, new)
+    repo/items.py                     # R-2, R-13, R-20: count_for_search(), texts_for_search() (new)
+    services/search_service.py        # R-7, R-10, R-11, R-20: keyword_rank, hybrid_rank, KEYWORD_MAX_CANDIDATES, RANKERS
     api/browse_routes.py              # R-11, R-12: R-2's 422 removed, comment updated
   scripts/
     eval_search.py                    # R-14: no change expected; KEYWORD and HYBRID now run
-    bench_search.py                   # R-16: --mode KEYWORD/HYBRID, items with descriptions
+    bench_search.py                   # R-16, R-20: --mode, descriptions, HYBRID columns, peak RSS
   tests/
     test_search_keyword.py            # R-3 … R-6 (pure, new)
-    test_search_keyword_pg.py         # R-2, R-7, R-9, R-13, R-15 (PostgreSQL, new)
-    test_search_api.py                # R-1, R-10 … R-13: 422 tests replaced
+    test_search_keyword_pg.py         # R-2, R-7, R-9, R-13, R-15, R-20 (PostgreSQL, new)
+    test_search_api.py                # R-1, R-10 … R-13, R-20: 422 tests replaced
     test_browse_query.py              # R-11: 422 tests replaced
   README.md                           # modes and the size limit
-docs/design/api/openapi.yaml          # R-11: mode description; matchedChunk for KEYWORD
+dashboard/src/search.ts               # comment only: the 422 for a missing mode is gone
+docs/design/api/openapi.yaml          # R-9, R-11, R-20: mode description, matchedChunk, HYBRID paging, 422 cap
 docs/specs/BAC-56-semantic-hybrid-search/requirement.md   # note: R-2 withdrawn by BAC-55 R-11
-docs/specs/BAC-60-dashboard-search/requirement.md         # note: KEYWORD and HYBRID available
+docs/specs/BAC-60-dashboard-search/requirement.md         # note: KEYWORD and HYBRID available, HYBRID paging
 ```
 
 ## 2. Steps
@@ -33,33 +34,43 @@ Samuel reviews the spec PR, especially Decisions 1 and 5 and R-10 to R-12 (they 
 
 ### Step 1 – Terms and BM25, test first (2 h) — R-3 to R-6, R-18
 - `keyword.terms(text) -> list[str]`: NFKC, casefold, NFD, drop `Mn`, NFC, split on non-alphanumerics, drop one-letter non-digit terms.
-- `keyword.Doc(item_id, title_terms, description_terms)`; `keyword.bm25(query_terms, docs, k1=1.2, b=0.75, title_weight=2) -> list[RankedItem]`: unique query terms; `df` and average length over `docs`; IDF `ln(1 + (N − df + 0.5) / (df + 0.5))` (non-negative variant); score 0 dropped; rounded to 6 decimals; ordered with `rank.ordered`.
+- `keyword.Doc(item_id, counts, length)`: `counts` maps each query term to `2·tf_title + tf_description`, `length` is `2·len_title + len_description`. `keyword.make_doc(item_id, query_terms, title, description) -> Doc` tokenises, counts and returns; it keeps no text (R-20).
+- `keyword.bm25(query_terms, docs, k1=1.2, b=0.75) -> list[RankedItem]`: unique query terms; `df` and average length over `docs`; IDF `ln(1 + (N − df + 0.5) / (df + 0.5))` (non-negative variant); score 0 dropped; rounded to 6 decimals; ordered with `rank.ordered`.
 - Unit tests with hand-computed scores (validation §2). Purity: `test_search_purity.py` already scans `app/search/`.
 
-### Step 2 – Repository read, test first against PostgreSQL (1 h) — R-2, R-13
-- `items.texts_for_search(conn, user_id, *, start, end, content_type) -> list[(id, title, description)]`: one `SELECT id, title, description FROM content_items WHERE user_id = %s` plus BAC-41's `captured_at` and `content_type` conditions (reuse its WHERE builder from `list_page` so the filters can't drift).
-- Tests: two users with identical titles; filters exclude before ranking; items without chunks are included.
+### Step 2 – Repository read, test first against PostgreSQL (1.25 h) — R-2, R-13, R-20
+- `items.count_for_search(conn, user_id, *, start, end, content_type) -> int`: `SELECT count(*) FROM content_items WHERE user_id = %s` plus the same filter conditions.
+- `items.texts_for_search(conn, user_id, *, start, end, content_type, batch=500)` yields batches of `(id, title, description)` (keyset on `id`, so one batch is in memory at a time): `SELECT id, title, description FROM content_items WHERE user_id = %s` plus BAC-41's `captured_at` and `content_type` conditions. Both functions reuse the WHERE builder of `list_page` so the filters can't drift.
+- Tests: two users with identical titles; filters exclude before ranking and before the count; items without chunks are included; batches cover every item once.
 
-### Step 3 – `keyword_rank`, HYBRID, mode table (1.5 h) — R-7 to R-12
-- `keyword_rank(ctx)`: `terms(ctx.q)`; empty → `[]` without touching the database; fetch, decrypt title and description with AD `(user, "content_items", id, field)` (BAC-41's `_open` rules, decrypt failure → content-free log + `500`), `bm25`, cut to `ctx.depth`. Record `fetch_decrypt_ms` and `rank_ms` in `ctx.timings` for the bench.
-- `hybrid_rank(ctx) = fuse_rrf([keyword_rank(ctx), semantic_rank(ctx)])[: ctx.depth]`.
-- `RANKERS = {"KEYWORD": keyword_rank, "SEMANTIC": semantic_rank, "HYBRID": hybrid_rank}`; remove `MODE_UNAVAILABLE` and the unreachable branch in `search()` (keep a defensive `422` for an unknown mode only if `Mode` validation could ever let one through; it can't, so drop it).
+### Step 3 – `keyword_rank`, HYBRID, mode table (2 h) — R-7 to R-12, R-20
+- `keyword_rank(ctx)`: `terms(ctx.q)`; empty → `[]` without touching the database; `count_for_search`, above `KEYWORD_MAX_CANDIDATES` (5 000 until step 6) → `422` with the fixed message (R-20); then per batch from `texts_for_search`, decrypt title and description with AD `(user, "content_items", id, field)` (BAC-41's `_open` rules, decrypt failure → content-free log + `500`) and call `make_doc`, dropping the text; `bm25`; cut to `ctx.depth`. Record `fetch_decrypt_ms` and `rank_ms` in `ctx.timings` for the bench.
+- Split `semantic_rank` into two parts: `_embed(ctx)` (already exists) and the rest as `_semantic_from(ctx, embedder, query)`. `semantic_rank(ctx)` = `_embed` then `_semantic_from`, behaviour unchanged.
+- `hybrid_rank(ctx)`: `embedder, query = _embed(ctx)` **first** (a failure is `503` before any item text is read, R-10), then `keyword_rank(ctx)`, then `_semantic_from(ctx, embedder, query)`, then `fuse_rrf([...])[: ctx.depth]`. Record `embed_ms` in `ctx.timings`.
+- `RANKERS = {"KEYWORD": keyword_rank, "SEMANTIC": semantic_rank, "HYBRID": hybrid_rank}`; remove `MODE_UNAVAILABLE` and the unreachable branch in `search()` (`RANKERS.get(mode)` can no longer be `None`, because `Mode` validation only lets the three names through).
 - `browse_routes.py`: update the `mode` comment; nothing else changes (default `HYBRID` now works).
 
 ### Step 4 – API tests and contract (1 h) — R-1, R-8, R-11, R-12, R-13
-- Replace BAC-56's `422` tests for `KEYWORD`/`HYBRID`/no `mode` with `200` tests; add `503` for `HYBRID` and no `mode` with a failing embedder, and `KEYWORD` `200` with the same failing embedder (it never calls it).
+- Replace BAC-56's `422` tests for `KEYWORD`/`HYBRID`/no `mode` with `200` tests; add `503` for `HYBRID` and no `mode` with a failing embedder, and `KEYWORD` `200` with the same failing embedder (it never calls it). With the failing embedder, `HYBRID` must not call `count_for_search` or `texts_for_search` (spy on the repo functions).
+- Cap tests with `KEYWORD_MAX_CANDIDATES` patched to a small number: over it, `KEYWORD` and `HYBRID` answer the fixed `422` and `texts_for_search` is never called; a `from`/`to` filter that brings the count under it answers `200`.
 - Log test as BAC-56 R-16: a recognisable query and title, captured app logs and formatted access line contain neither, for `KEYWORD` and `HYBRID`.
-- `openapi.yaml`: `mode` description says all three work; `matchedChunk` absent for keyword-only hits; `503` also for `HYBRID`. `npx @redocly/cli lint` green.
+- `openapi.yaml`: `mode` description says all three work; `matchedChunk` absent for keyword-only hits; `503` also for `HYBRID`; `422` also for the R-20 cap; one sentence that in `HYBRID` a page can repeat or skip an item while embedding jobs finish (R-9). `npx @redocly/cli lint` green.
 
 ### Step 5 – FR-6 archive tests (1 h) — R-15
-- `test_search_keyword_pg.py`: about 40 synthetic items over three weeks (English and Danish), built in the test, no fixtures from captures. Three tests named after the scenarios (validation §2).
+- `test_search_keyword_pg.py`: about 40 synthetic items over three weeks (English and Danish), built in the test, no fixtures from captures. Three tests named after the scenarios (validation §2). The multi-item archive also holds about ten distractors whose description (not title) contains the common word "models" and nothing else of the query `llm models`, and one LLM item with "LLM" only in its description.
 
-### Step 6 – Evaluation and latency (1.5 h) — R-14, R-16
-- `eval_search.py` with the real model: KEYWORD, SEMANTIC, HYBRID rows (it already loops over `MODES`; check "not available" now never prints).
-- `bench_search.py --mode KEYWORD|HYBRID`: items with synthetic descriptions (lengths drawn from a seeded distribution, median 600, max 5 000 characters), sizes 1 000, 5 000, 25 000; median of the 30 eval queries; split fetch + decrypt / tokenise + rank / total. Fill `validation.md` §4 and write the size limit into Decision 1.
+### Step 6 – Evaluation, latency and memory (3 h) — R-14, R-16, R-20
+`scripts/bench_search.py` today only does `mode="SEMANTIC"`, builds items from the eval texts without separate descriptions, and reports `hamming_ms` and `cosine_ms`, so it needs changes first (about 1 h of this step):
+- `--mode KEYWORD|SEMANTIC|HYBRID` passed to `search_service.search`.
+- Items with synthetic descriptions (lengths from a seeded distribution, median 600, max 5 000 characters) written to `content_items.description`.
+- Columns per mode from `ctx.timings`: KEYWORD `fetch_decrypt_ms`, `rank_ms`; HYBRID those plus `embed_ms`, `hamming_ms`, `cosine_ms`; `total_ms` as now.
+- Peak RSS (`resource.getrusage(RUSAGE_SELF).ru_maxrss`) after a run of 4 concurrent searches (threads, one process, model loaded).
+- Then, with the real model: `eval_search.py` KEYWORD, SEMANTIC, HYBRID rows (it already loops over `MODES`; check "not available" now never prints); `bench_search.py` at 1 000, 5 000, 25 000 items, median of the 30 eval queries. Embedding 25 000 real items on CPU is the long part (most of the 2 h).
+- Fill `validation.md` §4, write the size limit into Decision 1 and set `KEYWORD_MAX_CANDIDATES` to the R-20 value.
 
-### Step 7 – Documents (0.5 h) — R-11
-- Notes in BAC-56 `requirement.md` R-2 ("withdrawn by BAC-55 R-11") and its out-of-scope row; BAC-60 `requirement.md` §4 row ("KEYWORD and HYBRID available since BAC-55"); feature changelogs of BAC-56 and BAC-60 get one line each.
+### Step 7 – Documents (0.75 h) — R-9, R-11
+- Notes in BAC-56 `requirement.md` R-2 ("withdrawn by BAC-55 R-11") and its out-of-scope row; BAC-60 `requirement.md` §4 row ("KEYWORD and HYBRID available since BAC-55") plus a note that `HYBRID` paging can repeat or skip items while embedding jobs finish (R-9), so "Load more" drops an item it already shows; feature changelogs of BAC-56 and BAC-60 get one line each.
+- `dashboard/src/search.ts:6`: the comment says the API answers `422` without an explicit mode; change it to say a missing `mode` now means `HYBRID` and the dashboard still sends `SEMANTIC` until BAC-60's follow-up (comment only, no behaviour change).
 - `server/README.md`: the three modes and the measured size limit. Top-level `CHANGELOG.md`; `OVERVIEW.md` if a to-do changes.
 
 ### Step 8 – Deploy and production log check (0.5 h) — R-17
@@ -69,7 +80,9 @@ Samuel reviews the spec PR, especially Decisions 1 and 5 and R-10 to R-12 (they 
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| Decryption dominates at 5 000+ items (≈ 25 µs per ciphertext, two per item) | `KEYWORD` and `HYBRID` slower than the 500 ms target for large archives | Measure in step 6; the limit goes into Decision 1; BAC-76's cache covers both modes |
+| Decryption dominates at 5 000+ items (≈ 25 µs per ciphertext, two per item) | `KEYWORD` and `HYBRID` slower than the 500 ms target for large archives | Measure in step 6; the limit goes into Decision 1 and becomes the fixed `422` cap (R-20); BAC-76's cache covers both modes |
+| Concurrent keyword searches use too much memory on the 2 GiB instance | One instance restarts and fails other users' requests | Batches of 500 and per-item integers only (R-20); peak RSS measured in step 6 and part of the cap |
+| `HYBRID` with the embedder down | Whole archive decrypted for a `503` | Embed first in `hybrid_rank` (R-10); tested with a spy on the repo functions |
 | `HYBRID` pays both costs (≈ semantic + keyword) | Default mode is the slowest | Recorded in §4; dashboard keeps `SEMANTIC` until BAC-60's follow-up decides the default |
 | No stemming hurts recall on word forms | KEYWORD looks worse than it would with a stemmer | Recorded as a known limit in R-3; the FR-5 evaluation shows how much |
 | Removing R-2's `422` changes BAC-56 behaviour | A caller relying on the `422` breaks | Only the dashboard calls search and it sends `mode=SEMANTIC`; notes in BAC-56 and BAC-60 specs |

@@ -49,7 +49,7 @@ describe('BAC-9 isolated engagement probe', () => {
   });
 
   it('updates geometry without crediting depth, and uses the defaults from BAC-7', () => {
-    expect(PROVISIONAL_RULE.version).toBe('web-dwell-scroll-v1');
+    expect(PROVISIONAL_RULE.version).toBe('web-dwell-scroll-v2');
     const probe = new EngagementProbe({ ...PROVISIONAL_RULE, minimumDwellSeconds: 0 }, 0);
     probe.recordGeometry(0, 600, 500, 0);
     expect(probe.sample(0).scrollDepthRatio).toBe(1);

@@ -32,7 +32,7 @@ Fix the rule that decides when a video or a web page counts as "consumed", with 
 ### Web page (`contentType = ARTICLE`, `ruleVersion = web-dwell-scroll-v1`)
 
 - **R-6** `activeDwellSeconds` counts only time when the tab is visible, the window is focused and the user gave input (scroll, mouse move, key or touch) in the last **30 s** *proposed*. A tab left open in the background therefore accumulates nothing.
-- **R-7** `scrollDepthRatio` is the deepest point reached divided by the page height (0 to 1). A page that fits in the window counts as 1.
+- **R-7** `scrollDepthRatio` is the deepest point reached divided by the page height (0 to 1). A page that fits in the window counts as 1. *Since BAC-78 (rule `web-dwell-scroll-v2`, 2026-11-25):* on a page with an `<article>` at the window centre, the depth is measured within that article as if it were the page, so each article of an infinite-scroll page has its own depth. Pages without one keep the whole-page depth. Events stored under `web-dwell-scroll-v1` keep the whole-page meaning. Thresholds unchanged.
 - **R-8** A page qualifies when `activeDwellSeconds ≥ 30` *proposed* **and** `scrollDepthRatio ≥ 0.25` *proposed*. These values are fixed constants of the rule version, not user settings.
 - **R-9** On qualifying, two events are recorded (`DWELL` and `SCROLL_DEPTH`), each with its observed value and threshold.
 - **R-10** While active, BAC-9 samples the scroll position about once per second and keeps it only in memory, to test whether a scroll-pattern classifier (Biedermann 2023) can improve on R-8 later. Nothing from this sampling is stored or uploaded.
