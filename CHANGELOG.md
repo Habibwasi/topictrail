@@ -24,6 +24,70 @@ Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
 
 ---
 
+## 2026-11-28 — BAC-48: code review fixes (PR #90)
+
+**Who:** Habib.
+
+**Why:** Review of #90: a `422` on the settings `PATCH` marked every site change refused, and a refused removal could undo a dashboard add; the popup button failed silently and ignored the 500-site limit.
+
+**What changed:** `extension/lib/syncClient.ts`, `privacySettings.ts`, `extensionStorage.ts`, `entrypoints/popup/ExcludeCurrentSite.tsx`, `entrypoints/privacy/PrivacyPage.tsx`, `lib/config.ts` (export sentence on, since PR #82), their tests and `test/mockApi.ts`; BAC-48 `plan.md`, `validation.md` and `CHANGELOG.md` (details there).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-48: popup "Don't capture" button, tracking reminders, two new permissions (code part 3)
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48 (due 2026-11-28): the popup needs a one-click way to exclude the current site, and NFR-9 asks for periodic tracking reminders. The two permissions follow the spec's proposed decisions 1 and 4 (#89), which wait for Habib's confirmation.
+
+**What changed:**
+- Popup: "Don't capture <host>" for the active tab (`activeTab`).
+- Reminders: a Chrome notification at the chosen interval while tracking is on (`notifications`), checked on the sync alarm and at start-up.
+- Manifest permissions: `storage`, `identity`, `alarms`, `activeTab`, `notifications`.
+- BAC-32 R-21 note, `extension/README.md`, and the BAC-48 change log.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-48: spec review fixes (PR #89)
+
+**Who:** Habib.
+
+**Why:** Review of the BAC-48 spec: a `422` on the settings `PATCH` doesn't say which site was refused, so R-21 needs a rule for the other changes in the same request, and the 500-site limit was missing.
+
+**What changed:** `docs/specs/BAC-48-extension-privacy-settings/requirement.md` R-10, R-15, R-21, R-28 (export is live since PR #82) and its `CHANGELOG.md` (details there).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-59: only a `401 ACCOUNT_DELETED` counts as a deleted account (dashboard)
+
+**Who:** Habib.
+
+**Why:** BAC-59 R-29 as amended in PR #99: a `401` from `DELETE /v1/account` can be a refused token, so treating every `401` as a deletion could tell the user their account was deleted when it wasn't. The server side is PR #100.
+
+**What changed:** `dashboard/src/privacy.ts`, `PrivacyPage.tsx`: only `401 ACCOUNT_DELETED` ends as deleted; any other `401` keeps the dialog open with "Your session has ended. Sign in again." Tests in `PrivacyPage.test.tsx`, `App.test.tsx`, `api.test.ts`; `dashboard/README.md`. Details in the BAC-59 spec `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-44: export tests expect `ACCOUNT_DELETED` (fixes `main`)
+
+**Who:** Samuel.
+
+**Why:** #100 (BAC-42 R-17) changed every `account_gone()` refusal to `401 ACCOUNT_DELETED`; #69 merged alongside it with two export tests that still expected `UNAUTHENTICATED`, so the server job failed on `main` and on every pull request based on it.
+
+**What changed:** `server/tests/test_export_pg.py` (two assertions) and BAC-44 `requirement.md` R-13. No server code changed.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-42: `ACCOUNT_DELETED` for a deleted account (server and contract)
 
 **Who:** Habib.
@@ -247,6 +311,21 @@ This records the agreement only; the documents in `README.md` §4 still say "on 
 **Why:** Review point N1 (above), plus two small bugs: a `pushState` just before a stale answer was not treated as a navigation (N2), and an article the site had removed could still be adopted (N3).
 
 **What changed:** `extension/lib/webpage/engagementProbe.ts` and `browserAdapter.ts`: an adopted article keeps the page-mode depth until the user has scrolled into it. `extension/lib/articleCapture.ts`: the URL is checked before restarting after a stale answer, and removed articles are skipped. `extension/lib/webpage/page.ts`: new `isInDocument`. New tests; 412 pass.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-26 — BAC-48: extension privacy settings and reminders spec
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48 (NFR-5, NFR-8, NFR-9): the extension's privacy page is still a placeholder (BAC-26 R-12), excluded-sites editing was deferred to this issue by BAC-8, BAC-32 and BAC-49, and NFR-9 asks for periodic reminders that link into the controls. Spec-driven: agreed before code. Reading the code showed that an offline exclusion would be undone by the next settings fetch, that queued items aren't re-checked against exclusions before upload, and that the dashboard and the extension overwrite each other's site lists.
+
+**What changed:**
+- New `docs/specs/BAC-48-extension-privacy-settings/` with `requirement.md` (R-1 to R-32, 12 decisions to confirm, 5 open questions), `plan.md` (9 steps, 6 h), `validation.md` (automated tests and manual checks M1 to M14 in real Chrome) and `CHANGELOG.md`.
+- Proposed: `activeTab` and `notifications` permissions; reminders weekly by default; video rule bounded at 10 to 100 % and 5 to 120 s, with capture never below the BAC-7 values; excluded sites merged with the dashboard's edits instead of overwriting them; an exclusion deletes the matching items still queued on the device.
+- `OVERVIEW.md`: the spec list names `BAC-48-extension-privacy-settings/`.
 
 **Backup:** Git history.
 

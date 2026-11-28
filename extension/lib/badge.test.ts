@@ -59,3 +59,20 @@ test('badge is off while signed out, whatever the account saved', async () => {
   await refreshBadge();
   expect(text).toHaveBeenLastCalledWith({ text: '' });
 });
+
+test('R-7: the tooltip names the state and the scope', async () => {
+  vi.spyOn(browser.action, 'setBadgeText').mockResolvedValue();
+  vi.spyOn(browser.action, 'setBadgeBackgroundColor').mockResolvedValue();
+  const title = vi.spyOn(browser.action, 'setTitle').mockResolvedValue();
+  await refreshBadge();
+  expect(title).toHaveBeenLastCalledWith({ title: 'TopicTrail: no consent' });
+  await ConsentManager.requestOptIn(['VIDEO', 'ARTICLE']);
+  await refreshBadge();
+  expect(title).toHaveBeenLastCalledWith({ title: 'TopicTrail: tracking paused' });
+  await ExtensionStorage.updateSettings({ trackingPaused: false });
+  await refreshBadge();
+  expect(title).toHaveBeenLastCalledWith({ title: 'TopicTrail: tracking on (videos and web pages)' });
+  await ExtensionStorage.setActiveAccount(null);
+  await refreshBadge();
+  expect(title).toHaveBeenLastCalledWith({ title: 'TopicTrail: no consent' });
+});
