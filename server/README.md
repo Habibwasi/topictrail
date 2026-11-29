@@ -4,7 +4,7 @@ The API and background jobs: receives uploads from the extension, stores them en
 
 **Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on AWS in the EU (Ireland, `eu-west-1`), operated under our own account (planned, not yet deployed), and BERTopic (k-means as baseline). NFR-6: captured content is never sent to a third-party AI service; the model runs on an endpoint operated under our own account. No Hugging Face DPA for the prototype, so summaries are for the team's own self-testing only.
 
-Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33) and the account endpoints (BAC-42) below, and the chunking and embeddings job (BAC-45).
+Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33), the delete endpoints (BAC-43), the account endpoints (BAC-42) and the data export (BAC-44) below, and the chunking and embeddings job (BAC-45).
 
 ## Sync endpoints (BAC-33)
 
@@ -26,7 +26,7 @@ Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `TOPICTRAIL_IDENTITY_PEPPER`
 
 `GET /v1/me` and `DELETE /v1/account`, as in the contract. Spec: `docs/specs/BAC-42-account-endpoints/`.
 
-- **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401, and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
+- **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401 with code `ACCOUNT_DELETED` (as does any token whose Firebase account is gone; other 401s stay `UNAUTHENTICATED`, BAC-42 R-17), and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
 - **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. Until BAC-54 schedules it, run it by hand.
 - **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h.
 - **Firebase calls** live only in `app/firebase_accounts.py`; tests replace it with a fake (`tests/conftest.py`).
@@ -47,14 +47,18 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items/<id>"
 
 ## Semantic search (BAC-56)
 
-`GET /v1/items?q=…&mode=SEMANTIC` returns the caller's items ranked by meaning, each with a `score` and the `matchedChunk` (position, title or description, a snippet of at most 300 characters). `KEYWORD`, `HYBRID` and a search without `mode` answer `422` until keyword search (BAC-55) lands. Spec: `docs/specs/BAC-56-semantic-hybrid-search/`.
+`GET /v1/items?q=…&mode=SEMANTIC` returns the caller's items ranked by meaning, each with a `score` and the `matchedChunk` (position, title or description, a snippet of at most 300 characters). `mode=KEYWORD` ranks by the words of `q`, and `mode=HYBRID` (the default, also used when `mode` is missing) fuses both. Specs: `docs/specs/BAC-56-semantic-hybrid-search/`, `docs/specs/BAC-55-keyword-search/`.
+
+- **Keyword ranking** (`keyword_rank`, `app/search/keyword.py`): BM25 (`k1` 1.2, `b` 0.75) over the decrypted title (counted twice) and description, per request, in memory. Terms: NFKC, casefold, accents dropped (`å` → `a`; `æ`, `ø` stay), split on anything that isn't a letter or digit, one-letter words dropped unless they are digits; no stemming, no stop words. Every item is a candidate from upload on, embedded or not. Items without a query term are not results; keyword hits carry no `matchedChunk`. Nothing about the words is stored.
+- **Keyword cap:** keyword search first counts the candidates (after `from`, `to`, `contentType`); above `KEYWORD_MAX_CANDIDATES` (`app/services/search_service.py`), `KEYWORD` and `HYBRID` answer a fixed `422` that suggests a date range or `mode=SEMANTIC`. Texts are read and decrypted in batches of 500 and dropped once counted. `validation.md` §4 of BAC-55 records the latency and memory that set the cap.
+- **Hybrid:** embeds the query first (so a model failure is `503` before any text is read), then fuses keyword and semantic rankings by RRF (`k` = 60). Items found only by keyword have no `matchedChunk`. While embedding jobs finish, the ranking can change between pages.
 
 - **How it ranks** (`semantic_rank` in `app/services/search_service.py`): the query is embedded in this process with `embed_query` and binarized with the model's centre vector. Step 1 decrypts the 1-bit copy of every current chunk of the caller's items that pass the filters and keeps the `K` nearest by Hamming distance. Step 2 decrypts those chunks' float embeddings and scores them by cosine. An item scores its best chunk. Only chunks of the running model version are searched, so items appear once their embedding job has run.
 - **Paging:** at most 100 results. Each page re-runs the search; the cursor (`s1.…`) holds only the offset. A list cursor with `q`, or a search cursor without `q`, is `422`.
-- **Modes:** every mode goes through `search_service.search`, which builds the candidates, pages and decrypts the same way, so only the ranker differs (`RANKERS`). Reciprocal Rank Fusion (`app/search/rank.py: fuse_rrf`) is ready for `HYBRID`. BAC-55 adds `keyword_rank` and switches `KEYWORD` and `HYBRID` on in `RANKERS`.
+- **Modes:** every mode goes through `search_service.search`, which builds the candidates, pages and decrypts the same way, so only the ranker differs (`RANKERS`). `RANKERS` maps `KEYWORD` to `keyword_rank`, `SEMANTIC` to `semantic_rank` and `HYBRID` to `hybrid_rank` (Reciprocal Rank Fusion, `app/search/rank.py: fuse_rrf`).
 - **Model loading:** the first semantic search loads the model if no embedding job has yet. List requests and `/health` never do. If the model can't be loaded, search answers `503 UNAVAILABLE` and listing still works.
 - **Privacy:** the query text and vector are never logged, stored or sent anywhere; the access log drops the query string (BAC-54). Chunk text is decrypted only for the items on the returned page. The pure ranking helpers in `app/search/` import no database, network or model library (a test checks this).
-- **Measuring:** `scripts/eval_search.py` runs every available mode on the labelled set in `tests/fixtures/search_eval/` and prints recall@10, MRR and nDCG@10 (FR-5). `scripts/bench_search.py` measures the two-step search's recall against a full float search and its latency for several `K` and corpus sizes. Both need `BAC28_TEST_DATABASE_URL` and `TOPICTRAIL_MODEL_DIR` (or `--fake` for a smoke run).
+- **Measuring:** `scripts/eval_search.py` runs every available mode on the labelled set in `tests/fixtures/search_eval/` and prints recall@10, MRR and nDCG@10 (FR-5). `scripts/bench_search.py` measures the two-step search's recall against a full float search and its latency for several `K` and corpus sizes; with `--mode KEYWORD` or `--mode HYBRID` it measures keyword and hybrid latency and the memory increase under concurrent searches, one process per size. Both need `BAC28_TEST_DATABASE_URL` and `TOPICTRAIL_MODEL_DIR` (or `--fake` for a smoke run).
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?q=rust%20ownership&mode=SEMANTIC&limit=10"
@@ -88,6 +92,20 @@ After an upload commits, each newly inserted item gets one `embed_item` job. The
 | `TOPICTRAIL_TASKS_AUDIENCE` | `cloudtasks` only, optional: the token audience (default: the worker URL) |
 
 To run the real-model tests outside Docker, download the files once with `python scripts/fetch_model.py <folder>` (about 490 MB), then set `TOPICTRAIL_MODEL_DIR=<folder>` and run `pytest -m model`.
+
+## Data export (BAC-44)
+
+`GET /v1/export`: everything stored about the caller, decrypted, as one JSON file (GDPR Art. 15 and 20): account email and creation date, settings, the full consent history, and every item with its description and engagement events. `formatVersion` is `1`; `topics` and `summaries` are empty until BAC-57 and BAC-58. Keys, `url_hash`, `client_item_id`, upload receipts, embeddings and the sign-in identity are left out on purpose (listed in the contract).
+
+- **One read-only snapshot** (`app/services/privacy_service.py: export_data`): `REPEATABLE READ, READ ONLY`, no settings lock, no writes, so it never blocks an upload or delete and never raises `archiveGeneration`. It works without active consent and while paused.
+- **Built first, then streamed** (`app/api/privacy_routes.py`): every item is decrypted (key opened once, and only if there is an item) and the whole document encoded before the first byte goes out, so a row that fails to decrypt is a clean `500 INTERNAL`. The bytes are then sent in 1 MiB chunks, past Cloud Run's 32 MiB cap on non-streamed responses. The document shape is in `app/api/export_json.py`, the shared item decryption in `app/services/item_crypto.py`.
+- **Download headers:** `Content-Disposition: attachment; filename="topictrail-export-YYYY-MM-DD.json"` (UTC date) and `Cache-Control: private, no-store`. The log line holds counts only: `outcome=exported items=… events=… bytes=… ms=…`.
+
+```
+curl -sS -D headers.txt -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/v1/export -o export.json
+```
+
+Spec: `docs/specs/BAC-44-data-export/`.
 
 ## Firebase token verification (BAC-31 candidate)
 

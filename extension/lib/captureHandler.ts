@@ -6,6 +6,7 @@ import { articleSourceUrl, isArticleUrlAllowed, isUrlAllowed, isYouTubeHost } fr
 import { youtubeVideoId, youtubeWatchUrl } from './urlRules';
 import { buildArticleItem, isArticleEngaged, isEngaged, ratio, WATCH_RATIO_RULE } from './engagement';
 import { ExtensionStorage, NotSignedInError } from './extensionStorage';
+import { effectiveRule } from './privacySettings';
 import type { CaptureFields, EngagementEventInput } from './types';
 
 export type CaptureRequest =
@@ -108,7 +109,9 @@ export async function handleCapture(
     const decision = await decideCapture(request.url, 'VIDEO');
     if (!decision.allowed) return decision;
     const { settings, uid, epoch } = decision;
-    return { allowed: true, threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec, uid, epoch };
+    // Never weaker than BAC-7, whatever is stored (BAC-48 R-16).
+    const { threshold, continuationTimeSec } = effectiveRule(settings);
+    return { allowed: true, threshold, continuationTimeSec, uid, epoch };
   }
   return saveVideo(request.item, request.uid, request.epoch);
 }
@@ -128,7 +131,8 @@ async function saveVideo(item: CaptureFields, uid: unknown, epoch: unknown): Pro
   try {
     // Permission is re-checked inside the same locked step that writes, for the account that was checked.
     saved = await ExtensionStorage.forAccount(uid).savePendingIf(epoch, ({ consent, settings }) => {
-      const rule = { threshold: settings.engagementThreshold, continuationTimeSec: settings.continuationTimeSec };
+      // The current rule, re-read here, so a raised rule also applies to a video being measured (BAC-48 R-16, R-17).
+      const rule = effectiveRule(settings);
       refused =
         !isActive(consent) ||
         !consent.record.allowedTypes.includes('VIDEO') ||
@@ -150,7 +154,7 @@ async function saveVideo(item: CaptureFields, uid: unknown, epoch: unknown): Pro
             occurredAt: event.occurredAt,
             metric: 'WATCH_RATIO',
             observedValue: ratio(watched, duration),
-            thresholdValue: settings.engagementThreshold,
+            thresholdValue: rule.threshold,
             ruleVersion: WATCH_RATIO_RULE,
             watchedSeconds: watched,
             videoDurationSeconds: duration,

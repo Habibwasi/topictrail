@@ -1,6 +1,6 @@
 """`content_items`, `engagement_events` and `upload_receipts`."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -19,6 +19,40 @@ _EVENT_FIELDS = (
     "active_dwell_seconds",
     "scroll_depth_ratio",
 )
+
+
+@dataclass(frozen=True)
+class ItemRow:
+    """A stored item as read back: `source_url`, `title` and `description` still encrypted.
+
+    Leaves out `url_hash` and `client_item_id`, which are never shown (BAC-44 R-6).
+    """
+
+    id: UUID
+    platform: str
+    platform_item_id: str | None
+    source_url: bytes
+    title: bytes
+    description: bytes | None
+    content_type: str
+    engagement_score: float
+    captured_at: datetime
+    last_captured_at: datetime
+
+
+@dataclass(frozen=True)
+class EventRow:
+    id: UUID
+    content_item_id: UUID
+    occurred_at: datetime
+    metric: str
+    observed_value: float
+    threshold_value: float
+    rule_version: str
+    watched_seconds: float | None
+    video_duration_seconds: float | None
+    active_dwell_seconds: float | None
+    scroll_depth_ratio: float | None
 
 
 @dataclass(frozen=True)
@@ -192,23 +226,45 @@ def delete_all(conn: psycopg.Connection, user_id: UUID) -> list[UUID]:
     return [row[0] for row in rows]
 
 
+def all_items(conn: psycopg.Connection, user_id: UUID) -> list[ItemRow]:
+    """Every item of the user, oldest first capture first (BAC-44 R-2)."""
+    rows = conn.execute(
+        "SELECT id, platform::text, platform_item_id, source_url, title, description, "
+        "content_type::text, engagement_score, captured_at, last_captured_at "
+        "FROM content_items WHERE user_id = %s ORDER BY captured_at, id",
+        (user_id,),
+    ).fetchall()
+    return [
+        ItemRow(
+            row[0],
+            row[1],
+            row[2],
+            bytes(row[3]),
+            bytes(row[4]),
+            None if row[5] is None else bytes(row[5]),
+            row[6],
+            float(row[7]),
+            row[8],
+            row[9],
+        )
+        for row in rows
+    ]
+
+
+def all_events(conn: psycopg.Connection, user_id: UUID) -> list[EventRow]:
+    """Every engagement event of the user in one query, grouped by item, oldest first
+    within an item (BAC-44 R-4)."""
+    rows = conn.execute(
+        "SELECT id, content_item_id, occurred_at, metric::text, observed_value, threshold_value, "
+        "rule_version, watched_seconds, video_duration_seconds, active_dwell_seconds, "
+        "scroll_depth_ratio FROM engagement_events "
+        "WHERE user_id = %s ORDER BY content_item_id, occurred_at, id",
+        (user_id,),
+    ).fetchall()
+    return [EventRow(*row) for row in rows]
+
+
 # --- Browsing (BAC-41) ---
-
-
-@dataclass(frozen=True)
-class ItemRow:
-    """One stored item; `source_url`, `title` and `description` are still encrypted."""
-
-    id: UUID
-    platform: str
-    platform_item_id: str | None
-    source_url: bytes
-    title: bytes
-    description: bytes | None
-    content_type: str
-    engagement_score: float
-    captured_at: datetime
-    last_captured_at: datetime
 
 
 def _columns(with_description: bool) -> str:
@@ -222,6 +278,34 @@ def _columns(with_description: bool) -> str:
 def _item_row(row: tuple[Any, ...]) -> ItemRow:
     description = None if row[5] is None else bytes(row[5])
     return ItemRow(row[0], row[1], row[2], bytes(row[3]), bytes(row[4]), description, *row[6:])
+
+
+def filter_clauses(
+    user_id: UUID,
+    *,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+    alias: str = "",
+) -> tuple[list[str], dict[str, Any]]:
+    """BAC-41's filters as WHERE fragments and parameters, shared by listing, semantic and
+    keyword search so they can't drift (BAC-41 R-4, R-5; BAC-56 R-3; BAC-55 R-2).
+
+    `start`/`end` match the first capture (`captured_at`) in `[start, end)`. `alias` is the
+    table alias (`"i."`) when `content_items` is joined.
+    """
+    where = [f"{alias}user_id = %(user)s"]
+    params: dict[str, Any] = {"user": user_id}
+    if start is not None:
+        where.append(f"{alias}captured_at >= %(start)s")
+        params["start"] = start
+    if end is not None:
+        where.append(f"{alias}captured_at < %(end)s")
+        params["end"] = end
+    if content_type is not None:
+        where.append(f"{alias}content_type = %(type)s::content_type")
+        params["type"] = content_type
+    return where, params
 
 
 def list_page(
@@ -239,20 +323,11 @@ def list_page(
     `after` is the last item of the previous page. `start`/`end` match `captured_at` only
     (R-4, Decision 1), the same rule as `delete_by_range`. Without a description (R-7).
     """
-    where = ["user_id = %(user)s"]
-    params: dict[str, Any] = {"user": user_id, "limit": limit}
+    where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+    params["limit"] = limit
     if after is not None:
         where.append("(captured_at, id) < (%(after_at)s, %(after_id)s)")
         params["after_at"], params["after_id"] = after
-    if start is not None:
-        where.append("captured_at >= %(start)s")
-        params["start"] = start
-    if end is not None:
-        where.append("captured_at < %(end)s")
-        params["end"] = end
-    if content_type is not None:
-        where.append("content_type = %(type)s::content_type")
-        params["type"] = content_type
     rows = conn.execute(
         f"SELECT {_columns(False)} FROM content_items WHERE {' AND '.join(where)} "  # noqa: S608
         "ORDER BY captured_at DESC, id DESC LIMIT %(limit)s",
@@ -281,3 +356,56 @@ def find_by_ids(conn: psycopg.Connection, user_id: UUID, ids: list[UUID]) -> dic
         (user_id, ids),
     ).fetchall()
     return {row[0]: _item_row(row) for row in rows}
+
+
+KEYWORD_BATCH = 500  # BAC-55 R-20.3: rows of plaintext held at once
+
+
+def count_for_search(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    *,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+) -> int:
+    """How many of the caller's items pass the filters. Keyword search checks its cap with
+    this before it reads any text (BAC-55 R-20.1)."""
+    where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+    row = conn.execute(
+        f"SELECT count(*) FROM content_items WHERE {' AND '.join(where)}",  # noqa: S608
+        params,
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def texts_for_search(
+    conn: psycopg.Connection,
+    user_id: UUID,
+    *,
+    start: datetime | None,
+    end: datetime | None,
+    content_type: str | None,
+    batch: int = KEYWORD_BATCH,
+) -> Iterator[list[tuple[UUID, bytes, bytes | None]]]:
+    """The encrypted title and description of the caller's filtered items, in batches of
+    `batch` rows ordered by ID (keyset), so only one batch is in memory at a time
+    (BAC-55 R-7, R-20.3). Every item once, embedded or not (R-2)."""
+    after: UUID | None = None
+    while True:
+        where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+        params["limit"] = batch
+        if after is not None:
+            where.append("id > %(after)s")
+            params["after"] = after
+        rows = conn.execute(
+            f"SELECT id, title, description FROM content_items WHERE {' AND '.join(where)} "  # noqa: S608
+            "ORDER BY id LIMIT %(limit)s",
+            params,
+        ).fetchall()
+        if not rows:
+            return
+        yield [(r[0], bytes(r[1]), None if r[2] is None else bytes(r[2])) for r in rows]
+        if len(rows) < batch:
+            return
+        after = rows[-1][0]

@@ -10,13 +10,15 @@ import {
   signOut,
   type User,
 } from './firebase'
+import { ItemRow } from './ItemRow'
 import { loadItems, type CapturedItem } from './items'
 import { PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
 import { searchItems, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
+import { TopicsPage } from './TopicsPage'
 
-type View = 'library' | 'privacy'
+type View = 'library' | 'privacy' | 'topics'
 
 interface ShownSearch {
   text: string
@@ -37,6 +39,8 @@ function App() {
   const [deleting, setDeleting] = useState(false)
   const [rowStatus, setRowStatus] = useState('')
   const [rowAlert, setRowAlert] = useState('')
+  // Kept apart from `message`, which every auth change clears; cleared at the next sign-in (R-29).
+  const [notice, setNotice] = useState('')
   // BAC-60: the search text lives only in this state, never in the URL or storage (R-8).
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState<ShownSearch | null>(null)
@@ -91,6 +95,7 @@ function App() {
       setSearchAlert('')
       listStale.current = false
       setLoading(Boolean(nextUser))
+      if (nextUser) setNotice('')
     })
   }, [endSearch])
 
@@ -185,11 +190,12 @@ function App() {
     reloadItems(user)
   }
 
-  function openPrivacy() {
+  // Leaving the library for Privacy or Topics ends a shown search and reloads a list a search had superseded.
+  function leaveLibrary(next: View) {
     setSearchAlert('')
     if (search || searching) endSearch()
     if (user && listStale.current) reloadItems(user)
-    setView('privacy')
+    setView(next)
   }
 
   function askDelete(item: CapturedItem) {
@@ -227,6 +233,18 @@ function App() {
     void runSearch(user, searchText)
   }
 
+  // R-29: account `uid` was deleted. If it is still signed in, sign it out first (a failed sign-out
+  // rejects, so the dialog can say so). If no one is signed in, Firebase already signed out (it does
+  // so itself when a deleted user's token refresh fails): just show the notice. If another account
+  // is signed in, leave it alone.
+  async function accountDeleted(uid: string) {
+    if (!auth) return
+    const current = auth.currentUser
+    if (current && current.uid !== uid) return
+    if (current) await signOut(auth)
+    setNotice('Your account was deleted.')
+  }
+
   if (!firebaseConfigured || !auth) {
     return <main className="shell"><h1>TopicTrail</h1><p>Sign-in is not configured. Set the Firebase dashboard environment values to continue.</p></main>
   }
@@ -235,6 +253,7 @@ function App() {
     return (
       <main className="shell">
         <header><p className="eyebrow">YOUR PERSONAL LIBRARY</p><h1>TopicTrail</h1><p>Sign in to view the pages and videos you captured.</p></header>
+        {notice && <p role="status">{notice}</p>}
         <button onClick={() => void handleSignIn()}>Continue with Google</button>
         {message && <p role="alert">{message}</p>}
       </main>
@@ -242,6 +261,7 @@ function App() {
   }
 
   const privacy = view === 'privacy'
+  const topics = view === 'topics'
   const listLoading = loading && !search && !searching
   // Item titles sit one level below the results heading in search view (WCAG 1.3.1).
   const ItemTitle = search ? 'h3' : 'h2'
@@ -251,16 +271,25 @@ function App() {
       <header className="library-header">
         <div>
           <p className="eyebrow">YOUR PERSONAL LIBRARY</p>
-          <h1>{privacy ? 'Privacy settings' : 'Captured items'}</h1>
+          <h1>{privacy ? 'Privacy settings' : topics ? 'Topics' : 'Captured items'}</h1>
           <p>Signed in as {user.email ?? 'your account'}</p>
         </div>
         <nav className="header-actions">
-          <button className="secondary" onClick={() => (privacy ? setView('library') : openPrivacy())}>{privacy ? 'Library' : 'Privacy'}</button>
+          {view === 'library'
+            ? (
+              <>
+                <button className="secondary" onClick={() => leaveLibrary('topics')}>Topics</button>
+                <button className="secondary" onClick={() => leaveLibrary('privacy')}>Privacy</button>
+              </>
+            )
+            : <button className="secondary" onClick={() => setView('library')}>Library</button>}
           <button className="secondary" onClick={() => void signOut(auth)}>Sign out</button>
         </nav>
       </header>
       {privacy
-        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} />
+        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
+        : topics
+        ? <TopicsPage key={user.uid} user={user} />
         : (
           <>
             <SearchForm
@@ -290,15 +319,7 @@ function App() {
             {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
             <ul className="items" aria-busy={searching || undefined}>
               {(search ? search.items : items).map((item: SearchResult) => (
-                <li key={item.id}>
-                  <ItemTitle>{item.title}</ItemTitle>
-                  {item.matchedChunk && <p className="snippet">{item.matchedChunk.snippet}</p>}
-                  <p>{item.platform} · {new Date(item.capturedAt).toLocaleDateString()}</p>
-                  <div className="row">
-                    {isWebUrl(item.sourceUrl) && <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
-                    <button className="secondary" aria-label={`Delete ${item.title}`} disabled={deleting} onClick={() => askDelete(item)}>Delete</button>
-                  </div>
-                </li>
+                <ItemRow key={item.id} item={item} titleLevel={ItemTitle} onDelete={askDelete} deleteDisabled={deleting} />
               ))}
             </ul>
             {search?.nextCursor && (
@@ -326,15 +347,6 @@ function searchStatus(searching: boolean, slow: boolean, search: ShownSearch | n
   const count = search?.items.length ?? 0
   if (count === 0) return 'No matching items. Recently captured items may not be searchable yet.'
   return count === 1 ? '1 result shown.' : `${count} results shown.`
-}
-
-function isWebUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-  } catch {
-    return false
-  }
 }
 
 export default App

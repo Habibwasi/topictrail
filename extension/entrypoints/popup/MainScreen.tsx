@@ -2,13 +2,18 @@ import { useState } from 'react';
 import { ConsentManager } from '../../lib/consentManager';
 import { ExtensionStorage } from '../../lib/extensionStorage';
 import { sendToBackground } from '../../lib/messages';
-import type { Account, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
+import { scopeWords } from '../../lib/privacySettings';
+import type { Account, ContentType, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
+import WithdrawWarning from '../../components/WithdrawWarning';
 import AccountBar from './AccountBar';
+import ExcludeCurrentSite from './ExcludeCurrentSite';
 import FailedItems from './FailedItems';
 
 interface Props {
   account: Account;
   trackingPaused: boolean;
+  excludedSites: string[];
+  allowedTypes: ContentType[];
   pendingCount: number;
   failedItems: FailedItem[];
   syncState: SyncState;
@@ -58,33 +63,25 @@ function addTestItem() {
   });
 }
 
-function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncState }: Props) {
+function MainScreen({ account, trackingPaused, excludedSites, allowedTypes, pendingCount, failedItems, syncState }: Props) {
   // null = main view; a number = warning view showing that many waiting items (BAC-26 R-26)
   const [withdrawCount, setWithdrawCount] = useState<number | null>(null);
 
-  const showWarning = async () => setWithdrawCount((await ExtensionStorage.loadPending()).length);
+  // Withdrawal deletes the queue and the "couldn't upload" list, so both are counted (BAC-26 R-26).
+  const showWarning = async () => {
+    const [pending, failed] = await Promise.all([ExtensionStorage.loadPending(), ExtensionStorage.loadFailed()]);
+    setWithdrawCount(pending.length + failed.length);
+  };
 
   if (withdrawCount !== null) {
     return (
       <main>
-        <h1>Withdraw consent?</h1>
-        <p>
-          Tracking will stop and your consent will be withdrawn.{' '}
-          {withdrawCount === 0 ? (
-            'No items are waiting to be uploaded.'
-          ) : (
-            <>
-              The <strong>{withdrawCount}</strong> {withdrawCount === 1 ? 'item' : 'items'} not yet uploaded will be{' '}
-              <strong>permanently deleted</strong> from this browser.
-            </>
-          )}
-        </p>
-        <button type="button" onClick={() => setWithdrawCount(null)}>
-          Cancel
-        </button>{' '}
-        <button type="button" onClick={() => void ConsentManager.revoke()}>
-          Withdraw and delete
-        </button>
+        <WithdrawWarning
+          count={withdrawCount}
+          headingLevel="h1"
+          onCancel={() => setWithdrawCount(null)}
+          onConfirm={() => void ConsentManager.revoke()}
+        />
       </main>
     );
   }
@@ -103,8 +100,10 @@ function MainScreen({ account, trackingPaused, pendingCount, failedItems, syncSt
         Track what I watch and read
       </label>
       <p aria-live="polite">{trackingPaused ? 'Tracking is paused' : 'Tracking is on'}</p>
+      <p>Captures: {scopeWords(allowedTypes)}</p>
       <p aria-live="polite">{syncStatusText(pendingCount, syncState)}</p>
       <FailedItems items={failedItems} />
+      <ExcludeCurrentSite uid={account.uid} excludedSites={excludedSites} />
       <button type="button" onClick={openPrivacySettings}>
         Privacy settings
       </button>{' '}

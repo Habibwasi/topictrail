@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isActive } from '../../lib/consentManager';
 import { DEFAULT_SYNC_STATE, ExtensionStorage } from '../../lib/extensionStorage';
-import type { Account, FailedItem, PendingSwitch, SyncState } from '../../lib/types';
+import type { Account, ContentType, FailedItem, PendingSwitch, SyncState } from '../../lib/types';
 
 export interface ExtensionState {
   loading: boolean;
@@ -9,7 +9,11 @@ export interface ExtensionState {
   pendingSwitch: PendingSwitch | null;
   notice: 'SESSION_EXPIRED' | null;
   hasConsent: boolean;
+  /** The types the active consent covers; empty without consent (BAC-48 R-7). */
+  allowedTypes: ContentType[];
   trackingPaused: boolean;
+  /** The account's excluded sites on this device (BAC-48 R-10). */
+  excludedSites: string[];
   pendingCount: number;
   failedItems: FailedItem[];
   syncState: SyncState;
@@ -21,7 +25,9 @@ const INITIAL: ExtensionState = {
   pendingSwitch: null,
   notice: null,
   hasConsent: false,
+  allowedTypes: [],
   trackingPaused: true,
+  excludedSites: [],
   pendingCount: 0,
   failedItems: [],
   syncState: DEFAULT_SYNC_STATE,
@@ -51,7 +57,9 @@ export function useExtensionState(): ExtensionState {
         pendingSwitch,
         notice,
         hasConsent: isActive(consent),
+        allowedTypes: isActive(consent) ? consent!.record.allowedTypes : [],
         trackingPaused: settings.trackingPaused,
+        excludedSites: settings.excludedSites,
         pendingCount: pending.length,
         failedItems,
         syncState,

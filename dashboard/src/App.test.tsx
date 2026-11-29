@@ -1,18 +1,26 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { signOut } from './firebase'
+
+type TestUser = { uid?: string; email: string; getIdToken: () => Promise<string> }
 
 const harness = vi.hoisted(() => ({
-  listener: null as ((user: { email: string; getIdToken: () => Promise<string> } | null) => void) | null,
+  listener: null as ((user: TestUser | null) => void) | null,
   loaders: [] as Array<(items: Array<{ id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }>) => void>,
+  // Stands in for Firebase's `auth`: `currentUser` follows every auth change the test sends.
+  auth: { currentUser: null as TestUser | null },
 }))
 
 vi.mock('./firebase', () => ({
-  auth: {},
+  auth: harness.auth,
   firebaseConfigured: true,
   GoogleAuthProvider: class {},
-  onAuthStateChanged: (_auth: unknown, listener: typeof harness.listener) => {
-    harness.listener = listener
+  onAuthStateChanged: (_auth: unknown, listener: (user: TestUser | null) => void) => {
+    harness.listener = (user) => {
+      harness.auth.currentUser = user
+      listener(user)
+    }
     return () => undefined
   },
   signInWithPopup: vi.fn(),
@@ -23,6 +31,10 @@ vi.mock('./items', async (importOriginal) => ({
   ...await importOriginal<typeof import('./items')>(),
   loadItems: () => new Promise((resolve) => harness.loaders.push(resolve)),
 }))
+
+// The R-14/R-31 switches, all off unless a test turns one on.
+const flags = vi.hoisted(() => ({ EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false }))
+vi.mock('./features', () => flags)
 
 test('isolates account changes and shows captured titles as text without unsafe links', async () => {
   const { container } = render(<App />)
@@ -57,9 +69,9 @@ function stubFetch() {
 const settings = (excludedSites: string[]) => ({ trackingPaused: false, excludedSites, archiveGeneration: 1, updatedAt: '2026-11-20T10:00:00Z' })
 const account = (email: string) => ({ uid: email, email, getIdToken: async () => `token-${email}` })
 
-async function signInWithItems(email: string, items: Array<{ id: string; title: string }>) {
+async function signInWithItems(email: string, items: Array<{ id: string; title: string }>, user: TestUser = account(email)) {
   const before = harness.loaders.length
-  act(() => harness.listener?.(account(email)))
+  act(() => harness.listener?.(user))
   await waitFor(() => expect(harness.loaders).toHaveLength(before + 1))
   act(() => harness.loaders[before](items.map((item) => ({ ...item, platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T12:00:00Z' }))))
 }
@@ -67,7 +79,50 @@ async function signInWithItems(email: string, items: Array<{ id: string; title: 
 afterEach(() => {
   cleanup()
   harness.loaders.length = 0
+  Object.assign(flags, { EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false })
+  vi.mocked(signOut).mockClear()
   vi.unstubAllGlobals()
+})
+
+const accepted = [
+  ['202 with an empty body', () => new Response(null, { status: 202 })],
+  ['202 with an odd body', () => new Response('not json', { status: 202 })],
+  ['401 ACCOUNT_DELETED (already marked or deleted)', () => new Response(JSON.stringify({ code: 'ACCOUNT_DELETED', status: 401 }), {
+    status: 401, headers: { 'Content-Type': 'application/problem+json' },
+  })],
+] as const
+
+test.each(accepted)('account deletion answered %s signs out once and the signed-out screen says so until the next sign-in', async (_name, answer) => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithItems('gone@example.test', [{ id: 'a', title: 'Deleted account video' }])
+  fireEvent.click(await screen.findByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => {
+    requests[0].resolve(Response.json(settings(['deleted-account-site.test'])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/^Type /), { target: { value: 'GONE@example.test' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete my account' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  expect(`${requests[2].method} ${requests[2].url}`).toBe('DELETE /v1/account')
+  await act(async () => requests[2].resolve(answer()))
+  await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+
+  act(() => harness.listener?.(null))
+  expect((await screen.findByRole('status')).textContent).toBe('Your account was deleted.')
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+  expect(document.body.textContent).not.toMatch(/deleted-account-site|Deleted account video/)
+
+  await signInWithItems('new@example.test', [])
+  act(() => harness.listener?.(null))
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+  expect(screen.queryByText('Your account was deleted.')).toBeNull()
+  expect(signOut).toHaveBeenCalledTimes(1)
 })
 
 test('Privacy switches views; an account switch returns to the library and drops the old settings', async () => {
@@ -150,6 +205,105 @@ test('row delete answered 404 says the item was already deleted and reloads the 
   act(() => harness.loaders[1]([]))
   await screen.findByText('No captured items yet.')
   expect(document.body.textContent).not.toContain('DETAIL-MARKER')
+})
+
+/** Signs in, opens the privacy page and confirms the account deletion; returns the pending DELETE. */
+async function startAccountDeletion(email: string) {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithItems(email, [])
+  fireEvent.click(await screen.findByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => {
+    requests[0].resolve(Response.json(settings([])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/^Type /), { target: { value: email } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete my account' }))
+  await waitFor(() => expect(requests).toHaveLength(3))
+  return requests[2]
+}
+
+test('a 202 for account A that arrives after account B signed in does not sign B out', async () => {
+  const pending = await startAccountDeletion('a@example.test')
+  await signInWithItems('b@example.test', [{ id: 'b', title: 'B video' }])
+  await act(async () => pending.resolve(new Response(null, { status: 202 })))
+  expect(signOut).not.toHaveBeenCalled()
+  expect(screen.getByText('B video')).toBeTruthy()
+  expect(screen.queryByText('Your account was deleted.')).toBeNull()
+})
+
+test('a 202 that arrives after the privacy page closed still signs that account out', async () => {
+  const pending = await startAccountDeletion('a@example.test')
+  // Bypasses the dialog's inert backdrop on purpose: the page must not lose the result if it closes.
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await act(async () => pending.resolve(new Response(null, { status: 202 })))
+  await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+  act(() => harness.listener?.(null))
+  expect((await screen.findByRole('status')).textContent).toBe('Your account was deleted.')
+})
+
+test('the page behind an open dialog is inert, and focus returns to the opener when it closes', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithItems('me@example.test', [{ id: 'x', title: 'A video' }])
+  const opener = await screen.findByRole('button', { name: 'Delete A video' })
+  opener.focus()
+  fireEvent.click(opener)
+  const dialog = screen.getByRole('dialog')
+  expect(dialog.getAttribute('aria-describedby') && document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toMatch(/can't be undone/)
+  expect(opener.closest('[inert]')).not.toBeNull()
+  expect(dialog.closest('[inert]')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(document.querySelector('[inert]')).toBeNull()
+  expect(document.activeElement).toBe(opener)
+})
+
+test('a deleted account\'s refresh (Firebase signs out, then rejects with user-token-expired) ends at "Your account was deleted."', async () => {
+  flags.ACCOUNT_DELETE_AVAILABLE = true
+  const requests = stubFetch()
+  // Like the Firebase SDK for a deleted user: the forced refresh signs out first, then rethrows.
+  const deletedUser: TestUser = {
+    uid: 'gone',
+    email: 'gone@example.test',
+    getIdToken: async (forceRefresh?: boolean) => {
+      if (!forceRefresh) return 'token-gone'
+      await Promise.resolve()
+      act(() => harness.listener?.(null))
+      throw Object.assign(new Error('Firebase: Error (auth/user-token-expired).'), { code: 'auth/user-token-expired' })
+    },
+  }
+  render(<App />)
+  await signInWithItems('gone@example.test', [{ id: 'a', title: 'Gone account video' }], deletedUser)
+  fireEvent.click(await screen.findByRole('button', { name: 'Privacy' }))
+  await waitFor(() => expect(requests).toHaveLength(2))
+  await act(async () => {
+    requests[0].resolve(Response.json(settings(['gone-account-site.test'])))
+    requests[1].resolve(Response.json({ active: null }))
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByLabelText(/^Type /), { target: { value: 'gone@example.test' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete my account' }))
+
+  await screen.findByRole('button', { name: 'Continue with Google' })
+  expect((await screen.findByText('Your account was deleted.')).getAttribute('role')).toBe('status')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(signOut).not.toHaveBeenCalled()
+  expect(requests).toHaveLength(2)
+  expect(document.body.textContent).not.toMatch(/gone-account-site|Gone account video/)
+})
+
+test('with no one signed in, a late deletion result still shows the notice without calling signOut', async () => {
+  const pending = await startAccountDeletion('a@example.test')
+  act(() => harness.listener?.(null))
+  await act(async () => pending.resolve(new Response(null, { status: 202 })))
+  expect((await screen.findByRole('status')).textContent).toBe('Your account was deleted.')
+  expect(signOut).not.toHaveBeenCalled()
 })
 
 // BAC-60: search. Search requests go through the `fetch` stub; list reloads stay on the mocked `loadItems`.
@@ -657,4 +811,196 @@ test('a delete in search view announces the row status and the search status in 
   await screen.findByText('1 result shown.')
   expect(screen.getAllByRole('status')).toHaveLength(1)
   expect(screen.getByRole('status').textContent).toBe('Item deleted. 1 result shown.')
+})
+
+// BAC-61: the Topics view through the whole App. Requests are answered by URL, at once, unless a test holds one.
+type Route = (url: string, method: string) => Response | Promise<Response>
+
+function routeFetch(route: Route) {
+  const fetchMock = vi.fn((url: string, init: RequestInit = {}) => Promise.resolve(route(url, init.method ?? 'GET')))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+const fetchCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([url, init]) => ({ url: url as string, method: (init as RequestInit | undefined)?.method ?? 'GET', cache: (init as RequestInit | undefined)?.cache }))
+
+/** A response the test releases later; safe to release before the request is made. */
+function deferred() {
+  let release: (response: Response) => void = () => undefined
+  const promise = new Promise<Response>((resolve) => { release = resolve })
+  return { promise, release: (response: Response) => act(async () => release(response)) }
+}
+
+const topicRow = (name: string | null, extra: object = {}) => ({ id: 't1', name, itemCount: 2, isStale: false, hasSummary: true, updatedAt: '2026-11-28T10:00:00Z', ...extra })
+const summaryBody = (text: string, extra: object = {}) => ({
+  overview: `Overview ${text}`,
+  sections: [{ heading: `Heading ${text}`, body: `Body ${text}` }],
+  sources: [{ contentItemId: 'i1', title: `Source ${text}`, sourceUrl: 'https://example.test/s' }],
+  generatedAt: '2026-11-28T10:00:00Z',
+  isStale: false,
+  ...extra,
+})
+
+test('R-1: the Topics button opens the view and asks for /v1/topics each time; Library returns; a shown search ends', async () => {
+  const fetchMock = routeFetch((url) => {
+    if (url.includes('q=')) return page([row('r1', 'Search result')])
+    return Response.json({ topics: [topicRow('Rust')] })
+  })
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
+  submitSearch('climate')
+  await screen.findByText('Search result')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Topics' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Open topic Rust' })).toBeTruthy()
+  expect(fetchCalls(fetchMock).filter((call) => call.url === '/v1/topics')).toHaveLength(1)
+  expect(screen.queryByText('Search result')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Captured items' })).toBeTruthy()
+  expect(screen.getByText('Listed video')).toBeTruthy()
+  expect(screen.queryByText('Search result')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  await screen.findByRole('button', { name: 'Open topic Rust' })
+  expect(fetchCalls(fetchMock).filter((call) => call.url === '/v1/topics')).toHaveLength(2)
+})
+
+test('R-4, R-15, R-16: an account switch on a topic page returns to the library and shows nothing from the first account', async () => {
+  routeFetch((url) => {
+    if (url === '/v1/topics') return Response.json({ topics: [topicRow('FIRST-TOPIC')] })
+    if (url.startsWith('/v1/items?topicId')) return page([row('i1', 'FIRST-ITEM')])
+    return Response.json(summaryBody('FIRST-SUMMARY'))
+  })
+  render(<App />)
+  await signedIn('first@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open topic FIRST-TOPIC' }))
+  await screen.findByText('FIRST-ITEM')
+  await screen.findByText('Overview FIRST-SUMMARY')
+
+  await signedIn('second@example.test', [])
+  expect(screen.getByRole('heading', { level: 1, name: 'Captured items' })).toBeTruthy()
+  expect(document.body.textContent).not.toContain('FIRST-')
+})
+
+test('R-15: topic names, item titles and summary text never reach the URL, history, storage, cookies or the console; requests are no-store', async () => {
+  const marker = 'TOPIC-MARKER-5512'
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((name) => vi.spyOn(console, name))
+  const pushState = vi.spyOn(window.history, 'pushState')
+  const replaceState = vi.spyOn(window.history, 'replaceState')
+  let postAnswer: () => Response = () => problemResponse(429, 'RATE_LIMITED')
+  const fetchMock = routeFetch((url, method) => {
+    if (url === '/v1/topics') return Response.json({ topics: [topicRow(`${marker} name`)] })
+    if (url.startsWith('/v1/items?topicId')) return page([row('i1', `${marker} item`)])
+    if (url.endsWith('/summary/expand')) return Response.json(summaryBody(`${marker} long`))
+    if (method === 'POST') return postAnswer()
+    return Response.json(summaryBody(`${marker} short`, { sources: [{ contentItemId: 'i1', title: `${marker} source`, sourceUrl: 'https://example.test/s' }] }))
+  })
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  const check = () => {
+    expect(window.location.href).not.toContain(marker)
+    expect(window.location.search).not.toContain(marker)
+    expect(window.location.hash).not.toContain(marker)
+    expect(JSON.stringify(window.history.state) ?? '').not.toContain(marker)
+    expect(pushState).not.toHaveBeenCalled()
+    expect(replaceState).not.toHaveBeenCalled()
+    expect(JSON.stringify({ ...localStorage })).not.toContain(marker)
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(marker)
+    expect(document.cookie).not.toContain(marker)
+    const logged = spies.flatMap((spy) => spy.mock.calls).map((args) => args.map(String).join(' ')).join('\n')
+    expect(logged).not.toContain(marker)
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  fireEvent.click(await screen.findByRole('button', { name: `Open topic ${marker} name` }))
+  await screen.findByText(`${marker} item`)
+  await screen.findByText(`Overview ${marker} short`)
+  check()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Expand' }))
+  await screen.findByText(`Body ${marker} long`)
+  check()
+  fireEvent.click(screen.getByRole('button', { name: 'Show short version' }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
+  await screen.findByText('Too many requests. Try again in a minute.')
+  check()
+
+  postAnswer = () => new Response(null, { status: 202 })
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
+  await screen.findByText(/^Generating the summary/)
+  check()
+
+  act(() => harness.listener?.(null))
+  expect(document.body.textContent).not.toContain(marker)
+  check()
+
+  const topicCalls = fetchCalls(fetchMock).filter((call) => call.url.startsWith('/v1/items?topicId') || call.url.includes('/summary'))
+  expect(topicCalls.length).toBeGreaterThanOrEqual(5)
+  for (const call of topicCalls) expect(call.cache).toBe('no-store')
+  expect(fetchCalls(fetchMock).filter((call) => call.url.endsWith('/summary/expand'))).toHaveLength(1)
+})
+
+test('R-17: heading levels, role=status while loading and generating, role=alert for errors', async () => {
+  const topics = deferred()
+  routeFetch((url, method) => {
+    if (url === '/v1/topics') return topics.promise
+    if (url.startsWith('/v1/items?topicId')) return page([row('i1', 'Topic item')])
+    if (method === 'POST') return new Response(null, { status: 202 })
+    return Response.json(summaryBody('A'))
+  })
+  render(<App />)
+  await signedIn('me@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(screen.getByRole('status').textContent).toBe('Loading your topics…')
+  await topics.release(Response.json({ topics: [topicRow('Rust')] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
+  await screen.findByText('Overview A')
+
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(screen.getByRole('heading', { level: 2, name: 'Rust' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 3, name: 'Heading A' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 3, name: 'Items in this topic' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 4, name: 'Topic item' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }))
+  expect((await screen.findByText(/^Generating the summary/)).getAttribute('role')).toBe('status')
+
+  act(() => harness.listener?.(null))
+  routeFetch(() => problemResponse(503, 'UNAVAILABLE'))
+  await signedIn('other@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Topics aren\'t available right now.')
+})
+
+test('R-17: row buttons read "Open topic <name>"; the lists and the summary region carry aria-busy while loading, not after', async () => {
+  const topics = deferred()
+  const items = deferred()
+  const summary = deferred()
+  routeFetch((url) => {
+    if (url === '/v1/topics') return topics.promise
+    if (url.startsWith('/v1/items?topicId')) return items.promise
+    return summary.promise
+  })
+  render(<App />)
+  await signedIn('me@example.test', [])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(document.querySelector('ul.topics')?.getAttribute('aria-busy')).toBe('true')
+  await topics.release(Response.json({ topics: [topicRow('Rust'), topicRow(null, { id: 't2' })] }))
+  expect(document.querySelector('ul.topics')?.hasAttribute('aria-busy')).toBe(false)
+  expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')).filter(Boolean)).toEqual(['Open topic Rust', 'Open topic Updating…'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
+  const itemsList = () => document.querySelector('.topic-page ul.items')
+  const summaryRegion = () => screen.getByRole('region', { name: 'Summary' })
+  await waitFor(() => expect(itemsList()?.getAttribute('aria-busy')).toBe('true'))
+  expect(summaryRegion().getAttribute('aria-busy')).toBe('true')
+  await items.release(page([row('i1', 'Topic item')]))
+  await summary.release(Response.json(summaryBody('A')))
+  expect(itemsList()?.hasAttribute('aria-busy')).toBe(false)
+  expect(summaryRegion().hasAttribute('aria-busy')).toBe(false)
 })

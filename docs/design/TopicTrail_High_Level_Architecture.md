@@ -355,8 +355,12 @@ For semantic search:
 5. The best chunk determines the item's score.
 6. The matching encrypted chunk is decrypted only to produce a bounded snippet.
 
-Keyword and hybrid search are reserved by the API design, but keyword ranking is not implemented
-yet.
+Keyword search (`mode=KEYWORD`, BAC-55) ranks by BM25 over the decrypted title and description,
+computed per request in memory: no search index is stored, so nothing about the words is kept at
+rest. It reads every candidate item, so it has a candidate cap: above it, keyword and hybrid
+search answer a fixed `422` that suggests a date range or semantic search. Hybrid search (the
+default mode) embeds the query first, then fuses the keyword and semantic rankings by Reciprocal
+Rank Fusion.
 
 ## 5. Dashboard
 

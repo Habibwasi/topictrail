@@ -19,7 +19,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 | Class diagram v3 | `SearchService.search(userId, text, dateRange): ContentItem[]`; `WebApp` calls it. No separate "get one item" method. |
 | Schema (migration `001`, `002`) | `content_items`: `source_url`, `title`, `description` are encrypted `bytea`; `platform`, `platform_item_id`, `content_type`, `engagement_score` (`real`), `captured_at` (earliest capture), `last_captured_at` (latest) are plain. Only unique indexes on `(user_id, id)`, `(user_id, client_item_id)`, `(user_id, url_hash)`; nothing on `captured_at`. |
 | BAC-29 spec / `app/crypto/cipher.py` | Associated data binds each ciphertext to `(user, table, row id, field)`; a wrong row or user fails with `DecryptionError`. One `UserCipher` per request, dropped afterwards (R-13). |
-| BAC-33 spec / `app/repo/items.py` | R-17: a later capture of the same URL keeps the earliest `captured_at` and the higher score, so `captured_at` can move *earlier* when an offline capture arrives late. R-23 (user ID only from the token), R-24/R-25 (problem details, no captured content). `routes.py` `rfc3339()` and the `real` rounding in `settings_json`. |
+| BAC-33 spec / `app/repo/items.py` | R-17: a later capture of the same URL keeps the earliest `captured_at` and the higher score, so `captured_at` can move *earlier* when an offline capture arrives late. R-23 (user ID only from the token), R-24/R-25 (problem details, no captured content). `routes.py` `rfc3339()` and the `real` rounding in `settings_json` (since BAC-44 both in `app/api/json_shapes.py`: `rfc3339()` and `real()`). |
 | BAC-43 spec, Decision 1 (open PR #49) | As first agreed, delete by date range removed items with **any** capture in `[from, to)`. Changed on 2026-11-17 by this spec's Decision 1: first capture only, as in the contract. |
 | BAC-54 | `Cache-Control: private, no-store` on every `/v1` response (`app/no_store.py`), and the Hosting rewrite of `/v1/**` to Cloud Run. |
 | `dashboard/src/items.ts` | Calls `GET /v1/items?limit=50` and needs `id`, `title`, `platform`, `sourceUrl`, `capturedAt` on each item. No paging yet. |
@@ -69,7 +69,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 - **R-5** `contentType` (`VIDEO` or `ARTICLE`) keeps only items of that type; any other value is `422`.
 - **R-6** Paging is stable: if nothing is uploaded or deleted between requests, following `nextCursor` with the same filters returns every matching item exactly once, in the R-1 order. Items uploaded meanwhile appear on the first page of a new listing, not in the middle of an old one.
 - **R-7** List items carry `id`, `platform`, `platformItemId`, `sourceUrl`, `title`, `contentType`, `engagementScore`, `capturedAt`, `lastCapturedAt`. They leave out `description` (contract), `score` and `matchedChunk` (no `q`), and `topicIds` (Decision 5).
-- **R-8** `q` and `topicId` are rejected with `422 VALIDATION_FAILED` and a fixed message ("Search is not available yet" / "Topics are not available yet") until BAC-55 and BAC-57 (Decision 3). The message never repeats the value. `mode` is validated as the contract's enum and otherwise has no effect without `q`. (For `q`, replaced by BAC-56 R-2: `q` with `mode=SEMANTIC` searches; `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55.)
+- **R-8** `q` and `topicId` are rejected with `422 VALIDATION_FAILED` and a fixed message ("Search is not available yet" / "Topics are not available yet") until BAC-55 and BAC-57 (Decision 3). The message never repeats the value. `mode` is validated as the contract's enum and otherwise has no effect without `q`. (For `q`, replaced by BAC-56 R-2: `q` with `mode=SEMANTIC` searches; `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55. Since BAC-55 R-11 all three modes search.)
 
 ### One item (`GET /v1/items/{itemId}`)
 
@@ -79,7 +79,7 @@ Must never happen: one user seeing another user's item, or learning that it exis
 ### Decryption and output
 
 - **R-11** `sourceUrl`, `title` and `description` are decrypted with the caller's `UserCipher`, opened at most once per request and only if there is at least one row to decrypt. It isn't kept after the request (BAC-29 R-13).
-- **R-12** Times are RFC 3339 in UTC with a `Z` (`rfc3339()` in `routes.py`). `engagementScore` is rounded to 6 decimals to drop `real` noise, as for settings.
+- **R-12** Times are RFC 3339 in UTC with a `Z` (`json_shapes.rfc3339()`, moved from `routes.py` by BAC-44). `engagementScore` is written as the shortest decimal that is the same `real` value (`json_shapes.real()`), as for settings and the export. *Changed 2026-11-28 by BAC-44 R-7; it was rounded to 6 decimals.*
 - **R-13** Every response is `Cache-Control: private, no-store` (BAC-54, already on all `/v1` routes; a test here confirms it for both endpoints).
 - **R-14** If any row on the page fails to decrypt, the request fails with `500 INTERNAL` (Decision 4). The log line names the error type, the route and the item ID, never ciphertext or plaintext.
 

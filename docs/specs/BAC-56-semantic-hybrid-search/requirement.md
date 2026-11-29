@@ -55,7 +55,7 @@ Must never happen:
 | Not here | Where it belongs |
 |---|---|
 | Keyword ranking (`mode=KEYWORD`), its tokenising and scoring | BAC-55 (Habib). It plugs into the ranker interface from R-12 |
-| Switching `HYBRID` on | Whichever of BAC-55 and BAC-56 merges second: one line in the mode table plus the tests in `validation.md` §2 marked "after BAC-55" |
+| Switching `HYBRID` on | Whichever of BAC-55 and BAC-56 merges second: one line in the mode table plus the tests in `validation.md` §2 marked "after BAC-55". Done in BAC-55 (R-10, R-11) |
 | `topicId` filter | BAC-57 (stays `422` as in BAC-41 R-8) |
 | Search box and mode switch in the dashboard | Dashboard issue (BAC-27 follow-up); this issue only checks the API |
 | Caching decrypted vectors across requests | Later, only if R-22's latency says it's needed (Decision 4) |
@@ -67,7 +67,7 @@ Must never happen:
 ### Request
 
 - **R-1** With `q` and `mode=SEMANTIC`, `GET /v1/items` answers `200` with an `ItemPage` of the caller's items ranked by semantic similarity. `q` is trimmed; a `q` that is empty after trimming is `422 VALIDATION_FAILED`. `q` longer than 500 characters is `422` (contract).
-- **R-2** Until BAC-55 merges, `q` with `mode=KEYWORD`, `mode=HYBRID` or no `mode` is `422 VALIDATION_FAILED` with the fixed message "Keyword and hybrid search are not available yet; use mode=SEMANTIC" (Decisions 1, 2). The message never repeats `q`. This replaces BAC-41 R-8 for `q`; `topicId` stays as BAC-41 R-8 says.
+- **R-2** Until BAC-55 merges, `q` with `mode=KEYWORD`, `mode=HYBRID` or no `mode` is `422 VALIDATION_FAILED` with the fixed message "Keyword and hybrid search are not available yet; use mode=SEMANTIC" (Decisions 1, 2). The message never repeats `q`. This replaces BAC-41 R-8 for `q`; `topicId` stays as BAC-41 R-8 says. *(Withdrawn by BAC-55 R-11, 2026-11-28: all three modes and a missing `mode` answer `200`.)*
 - **R-3** `from`, `to` and `contentType` filter the candidate items **before** ranking, with BAC-41's rules (R-4, R-5 there), so filtered-out items never take a candidate slot.
 
 ### Ranking

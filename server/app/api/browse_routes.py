@@ -20,7 +20,7 @@ from ..problems import validation_error
 from ..repo.users import UserRow
 from ..services import search_service
 from ..services.search_service import BrowsedItem, EmbedderLoader, SearchHit
-from .routes import rfc3339
+from .json_shapes import content_item_json
 from .schemas import ContentType
 
 router = APIRouter(prefix="/v1")
@@ -59,23 +59,9 @@ def _utc_in_bounds(value: datetime | None, name: str) -> datetime | None:
 
 
 def item_json(item: BrowsedItem, *, with_description: bool) -> dict[str, Any]:
-    """`ContentItem` (R-7, R-9, R-12). `topicIds` is left out until BAC-57 (Decision 5)."""
-    row = item.row
-    body: dict[str, Any] = {
-        "id": str(row.id),
-        "platform": row.platform,
-        "platformItemId": row.platform_item_id,
-        "sourceUrl": item.source_url,
-        "title": item.title,
-        "contentType": row.content_type,
-        # `real` column: round off float4 noise (0.1 is read back as 0.10000000149).
-        "engagementScore": round(row.engagement_score, 6),
-        "capturedAt": rfc3339(row.captured_at),
-        "lastCapturedAt": rfc3339(row.last_captured_at),
-    }
-    if with_description:
-        body["description"] = item.description
-    return body
+    """`ContentItem` (R-7, R-9, R-12), built by the same function as the export's items.
+    `topicIds` is left out until BAC-57 (Decision 5)."""
+    return content_item_json(item, with_description=with_description)
 
 
 def hit_json(hit: SearchHit) -> dict[str, Any]:
@@ -99,7 +85,7 @@ def search_items(
     load_embedder: Embedders,
     q: Annotated[str | None, Query(min_length=1, max_length=500)] = None,
     # The contract's default. Without `q` it is validated and has no effect (BAC-41 R-8);
-    # with `q`, only SEMANTIC is available until BAC-55 (BAC-56 R-2, Decisions 1 and 2).
+    # with `q`, all three modes rank (BAC-55 R-11; BAC-56 R-2 withdrawn).
     mode: Mode = "HYBRID",
     from_: Annotated[AwareDatetime | None, Query(alias="from")] = None,
     to: AwareDatetime | None = None,
