@@ -19,6 +19,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-29 — BAC-58 spec: the endpoint token (BAC-87, BAC-63 S-17)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-17: BAC-58 needed a requirement that the Hugging Face token can only call our endpoint. The other two parts of S-17 (no content in logs, per-user `429`) were already R-19 and R-9.
+
+**What changed:** `docs/specs/BAC-58-summaries/`: new R-17a, a manual check in `validation.md`, and a `CHANGELOG.md` entry.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58: summaries spec
 
 **Who:** Habib.

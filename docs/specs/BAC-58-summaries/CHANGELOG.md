@@ -18,6 +18,16 @@ Newest entries at the top.
 
 **Backup:** Git history.
 
+## 2026-11-29 — BAC-63 S-17: the endpoint token (BAC-87)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-17 asked BAC-58 for three security requirements. Two were already here: no content or token in logs and errors (R-19, tested in `validation.md` §2) and per-user limits on `POST` and `expand` with `429` (R-9). The third, a token valid for the endpoint only, was missing.
+
+**What changed:** New R-17a (fine-grained token with only the Inference Endpoints call permission, kept in Secret Manager, readable by `topictrail-api` only, revoked after the measured run) and a manual check for it in `validation.md` §3.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — Spec first written
 
 **Who:** Habib.
