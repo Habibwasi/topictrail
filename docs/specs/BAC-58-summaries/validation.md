@@ -39,6 +39,11 @@ How each requirement in `requirement.md` is proven. The BAC-17 tests listed in B
 | Danish-majority topic → system message names Danish; English-majority and tied → English | R-5.3 |
 | Stale topic → no model call, marker still set | R-5.2, Decision 7 |
 | A member is deleted while the fake model "runs" (hook in the fake) → nothing stored, marker still set | R-5.5 |
+| The job reads the topic, members and chunks under `topics.lock_user`: while another connection holds the lock, the job waits (`pg_locks` shows it) and reads or sends nothing; so a delete or regroup can't commit between reading the topic's name and its members | R-5.2, BAC-57 R-21b |
+| Account marked for deletion with a marker set → `DONE`, no call, no content read, marker cleared | R-5.1 |
+| Account marked during the first call (an invalid output that would be retried) → no second call, nothing stored | R-5.1 |
+| A member deleted through the API during a failing job of a summarized topic whose marker was set → summary gone, marker still set (new value) | R-5.8, R-11 |
+| A failing job (two invalid outputs) while a delete sets the marker again during the run → the new marker survives | R-5.8 |
 | Topic deleted before the job → `DONE`, no call | R-5.2 |
 | Two invalid outputs → `FAILED`, marker cleared, the earlier summary unchanged | R-5.6, BAC-17 R-12 |
 | `503` from the fake → `RETRY`, nothing stored, marker set; then success on retry | R-5.6 |
@@ -51,7 +56,7 @@ How each requirement in `requirement.md` is proven. The BAC-17 tests listed in B
 
 | Test | Requirement |
 |---|---|
-| Two `POST`s → two `202`s, one job queued; after `REQUEST_TIMEOUT` a third `POST` queues again | R-7 |
+| Two `POST`s → two `202`s, one job queued; after `SUMMARY_REQUEST_TIMEOUT` a third `POST` queues again | R-7 |
 | `POST` for an unknown topic, or another user's topic ID → `404`, nothing queued | R-7 |
 | Queue raises → `202`, marker set, the sweep queues it later | R-7, R-12 |
 | Unlisted user, and switch off: all three routes → `403 SUMMARIES_DISABLED`; a DB spy records no query on `summaries`, `topics` or `content_items` | R-8, Decision 5 |
@@ -67,10 +72,12 @@ How each requirement in `requirement.md` is proven. The BAC-17 tests listed in B
 |---|---|
 | Delete a cited item: in the same transaction the summary is gone, `GET` → `404`, `hasSummary` false, marker set | R-11, BAC-17 R-14a |
 | Delete a member item the summary doesn't cite: same | R-11 |
+| Delete a member of a topic that has no summary, then regroup → no marker on any topic, nothing queued | R-11 |
+| Account marked for deletion: neither the regroup nor the sweep queues a summary | R-5.1, R-11, R-12 |
 | Delete with `all: true`: no summaries left | R-11 |
 | No rebuild is queued by the delete; after the regroup commits, one `summarize_topic` per marked topic is queued, and none for an unlisted user | R-11, Decision 2 |
 | Regroup removes a member from a kept topic → summary deleted, marker set; regroup only adds a member → summary kept, `isStale` true, no marker; topic not kept → summary gone by cascade | R-11, Decision 3 |
-| Sweep queues a non-stale topic with a marker older than `REQUEST_TIMEOUT` for an allowed user and resets the marker; skips a stale topic and an unlisted user | R-12 |
+| Sweep queues a non-stale topic with a marker older than `SUMMARY_REQUEST_TIMEOUT` for an allowed user and resets the marker; skips a stale topic, an unlisted user and an account marked for deletion | R-12 |
 | Export contains each summary as `GET` returns it plus `detail` per section, ordered by topic; `formatVersion` 1 | R-15 |
 
 ### Mock endpoint (`test_mock_llm.py`)
