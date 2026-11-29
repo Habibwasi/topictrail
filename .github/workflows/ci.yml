@@ -82,6 +82,8 @@ jobs:
       # BAC-54 R-3a: tests run on the locked versions the image installs.
       - run: pip install --require-hashes -r requirements.lock
       - run: pip install -e ".[dev]"
+      # BAC-57 R-9a: bertopic without its dependencies, so PyTorch is never installed.
+      - run: pip install --require-hashes --no-deps -r requirements-nodeps.txt
       - name: requirements.lock matches pyproject.toml (BAC-54 R-3a)
         run: |
           pip install uv==0.5.27
@@ -91,6 +93,7 @@ jobs:
         run: |
           pip install pip-audit==2.10.1
           pip-audit -r requirements.lock --require-hashes --disable-pip
+          pip-audit -r requirements-nodeps.txt --require-hashes --disable-pip --no-deps
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest

@@ -11,7 +11,7 @@ from uuid import UUID
 from .. import config, db
 from ..embedding.version import MODEL_VERSION
 from ..problems import ApiError
-from . import embed_item, sweep
+from . import embed_item, regroup_topics, sweep
 from .cloud_tasks import CloudTasksJobQueue, CloudTasksSettings
 from .queue import JobQueue, LocalJobQueue, NoJobQueue
 
@@ -46,8 +46,30 @@ def _pool():
     return pool
 
 
+def _regroup_after_embed(user_id: UUID) -> None:
+    """BAC-57 R-12: the embed job stored chunks, so the user's topics may change."""
+    _queue.enqueue_regroup(user_id)
+
+
 def run_embed(user_id: UUID, item_id: UUID) -> embed_item.Outcome:
-    return embed_item.run(_pool().connection, config.get_kek(), _embedder, user_id, item_id)
+    return embed_item.run(
+        _pool().connection,
+        config.get_kek(),
+        _embedder,
+        user_id,
+        item_id,
+        on_stored=_regroup_after_embed,
+    )
+
+
+def run_regroup(user_id: UUID) -> embed_item.Outcome:
+    return regroup_topics.run(
+        _pool().connection,
+        config.get_kek(),
+        user_id,
+        model_version=MODEL_VERSION,
+        algorithm=config.topic_algorithm(),
+    )
 
 
 def run_sweep() -> int:
@@ -58,12 +80,12 @@ def start() -> None:
     global _queue, _tasks_settings
     if config.job_queue_kind() == "cloudtasks":
         _tasks_settings = CloudTasksSettings.from_env()
-        _queue = CloudTasksJobQueue(_tasks_settings)
+        _queue = CloudTasksJobQueue(_tasks_settings, regroup_delay=config.regroup_delay())
         return
     if db.open_pool() is None:
         log.warning("job=runtime outcome=no_runner reason=no_database")
         return
-    local = LocalJobQueue(run_embed)
+    local = LocalJobQueue(run_embed, run_regroup=run_regroup, regroup_delay=config.regroup_delay())
     local.start()
     _queue = local
     local.call(run_sweep)

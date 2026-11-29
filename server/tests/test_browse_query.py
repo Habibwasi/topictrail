@@ -53,7 +53,14 @@ def test_defaults(client) -> None:
     assert response.status_code == 200
     assert response.json() == {"items": [], "nextCursor": None}
     assert client.calls == [
-        {"cursor": None, "start": None, "end": None, "content_type": None, "limit": 25}
+        {
+            "cursor": None,
+            "start": None,
+            "end": None,
+            "content_type": None,
+            "limit": 25,
+            "topic_id": None,
+        }
     ]
 
 
@@ -123,6 +130,7 @@ def test_range_edges_are_accepted(client) -> None:
             "end": datetime(9999, 1, 1, tzinfo=UTC),
             "content_type": None,
             "limit": 25,
+            "topic_id": None,
         }
     ]
 
@@ -148,16 +156,26 @@ def test_search_without_mode_searches_hybrid(client, monkeypatch) -> None:
     assert client.calls == []
 
 
-def test_topic_filter_is_refused(client) -> None:
-    body = problem(client.get(f"/v1/items?topicId={uuid.uuid4()}"), 422, "query.topicId")
-    assert body["errors"][0]["message"] == "Topics are not available yet"
+def test_topic_filter_is_passed_on(client) -> None:
+    """BAC-57 R-23 (replaces BAC-41 R-8's `422` for `topicId`)."""
+    topic = uuid.uuid4()
+    assert client.get(f"/v1/items?topicId={topic}").status_code == 200
+    assert client.calls[-1]["topic_id"] == topic
+    problem(client.get("/v1/items?topicId=not-a-uuid"), 422, "query.topicId")
 
 
 def test_mode_is_validated_and_otherwise_ignored(client) -> None:
     problem(client.get("/v1/items?mode=FUZZY"), 422, "query.mode")
     assert client.get("/v1/items?mode=KEYWORD").status_code == 200
     assert client.calls == [
-        {"cursor": None, "start": None, "end": None, "content_type": None, "limit": 25}
+        {
+            "cursor": None,
+            "start": None,
+            "end": None,
+            "content_type": None,
+            "limit": 25,
+            "topic_id": None,
+        }
     ]
 
 

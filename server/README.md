@@ -68,6 +68,26 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?q=rust%20
 |---|---|
 | `TOPICTRAIL_SEARCH_CANDIDATES` | `K`: chunks the Hamming step keeps for the cosine step (default 400) |
 
+## Topics (BAC-57)
+
+`GET /v1/topics` lists the caller's topics, largest first: `{ id, name, itemCount, isStale, hasSummary, updatedAt }`. `GET /v1/items?topicId=…` lists one topic's items (also with `q`), and every item carries `topicIds`. Spec: `docs/specs/BAC-57-topic-grouping/`.
+
+- **Grouping** (`app/topics/`, pure): an item's vector is the mean of its current chunk embeddings. BERTopic (UMAP to 5 dimensions, HDBSCAN) groups them in production; k-means with `k` by silhouette is the baseline. BERTopic gets our vectors and placeholder documents, never captured text, and no embedding model, so PyTorch is not installed. Names are the top three c-TF-IDF keywords of the members' titles and descriptions (`rust · borrow · ownership`), computed here for both algorithms; no language model.
+- **The job** (`app/jobs/regroup_topics.py`) runs per user. It is queued 60 s after an embedding job stored chunks or a delete removed items, one run per burst. It skips work when its input fingerprint is unchanged, clusters outside any transaction, and writes under a per-user advisory lock after checking again. Topic IDs survive a rebuild when the members overlap (Jaccard ≥ 0.5). Under 10 items there are no topics; items that fit no topic, and items beyond the newest 5 000, have `topicIds: []`. One regroup runs at a time per process; a second answers retry.
+- **Deletes:** the topics that lost a member are marked stale and lose their name in the delete transaction (`name: null` until the rebuild), so a deleted item's words never outlive it. "Clear all data" deletes every topic.
+- **Dependencies:** `pip install --no-deps -r requirements-nodeps.txt` after `pip install -e ".[dev]"` installs `bertopic` without PyTorch. The Docker image compiles numba's code once at build time (`python -m app.topics.warm`), because the first import of UMAP takes about 34 s on one CPU.
+- **Privacy:** names are encrypted like other content; logs carry only counts, outcomes and durations.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/topics"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?topicId=<id>"
+```
+
+| Variable | Meaning |
+|---|---|
+| `TOPICTRAIL_TOPIC_ALGORITHM` | `bertopic` (default) or `kmeans` |
+| `TOPICTRAIL_REGROUP_DELAY` | Seconds a regroup waits after its first trigger (default 60) |
+
 ## Chunks and embeddings (BAC-45)
 
 After an upload commits, each newly inserted item gets one `embed_item` job. The job splits the title and description into chunks of at most 256 model tokens with a 32-token overlap, embeds them on the CPU with `intfloat/multilingual-e5-small`, and stores the text, the embedding and a 1-bit copy, all encrypted, in `content_chunks`. Spec: `docs/specs/BAC-45-chunking-and-embeddings/`.
@@ -77,8 +97,8 @@ After an upload commits, each newly inserted item gets one `embed_item` job. The
 - **The queue** (`TOPICTRAIL_JOB_QUEUE`):
   - `local` (the default, used by Compose) runs jobs on one background thread and runs the sweep once at start-up.
 - **Logs:** the image starts uvicorn with `logging.json`, which prints the app's `topictrail.*` loggers at INFO (for example `INFO topictrail.jobs job=sweep outcome=done found=1 queued=1`). Job logs hold only job names, outcomes, counts and durations, never content or IDs (R-17).
-  - `cloudtasks` creates Cloud Tasks HTTP tasks, and mounts `POST /internal/jobs/embed-item` and `POST /internal/jobs/sweep-embeddings`. Both accept only a Google OIDC token for the tasks service account.
-- **The sweep** (`app/jobs/sweep.py`) queues items that have no chunks of the current model version. That covers lost jobs, items stored before BAC-45, and model changes.
+  - `cloudtasks` creates Cloud Tasks HTTP tasks, and mounts `POST /internal/jobs/embed-item`, `POST /internal/jobs/regroup-topics` (BAC-57) and `POST /internal/jobs/sweep-embeddings`. All accept only a Google OIDC token for the tasks service account.
+- **The sweep** (`app/jobs/sweep.py`) queues items that have no chunks of the current model version. That covers lost jobs, items stored before BAC-45, and model changes. It also queues a regroup for users whose topics were never built or stayed stale for over 10 minutes (BAC-57).
 - **Pure rules** (`app/embedding/chunker.py`, `vectors.py`, `fingerprint.py`, `version.py`) import no database, network or model library; a test checks this. CI tests use `FakeEmbedder`.
 
 | Variable | Meaning |
@@ -193,6 +213,7 @@ Needs Python 3.12 or newer.
 python -m venv .venv
 .venv/Scripts/activate              # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -e ".[dev]"             # once, and after pulling dependency changes
+pip install --no-deps -r requirements-nodeps.txt   # bertopic without PyTorch (BAC-57)
 
 uvicorn app.main:app --reload       # API at http://localhost:8000 (docs at /docs)
 ruff check .                        # lint
@@ -210,7 +231,7 @@ The image installs the runtime dependencies from `requirements.lock`: exact vers
 uv pip compile pyproject.toml --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-header -o requirements.lock
 ```
 
-The command keeps the versions already in the lock where they still fit. To take newer versions, add `--upgrade` (or `--upgrade-package <name>`). CI fails if the lock doesn't match `pyproject.toml`, and runs `pip-audit` on it.
+The command keeps the versions already in the lock where they still fit. To take newer versions, add `--upgrade` (or `--upgrade-package <name>`). CI fails if the lock doesn't match `pyproject.toml`, and runs `pip-audit` on it. `requirements-nodeps.txt` (`bertopic`) is pinned by hand: when its version changes, copy the new file hashes from the PyPI page.
 
 ## Local database development
 

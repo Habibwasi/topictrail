@@ -286,13 +286,15 @@ def filter_clauses(
     start: datetime | None,
     end: datetime | None,
     content_type: str | None,
+    topic_id: UUID | None = None,
     alias: str = "",
 ) -> tuple[list[str], dict[str, Any]]:
     """BAC-41's filters as WHERE fragments and parameters, shared by listing, semantic and
     keyword search so they can't drift (BAC-41 R-4, R-5; BAC-56 R-3; BAC-55 R-2).
 
-    `start`/`end` match the first capture (`captured_at`) in `[start, end)`. `alias` is the
-    table alias (`"i."`) when `content_items` is joined.
+    `start`/`end` match the first capture (`captured_at`) in `[start, end)`. `topic_id`
+    keeps the members of that topic of the caller only (BAC-57 R-23). `alias` is the table
+    alias (`"i."`) when `content_items` is joined.
     """
     where = [f"{alias}user_id = %(user)s"]
     params: dict[str, Any] = {"user": user_id}
@@ -305,6 +307,14 @@ def filter_clauses(
     if content_type is not None:
         where.append(f"{alias}content_type = %(type)s::content_type")
         params["type"] = content_type
+    if topic_id is not None:
+        table = alias or "content_items."
+        where.append(
+            "EXISTS (SELECT 1 FROM topic_memberships m "
+            f"WHERE m.user_id = {table}user_id AND m.content_item_id = {table}id "
+            "AND m.topic_id = %(topic)s)"
+        )
+        params["topic"] = topic_id
     return where, params
 
 
@@ -317,13 +327,17 @@ def list_page(
     end: datetime | None,
     content_type: str | None,
     limit: int,
+    topic_id: UUID | None = None,
 ) -> list[ItemRow]:
     """The caller's items, newest first by first capture, then by ID (BAC-41 R-1).
 
     `after` is the last item of the previous page. `start`/`end` match `captured_at` only
     (R-4, Decision 1), the same rule as `delete_by_range`. Without a description (R-7).
+    `topic_id` keeps the members of that topic of the caller only (BAC-57 R-23).
     """
-    where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+    where, params = filter_clauses(
+        user_id, start=start, end=end, content_type=content_type, topic_id=topic_id
+    )
     params["limit"] = limit
     if after is not None:
         where.append("(captured_at, id) < (%(after_at)s, %(after_id)s)")
@@ -368,10 +382,13 @@ def count_for_search(
     start: datetime | None,
     end: datetime | None,
     content_type: str | None,
+    topic_id: UUID | None = None,
 ) -> int:
     """How many of the caller's items pass the filters. Keyword search checks its cap with
     this before it reads any text (BAC-55 R-20.1)."""
-    where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+    where, params = filter_clauses(
+        user_id, start=start, end=end, content_type=content_type, topic_id=topic_id
+    )
     row = conn.execute(
         f"SELECT count(*) FROM content_items WHERE {' AND '.join(where)}",  # noqa: S608
         params,
@@ -386,6 +403,7 @@ def texts_for_search(
     start: datetime | None,
     end: datetime | None,
     content_type: str | None,
+    topic_id: UUID | None = None,
     batch: int = KEYWORD_BATCH,
 ) -> Iterator[list[tuple[UUID, bytes, bytes | None]]]:
     """The encrypted title and description of the caller's filtered items, in batches of
@@ -393,7 +411,9 @@ def texts_for_search(
     (BAC-55 R-7, R-20.3). Every item once, embedded or not (R-2)."""
     after: UUID | None = None
     while True:
-        where, params = filter_clauses(user_id, start=start, end=end, content_type=content_type)
+        where, params = filter_clauses(
+            user_id, start=start, end=end, content_type=content_type, topic_id=topic_id
+        )
         params["limit"] = batch
         if after is not None:
             where.append("id > %(after)s")

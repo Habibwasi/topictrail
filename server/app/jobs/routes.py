@@ -57,6 +57,19 @@ def embed_item(_: Caller, task: EmbedItemTask) -> Response:
     return Response(status_code=204 if outcome is Outcome.DONE else 503)
 
 
+class RegroupTopicsTask(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    user_id: UUID = Field(alias="userId")
+
+
+@router.post("/regroup-topics")
+def regroup_topics(_: Caller, task: RegroupTopicsTask) -> Response:
+    """BAC-57 R-13. RETRY (also when another regroup runs in this instance, R-20a) → 503."""
+    outcome = runtime.run_regroup(task.user_id)
+    return Response(status_code=204 if outcome is Outcome.DONE else 503)
+
+
 @router.post("/sweep-embeddings")
 def sweep_embeddings(_: Caller) -> dict[str, int]:
     return {"queued": runtime.run_sweep()}
