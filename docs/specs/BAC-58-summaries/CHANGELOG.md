@@ -2,6 +2,22 @@
 
 Newest entries at the top.
 
+## 2026-11-29 — Code, plan steps 1 to 8 and 10
+
+**Who:** Habib.
+
+**Why:** The spec (PR #108) is written; Habib asked to start the code while Samuel reviews it.
+
+**What changed:**
+- `server/`: migration `008_summaries`; `app/summary/` (prompt, segmentation, validator, mapping, language rule, mock output, endpoint client and `FakeModel`); the `summarize_topic` job, its queue methods, internal route and sweep part; summaries deleted or marked stale by deletes and regroups, with rebuilds queued after the regroup; the three routes with the allow-list (`403 SUMMARIES_DISABLED`) and in-process rate limits; `hasSummary`; summaries in the export; `scripts/mock_llm.py` and the `mock-llm` compose service. README section "Summaries (BAC-58)".
+- `openapi.yaml`: the §6 answers (`sections[].sourceIds`, `omittedItemCount`, `403 SUMMARIES_DISABLED`, the *Deleting* text, `hasSummary`, `isStale`, FR-O/FR-P/FR-Q named). The FR/NFR spreadsheet has only letter IDs, so §6.3 stands.
+- Schema diagram: `summaries` same-owner FK and `sections` contents, `summary_sources.position`, `topics.summaryRequestedAt`, the delete note. Class diagram: `Summary.omittedItemCount`.
+- `requirement.md` R-5.2: a job whose request was already answered makes no call, so a regroup that queues a pending request again can't build twice. R-5.6: a failed job reports `DONE` to the queue. `validation.md`: a row for R-5.2, and §6 (status).
+
+**Not done:** step 9 (offline set, eval script, measured run) and the §3 manual checks.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — Spec first written
 
 **Who:** Habib.

@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-58: summaries code (job, endpoints, contract)
+
+**Who:** Habib.
+
+**Why:** BAC-58's spec (PR #108) is written; the code follows it, stacked on the spec branch so both can be reviewed together.
+
+**What changed:**
+- `server/`: migration `008_summaries`, `app/summary/`, the `summarize_topic` job, the summary routes (`GET`, `POST`, `POST …/expand`) behind the allow-list and rate limits, `hasSummary`, summaries in the export, deletes and regroups that delete or mark summaries, a mock endpoint (`scripts/mock_llm.py`, compose service `mock-llm`). README section "Summaries (BAC-58)".
+- `docs/design/api/openapi.yaml`: `sections[].sourceIds`, `omittedItemCount`, `403 SUMMARIES_DISABLED` on the three operations, the *Deleting* text (summaries are deleted, not marked stale), `hasSummary` and `isStale` described, FR-O/FR-P/FR-Q named next to FR-7/FR-8/FR-9.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: `summaries` FK to topics is same-owner, `sections` contents, `summary_sources.position`, storage-only `topics.summaryRequestedAt`, the delete note. `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `Summary.omittedItemCount`.
+- `docs/specs/BAC-58-summaries/`: R-5.2 and R-5.6 refined, a validation row and a status section; the feature changelog has the details.
+- `OVERVIEW.md`: BAC-58 follow-ups in the to-dos.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58: summaries spec
 
 **Who:** Habib.
