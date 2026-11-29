@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-58 code: review fixes (PR #109)
+
+**Who:** Samuel.
+
+**Why:** The PR #109 review requested changes, and Habib had not replied 12 hours later, so Samuel made them (as agreed for stalled reviews), following the spec fixes in PR #108.
+
+**What changed:**
+- `server/app/jobs/summarize_topic.py`: the topic, members and chunks are read in one transaction under `topics.lock_user` (R-5.2), so a summary can't be built from a name that a delete cleared. An account marked for deletion (no usable UID) is refused before any read, again under the topic lock, before each model call and in the store step. Clearing the marker is a compare-and-clear with the value the job read (R-5.8).
+- `repo/summaries.py`: `delete_for_topics` sets the marker only on topics whose summary it deleted, with a new value (R-11, R-5.8); `clear_request` takes the expected value; `lost_requests` skips accounts marked for deletion (R-12); `TopicInput.requested_at`.
+- `repo/users.py`: `firebase_uid` is `None` for an account marked for deletion, so the allow-list refuses it in the job, after a regroup and in the sweep (R-5.1).
+- `summary/limits.py`, `jobs/sweep.py`, `services/summary_service.py`: `REQUEST_TIMEOUT` is now `SUMMARY_REQUEST_TIMEOUT`.
+- `api/openapi.yaml`: the `202` description is quoted (the api-spec lint failed on the comma).
+- Tests: `test_an_account_marked_for_deletion_causes_no_call`, `test_a_failing_job_keeps_a_request_made_while_it_ran`, `test_the_read_waits_for_the_topic_lock`, `test_a_deletion_marked_during_the_job_stops_the_next_call` (`test_summarize_pg.py`); `test_a_topic_without_a_summary_gets_no_request_when_it_loses_a_member`, `test_nothing_is_queued_for_an_account_marked_for_deletion`, `test_a_delete_during_a_failing_job_keeps_its_rebuild` (`test_summary_lifecycle_pg.py`).
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58: summaries code (job, endpoints, contract)
 
 **Who:** Habib.

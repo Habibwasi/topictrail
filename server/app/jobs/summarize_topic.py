@@ -60,6 +60,7 @@ class _Counts:
     calls: int = 0
     omitted: int = 0
     status: int | None = None
+    marker: datetime | None = None  # the request marker as read (R-5.8)
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,7 @@ def run(
         finally:
             _PROCESS_LOCK.release()
     if clear:
-        _clear(connect, user_id, topic_id)
+        _clear(connect, user_id, topic_id, counts.marker)
     log.info(
         "job=summarize_topic outcome=%s reason=%s status=%s elapsed_ms=%d calls=%d omitted=%d",
         result,
@@ -129,9 +130,22 @@ def _run(
     counts: _Counts,
 ) -> None:
     started = clock()
-    # 1-2. Allow-list first, then read, holding no transaction afterwards.
+
+    def account_open() -> bool:
+        """Checked before each model call: a deletion marked mid-run stops the job (R-5.1)."""
+        with connect() as conn:
+            return users_repo.firebase_uid(conn, user_id) is not None
+
+    # 1. Allow-list first; an account marked for deletion has no UID here (R-5.1).
     with connect() as conn:
-        if model is None or not allowed(users_repo.firebase_uid(conn, user_id)):
+        uid = users_repo.firebase_uid(conn, user_id)
+        if model is None or uid is None or not allowed(uid):
+            raise _Stop("done", "not_allowed", clear=True)
+    # 2. Topic, members and chunks in one transaction under the topic lock, so they come from
+    # one membership and one name (R-5.2, BAC-57 R-21b). The lock is gone before any call.
+    with connect() as conn, conn.transaction():
+        topics_repo.lock_user(conn, user_id)
+        if users_repo.firebase_uid(conn, user_id) is None:  # marked since step 1 (R-5.1)
             raise _Stop("done", "not_allowed", clear=True)
         user = users_repo.find_by_id(conn, user_id)
         topic = summaries_repo.topic(conn, user_id, topic_id)
@@ -139,6 +153,7 @@ def _run(
             raise _Stop("done", "topic_missing", clear=False)
         if not topic.requested:
             raise _Stop("done", "not_requested", clear=False)  # another copy answered it
+        counts.marker = topic.requested_at
         if topic.is_stale:
             raise _Stop("done", "topic_stale", clear=False)  # the regroup queues it again
         members = summaries_repo.members(conn, user_id, topic_id)
@@ -223,6 +238,7 @@ def _run(
             clock,
             started,
             counts,
+            account_open,
         )
         sections.extend(output.sections)
         overview = output.overview
@@ -236,6 +252,7 @@ def _run(
             clock,
             started,
             counts,
+            account_open,
         )
 
     # 4. Map, seal, and write under the topic lock after checking again.
@@ -249,6 +266,8 @@ def _run(
     with connect() as conn, conn.transaction():
         topics_repo.lock_user(conn, user_id)
         latest = summaries_repo.topic(conn, user_id, topic_id)
+        if users_repo.firebase_uid(conn, user_id) is None:
+            raise _Stop("done", "account_deleted", clear=False)  # R-5.1; the cascade cleans up
         if latest is None:
             raise _Stop("done", "topic_missing", clear=False)
         if latest.is_stale or summaries_repo.member_ids(conn, user_id, topic_id) != read_ids:
@@ -268,11 +287,13 @@ def _run(
         )
 
 
-def _call(model, system, user, schema, check, clock, started, counts):
+def _call(model, system, user, schema, check, clock, started, counts, account_open):
     """One model call with one retry on an invalid output (BAC-17 R-12)."""
     for attempt in (1, 2):
         if clock() - started + endpoint.READ_TIMEOUT > limits.JOB_BUDGET_SECONDS:
             raise _Stop("failed", "budget", clear=True)
+        if not account_open():
+            raise _Stop("done", "account_deleted", clear=False)  # the cascade removes it all
         counts.calls += 1
         try:
             raw = model.complete(system, user, schema, limits.TEMPERATURE, limits.MAX_OUTPUT_TOKENS)
@@ -292,10 +313,11 @@ def _call(model, system, user, schema, check, clock, started, counts):
     raise AssertionError("unreachable")
 
 
-def _clear(connect: Connect, user_id: UUID, topic_id: UUID) -> None:
-    # Best effort: if this fails, the marker times out and a new request works (R-7).
+def _clear(connect: Connect, user_id: UUID, topic_id: UUID, expected: datetime | None) -> None:
+    # Best effort: if this fails, the marker times out and a new request works (R-7). With the
+    # value the job read, a marker set again while it ran survives (R-5.8).
     try:
         with connect() as conn, conn.transaction():
-            summaries_repo.clear_request(conn, user_id, topic_id)
+            summaries_repo.clear_request(conn, user_id, topic_id, expected)
     except Exception as exc:
         log.warning("job=summarize_topic outcome=clear_failed reason=%s", type(exc).__name__)

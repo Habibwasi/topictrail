@@ -181,3 +181,52 @@ def test_the_export_lists_summaries_with_their_detail(api, jobs):
     assert [s["detail"] for s in summary["sections"]] == [s["detail"] for s in detail]
     assert [s["body"] for s in summary["sections"]] == [s["body"] for s in detail]
     assert summary["sources"] and summary["sources"][0]["sourceUrl"].startswith("https://")
+
+
+def test_a_topic_without_a_summary_gets_no_request_when_it_loses_a_member(api, jobs):
+    """R-11: no model call that nobody asked for."""
+    seed(api, "ann")
+    owner = user_id(api, "ann")
+    assert jobs.run_regroup(owner) is Outcome.DONE
+    topic_id, members = next(iter(topics_of(api, "ann").items()))
+    assert api.delete(f"/v1/items/{sorted(members)[0]}", headers=auth("ann")).status_code == 204
+    assert marker(api, "ann", topic_id) is None
+    assert jobs.run_regroup(owner) is Outcome.DONE
+    assert all(marker(api, "ann", t) is None for t in topics_of(api, "ann"))
+    assert api.queue.summaries == []
+
+
+def test_nothing_is_queued_for_an_account_marked_for_deletion(api, jobs):
+    """R-5.1, R-11, R-12."""
+    topic_id, members, _ = summarized(api, jobs)
+    owner = user_id(api, "ann")
+    api.delete(f"/v1/items/{sorted(members)[0]}", headers=auth("ann"))
+    with api.pg.connect() as conn:
+        conn.execute("UPDATE users SET deletion_requested_at = now() WHERE id = %s", (owner,))
+    assert jobs.run_regroup(owner) is Outcome.DONE
+    assert api.queue.summaries == []
+    with api.pg.connect() as conn:
+        conn.execute(
+            "UPDATE topics SET summary_requested_at = now() - %s WHERE user_id = %s",
+            (timedelta(minutes=31), owner),
+        )
+    sweep.run(api.pg.connect, api.queue, MODEL_VERSION, summaries_allowed=config.summaries_allowed)
+    assert api.queue.summaries == []
+
+
+def test_a_delete_during_a_failing_job_keeps_its_rebuild(api, jobs):
+    """R-5.8, R-11: the delete gives the marker a new value, so the failing job's
+    compare-and-clear leaves it, and the rebuild still happens."""
+    topic_id, members, _ = summarized(api, jobs)
+    with api.pg.connect() as conn:
+        conn.execute("UPDATE topics SET summary_requested_at = now() WHERE id = %s", (topic_id,))
+
+    def delete_member(_call):
+        if len(model.calls) == 1:
+            item = sorted(members)[0]
+            assert api.delete(f"/v1/items/{item}", headers=auth("ann")).status_code == 204
+
+    model = endpoint.FakeModel(replies=["not json", "not json"], during=delete_member)
+    assert run_job(api, "ann", topic_id, model) is Outcome.DONE
+    assert stored(api, "ann", topic_id) is None
+    assert marker(api, "ann", topic_id) is not None

@@ -34,10 +34,21 @@ def request(conn: psycopg.Connection, user_id: UUID, topic_id: UUID, timeout: st
     return False if exists else None
 
 
-def clear_request(conn: psycopg.Connection, user_id: UUID, topic_id: UUID) -> None:
+def clear_request(
+    conn: psycopg.Connection, user_id: UUID, topic_id: UUID, expected: datetime | None = None
+) -> None:
+    """Clear the marker. With `expected`, only if it still holds that value, so a request made
+    while the job ran (a delete or regroup, R-11) keeps its rebuild (R-5.8)."""
+    if expected is None:
+        conn.execute(
+            "UPDATE topics SET summary_requested_at = NULL WHERE user_id = %s AND id = %s",
+            (user_id, topic_id),
+        )
+        return
     conn.execute(
-        "UPDATE topics SET summary_requested_at = NULL WHERE user_id = %s AND id = %s",
-        (user_id, topic_id),
+        "UPDATE topics SET summary_requested_at = NULL "
+        "WHERE user_id = %s AND id = %s AND summary_requested_at = %s",
+        (user_id, topic_id, expected),
     )
 
 
@@ -65,6 +76,7 @@ def lost_requests(
             "  SELECT tp.user_id, tp.id, u.oauth_subject FROM topics tp "
             "  JOIN users u ON u.id = tp.user_id WHERE tp.summary_requested_at IS NOT NULL "
             "  AND tp.summary_requested_at < now() - %s::interval AND NOT tp.is_stale "
+            "  AND u.deletion_requested_at IS NULL "
             "  ORDER BY tp.summary_requested_at, tp.id LIMIT %s FOR UPDATE OF tp SKIP LOCKED) old "
             "WHERE t.user_id = old.user_id AND t.id = old.id "
             "RETURNING t.user_id, t.id, old.oauth_subject",
@@ -80,7 +92,11 @@ def lost_requests(
 class TopicInput:
     name: bytes | None
     is_stale: bool
-    requested: bool  # the marker is set
+    requested_at: datetime | None  # the marker, compared again when the job clears it (R-5.8)
+
+    @property
+    def requested(self) -> bool:
+        return self.requested_at is not None
 
 
 @dataclass(frozen=True)
@@ -94,8 +110,7 @@ class MemberInput:
 
 def topic(conn: psycopg.Connection, user_id: UUID, topic_id: UUID) -> TopicInput | None:
     row = conn.execute(
-        "SELECT name, is_stale, summary_requested_at IS NOT NULL FROM topics "
-        "WHERE user_id = %s AND id = %s",
+        "SELECT name, is_stale, summary_requested_at FROM topics WHERE user_id = %s AND id = %s",
         (user_id, topic_id),
     ).fetchone()
     if row is None:
@@ -188,15 +203,21 @@ def store(
 
 
 def delete_for_topics(conn: psycopg.Connection, user_id: UUID, topic_ids: Sequence[UUID]) -> None:
-    """The topics lost a member: their summaries go, and a rebuild is wanted (R-11)."""
+    """The topics lost a member: their summaries go, and a rebuild is wanted only where a
+    summary existed (R-11). The marker gets a new value even if one was set, so a job that is
+    running sees the change when it clears its own request (R-5.8)."""
     if not topic_ids:
         return
-    ids = list(topic_ids)
-    conn.execute("DELETE FROM summaries WHERE user_id = %s AND topic_id = ANY(%s)", (user_id, ids))
+    rows = conn.execute(
+        "DELETE FROM summaries WHERE user_id = %s AND topic_id = ANY(%s) RETURNING topic_id",
+        (user_id, list(topic_ids)),
+    ).fetchall()
+    if not rows:
+        return
     conn.execute(
-        "UPDATE topics SET summary_requested_at = coalesce(summary_requested_at, now()) "
+        "UPDATE topics SET summary_requested_at = clock_timestamp() "
         "WHERE user_id = %s AND id = ANY(%s)",
-        (user_id, ids),
+        (user_id, [r[0] for r in rows]),
     )
 
 

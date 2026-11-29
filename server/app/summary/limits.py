@@ -19,4 +19,6 @@ DETAIL_WORDS = 150
 OVERVIEW_WORDS = 60
 
 JOB_BUDGET_SECONDS = 270.0  # Cloud Run ends a request after 300 s (BAC-58 R-5.7)
-REQUEST_TIMEOUT = "30 minutes"  # a pending request older than this may be queued again (R-7)
+SUMMARY_REQUEST_TIMEOUT = (
+    "30 minutes"  # a pending request older than this may be queued again (R-7)
+)

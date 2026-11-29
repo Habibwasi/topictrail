@@ -18,7 +18,7 @@ from ..jobs.queue import JobQueue
 from ..problems import ApiError
 from ..repo import summaries
 from ..summary import mapping
-from ..summary.limits import REQUEST_TIMEOUT
+from ..summary.limits import SUMMARY_REQUEST_TIMEOUT
 
 log = logging.getLogger("topictrail.summaries")
 
@@ -29,7 +29,7 @@ ITEMS = "content_items"
 def request(conn: psycopg.Connection, queue: JobQueue, user_id: UUID, topic_id: UUID) -> None:
     """R-7: queue one job unless one is pending; `404` for an unknown topic."""
     with conn.transaction():
-        queued = summaries.request(conn, user_id, topic_id, REQUEST_TIMEOUT)
+        queued = summaries.request(conn, user_id, topic_id, SUMMARY_REQUEST_TIMEOUT)
     if queued is None:
         raise ApiError(404, "NOT_FOUND")
     if queued:

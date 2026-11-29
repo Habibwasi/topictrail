@@ -14,6 +14,7 @@ from topics_support import user_id
 
 from app.jobs import summarize_topic
 from app.jobs.embed_item import Outcome
+from app.repo import topics as topics_repo
 from app.summary import endpoint, limits, mock_output, prompt
 
 CANARY = "zqxcanary"
@@ -257,3 +258,77 @@ def test_unknown_user_ends_quietly(api):
         allowed=lambda uid: True,
     )
     assert outcome is Outcome.DONE and model.calls == []
+
+
+def test_an_account_marked_for_deletion_causes_no_call(api):
+    """R-5.1, BAC-42 R-4: a deletion waiting for the reconciler sends nothing anywhere."""
+    topic_id, _ = make_topic(api, "ann", TITLES)
+    with api.pg.connect() as conn:
+        conn.execute(
+            "UPDATE users SET deletion_requested_at = now() WHERE id = %s", (user_id(api, "ann"),)
+        )
+    model = endpoint.FakeModel()
+    assert run_job(api, "ann", topic_id, model) is Outcome.DONE
+    assert model.calls == [] and marker(api, "ann", topic_id) is None
+
+
+def test_a_failing_job_keeps_a_request_made_while_it_ran(api):
+    """R-5.8: the job clears only the marker it read; a delete's new request survives."""
+    topic_id, _ = make_topic(api, "ann", TITLES)
+
+    def request_again(_call):
+        with api.pg.connect() as conn:
+            conn.execute(
+                "UPDATE topics SET summary_requested_at = clock_timestamp() WHERE id = %s",
+                (topic_id,),
+            )
+
+    model = endpoint.FakeModel(replies=["not json", "not json"], during=request_again)
+    assert run_job(api, "ann", topic_id, model) is Outcome.DONE
+    assert len(model.calls) == 2 and stored(api, "ann", topic_id) is None
+    assert marker(api, "ann", topic_id) is not None
+
+
+def test_the_read_waits_for_the_topic_lock(api):
+    """R-5.2: topic, members and chunks are read under the topic lock, so a delete or a
+    regroup can't commit between reading the topic's name and its members."""
+    topic_id, _ = make_topic(api, "ann", TITLES)
+    model = endpoint.FakeModel()
+    result = {}
+    with api.pg.connect() as holder, holder.transaction():
+        topics_repo.lock_user(holder, user_id(api, "ann"))
+        job = threading.Thread(
+            target=lambda: result.update(outcome=run_job(api, "ann", topic_id, model))
+        )
+        job.start()
+        with api.pg.connect() as conn:
+            for _ in range(200):
+                row = conn.execute(
+                    "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' "
+                    "AND classid = %s AND NOT granted",
+                    (topics_repo.LOCK_NAMESPACE,),
+                ).fetchone()
+                if row[0]:
+                    break
+                threading.Event().wait(0.05)
+            else:
+                pytest.fail("the job never waited for the topic lock")
+        assert model.calls == []  # nothing read or sent while the lock is held
+    job.join(10)
+    assert result["outcome"] is Outcome.DONE and stored(api, "ann", topic_id) is not None
+
+
+def test_a_deletion_marked_during_the_job_stops_the_next_call(api):
+    """R-5.1: no call after the mark, even mid-run; nothing is stored."""
+    topic_id, _ = make_topic(api, "ann", TITLES)
+
+    def mark(_call):
+        with api.pg.connect() as conn:
+            conn.execute(
+                "UPDATE users SET deletion_requested_at = now() WHERE id = %s",
+                (user_id(api, "ann"),),
+            )
+
+    model = endpoint.FakeModel(replies=["not json"], during=mark)  # the retry would be call 2
+    assert run_job(api, "ann", topic_id, model) is Outcome.DONE
+    assert len(model.calls) == 1 and stored(api, "ann", topic_id) is None

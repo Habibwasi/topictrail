@@ -7,7 +7,7 @@ that BAC-54 wires to Cloud Scheduler.
 
 It also queues a regroup for users whose topics were never built or stayed stale for more
 than 10 minutes, which catches a lost regroup task (BAC-57 R-19), and a summary for fresh
-topics whose summary request is older than `REQUEST_TIMEOUT`, if the user is allowed
+topics whose summary request is older than `SUMMARY_REQUEST_TIMEOUT`, if the user is allowed
 (BAC-58 R-12).
 """
 
@@ -18,7 +18,7 @@ from uuid import UUID
 import psycopg
 
 from ..repo import summaries as summaries_repo
-from ..summary.limits import REQUEST_TIMEOUT
+from ..summary.limits import SUMMARY_REQUEST_TIMEOUT
 from ..topics.version import MIN_ITEMS, TOPICS_VERSION
 from .embed_item import Connect
 from .queue import JobQueue
@@ -96,7 +96,7 @@ def run(
         stale = find_items(conn, model_version, limit)
         regroup = find_regroup_users(conn, model_version, TOPICS_VERSION, MIN_ITEMS, limit)
         with conn.transaction():
-            lost = summaries_repo.lost_requests(conn, REQUEST_TIMEOUT, limit)
+            lost = summaries_repo.lost_requests(conn, SUMMARY_REQUEST_TIMEOUT, limit)
     queued = _queue_embeds(queue, stale)
     regrouped = 0
     for user_id in regroup:
