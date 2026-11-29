@@ -1,5 +1,19 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-29 — BAC-79: run the deletion reconciler every hour (BAC-63 S-2)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-2: nothing ran `python -m app.reconcile` in production, so an account deletion whose Firebase, KMS or database step failed would stay half-done. BAC-42 left the schedule to BAC-54.
+
+**What changed:**
+- BAC-54 `requirement.md`: new R-12b. `plan.md` (deploy step) and `validation.md` (manual check M19, definition of done) match.
+- `server/deploy/deploy.sh`: after the service, creates or updates the Cloud Run job `topictrail-reconcile` (same image, `topictrail-api`, the service's Firebase and KMS settings, the database secret), grants `topictrail-tasks` `roles/run.invoker` on that job only, and creates or updates the Scheduler job `topictrail-reconcile` (hourly at half past) that starts it through the Cloud Run Admin API.
+- `server/deploy/env`: `RECONCILE_JOB`, `RECONCILE_SCHEDULER_JOB`, `RECONCILE_SCHEDULE`.
+- `server/README.md`: the reconciler in the resources table and the pause commands.
+
+**Backup:** Git history.
+
 ## 2026-11-17 — Open items handed over in Linear
 
 **Who:** Habib (with Claude Code).

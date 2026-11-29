@@ -5,8 +5,8 @@
 #
 #   bash server/deploy/deploy.sh
 #
-# Order (R-9): build -> migrate job -> service. If the migrations fail, the service keeps
-# its current revision.
+# Order (R-9): build -> migrate job -> service -> sweep and reconciler schedules. If the
+# migrations fail, the service keeps its current revision.
 
 # shellcheck source=lib.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -43,8 +43,10 @@ info "migrations applied"
 # --- 4. Service (R-4 to R-6, R-20) -------------------------------------------------------
 URL="$(service_url)"
 step "Service $SERVICE at $URL"
-env_vars="FIREBASE_PROJECT_ID=$PROJECT"
-env_vars="$env_vars|TOPICTRAIL_KEK_BACKEND=gcp-kms|TOPICTRAIL_KMS_KEY_RING=$KEY_RING_NAME"
+# The reconciler job (step 6) gets the same Firebase and KMS settings as the service.
+key_env="FIREBASE_PROJECT_ID=$PROJECT"
+key_env="$key_env|TOPICTRAIL_KEK_BACKEND=gcp-kms|TOPICTRAIL_KMS_KEY_RING=$KEY_RING_NAME"
+env_vars="$key_env"
 env_vars="$env_vars|TOPICTRAIL_JOB_QUEUE=cloudtasks|TOPICTRAIL_TASKS_QUEUE=$QUEUE_NAME"
 env_vars="$env_vars|TOPICTRAIL_WORKER_URL=$URL|TOPICTRAIL_TASKS_SERVICE_ACCOUNT=$TASKS_SA"
 g run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" \
@@ -78,7 +80,32 @@ else
   info "created"
 fi
 
-# --- 6. Smoke check ----------------------------------------------------------------------
+# --- 6. Hourly deletion reconciler (R-12b, BAC-42 R-8) -----------------------------------
+# A Cloud Run job with the new image and the service's identity and key settings. Cloud
+# Scheduler starts it through the Cloud Run Admin API as the tasks account, which may run
+# this one job and nothing else.
+step "Reconciler job $RECONCILE_JOB"
+g run jobs deploy "$RECONCILE_JOB" --image="$IMAGE" --region="$REGION" \
+  --service-account="$API_SA" --set-cloudsql-instances="$SQL_CONNECTION" \
+  --set-env-vars="^|^$key_env" \
+  --set-secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest" \
+  --command=python --args=-m,app.reconcile --max-retries=0 --task-timeout=600s >/dev/null
+g run jobs add-iam-policy-binding "$RECONCILE_JOB" --region="$REGION" \
+  --member="serviceAccount:$TASKS_SA" --role=roles/run.invoker >/dev/null
+info "deployed; $TASKS_SA_NAME may run it"
+reconcile_args=(--location="$REGION" --schedule="$RECONCILE_SCHEDULE" --time-zone="$TIME_ZONE"
+  --uri="https://run.googleapis.com/v2/projects/$PROJECT/locations/$REGION/jobs/$RECONCILE_JOB:run"
+  --http-method=POST --oauth-service-account-email="$TASKS_SA"
+  --oauth-token-scope=https://www.googleapis.com/auth/cloud-platform)
+if exists g scheduler jobs describe "$RECONCILE_SCHEDULER_JOB" --location="$REGION"; then
+  g scheduler jobs update http "$RECONCILE_SCHEDULER_JOB" "${reconcile_args[@]}" >/dev/null
+  info "schedule updated"
+else
+  g scheduler jobs create http "$RECONCILE_SCHEDULER_JOB" "${reconcile_args[@]}" >/dev/null
+  info "schedule created"
+fi
+
+# --- 7. Smoke check ----------------------------------------------------------------------
 step "Health"
 if command -v curl >/dev/null && curl -fsS --max-time 60 "$URL/health" >/dev/null; then
   info "$URL/health answers"

@@ -8,6 +8,7 @@ REGION=europe-west1                # every regional resource (R-1)
 # Cloud Run
 SERVICE=topictrail-api             # also named in dashboard/firebase.json
 MIGRATE_JOB=topictrail-migrate
+RECONCILE_JOB=topictrail-reconcile   # BAC-42 R-8 deletion reconciler (R-12b)
 CPU=1                              # proposed (R-6)
 MEMORY=2Gi
 MIN_INSTANCES=0
@@ -44,6 +45,8 @@ MIN_BACKOFF=10s
 MAX_BACKOFF=300s
 SWEEP_JOB=topictrail-sweep
 SWEEP_SCHEDULE="0 * * * *"         # hourly; proposed
+RECONCILE_SCHEDULER_JOB=topictrail-reconcile
+RECONCILE_SCHEDULE="30 * * * *"   # hourly, half past, away from the sweep; proposed (R-12b)
 TIME_ZONE=Europe/Copenhagen
 
 # Spending (R-21): in the billing account's currency, which is DKK (186 DKK is about 25 EUR)

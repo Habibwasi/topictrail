@@ -247,9 +247,9 @@ Everything runs in the Google Cloud project **`topictrail`** (the Firebase proje
 |---|---|
 | Dashboard and API for users | `https://topictrail.web.app` (Firebase Hosting sends `/v1/**` to Cloud Run) |
 | API directly | `https://topictrail-api-864664110012.europe-west1.run.app` (also what Cloud Tasks and Scheduler call) |
-| Cloud Run | service `topictrail-api`, migrate job `topictrail-migrate` |
+| Cloud Run | service `topictrail-api`, migrate job `topictrail-migrate`, deletion reconciler job `topictrail-reconcile` |
 | Database | Cloud SQL `topictrail-db`, PostgreSQL 16, `db-f1-micro`, 7 daily backups, no point-in-time recovery |
-| Jobs | Cloud Tasks queue `topictrail-jobs`; Scheduler job `topictrail-sweep` (hourly) |
+| Jobs | Cloud Tasks queue `topictrail-jobs`; Scheduler jobs `topictrail-sweep` (hourly) and `topictrail-reconcile` (hourly at half past; finishes half-done account deletions, BAC-42 R-8) |
 | Keys | KMS ring `topictrail-users` (one key per user); the database URL in Secret Manager `topictrail-database-url` |
 
 All names and sizes are in `deploy/env`. No password or key is in the repository: the database URL exists only in Secret Manager.
@@ -354,9 +354,10 @@ To pause between test rounds, run the commands below. Storage and backups are st
 ```sh
 gcloud sql instances patch topictrail-db --activation-policy=NEVER --project=topictrail   # stop the database
 gcloud scheduler jobs pause topictrail-sweep --location=europe-west1 --project=topictrail
+gcloud scheduler jobs pause topictrail-reconcile --location=europe-west1 --project=topictrail
 ```
 
-While paused, the API answers with errors. To resume, run the same two commands with `--activation-policy=ALWAYS` and `resume`.
+While paused, the API answers with errors. To resume, run the same commands with `--activation-policy=ALWAYS` and `resume`.
 
 ### Database password
 
