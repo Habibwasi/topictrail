@@ -1,6 +1,6 @@
 # BAC-54: what `gcloud builds submit server` leaves out of the upload.
-# The Dockerfile copies only app/, migrations/, scripts/fetch_model.py, pyproject.toml and
-# logging.json; the model is downloaded inside the build.
+# The Dockerfile copies only app/, migrations/, scripts/fetch_model.py, requirements.lock,
+# pyproject.toml and logging.json; the model is downloaded inside the build.
 .gcloudignore
 .git
 .gitignore

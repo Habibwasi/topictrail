@@ -53,6 +53,7 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 |---|---|
 | `shellcheck --shell=bash -x setup.sh deploy.sh lib.sh env` passes (a CI step in the `server` job; run locally with the `koalaman/shellcheck:stable` image): **passed 2026-11-17** | R-22, R-24 |
 | Every gcloud flag the scripts use exists in this gcloud version (`--help` of each command; Cloud SDK 593.0.0): **passed 2026-11-17** after removing `--no-dry-run` | R-22 |
+| R-3a, CI: `pip install --require-hashes -r requirements.lock` succeeds before the tests; the regenerated lock equals the committed one; `pip-audit` reports no known vulnerability (2026-11-29: none in the 71 locked packages, pip-audit 2.10.1) | R-3a |
 | `gcloud meta list-files-for-upload server` lists only `app/`, `migrations/`, `scripts/`, `Dockerfile`, `logging.json`, `pyproject.toml`, `README.md`; no `.venv`, `tests`, `.keys`, `deploy`: **passed 2026-11-17** | R-3, R-20 |
 | `server/deploy/env` holds only resource names and sizes; the database password is generated in `setup.sh`, never printed, and written only to Secret Manager (review) | R-8, R-20 |
 

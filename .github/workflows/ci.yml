@@ -76,8 +76,21 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: server/pyproject.toml
+          cache-dependency-path: |
+            server/pyproject.toml
+            server/requirements.lock
+      # BAC-54 R-3a: tests run on the locked versions the image installs.
+      - run: pip install --require-hashes -r requirements.lock
       - run: pip install -e ".[dev]"
+      - name: requirements.lock matches pyproject.toml (BAC-54 R-3a)
+        run: |
+          pip install uv==0.5.27
+          uv pip compile pyproject.toml --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-header -o requirements.lock
+          git diff --exit-code requirements.lock
+      - name: pip-audit on the locked versions (BAC-54 R-3a)
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r requirements.lock --require-hashes --disable-pip
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest

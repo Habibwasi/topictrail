@@ -202,6 +202,16 @@ pytest                              # tests
 
 CI runs ruff and pytest on every pull request (Python 3.12).
 
+### Dependency lock
+
+The image installs the runtime dependencies from `requirements.lock`: exact versions with their hashes, resolved for the image (Linux x86-64, Python 3.12). After changing `dependencies` in `pyproject.toml`, regenerate it and commit both files:
+
+```sh
+uv pip compile pyproject.toml --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-header -o requirements.lock
+```
+
+The command keeps the versions already in the lock where they still fit. To take newer versions, add `--upgrade` (or `--upgrade-package <name>`). CI fails if the lock doesn't match `pyproject.toml`, and runs `pip-audit` on it.
+
 ## Local database development
 
 The Compose configuration at the repository root provides PostgreSQL 16 (the version Cloud SQL runs, BAC-54) and the API starter. If your local volume was created with PostgreSQL 14 (before 2026-11-17), PostgreSQL 16 refuses to start on it. Reset it once with `docker compose down --volumes`, which deletes the local synthetic data, then run the migrations again. Choose a development-only database password and set `POSTGRES_PASSWORD`. Set `DATABASE_URL` to a PostgreSQL connection URL for database `topictrail`, user `topictrail`, host `db`, port `5432`, using the same password. URL-encode special characters. Keep both values out of Git and shell history. The database uses a Docker-managed named volume and binds its host port to localhost.
