@@ -17,6 +17,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `openapi.yaml`: `SIGNUP_CLOSED` in the `Problem` codes and the `401` text.
 - `server/deploy/deploy.sh` and `env`: the list comes from the Secret Manager secret `topictrail-signup-allowlist` if it exists (the repository is public, so the emails stay out of it); without it, nobody new can sign up.
 - `server/README.md`: "Who can sign up".
+- `dashboard/src/api.ts`: `SIGNUP_CLOSED` shows "This Google account isn't allowed to use TopicTrail yet." instead of "session expired".
 
 **Backup:** Git history.
 

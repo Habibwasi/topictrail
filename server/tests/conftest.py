@@ -141,6 +141,7 @@ def api(pg, tmp_path, monkeypatch):
         }
 
     monkeypatch.setattr(auth, "verify_firebase_id_token", verify)
+    monkeypatch.delenv(config.SIGNUP_ALLOWLIST, raising=False)  # BAC-42 R-19: open by default
     app.dependency_overrides[db.get_conn] = connection
     app.dependency_overrides[config.get_kek] = lambda: kek
     app.dependency_overrides[config.get_firebase_accounts] = lambda: firebase

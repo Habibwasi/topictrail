@@ -56,7 +56,7 @@ if exists g secrets describe "$SIGNUP_SECRET_NAME"; then
   secrets="$secrets,TOPICTRAIL_SIGNUP_ALLOWLIST=$SIGNUP_SECRET_NAME:latest"
   info "sign-up allow-list from $SIGNUP_SECRET_NAME"
 else
-  info "no secret $SIGNUP_SECRET_NAME: sign-up is closed (server/README.md, 'Who can sign up')"
+  info "secret $SIGNUP_SECRET_NAME missing or not visible to you: sign-up is closed (server/README.md, 'Who can sign up')"
 fi
 g run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" \
   --service-account="$API_SA" --port=8000 \

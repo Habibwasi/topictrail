@@ -91,10 +91,10 @@ def signup_allowed(email: str) -> bool:
     call: it is checked only when an account would be created.
     """
     raw = os.environ.get(SIGNUP_ALLOWLIST, "")
-    entries = {entry.strip().lower() for entry in raw.split(",") if entry.strip()}
+    entries = {entry.strip().casefold() for entry in raw.split(",") if entry.strip()}
     if not entries:
         return os.environ.get(_BACKEND, "local") == "local"
-    return "*" in entries or email.strip().lower() in entries
+    return "*" in entries or email.strip().casefold() in entries
 
 
 @lru_cache(maxsize=1)

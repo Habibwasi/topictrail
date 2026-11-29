@@ -1,7 +1,7 @@
 """BAC-42 R-19 (BAC-63 S-5): only allowed emails can create an account."""
 
 import pytest
-from test_sync_pg import auth, count
+from test_sync_pg import auth, conforms, count
 
 from app.config import SIGNUP_ALLOWLIST, signup_allowed
 
@@ -34,7 +34,17 @@ def test_an_email_off_the_list_gets_no_account_and_no_key(api, monkeypatch) -> N
     response = api.get("/v1/me", headers=auth("alice"))
     assert response.status_code == 401
     assert response.json()["code"] == "SIGNUP_CLOSED"
+    conforms("Problem", response.json())
     assert "alice" not in response.text  # neither the uid nor the email is echoed
+    assert count(api, "users") == 0
+    assert api.kek.created == []
+
+
+def test_deleting_an_account_that_was_never_created_creates_nothing(api, monkeypatch) -> None:
+    monkeypatch.setenv(SIGNUP_ALLOWLIST, "someone-else@example.test")
+    response = api.delete("/v1/account", headers=auth("alice"))
+    assert response.status_code == 401
+    assert response.json()["code"] == "SIGNUP_CLOSED"
     assert count(api, "users") == 0
     assert api.kek.created == []
 
