@@ -87,6 +87,7 @@ How each requirement in `requirement.md` is proven. The BAC-17 tests listed in B
 |---|---|
 | `docker compose up` with the mock: request a summary for a synthetic topic, see `202`, then `GET` returns it; expand works; delete one of its items and see `404` until the regroup and rebuild | R-21, R-11 |
 | Code review: no path sends captured content anywhere but `HuggingFaceEndpoint`; no training or dataset export path | R-16, BAC-17 R-16 |
+| Hugging Face → Access Tokens: the token used for the run is fine-grained with only "Make calls to Inference Endpoints" for the endpoint's namespace; `gcloud secrets get-iam-policy` on its secret lists only `topictrail-api`; the Cloud Run service YAML holds it as a secret reference; the token is revoked after the run | R-17a |
 | The endpoint's settings page: protected access, `eu-west-1`, scale to zero, prefix caching off if the setting exists; screenshot in this folder | R-24, BAC-17 R-16 |
 
 ## 4. Definition of done
