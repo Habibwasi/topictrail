@@ -56,9 +56,9 @@ TOPICTRAIL_MODEL_DIR=… python scripts/bench_search.py
 |---|---|
 | `?q=rust&mode=SEMANTIC` → `200`, items have `score` and `matchedChunk`, no `description` | R-1, R-7 |
 | `?q=%20%20` → `422`; 501-char `q` → `422` | R-1 |
-| `?q=rust&mode=KEYWORD`, `&mode=HYBRID` and no `mode` → `422` with the fixed message, body doesn't contain `rust` *(until BAC-55)* | R-2 |
-| `?q=rust` without `mode` → `200` with fused results; `mode=KEYWORD` → `200` without `matchedChunk` *(after BAC-55, replaces the row above)* | R-11, R-13 |
-| `HYBRID` with disjoint keyword and semantic lists of `MAX_RESULTS` items each holds `MAX_RESULTS` items in total *(after BAC-55)* | R-13 |
+| `?q=rust&mode=KEYWORD`, `&mode=HYBRID` and no `mode` → `422` with the fixed message, body doesn't contain `rust` *(until BAC-55; removed in BAC-55)* | R-2 |
+| `?q=rust` without `mode` → `200` with fused results; `mode=KEYWORD` → `200` without `matchedChunk` *(after BAC-55, replaces the row above; `test_hybrid_and_default_fuse_keyword_and_semantic` and `test_keyword_search_ranks_items_without_chunks` in BAC-55's `test_search_keyword_pg.py`)* | R-11, R-13 |
+| `HYBRID` with disjoint keyword and semantic lists of `MAX_RESULTS` items each holds `MAX_RESULTS` items in total *(after BAC-55; `test_hybrid_of_disjoint_full_lists_holds_max_results`)* | R-13 |
 | List cursor with `q`, search cursor without `q`, garbage cursor → `422` | R-9 |
 | Decoded search cursor contains only the prefix and an integer | R-10 |
 | Embedder raises `ModelUnavailableError` → `503 UNAVAILABLE`, fixed message; list mode on the same app → `200` | R-19 |

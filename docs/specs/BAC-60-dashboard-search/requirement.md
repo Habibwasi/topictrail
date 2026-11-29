@@ -53,7 +53,7 @@ Must never happen:
 
 | Not here | Where it belongs |
 |---|---|
-| Keyword and hybrid modes, a mode switch | After BAC-55 merges: add the switch, default `HYBRID` (Decision 2) |
+| Keyword and hybrid modes, a mode switch | After BAC-55 merges: add the switch, default `HYBRID` (Decision 2). *KEYWORD and HYBRID are available since BAC-55 (2026-11-28). Notes for the follow-up: (1) `HYBRID` paging can repeat or skip an item while embedding jobs finish (BAC-55 R-9), so "Load more" should drop an item it already shows. (2) Over BAC-55's candidate cap, `KEYWORD`, `HYBRID` and a search without `mode` answer a fixed `422` (BAC-55 R-20), so the page must show a message that suggests a date range or semantic search, or keep sending `mode=SEMANTIC`.* |
 | Date range and content-type filters in the search form | Later; the API supports them already, the demo doesn't need them |
 | Topic filter | BAC-57 (`topicId` is `422` until then) |
 | Highlighting the query words inside the snippet | Later; semantic matches often share no words with the query |

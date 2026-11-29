@@ -3,7 +3,10 @@
 import { apiRequest } from './api'
 import { isCapturedItem, type CapturedItem } from './items'
 
-/** Only semantic search exists until BAC-55; the API answers 422 without an explicit mode (Decision 2). */
+/**
+ * Since BAC-55 a missing mode means HYBRID on the API. The dashboard still sends SEMANTIC
+ * until BAC-60's follow-up adds the mode switch (Decision 2).
+ */
 export const SEARCH_MODE = 'SEMANTIC'
 export const SEARCH_PAGE_SIZE = 25
 
