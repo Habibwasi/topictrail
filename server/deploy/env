@@ -30,6 +30,7 @@ SQL_TIER=db-f1-micro               # proposed
 DB_NAME=topictrail
 DB_USER=topictrail_app
 DB_URL_SECRET_NAME=topictrail-database-url
+SIGNUP_SECRET_NAME=topictrail-signup-allowlist  # emails allowed to sign up (BAC-42 R-19); not in the repo
 BACKUP_COUNT=7                     # daily backups kept; a deleted item lives on in them this long (BAC-43)
                                    # point-in-time recovery is off: no transaction logs kept beyond that
 

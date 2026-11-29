@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-82: only allowed emails can sign up (BAC-63 S-5)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-5: any Google account that got past the OAuth consent screen got an account and a KMS key. The consent screen in Testing mode is the only barrier, and it is a console setting that is easy to change. A second barrier belongs in the server.
+
+**What changed:**
+- BAC-42 `requirement.md`: new R-19. `plan.md` step 9, `validation.md` (`tests/test_signup.py`, manual check M7).
+- `app/config.py`: `signup_allowed(email)` reads `TOPICTRAIL_SIGNUP_ALLOWLIST` (emails, or `*`). Unset, it allows anyone with the local key backend and nobody with Cloud KMS.
+- `app/accounts.py`: a first request whose email isn't allowed gets `401 SIGNUP_CLOSED` before a key is made. Existing accounts are never refused. `app/problems.py`: the title.
+- `openapi.yaml`: `SIGNUP_CLOSED` in the `Problem` codes and the `401` text.
+- `server/deploy/deploy.sh` and `env`: the list comes from the Secret Manager secret `topictrail-signup-allowlist` if it exists (the repository is public, so the emails stay out of it); without it, nobody new can sign up.
+- `server/README.md`: "Who can sign up".
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-57, merge of main (BAC-55): the topic filter in every search mode
 
 **Who:** Samuel (merging main into PR #102).
