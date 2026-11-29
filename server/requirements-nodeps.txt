@@ -1,0 +1,4 @@
+# Installed with `pip install --no-deps -r requirements-nodeps.txt` (BAC-57 R-9a).
+# bertopic's own dependencies include sentence-transformers and so PyTorch, which we
+# don't need: it gets our BAC-45 embeddings. Its light dependencies are in pyproject.toml.
+bertopic==0.17.4

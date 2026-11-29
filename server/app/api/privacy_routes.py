@@ -4,8 +4,12 @@
 Kept apart from `routes.py` so browse (BAC-41) and account (BAC-42) can change that file
 without touching this one. The delete routes never open the user's key (BAC-43 R-12); the
 export opens it once, and only if there is an item to decrypt (BAC-44 R-9).
+After a delete that removed items commits, a regroup of the user's topics is queued
+(BAC-57 R-12); a failure to queue never fails the delete, the stale mark lets the sweep
+catch it (R-19).
 """
 
+import logging
 from collections.abc import Iterator
 from typing import Annotated, Any
 from uuid import UUID
@@ -18,6 +22,8 @@ from ..accounts import current_user, current_user_until_return, open_cipher
 from ..config import get_kek
 from ..crypto import KeyEncryptionKeys
 from ..db import get_conn
+from ..jobs.queue import JobQueue
+from ..jobs.runtime import get_queue
 from ..repo.users import UserRow
 from ..services import privacy_service
 from .schemas import DeleteItemsRequest
@@ -26,6 +32,7 @@ router = APIRouter(prefix="/v1")
 
 User = Annotated[UserRow, Depends(current_user)]
 Conn = Annotated[psycopg.Connection, Depends(get_conn)]
+Queue = Annotated[JobQueue, Depends(get_queue)]
 Kek = Annotated[KeyEncryptionKeys, Depends(get_kek)]
 # The export's connection goes back to the pool when the route returns, before the body is
 # sent, so a slow download of a large file doesn't hold one of the pool's connections
@@ -33,19 +40,32 @@ Kek = Annotated[KeyEncryptionKeys, Depends(get_kek)]
 ExportConn = Annotated[psycopg.Connection, Depends(get_conn, scope="function")]
 ExportUser = Annotated[UserRow, Depends(current_user_until_return)]
 
+log = logging.getLogger("topictrail.privacy")
+
 
 EXPORT_CHUNK = 1024 * 1024
 
 
+def _regroup(queue: JobQueue, user_id: UUID, deleted: int) -> None:
+    if deleted == 0:
+        return
+    try:
+        queue.enqueue_regroup(user_id)
+    except Exception as exc:
+        log.warning("job=regroup_topics outcome=not_queued reason=%s", type(exc).__name__)
+
+
 @router.delete("/items/{itemId}", operation_id="deleteItem", status_code=status.HTTP_204_NO_CONTENT)
-def delete_item(itemId: UUID, user: User, conn: Conn) -> Response:  # noqa: N803 - contract name
-    privacy_service.delete_item(conn, user.id, itemId)
+def delete_item(itemId: UUID, user: User, conn: Conn, queue: Queue) -> Response:  # noqa: N803
+    result = privacy_service.delete_item(conn, user.id, itemId)
+    _regroup(queue, user.id, result.deleted_count)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/items/delete", operation_id="deleteItems")
-def delete_items(user: User, conn: Conn, body: DeleteItemsRequest) -> dict[str, Any]:
+def delete_items(user: User, conn: Conn, body: DeleteItemsRequest, queue: Queue) -> dict[str, Any]:
     result = privacy_service.delete_items(conn, user.id, body)
+    _regroup(queue, user.id, result.deleted_count)
     # Built only after delete_items returned, i.e. after the commit (R-12).
     return {"deletedCount": result.deleted_count, "archiveGeneration": result.archive_generation}
 

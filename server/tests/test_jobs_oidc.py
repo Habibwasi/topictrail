@@ -161,7 +161,12 @@ def internal(monkeypatch):
         ran.append((user_id, item_id))
         return outcome["value"]
 
+    def run_regroup(user_id):
+        ran.append((user_id,))
+        return outcome["value"]
+
     monkeypatch.setattr(runtime, "run_embed", run_embed)
+    monkeypatch.setattr(runtime, "run_regroup", run_regroup)
     monkeypatch.setattr(runtime, "run_sweep", lambda: 7)
     app = _app()
     app.dependency_overrides[routes.get_verifier] = lambda: verify
@@ -197,7 +202,11 @@ def test_done_is_204_and_retry_is_503(internal):
     ("token", "status"), [(None, 401), ("other-aud", 403), ("other-email", 403)]
 )
 def test_callers_other_than_cloud_tasks_are_refused(internal, token, status):
-    for path in ("/internal/jobs/embed-item", "/internal/jobs/sweep-embeddings"):
+    for path in (
+        "/internal/jobs/embed-item",
+        "/internal/jobs/sweep-embeddings",
+        "/internal/jobs/regroup-topics",
+    ):
         assert post(internal, path, token=token).status_code == status
     assert internal.ran == []
 
@@ -230,3 +239,45 @@ def test_sweep_endpoint_reports_how_many_were_queued(internal):
 
 def test_internal_routes_are_not_in_the_public_schema(internal):
     assert not [p for p in internal.app.openapi()["paths"] if p.startswith("/internal")]
+
+
+# --- BAC-57: regroup tasks (R-13, R-20a) ---
+
+
+def test_regroup_task_is_named_per_bucket_scheduled_and_carries_the_user_only(monkeypatch):
+    cloud_env(monkeypatch)
+    sent = []
+    queue = CloudTasksJobQueue(
+        CloudTasksSettings.from_env(),
+        lambda url, body: sent.append((url, body)) or 200,
+        regroup_delay=60,
+        clock=lambda: 1_800_000_030.0,  # 30 s into bucket 30 000 000
+    )
+    queue.enqueue_regroup(USER)
+    ((url, body),) = sent
+    task = body["task"]
+    assert task["name"] == f"{QUEUE}/tasks/regroup-{USER}-30000000"
+    assert task["scheduleTime"] == "2027-01-15T08:01:30Z"  # now + 60 s
+    assert task["dispatchDeadline"] == "300s"  # R-20a
+    request = task["httpRequest"]
+    assert request["url"] == WORKER + "/internal/jobs/regroup-topics"
+    assert json.loads(base64.b64decode(request["body"])) == {"userId": str(USER)}
+
+
+def test_a_regroup_already_queued_in_this_bucket_counts_as_queued(monkeypatch):
+    cloud_env(monkeypatch)
+    queue = CloudTasksJobQueue(CloudTasksSettings.from_env(), lambda url, body: 409)
+    queue.enqueue_regroup(USER)  # no error
+    refused = CloudTasksJobQueue(CloudTasksSettings.from_env(), lambda url, body: 500)
+    with pytest.raises(CloudTasksError):
+        refused.enqueue_regroup(USER)
+
+
+def test_regroup_route_done_is_204_and_retry_is_503(internal):
+    body = {"userId": str(USER)}
+    assert post(internal, "/internal/jobs/regroup-topics", body=body).status_code == 204
+    internal.outcome["value"] = Outcome.RETRY
+    assert post(internal, "/internal/jobs/regroup-topics", body=body).status_code == 503
+    assert internal.ran == [(USER,), (USER,)]
+    extra = {"userId": str(USER), "title": "x"}
+    assert post(internal, "/internal/jobs/regroup-topics", body=extra).status_code == 422

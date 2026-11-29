@@ -124,7 +124,8 @@ def test_item_has_description_and_events_and_nothing_internal() -> None:
     assert page["description"] is None
     assert len(video["events"]) == 1 and len(page["events"]) == 2
     for i in (video, page):
-        assert not {"topicIds", "urlHash", "clientItemId"} & set(i)
+        assert not {"urlHash", "clientItemId"} & set(i)
+        assert i["topicIds"] == []  # BAC-57 R-24: in no topic
 
 
 def test_unstored_optional_event_fields_are_left_out() -> None:
