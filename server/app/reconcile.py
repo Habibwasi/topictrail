@@ -1,7 +1,8 @@
 """Finish account deletions that a crash or a failed step left half-done (BAC-42 R-8).
 
 Run with `python -m app.reconcile` (needs `DATABASE_URL`). Safe to run any number of times
-and in parallel: each account is claimed with `FOR UPDATE SKIP LOCKED`. Also removes
+and in parallel: each account is processed under the per-user topic lock (BAC-57 R-21d),
+so a second worker waits and then finds nothing left to do. Also removes
 deleted-identity tombstones older than 24 h (R-9). BAC-54 schedules it.
 """
 

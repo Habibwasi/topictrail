@@ -23,12 +23,13 @@ from ..crypto import (
 )
 from ..firebase_accounts import FirebaseAccounts
 from ..problems import ApiError
-from ..repo import consent, deleted_identities, items, users
+from ..repo import consent, deleted_identities, items, topics, users
 from ..repo.consent import ConsentRow
 from ..repo.items import EventRow
 from ..repo.users import SettingsRow
 from . import derived
 from .item_crypto import PlainItem, open_item
+from .topic_service import TopicView, open_topics
 
 log = logging.getLogger("topictrail.privacy")
 
@@ -122,8 +123,13 @@ def _delete(
     # commits before the delete or sees the raised generation (R-13).
     with conn.transaction():
         users.lock_settings(conn, user_id)
+        # BAC-57 R-21a: the topic lock before any row, so a regroup can't add a membership
+        # between the lookup and the delete; the lookup before `run()`, whose cascade
+        # removes the deleted items' memberships.
+        topics.lock_user(conn, user_id)
+        topic_of_item = None if everything else derived.topics_of_items(conn, user_id)
         deleted = run()
-        derived.mark_stale(conn, user_id, derived.ALL if everything else deleted)
+        derived.mark_stale(conn, user_id, derived.ALL if everything else deleted, topic_of_item)
         settings = users.raise_generation(conn, user_id)
     return DeleteResult(len(deleted), settings.archive_generation)
 
@@ -161,7 +167,9 @@ def export_data(
         consents = consent.all_records(conn, user_id)
         rows = items.all_items(conn, user_id)
         events = items.all_events(conn, user_id)
-        if rows:  # no items, no key opened (R-9)
+        topic_rows = topics.list_topics(conn, user_id)  # BAC-57 R-24
+        topic_of_item = topics.topics_of_items(conn, user_id)
+        if rows:  # no items, no key opened (R-9); topics exist only with items
             try:
                 cipher = open_cipher()
             except KeyDestroyedError:
@@ -172,19 +180,24 @@ def export_data(
         events_by_item.setdefault(event.content_item_id, []).append(event)
 
     plain: list[PlainItem] = []
+    topic_views: list[TopicView] = []
     if cipher is not None:
         for row in rows:
+            in_topic = [topic_of_item[row.id]] if row.id in topic_of_item else []
             try:
-                plain.append(open_item(cipher, row))
+                plain.append(open_item(cipher, row, in_topic))
             except DecryptionError:
                 # Only the item ID: never a URL, title or description (R-14).
                 log.error("outcome=decrypt_failed operation=exportData item=%s", row.id)
                 raise ApiError(500, "INTERNAL") from None
+        topic_views = open_topics(cipher, topic_rows, "exportData")
         del cipher
 
     event_count = sum(len(events_by_item.get(item.id, [])) for item in plain)
     body = export_json.encode(
-        export_json.export_document(exported_at, profile, settings, consents, plain, events_by_item)
+        export_json.export_document(
+            exported_at, profile, settings, consents, plain, events_by_item, topic_views
+        )
     )
     log.info(
         "outcome=exported items=%d events=%d bytes=%d ms=%d",
@@ -226,13 +239,18 @@ def finish_deletion(
 ) -> bool:
     """Steps (a) to (c) of R-5 for one marked account. Safe to run again after any failure.
 
-    The row lock (`SKIP LOCKED`) is held throughout, so a retried request and reconcilers
-    never work on the same account at once (R-8). False if there was nothing to do.
+    The per-user topic lock (BAC-57 R-21d), then the row lock, are held throughout, so a
+    retried request and reconcilers work on one account one after the other, never at once
+    (R-8). False if there was nothing to do.
     Logs only step names and the user ID (R-15).
     """
     step = "claim"
     try:
         with conn.transaction():
+            # BAC-57 R-21d: the topic lock before the users row. The embed job takes it
+            # before its item and topic rows and then updates the users row; taking the
+            # row first here would deadlock with it on the cascade below.
+            topics.lock_user(conn, user_id)
             marked = users.claim_marked(conn, user_id)
             if marked is None:
                 return False
