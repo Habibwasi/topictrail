@@ -13,7 +13,7 @@
 | Upload over the limit → `429 RATE_LIMITED` with `Retry-After`, nothing stored; another user still uploads | R-1, R-4 |
 | Search over the limit → `429`; listing without `q` is still allowed; a query rejected with `422` is not counted | R-2 |
 | Export over the limit → `429` | R-3 |
-| `test_api_contract.py`: `429` is documented on `searchItems` | R-7 |
+| `test_api_contract.py`: `429` (`RateLimited`, with `Retry-After`) is documented on upload, `searchItems` and export | R-4, R-7 |
 
 ## 3. Manual check
 

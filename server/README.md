@@ -207,7 +207,7 @@ Prices read 2026-11-15: a software key version costs $0.06 a month while it is a
 
 ## Rate limits (BAC-81)
 
-Per user, counted in each instance's memory (`app/rate_limit.py`): 60 uploads a minute, 30 searches (`GET /v1/items` with `q`) a minute, 10 exports an hour. Over a limit the API answers `429 RATE_LIMITED` with `Retry-After`. With `MAX_INSTANCES=2` a user can reach twice a limit. Tests start with empty counters (`conftest.py`).
+Per user and per route, counted in each instance's memory (`app/rate_limit.py`): 60 uploads a minute, 30 searches (`GET /v1/items` with `q`) a minute, 10 exports an hour. Over a limit the API answers `429 RATE_LIMITED` with `Retry-After`. With `MAX_INSTANCES=2` a user can reach twice a limit. Tests start with empty counters (`conftest.py`).
 
 ## Commands
 
