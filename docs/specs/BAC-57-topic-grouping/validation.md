@@ -36,7 +36,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Item with chunks `[1,0,…]` and `[0,1,…]` → vector `[0.707, 0.707, 0, …]` | R-4 |
 | k-means picks k = 3 and puts each cluster together; every item assigned; scores in [0, 1] | R-8 |
 | 4 items → k-means range is empty → no topics (handled by `MIN_ITEMS` before) | R-6, R-8 |
-| BERTopic finds the 3 clusters and returns the 3 scattered points as unassigned | R-9, R-16 |
+| BERTopic finds the 3 clusters whole and unmerged; a scattered point is either pulled into its nearest cluster or unassigned, never a cluster of its own (UMAP pulled them in, step 3). With 30 scattered points beside the clusters, each true cluster still lands whole in a cluster with no other true cluster's items (after centring, HDBSCAN groups the random points instead of leaving them out; outliers on realistic data: 10.5 % in §4.2) | R-9, R-16 |
 | Both algorithms return identical output on two runs with the same input | R-15 |
 | `TOPICTRAIL_TOPIC_ALGORITHM=kmeans` makes the job use k-means (rows get `algorithm = 'kmeans'`); `bertopic` or unset uses BERTopic | R-7 |
 | Names: cluster titles "Rust borrow checker explained", "Rust ownership and borrowing", … → name contains "rust" and "borrow", no "and", "og", "the", "det", no numbers | R-10 |
@@ -45,6 +45,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | Fingerprint changes when an item ID, a chunk fingerprint, the algorithm, `TOPICS_VERSION` or `MODEL_VERSION` changes; unchanged when input order changes | R-15 |
 | `app/topics/` imports no `psycopg`, `httpx`, `app.jobs`, `app.repo`; only `bertopic.py` imports `umap`/`hdbscan`/`bertopic` | R-11 |
 | `torch` and `sentence_transformers` are not importable in the CI environment | R-9 |
+| BERTopic centres the vectors: a large direction shared by all vectors is removed (unit norms, mean ≈ 0 along it) and the grouping equals that of the unshifted vectors | R-9 |
 | Importing `app.main` doesn't load `umap`, `hdbscan`, `bertopic` or `numba` (`sys.modules` check) | R-9a |
 
 ### `tests/test_regroup_pg.py`
@@ -88,6 +89,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | The same for a delete by date range and for the single-item `DELETE /v1/items/{id}`, where the IDs are only known after the delete | R-21a |
 | The topic IDs are read before `run()`: with the real cascade, a topic whose member was deleted is still flagged stale (this fails if the lookup runs after the delete) | R-21a |
 | Delete an item that is in no topic (outlier) → no topic is marked | R-21a |
+| Account deletion while another transaction holds the user's topic lock → the deletion waits on that lock (`pg_locks` shows an ungranted advisory lock in namespace 57) without having locked the users row (`FOR UPDATE NOWAIT` on it succeeds from a third connection), then finishes with `202` once the lock is released | R-21d |
 | A topic that lost a member: raw `topics.name` is NULL, `GET /v1/topics` returns it with `name: null` and `isStale: true` until the regroup, then with a new name and `isStale: false`; the deleted item's canary word is in no stored name and not in the API response | R-21b, R-22 |
 | Regroup lost (job never runs) after a delete → `name` is still NULL a day later | R-21b |
 | Delete `all: true` → no topics, `topics_built_version` null | R-21c |
@@ -107,6 +109,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | `GET /v1/items?topicId=<own>` → only its members; pagination with cursor stays in the topic | R-23 |
 | `topicId` of another user or random UUID → `200`, empty page | R-23 |
 | `mode=SEMANTIC` with `topicId` → only members are ranked | R-23 |
+| `mode=KEYWORD` and `mode=HYBRID` with `topicId` and a word every item has → only members are ranked | R-23 |
 | `topicIds` present in list items, search results and `GET /v1/items/{id}`; `[]` for an outlier | R-16, R-23 |
 | An item beyond `MAX_ITEMS` has `topicIds: []` | R-20 |
 | `GET /v1/topics` returns a nameless topic with `name: null`; the response validates against `openapi.yaml` `Topic` (name `string` or `null`) | R-22 |
@@ -158,37 +161,67 @@ Findings:
 
 ### 4.2 V-measure on `tests/fixtures/topics_eval/` (R-27a)
 
-| Algorithm | Topics found | Outlier share | Homogeneity | Completeness | V-measure |
+Run 2026-11-28 with `scripts/eval_topics.py` in the `topictrail-api:bac57` image (real `multilingual-e5-small`, 1 CPU, 2 GB, no network). 152 synthetic items, 8 labelled topics in four overlapping pairs (Rust/Go, savings/stocks, bread/pasta, running/cycling), about a third Danish, mostly titles only. Item vector = mean of its chunks, as the job builds it (R-4).
+
+| Algorithm (as built) | Topics found | Outlier share | Homogeneity | Completeness | V-measure |
 |---|---|---|---|---|---|
-| k-means | | 0 | | | |
-| BERTopic | | | | | |
+| k-means, `k` by silhouette | 2 | 0 | 0.002 | 0.006 | **0.003** |
+| BERTopic | 5 | 0.05 | 0.437 | 0.573 | **0.496** |
 
 (Outliers count as one extra cluster for the V-measure, so leaving items out isn't free.)
 
+k-means chose `k` = 2 and split the items by **language**, English against Danish: each half holds all eight topics. Further runs (`centre_experiment2`, kept out of the repo; numbers below) separate the two causes, the choice of `k` and the vectors themselves:
+
+| Subset (n, true k) | BERTopic | BERTopic, centred | k-means silhouette | k-means silhouette, centred | k-means true `k` | k-means true `k`, centred |
+|---|---|---|---|---|---|---|
+| All 8 (152, 8) | 0.496 | 0.574 | 0.003 | 0.003 | 0.411 | 0.489 |
+| 4 distinct: rust, savings, bread, running (76, 4) | 0.561 | 0.641 | 0.624 | 0.004 | 0.436 | 0.594 |
+| Pair rust + go (38, 2) | 0.216 | 0.271 | 0.850 | 0.000 | 0.850 | 0.000 |
+| Pair savings + stocks (38, 2) | 0.002 | 0.016 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Pair bread + pasta (38, 2) | 0.025 | 0.064 | 0.000 | 0.000 | 0.000 | 0.000 |
+| One topic, rust (19, 1) | split into 2 | split into 3 | split into 3 | split into 2 | – | – |
+
+"Centred" subtracts the mean of the batch's item vectors and renormalises. Subtracting BAC-45's fixed e5 centre instead gave BERTopic 0.491 on all 8 (no gain).
+
+Findings:
+1. **Language is the strongest signal** in e5 vectors of short titles. Close topic pairs (savings/stocks, bread/pasta) split by language under every method (V ≈ 0). This is a limit of the vectors, not of either algorithm, and belongs in the report's discussion and in BAC-65.
+2. **BERTopic is the better production method** on the mixed set (0.496 against 0.003), which keeps Decision 1. k-means with silhouette-chosen `k` is unstable: it wins one pair (0.850) and fails the mixed set.
+3. **Centring on the batch mean helps BERTopic** on every subset (0.496 → 0.574 on all 8, 0.561 → 0.641 on 4 distinct) but breaks k-means' silhouette choice on 4 distinct (0.624 → 0.004). **Adopted for BERTopic only** (Decision 12, 2026-11-28). Re-run with the shipped code (`bertopic.centre`, which centres in float64): **V-measure 0.533** (10 topics, 10.5 % outliers, H 0.546, C 0.521), not the experiment's 0.574 (centred in float32). UMAP is that sensitive to rounding, so differences of a few hundredths on this set are noise; the gain over 0.496 is modest.
+4. **A one-topic archive is split** into 2 or 3 topics by every method; R-6's minimum of 10 items doesn't prevent that.
+
 ### 4.3 Memory and time (R-27b)
 
-| Items | Laptop: peak RSS / time | Cloud Run 1 CPU / 2 GiB: peak memory / time |
-|---|---|---|
-| 200 | | |
-| 1 000 | | |
-| 5 000 | | |
+Run 2026-11-28 with `scripts/measure_topics.py` in the `topictrail-api:bac57` image on Habib's laptop, `docker run --cpus=1 --memory=2g --memory-swap=2g`. Each size in a fresh process that first loads the e5 model and embeds one text (1 091 MB peak with the model alone), then groups that many synthetic vectors. The times include numba's compilation that the build-time cache doesn't cover (§4.4).
+
+| Items | BERTopic: peak RSS / time | k-means: peak RSS / time | Cloud Run (M7) |
+|---|---|---|---|
+| 200 | 1 436 MB / 11.6 s | 1 206 MB / 5.6 s | *after deploy* |
+| 1 000 | 1 442 MB / 12.6 s | 1 221 MB / 13.4 s | |
+| 3 000 | 1 483 MB / 18.0 s | 1 316 MB / 37.0 s | |
+| 5 000 | 1 595 MB / 51.0 s | 1 493 MB / 70.3 s | |
+
+All sizes stay below about 1.8 GiB with the model loaded and finish within R-20a's 120 s, so by R-27 `MAX_ITEMS` = **5 000** (was *proposed* 3 000 after step 1). M7 repeats the 5 000 run on Cloud Run's CPU; if it misses 120 s there, `MAX_ITEMS` goes back to 3 000.
 
 ### 4.4 Docker image size (R-27c)
 
+Measured 2026-11-28 on Habib's laptop (Docker Desktop, `docker image ls`).
+
 | Image | Size |
 |---|---|
-| `main` (today) | |
-| With BERTopic's libraries (`--no-deps`, numba cache warmed) | |
-| Difference (step 1 measured +515 MB installed) | |
+| `topictrail-api:local`, built the same day from another checkout without BAC-57 (taken as `main`; not rebuilt from `main` itself) | 940 MB |
+| `topictrail-api:bac57` from `habib/bac-57-topics-code` (`--no-deps`, numba cache warmed) | 1.46 GB |
+| Difference (step 1 measured +515 MB installed) | about +520 MB |
+
+The warm-up step in the build took 77 s. In a fresh container of that image (1 CPU, 2 GB, `--network none`): importing `umap`, `hdbscan` and `bertopic` took **5.9 s** (34 s without the cache, §4.1), so the cache is used. The first grouping of 200 synthetic items still took **28 s**, because some numba functions UMAP compiles while fitting are not cached. That is within R-20a's 120 s for a background job; step 7 and M7 measure it at `MAX_ITEMS` and on Cloud Run. `torch` is not installed.
 
 ## 5. Definition of done
 
 - [x] Decisions in `requirement.md` confirmed (2026-11-27; 3 and 7 as proposed)
 - [x] Step 1 outcome recorded, Decision 2 settled (2026-11-27, §4.1)
 - [ ] All automated tests in section 2 written and passing
-- [ ] V-measure, memory and image size recorded in section 4 (§4.2 to §4.4); `MAX_ITEMS` settled
+- [x] V-measure, memory and image size recorded in section 4 (§4.2 to §4.4); `MAX_ITEMS` settled (5 000, laptop; M7 confirms on Cloud Run)
 - [ ] Manual checks M1–M8 run and recorded in `CHANGELOG.md`
 - [ ] Schema diagram, `openapi.yaml` (including nullable `Topic.name`), server README, Dockerfile updated; class diagram checked
-- [ ] Export lists topics and `topicIds` (BAC-57 code, on top of PR #69)
+- [x] Export lists topics and `topicIds` (BAC-57 code, on top of PR #69; 2026-11-28)
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

@@ -4,6 +4,45 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-57, merge of main (BAC-55): the topic filter in every search mode
+
+**Who:** Samuel (merging main into PR #102).
+
+**Why:** BAC-55 (PR #105) moved the shared item filters into `items.filter_clauses` and switched on `KEYWORD` and `HYBRID`. Without the topic filter in those modes, `HYBRID` (the default) with `topicId` would also have returned items outside the topic through its keyword half.
+
+**What changed:**
+- `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
+- `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
+
+## 2026-11-28 — Review fix: account deletion takes the topic lock first (BAC-57 R-21d)
+
+**Who:** Samuel (review of PR #102, pushed to Habib's branch after no reply in 12 h).
+
+**Why:** `finish_deletion` locked the users row, then its cascade locked the user's items and topics. The embed job takes the topic lock, then item and topic rows, then updates the users row. The two could deadlock, and the deletion would fail and wait for the reconciler.
+
+**What changed:**
+- `app/services/privacy_service.py`: `finish_deletion` calls `topics.lock_user` before `users.claim_marked`.
+- `requirement.md`: new R-21d. `validation.md`: a test row for it.
+- `tests/test_account_pg.py`: `test_deletion_takes_the_topic_lock_before_the_users_row`.
+
+## 2026-11-28 — BAC-57: topic grouping, code steps 2 to 6
+
+**Who:** Habib.
+
+**Why:** BAC-61 (dashboard topics view) and BAC-58 (summaries) wait on topics. The plan builds a working end-to-end path first and adds the evaluation (step 7) and the export after.
+
+**What changed:**
+- `server/`: migration `007_topics`; `app/topics/` (item vectors, BERTopic and the k-means baseline, keyword names, stable IDs); the `regroup_topics` job with its triggers, debounce, stale marks and sweep; deletes that mark and unname the topics they touch; `GET /v1/topics`, the `topicId` filter and `topicIds`. `bertopic` is installed with `--no-deps` (`requirements-nodeps.txt`), so PyTorch is not; the Dockerfile warms numba's cache. README section "Topics (BAC-57)".
+- `docs/design/api/openapi.yaml`: `Topic.name` is nullable (a topic that lost an item is unnamed until rebuilt); notes on `topicId`, `topicIds`, `hasSummary` and the `GET /v1/topics` rules. BAC-61 should show a `null` name as "Updating…".
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: `topics.name` encrypted and nullable, `algorithm` values, `staleSince`; `UNIQUE (userId, contentItemId)` on `topic_memberships`; the storage-only `users.topicsBuiltVersion` and `topicsSkippedVersion`; the delete note says a topic's name is erased until the rebuild. The class diagram already has `Topic —groups→ ContentItem` and is unchanged.
+- `docs/specs/BAC-57-topic-grouping/`: R-9 and R-16 record two findings from step 3, a validation row is reworded, and the feature changelog has the details and test counts.
+- The export (BAC-44, merged as PR #69) now lists the topics and each item's `topicIds` (BAC-57 R-24); `formatVersion` stays 1.
+- `OVERVIEW.md`: BAC-57 follow-ups added to the to-dos.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — BAC-55: review fixes (PR #105)
 
 **Who:** Habib; review fixes by Samuel.

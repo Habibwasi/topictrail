@@ -15,6 +15,13 @@ COPY migrations ./migrations
 # The app's own loggers (`topictrail.*`) at INFO; without this only warnings reach the
 # container log (BAC-45 M3/M5). Only job names, outcomes and counts are logged (R-17).
 COPY logging.json ./
-RUN pip install --no-cache-dir .
+COPY requirements-nodeps.txt ./
+RUN pip install --no-cache-dir . \
+ && pip install --no-cache-dir --no-deps -r requirements-nodeps.txt
+# BAC-57 R-9a: numba compiles UMAP's code on first import (~34 s on 1 CPU). Compile it once
+# here and keep the cache; `generic` makes the cache usable on Cloud Run's CPU, which is not
+# the build machine's. The job imports the clustering libraries only when it runs.
+ENV NUMBA_CPU_NAME=generic NUMBA_CACHE_DIR=/opt/topictrail/numba-cache
+RUN python -m app.topics.warm
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--log-config", "logging.json"]

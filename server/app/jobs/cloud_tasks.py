@@ -12,14 +12,20 @@ queue, the service account and the IAM bindings are created in BAC-54.
 import base64
 import json
 import os
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 API = "https://cloudtasks.googleapis.com/v2"
 EMBED_PATH = "/internal/jobs/embed-item"
 SWEEP_PATH = "/internal/jobs/sweep-embeddings"
+REGROUP_PATH = "/internal/jobs/regroup-topics"
+# BAC-57 R-20a: Cloud Run ends a request after 300 s, so Cloud Tasks shouldn't wait longer.
+REGROUP_DEADLINE = "300s"
+ALREADY_EXISTS = 409
 
 Post = Callable[[str, dict[str, Any]], int]  # (url, JSON body) -> HTTP status
 
@@ -67,20 +73,57 @@ def _default_post() -> Post:
 
 
 class CloudTasksJobQueue:
-    def __init__(self, settings: CloudTasksSettings, post: Post | None = None) -> None:
+    def __init__(
+        self,
+        settings: CloudTasksSettings,
+        post: Post | None = None,
+        *,
+        regroup_delay: float = 60.0,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
         self.settings = settings
         self._post = post
+        self._regroup_delay = regroup_delay
+        self._clock = clock
 
     def enqueue_embed(self, user_id: UUID, item_id: UUID) -> None:
         self._create(EMBED_PATH, {"userId": str(user_id), "contentItemId": str(item_id)})
 
-    def _create(self, path: str, payload: dict[str, str]) -> None:
+    def enqueue_regroup(self, user_id: UUID) -> None:
+        """A named task per user and time bucket, scheduled `regroup_delay` later (BAC-57 R-13).
+
+        Every trigger in one bucket names the same task, so Cloud Tasks refuses the copies
+        (`409`, treated as queued). The task runs after its bucket has ended, so a trigger
+        that arrives later names the next bucket and gets its own task.
+        """
+        now = self._clock()
+        width = max(self._regroup_delay, 1.0)
+        bucket = int(now // width)
+        run_at = datetime.fromtimestamp(now + self._regroup_delay, UTC)
+        self._create(
+            REGROUP_PATH,
+            {"userId": str(user_id)},
+            name=f"regroup-{user_id}-{bucket}",
+            schedule_time=run_at.isoformat().replace("+00:00", "Z"),
+            deadline=REGROUP_DEADLINE,
+        )
+
+    def _create(
+        self,
+        path: str,
+        payload: dict[str, str],
+        *,
+        name: str | None = None,
+        schedule_time: str | None = None,
+        deadline: str | None = None,
+    ) -> None:
         if self._post is None:
             self._post = _default_post()
         s = self.settings
         task = {
-            # No task name: Cloud Tasks would refuse a second task for the same item for about
-            # an hour, and the sweep or a retried upload may legitimately queue one (R-11).
+            # Embed tasks have no name: Cloud Tasks would refuse a second task for the same item
+            # for about an hour, and the sweep or a retried upload may legitimately queue one
+            # (R-11). Regroup tasks are named on purpose (BAC-57 R-13).
             "httpRequest": {
                 "url": s.worker_url + path,
                 "httpMethod": "POST",
@@ -89,6 +132,14 @@ class CloudTasksJobQueue:
                 "oidcToken": {"serviceAccountEmail": s.service_account, "audience": s.audience},
             }
         }
+        if name is not None:
+            task["name"] = f"{s.queue}/tasks/{name}"
+        if schedule_time is not None:
+            task["scheduleTime"] = schedule_time
+        if deadline is not None:
+            task["dispatchDeadline"] = deadline
         status = self._post(f"{API}/{s.queue}/tasks", {"task": task})
+        if name is not None and status == ALREADY_EXISTS:
+            return  # this bucket's regroup is already queued
         if not 200 <= status < 300:
             raise CloudTasksError(f"Cloud Tasks answered {status}")

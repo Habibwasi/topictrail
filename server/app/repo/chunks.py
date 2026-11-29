@@ -98,12 +98,18 @@ def bins_for_search(
     start: datetime | None,
     end: datetime | None,
     content_type: str | None,
+    topic_id: UUID | None = None,
 ) -> list[SearchRow]:
     """The chunks semantic search scans (R-3, R-5): only `model_version`'s, only of items
     that pass BAC-41's filters (first capture in `[start, end)`, `content_type`), and none of
     an item the embedding job gave up on for this version."""
     where, params = filter_clauses(
-        user_id, start=start, end=end, content_type=content_type, alias="i."
+        user_id,
+        start=start,
+        end=end,
+        content_type=content_type,
+        topic_id=topic_id,
+        alias="i.",
     )
     where += [
         "c.user_id = %(user)s",

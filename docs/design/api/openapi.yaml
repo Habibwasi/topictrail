@@ -355,8 +355,10 @@ paths:
         - name: topicId
           in: query
           description: |
-            Only items in this topic (the browse-by-topic view, FR-4). Not available yet:
-            answered with `422` ("Topics are not available yet") until topics land (BAC-57).
+            Only items in this topic (the browse-by-topic view, FR-4), in list mode and in
+            search, where it narrows the candidates before ranking. A topic that doesn't exist
+            or belongs to someone else gives an empty page, never an error, so the answer
+            doesn't reveal whether another user's topic exists (BAC-57 R-23).
           schema: { type: string, format: uuid }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -502,10 +504,15 @@ paths:
       tags: [Browse & search]
       operationId: listTopics
       summary: List topics
-      description: '`SearchService.groupByTopic(userId)`. Topics are computed in the background, so a list can be stale for a while after new uploads or deletions (`isStale`).'
+      description: |
+        `SearchService.groupByTopic(userId)`. Topics are computed in the background (BAC-57),
+        so a list can be stale for a while after new uploads or deletions (`isStale`).
+        Topics without items are left out. An archive with fewer than 10 grouped items has no
+        topics. Items that fit no topic, and items beyond the newest 5 000, are in no topic
+        (`topicIds: []`); they are still listed by `GET /v1/items`.
       responses:
         '200':
-          description: All of the user's topics, largest first.
+          description: The user's topics with at least one item, largest first (ties by `id`).
           content:
             application/json:
               schema:
@@ -925,6 +932,9 @@ components:
         lastCapturedAt: { type: string, format: date-time }
         topicIds:
           type: array
+          description: |
+            The topics this item belongs to: at most one for now (BAC-57). Empty while the
+            item waits for grouping, fits no topic, or is older than the newest 5 000 items.
           items: { type: string, format: uuid }
 
     ItemPage:
@@ -990,12 +1000,19 @@ components:
       required: [id, name, itemCount, isStale, hasSummary, updatedAt]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string }
+        name:
+          type: [string, 'null']
+          description: |
+            Keywords from the topic's items, e.g. `rust · borrow · ownership` (no language
+            model). `null` while a topic that lost an item is rebuilt, so a deleted item's
+            words never outlive it (BAC-57 R-21b); show it as "Updating…".
         itemCount: { type: integer, minimum: 0 }
         isStale:
           type: boolean
           description: Items were added or deleted since the topic was computed; a rebuild is queued.
-        hasSummary: { type: boolean }
+        hasSummary:
+          type: boolean
+          description: Always `false` until summaries exist (BAC-58).
         updatedAt: { type: string, format: date-time }
 
     Summary:
