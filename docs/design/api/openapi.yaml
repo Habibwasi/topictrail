@@ -561,7 +561,7 @@ paths:
         topic only gained items is kept with `isStale: true` and is not rebuilt until it is
         requested again.
       responses:
-        '202': { description: Queued, or already pending. }
+        '202': { description: 'Queued, or already pending.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
