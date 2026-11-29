@@ -18,6 +18,7 @@ import psycopg
 from fastapi import APIRouter, Depends, Response, status
 from fastapi.responses import StreamingResponse
 
+from .. import rate_limit
 from ..accounts import current_user, current_user_until_return, open_cipher
 from ..config import get_kek
 from ..crypto import KeyEncryptionKeys
@@ -73,6 +74,7 @@ def delete_items(user: User, conn: Conn, body: DeleteItemsRequest, queue: Queue)
 @router.get("/export", operation_id="exportData", response_class=StreamingResponse)
 def export_data(user: ExportUser, conn: ExportConn, kek: Kek) -> StreamingResponse:
     """The caller's own data only: no parameter selects the user (R-12)."""
+    rate_limit.enforce(rate_limit.EXPORTS, user.id)  # BAC-81 R-3, before the document is built
     result = privacy_service.export_data(conn, user.id, lambda: open_cipher(kek, user))
     # The document is complete before the first byte goes out (R-11); sending it in chunks
     # keeps it clear of Cloud Run's 32 MiB cap on non-streamed responses.

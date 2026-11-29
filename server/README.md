@@ -205,6 +205,10 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/$PROJECT/locations/$REGION/keyRings/topict
 
 Prices read 2026-11-15: a software key version costs $0.06 a month while it is active. Disabled and scheduled-for-destruction versions also count as active; destroyed versions are free. Operations cost $0.03 per 10,000. With 25 test users and an estimated 1.5 k operations a day each, that is about $1.50 for keys and $3.40 for operations, about **$5 a month**. Each deleted account is billed for another 24 hours at most. Details and assumptions: `docs/specs/BAC-47-cloud-kms-backend/plan.md` §3.
 
+## Rate limits (BAC-81)
+
+Per user, counted in each instance's memory (`app/rate_limit.py`): 60 uploads a minute, 30 searches (`GET /v1/items` with `q`) a minute, 10 exports an hour. Over a limit the API answers `429 RATE_LIMITED` with `Retry-After`. With `MAX_INSTANCES=2` a user can reach twice a limit. Tests start with empty counters (`conftest.py`).
+
 ## Commands
 
 Needs Python 3.12 or newer.

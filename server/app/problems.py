@@ -59,12 +59,14 @@ class ApiError(Exception):
         code: str,
         detail: str | None = None,
         errors: list[dict[str, str]] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.detail = detail
         self.errors = errors
+        self.headers = headers  # e.g. `Retry-After` on a 429 (BAC-81 R-4)
 
 
 def problem(
@@ -116,7 +118,7 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError) -> JSONResponse:
-        return problem(exc.status, exc.code, exc.detail, exc.errors)
+        return problem(exc.status, exc.code, exc.detail, exc.errors, exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:

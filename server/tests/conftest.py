@@ -154,6 +154,16 @@ def api(pg, tmp_path, monkeypatch):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    """Each test starts with empty per-user windows (BAC-81)."""
+    from app import rate_limit
+
+    for window in rate_limit.ALL:
+        window.reset()
+    yield
+
+
 @pytest.fixture
 def kek(tmp_path):
     return LocalKeyEncryptionKeys(tmp_path / "keys")

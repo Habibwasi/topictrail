@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-81: per-user rate limits on upload, search and export (BAC-63 S-4, S-6)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 findings S-4 and S-6: one signed-in user could use up the server's CPU, memory and KMS calls with uploads, searches or exports. `openapi.yaml` promised `429` on upload and export, but nothing enforced it.
+
+**What changed:**
+- New `docs/specs/BAC-81-rate-limits/` (`requirement.md` R-1 to R-8, `plan.md`, `validation.md`, `CHANGELOG.md`).
+- `server/app/rate_limit.py`: an in-process sliding window per user (the same class as BAC-58's), `enforce()`, and limits of 60 uploads a minute, 30 searches a minute and 10 exports an hour. `ApiError` takes `headers` for `Retry-After`.
+- `api/routes.py`, `api/browse_routes.py`, `api/privacy_routes.py`: the checks. Listing without `q` is not limited.
+- `openapi.yaml`: `429` on `searchItems`.
+- `tests/test_rate_limit.py`; `conftest.py` empties the windows before each test.
+- `OVERVIEW.md`: the specs list; `server/README.md`: the limits.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-57, merge of main (BAC-55): the topic filter in every search mode
 
 **Who:** Samuel (merging main into PR #102).
