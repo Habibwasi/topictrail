@@ -23,6 +23,7 @@ API = "https://cloudtasks.googleapis.com/v2"
 EMBED_PATH = "/internal/jobs/embed-item"
 SWEEP_PATH = "/internal/jobs/sweep-embeddings"
 REGROUP_PATH = "/internal/jobs/regroup-topics"
+SUMMARY_PATH = "/internal/jobs/summarize-topic"  # BAC-58
 # BAC-57 R-20a: Cloud Run ends a request after 300 s, so Cloud Tasks shouldn't wait longer.
 REGROUP_DEADLINE = "300s"
 ALREADY_EXISTS = 409
@@ -105,6 +106,16 @@ class CloudTasksJobQueue:
             {"userId": str(user_id)},
             name=f"regroup-{user_id}-{bucket}",
             schedule_time=run_at.isoformat().replace("+00:00", "Z"),
+            deadline=REGROUP_DEADLINE,
+        )
+
+    def enqueue_summary(self, user_id: UUID, topic_id: UUID) -> None:
+        """Unnamed, like embed tasks: the request marker already stops a second job
+        (BAC-58 R-7), and a name would block a rebuild for about an hour. The deadline matches
+        Cloud Run's 300 s request timeout (R-5.7)."""
+        self._create(
+            SUMMARY_PATH,
+            {"userId": str(user_id), "topicId": str(topic_id)},
             deadline=REGROUP_DEADLINE,
         )
 

@@ -77,6 +77,12 @@ def find_by_id(conn: psycopg.Connection, user_id: UUID) -> UserRow | None:
     return UserRow(row[0], row[1], bytes(row[2])) if row else None
 
 
+def firebase_uid(conn: psycopg.Connection, user_id: UUID) -> str | None:
+    """The Firebase UID (`oauth_subject`) of a user, for the summary allow-list (BAC-58 R-8)."""
+    row = conn.execute("SELECT oauth_subject FROM users WHERE id = %s", (user_id,)).fetchone()
+    return None if row is None else row[0]
+
+
 def insert_user(
     conn: psycopg.Connection,
     user_id: UUID,

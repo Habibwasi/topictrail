@@ -6,14 +6,19 @@ internal only: the local runner calls it at start-up, and in production an inter
 that BAC-54 wires to Cloud Scheduler.
 
 It also queues a regroup for users whose topics were never built or stayed stale for more
-than 10 minutes, which catches a lost regroup task (BAC-57 R-19).
+than 10 minutes, which catches a lost regroup task (BAC-57 R-19), and a summary for fresh
+topics whose summary request is older than `REQUEST_TIMEOUT`, if the user is allowed
+(BAC-58 R-12).
 """
 
 import logging
+from collections.abc import Callable
 from uuid import UUID
 
 import psycopg
 
+from ..repo import summaries as summaries_repo
+from ..summary.limits import REQUEST_TIMEOUT
 from ..topics.version import MIN_ITEMS, TOPICS_VERSION
 from .embed_item import Connect
 from .queue import JobQueue
@@ -76,13 +81,22 @@ def find_regroup_users(
     ]
 
 
-def run(connect: Connect, queue: JobQueue, model_version: str, limit: int = LIMIT) -> int:
-    """Queue one job per stale item and one regroup per user that needs it; returns how many
-    jobs were queued."""
+def run(
+    connect: Connect,
+    queue: JobQueue,
+    model_version: str,
+    limit: int = LIMIT,
+    *,
+    summaries_allowed: Callable[[str | None], bool] = lambda uid: False,
+) -> int:
+    """Queue one job per stale item, one regroup per user that needs it and one summary per
+    lost summary request; returns how many jobs were queued."""
 
     with connect() as conn:
         stale = find_items(conn, model_version, limit)
         regroup = find_regroup_users(conn, model_version, TOPICS_VERSION, MIN_ITEMS, limit)
+        with conn.transaction():
+            lost = summaries_repo.lost_requests(conn, REQUEST_TIMEOUT, limit)
     queued = _queue_embeds(queue, stale)
     regrouped = 0
     for user_id in regroup:
@@ -93,7 +107,18 @@ def run(connect: Connect, queue: JobQueue, model_version: str, limit: int = LIMI
             log.error("job=sweep outcome=enqueue_failed reason=%s", type(exc).__name__)
             break
     log.info("job=sweep outcome=done regroup_found=%d regroup_queued=%d", len(regroup), regrouped)
-    return queued + regrouped
+    summarized = 0
+    for user_id, topic_id, uid in lost:
+        if not summaries_allowed(uid):
+            continue
+        try:
+            queue.enqueue_summary(user_id, topic_id)
+            summarized += 1
+        except Exception as exc:
+            log.error("job=sweep outcome=enqueue_failed reason=%s", type(exc).__name__)
+            break
+    log.info("job=sweep outcome=done summary_found=%d summary_queued=%d", len(lost), summarized)
+    return queued + regrouped + summarized
 
 
 def _queue_embeds(queue: JobQueue, stale: list[tuple[UUID, UUID]]) -> int:
