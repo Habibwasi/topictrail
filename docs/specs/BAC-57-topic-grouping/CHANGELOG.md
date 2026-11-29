@@ -1,5 +1,15 @@
 # BAC-57 – Topic grouping: change log
 
+## 2026-11-29 — Merge of main (BAC-55): the topic filter in every search mode
+
+**Who:** Samuel (merging main into PR #102).
+
+**Why:** BAC-55 (PR #105) moved the shared item filters into `items.filter_clauses` and switched on `KEYWORD` and `HYBRID`. Without the topic filter in those modes, `HYBRID` (the default) with `topicId` would also have returned items outside the topic through its keyword half.
+
+**What changed:**
+- `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
+- `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
+
 ## 2026-11-28 — Review fix: account deletion takes the topic lock first (R-21d)
 
 **Who:** Samuel (review of PR #102, pushed to Habib's branch after no reply in 12 h).

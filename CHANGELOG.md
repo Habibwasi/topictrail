@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-57, merge of main (BAC-55): the topic filter in every search mode
+
+**Who:** Samuel (merging main into PR #102).
+
+**Why:** BAC-55 (PR #105) moved the shared item filters into `items.filter_clauses` and switched on `KEYWORD` and `HYBRID`. Without the topic filter in those modes, `HYBRID` (the default) with `topicId` would also have returned items outside the topic through its keyword half.
+
+**What changed:**
+- `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
+- `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
+
 ## 2026-11-28 — Review fix: account deletion takes the topic lock first (BAC-57 R-21d)
 
 **Who:** Samuel (review of PR #102, pushed to Habib's branch after no reply in 12 h).
@@ -28,6 +38,112 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `docs/specs/BAC-57-topic-grouping/`: R-9 and R-16 record two findings from step 3, a validation row is reworded, and the feature changelog has the details and test counts.
 - The export (BAC-44, merged as PR #69) now lists the topics and each item's `topicIds` (BAC-57 R-24); `formatVersion` stays 1.
 - `OVERVIEW.md`: BAC-57 follow-ups added to the to-dos.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-55: review fixes (PR #105)
+
+**Who:** Habib; review fixes by Samuel.
+
+**Why:** Review of PR #105: the spec still asked for `HYBRID` at 25 000 items and a 5 000 cap; the combining-mark table grew with the characters of users' texts for the life of the process; the cap tests didn't cover the boundary or the logs; items stored between the count and the reads could be decrypted past the cap.
+
+**What changed:**
+- `requirement.md` R-16 and R-20.4: `HYBRID` is measured up to 5 000 items, with the reason. `plan.md`: the cap is 2 000 and the `HYBRID` bench sizes are the ones run. `validation.md`: the cap rows match the tests, and the API test heading names `test_search_keyword_pg.py`.
+- `app/search/keyword.py`: `_marks()` is a fixed table of every combining mark, built once from Unicode data, instead of a per-character cache. `_fold` returns the same text.
+- `keyword_rank` stops decrypting at `KEYWORD_MAX_CANDIDATES`, even if items arrived after the count. R-20.5 and the plan say so.
+- Tests: `test_the_cap_is_inclusive_and_its_422_is_not_logged`, `test_items_stored_after_the_count_are_not_read_past_the_cap`.
+
+## 2026-11-28 — BAC-55: keyword search and HYBRID switched on (code)
+
+**Who:** Habib.
+
+**Why:** BAC-55 spec (PR #93) agreed; FR-5 needs keyword search as the baseline.
+
+**What changed:** `server/` keyword ranking (BM25 in memory over decrypted title and description, no stored index), `HYBRID` and the default `mode` now answer (RRF of keyword and semantic). Keyword candidate cap measured and set to 2 000 items. `openapi.yaml`, `docs/design/TopicTrail_High_Level_Architecture.md`, server and dashboard READMEs, notes in the BAC-41, BAC-56 and BAC-60 specs. Measurements in `docs/specs/BAC-55-keyword-search/validation.md` §4. Merged with `main` after BAC-44's `item_crypto` refactor: keyword search decrypts with its `TABLE`.
+
+---
+
+## 2026-11-28 — BAC-61: code review fixes (PR #103)
+
+**Who:** Habib.
+
+**Why:** Review of #103, following the spec fixes in #98: Generate failed with a generic error on every topic until BAC-58 is deployed, and item titles shared the summary's heading level.
+
+**What changed:** `dashboard/src/SummaryPanel.tsx`, `summary.ts`, `TopicsPage.tsx`, `ItemRow.tsx` and their tests; `dashboard/CHANGELOG.md`, the BAC-61 spec `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-61: spec review fixes (PR #98)
+
+**Who:** Habib.
+
+**Why:** Review of #98 and #103: until BAC-58 is deployed, Generate failed with a generic error on every topic and kept coming back; the topic page's item titles had the same heading level as the summary's source list.
+
+**What changed:** `docs/specs/BAC-61-topics-view/` `requirement.md` (R-6, R-13, R-17, Decision 10), `plan.md` (steps 1 and 4), `validation.md` (two rows), `CHANGELOG.md`. `main` merged into the spec branch (conflicts in this file and `OVERVIEW.md`).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-61: dashboard topics view and topic summary (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-61 code, following the spec in `docs/specs/BAC-61-topics-view/` (PR #98). A signed-in user can open Topics, see topics largest first, open one, read its items and a machine-written summary with links to its sources, expand it, and ask for a new one.
+
+**What changed:** `dashboard/`: new `ItemRow.tsx`, `topics.ts`, `summary.ts`, `TopicsPage.tsx`, `SummaryPanel.tsx` and their tests, `noRawHtml.test.ts`; `App.tsx` gets the Topics button and view; `api.ts` gets an optional `cache` option; README Topics section; dashboard `CHANGELOG.md`. Spec folder: `validation.md` §4 results and `CHANGELOG.md`. 84 new tests (224 in all). The manual checks wait for BAC-57 and BAC-58 code, which are not merged. No server, extension, contract or diagram change.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-61: spec for the dashboard topics view and topic summary
+
+**Who:** Samuel.
+
+**Why:** BAC-61 (topics list, topic page, summary with sources, Expand and Generate/Refresh) is spec-first. BAC-57 has its spec merged; BAC-58 has no spec yet, so the spec states what it assumes from `openapi.yaml` and BAC-17 and keeps the dashboard tolerant of it.
+
+**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with eleven decisions to confirm and eight dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder. No code, contract or diagram change.
+
+Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
+- Poller starts only if the panel's counter is unchanged after the `POST` resolves (R-11, plan step 4, new tests).
+- One deadline timer for the 5 minute limit; a rejected token request or a non-`ApiError` goes to `onError` (R-12, plan step 2, new tests).
+- Generate and Expand disable each other while in flight; expanded text is tagged with `generatedAt` and dropped when it changes (R-8, R-11).
+- Missing validation rows added for R-16 to R-19 and the "Expanding…" label.
+- R-15 covers the browser HTTP cache and item titles; `cache: 'no-store'` on the topic-items, summary and expand requests (Decision 11, assumption A8).
+- Minor: `403` handling with a summary shown, `h3` rows, `noopener` named as deliberate, a stricter raw-HTML check, timestamp bounds and `h:mm:ss`, `leaveLibrary` marked new, one source-list label, FR numbering note.
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-48: code review fixes (PR #90)
+
+**Who:** Habib.
+
+**Why:** Review of #90: a `422` on the settings `PATCH` marked every site change refused, and a refused removal could undo a dashboard add; the popup button failed silently and ignored the 500-site limit.
+
+**What changed:** `extension/lib/syncClient.ts`, `privacySettings.ts`, `extensionStorage.ts`, `entrypoints/popup/ExcludeCurrentSite.tsx`, `entrypoints/privacy/PrivacyPage.tsx`, `lib/config.ts` (export sentence on, since PR #82), their tests and `test/mockApi.ts`; BAC-48 `plan.md`, `validation.md` and `CHANGELOG.md` (details there).
+
+**Backup:** Git history.
+
+---
+
+## 2026-11-28 — BAC-48: popup "Don't capture" button, tracking reminders, two new permissions (code part 3)
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-48 (due 2026-11-28): the popup needs a one-click way to exclude the current site, and NFR-9 asks for periodic tracking reminders. The two permissions follow the spec's proposed decisions 1 and 4 (#89), which wait for Habib's confirmation.
+
+**What changed:**
+- Popup: "Don't capture <host>" for the active tab (`activeTab`).
+- Reminders: a Chrome notification at the chosen interval while tracking is on (`notifications`), checked on the sync alarm and at start-up.
+- Manifest permissions: `storage`, `identity`, `alarms`, `activeTab`, `notifications`.
+- BAC-32 R-21 note, `extension/README.md`, and the BAC-48 change log.
 
 **Backup:** Git history.
 

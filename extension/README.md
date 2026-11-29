@@ -67,13 +67,15 @@ lib/                   plain TypeScript, no React (ESLint enforces it)
   youtube/page.ts        the only code that knows YouTube's page (selectors, classes, events)
   webpage/page.ts        the only code that reads a web page's metadata (title, canonical, description)
   webpage/engagementProbe.ts, browserAdapter.ts  the BAC-9 dwell/scroll probe (rule web-dwell-scroll-v2: depth within the <article> being read, BAC-78)
+  privacySettings.ts     host rules for excluded sites, the site-change merge, the video-rule clamp (BAC-48)
+  reminders.ts           tracking reminders: when one is due and the notification text (BAC-48)
   config.ts, apiTypes.ts, messages.ts, badge.ts, consentVersion.ts
 entrypoints/
   background.ts          sign-in, sync triggers (alarms, start-up, new items), badge, capture messages
   youtube.content.ts     content script on https://www.youtube.com/*
   article.content.ts     content script on http(s) pages except YouTube, top frame only (BAC-49)
-  popup/                 sign-in, switch warning, consent, main screen (toggle, sync status, failed items)
-  privacy/               placeholder page behind "Privacy settings"
+  popup/                 sign-in, switch warning, consent, main screen (toggle, scope, sync status, failed items, "Don't capture <host>")
+  privacy/               the privacy page: tracking, consent, excluded sites, video rule, reminders, account data (BAC-48)
 test/
   mockApi.ts             in-memory API that follows docs/design/api/openapi.yaml
   openapi.ts             request-body validators built from the same spec
@@ -96,5 +98,11 @@ Sign in, agree, turn tracking on, and use **Add a test item** (development build
 ### YouTube capture (BAC-8)
 
 With tracking on, watch a video on `www.youtube.com`: once at least 10% of it (the `engagementThreshold`) and at least 5 s (`continuationTimeSec`, or the whole video if shorter) were watched, it appears in the pending count. Only time while the video plays, the tab is visible and no ad shows counts; jumps over 2 s are seeks and don't count; live streams are never captured. Captured: title, `watch?v=` URL, video ID, the description when it can be shown to belong to the video (meta tag on direct load, the watch page's description box after in-app navigation, BAC-72), and one `WATCH_RATIO` event. Never transcripts, comments or page text. The manual checks are in `docs/specs/BAC-8-youtube-capture/validation.md`.
+
+### Privacy page and reminders (BAC-48)
+
+"Privacy settings" in the popup, or a click on a reminder, opens `privacy.html`. Changes there take effect on the device at once, offline too, and reach the server at the next sync. Excluding a site deletes that site's items still waiting on the device. The device keeps its site edits as an ordered list of adds and removes and replays them on the server's list, so offline edits from the extension and edits in the dashboard both survive. One gap is accepted: a dashboard edit that lands between the extension's `GET` and `PATCH` of the same sync is overwritten (BAC-48 Decision 9).
+
+Permissions added by BAC-48: `activeTab`, so the popup can read the active tab's host for "Don't capture <host>" (Chrome shows no extra warning for it), and `notifications`, for the reminder Chrome shows while tracking is on (weekly by default; daily or every 30 days on the page). Reminders are checked on the 5-minute sync alarm and at browser start; none is shown while tracking is paused or without consent. The extension still has no `tabs` or `scripting` permission. The manual checks are in `docs/specs/BAC-48-extension-privacy-settings/validation.md`.
 
 Storage writes use one named Web Lock across extension pages and the service worker. The YouTube content script stores nothing: it sends its result to the background, which re-checks consent, pause, excluded sites and the rule before saving (ESLint keeps storage modules out of the content script's code). Renewing consent always pauses tracking, and the badge requires a signed-in account, current consent and an enabled toggle.

@@ -109,6 +109,7 @@ python scripts/measure_topics.py --items 200 1000 5000
 | `GET /v1/items?topicId=<own>` → only its members; pagination with cursor stays in the topic | R-23 |
 | `topicId` of another user or random UUID → `200`, empty page | R-23 |
 | `mode=SEMANTIC` with `topicId` → only members are ranked | R-23 |
+| `mode=KEYWORD` and `mode=HYBRID` with `topicId` and a word every item has → only members are ranked | R-23 |
 | `topicIds` present in list items, search results and `GET /v1/items/{id}`; `[]` for an outlier | R-16, R-23 |
 | An item beyond `MAX_ITEMS` has `topicIds: []` | R-20 |
 | `GET /v1/topics` returns a nameless topic with `name: null`; the response validates against `openapi.yaml` `Topic` (name `string` or `null`) | R-22 |

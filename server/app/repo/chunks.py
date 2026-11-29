@@ -6,6 +6,8 @@ from uuid import UUID
 
 import psycopg
 
+from .items import filter_clauses
+
 
 @dataclass(frozen=True)
 class StoredChunk:
@@ -101,27 +103,20 @@ def bins_for_search(
     """The chunks semantic search scans (R-3, R-5): only `model_version`'s, only of items
     that pass BAC-41's filters (first capture in `[start, end)`, `content_type`), and none of
     an item the embedding job gave up on for this version."""
-    where = [
+    where, params = filter_clauses(
+        user_id,
+        start=start,
+        end=end,
+        content_type=content_type,
+        topic_id=topic_id,
+        alias="i.",
+    )
+    where += [
         "c.user_id = %(user)s",
         "c.embedding_model_version = %(version)s",
         "i.embedding_skipped_version IS DISTINCT FROM %(version)s",
     ]
-    params: dict[str, object] = {"user": user_id, "version": model_version}
-    if start is not None:
-        where.append("i.captured_at >= %(start)s")
-        params["start"] = start
-    if end is not None:
-        where.append("i.captured_at < %(end)s")
-        params["end"] = end
-    if content_type is not None:
-        where.append("i.content_type = %(type)s::content_type")
-        params["type"] = content_type
-    if topic_id is not None:  # BAC-57 R-23: the topic narrows the candidates before ranking
-        where.append(
-            "EXISTS (SELECT 1 FROM topic_memberships m WHERE m.user_id = i.user_id "
-            "AND m.content_item_id = i.id AND m.topic_id = %(topic)s)"
-        )
-        params["topic"] = topic_id
+    params["version"] = model_version
     rows = conn.execute(
         "SELECT c.id, c.content_item_id, c.position, c.text_origin::text, c.embedding_bin "
         "FROM content_chunks c JOIN content_items i "

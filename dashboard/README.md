@@ -6,19 +6,34 @@ The web app where users browse captured items by topic, search them, read summar
 
 Design: `WebApp` and related classes in `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`.
 
-The current skeleton signs in with Google through Firebase Authentication and requests the signed-in user's first page of captured items from `GET /v1/items`. Titles render as React text nodes. Each row has a "Delete" button (`DELETE /v1/items/{itemId}`) that asks for confirmation and reloads the list afterwards. Topics, detail views and list pagination are not implemented yet.
+The current skeleton signs in with Google through Firebase Authentication and requests the signed-in user's first page of captured items from `GET /v1/items`. Titles render as React text nodes. Each row has a "Delete" button (`DELETE /v1/items/{itemId}`) that asks for confirmation and reloads the list afterwards. Search and the Topics view are described below.
 
 ## Search
 
 The search form above the library list (BAC-60, spec in `docs/specs/BAC-60-dashboard-search/`) searches the user's items by meaning. It sends `GET /v1/items?q=…&mode=SEMANTIC&limit=25` when the user presses Enter or Search, not while typing. Results keep the server's order and show the passage that matched under each title; "Load more" follows `nextCursor` (a search returns at most 100 items). Clear returns to the newest-first list.
 
-- Only semantic search exists. The API answers `422` for keyword and hybrid search until BAC-55, so the dashboard always sends `mode=SEMANTIC` and shows no mode switch.
+- The dashboard always sends `mode=SEMANTIC` and shows no mode switch. The API has had keyword and hybrid search since BAC-55; BAC-60's follow-up adds the switch.
 - Items captured a moment ago have no embedding yet and don't appear in results; the empty state says so.
 - The first search after the API starts loads the model and can take a few seconds; after 1 s the status says so.
 - The search text stays in React state: it is never put in the address bar, browser history, storage, the console or an error message. Signing out or switching account clears it.
 - `503 UNAVAILABLE` (model not loaded) ends the search and shows the list again. Other errors use the messages in `src/api.ts`.
 
 Code: `src/search.ts` (request and response check), `src/SearchForm.tsx`, search state in `src/App.tsx`.
+
+## Topics
+
+The "Topics" button in the library header (BAC-61, spec in `docs/specs/BAC-61-topics-view/`) opens the Topics view. There is no router: the view is state in `App`, so there is no URL per topic and the browser's back button leaves the dashboard. The Library button returns. Signing out or switching account drops everything shown.
+
+- **Topics list.** `GET /v1/topics`, asked for again on every open. Topics are shown in the server's order (largest first) with the item count, "Being updated" when the topic is stale, and whether a summary exists. A topic whose name is `null` shows "Updating…". Empty, loading and error states have their own messages; errors are chosen by status and problem `code`, never by a problem's `title` or `detail`.
+- **Topic page.** Opening a topic lists its items (`GET /v1/items?topicId=…&limit=25`, newest first, "Load more" through `nextCursor`) with the same row component as the library (`src/ItemRow.tsx`), but without Delete: deleting stays in the Library view.
+- **Summary.** Next to the items, the page loads `GET /v1/topics/{id}/summary`. `404` means "no summary yet", not an error. The summary shows the overview, sections and a "Sources for this summary" list, always under the fixed notice that a machine wrote it and it may be out of date, with the time it was written. "Expand" (`POST …/summary/expand`, one request per click, kept in memory only) shows the longer text; "Show short version" goes back without a request. Links appear only for `http` and `https` URLs the API returned, and open in a new tab with `rel="noopener noreferrer"`. If a section carries `sourceIds` (a proposal for BAC-58, not in `openapi.yaml` yet) it lists its own sources too.
+- **Generate and Refresh.** "Generate summary" or "Refresh summary" sends `POST …/summary` (`202`), then asks `GET …/summary` every **3 s** (`POLL_INTERVAL_MS`) until a summary with a new `generatedAt` appears, for at most **5 minutes** (`POLL_TIMEOUT_MS`; the model endpoint can need minutes to start). One request at a time; polling stops on success, timeout, error, leaving the topic, the view or the account. After a timeout the page says "The summary is taking longer than expected. Try again later." without claiming a cause: the contract has no job status. The previous summary stays visible meanwhile.
+- **Needs an allow-listed account.** Summaries are off unless switched on for the account (BAC-17 R-18). For other accounts the server refuses the request (the dashboard assumes `403`, code not `CONSENT_REQUIRED`) and the page says "Summaries are not switched on for this account." and hides the refused button.
+- **Privacy.** Topic names, item titles and summary text live only in React state: not in the URL, history, storage, cookies or console. The topic-items, summary and expand requests use `cache: 'no-store'`. Nothing is rendered as HTML (`src/noRawHtml.test.ts` fails if `dangerouslySetInnerHTML` or `innerHTML` appears in `src/`).
+
+Running it locally: start the local API stack (`server/README.md`) and `npm run dev`; the Vite dev server forwards `/v1` to `localhost:8000`. `GET /v1/topics` and `topicId` need BAC-57's code and the summary endpoints need BAC-58's code with its fake summarizer; until those merge, the view shows "Topics aren't available yet." Sign in with an account that has at least 10 captured items and is on the summary allow-list.
+
+Code: `src/topics.ts` and `src/summary.ts` (requests, shape checks, messages, `startPolling`), `src/TopicsPage.tsx`, `src/SummaryPanel.tsx`, `src/ItemRow.tsx`; the `cache` option is in `src/api.ts`.
 
 ## Privacy page
 

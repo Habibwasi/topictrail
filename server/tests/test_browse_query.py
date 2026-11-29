@@ -141,11 +141,18 @@ def test_content_type_must_be_known(client) -> None:
     assert client.calls[-1]["content_type"] == "VIDEO"
 
 
-def test_search_without_an_available_mode_is_refused_without_echo(client) -> None:
-    """BAC-56 R-2 replaces BAC-41 R-8 for `q`: only `mode=SEMANTIC` searches until BAC-55."""
+def test_search_without_mode_searches_hybrid(client, monkeypatch) -> None:
+    """BAC-55 R-11: a missing `mode` with `q` means the contract's default, `HYBRID`."""
+    modes: list[str] = []
+
+    def fake_search(*args, mode, **kwargs):
+        modes.append(mode)
+        return [], None
+
+    monkeypatch.setattr(search_service, "search", fake_search)
     response = client.get("/v1/items?q=secretword")
-    problem(response, 422, "query.mode")
-    assert "secretword" not in response.text
+    assert response.status_code == 200
+    assert modes == ["HYBRID"]
     assert client.calls == []
 
 

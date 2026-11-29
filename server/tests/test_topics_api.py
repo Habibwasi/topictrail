@@ -168,6 +168,27 @@ def test_semantic_search_inside_a_topic_ranks_only_its_members(api, monkeypatch)
     assert all(h["topicIds"] == [topic["id"]] for h in hits)
 
 
+@pytest.mark.parametrize("mode", ["KEYWORD", "HYBRID"])
+def test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members(api, monkeypatch, mode):
+    """BAC-57 R-23 with BAC-55: every title has the word "part", so without the topic filter
+    all 30 items would match."""
+    seed(api, "alice")
+    regroup(api)
+    topic = get_topics(api)[0]
+
+    class Query(FakeEmbedder):
+        def embed_query(self, text):
+            return self.embed_passages([text])[0]
+
+    monkeypatch.setattr(search_service, "load_model", lambda: Query())
+    params = {"q": "part", "mode": mode, "topicId": topic["id"], "limit": 100}
+    response = api.get("/v1/items", headers=auth("alice"), params=params)
+    assert response.status_code == 200, response.text
+    hits = response.json()["items"]
+    assert len(hits) == topic["itemCount"]
+    assert all(h["topicIds"] == [topic["id"]] for h in hits)
+
+
 def test_item_detail_and_outliers_carry_topic_ids(api):
     items = seed(api, "alice")
     regroup(api)
