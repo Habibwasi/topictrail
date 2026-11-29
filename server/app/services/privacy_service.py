@@ -239,8 +239,9 @@ def finish_deletion(
 ) -> bool:
     """Steps (a) to (c) of R-5 for one marked account. Safe to run again after any failure.
 
-    The row lock (`SKIP LOCKED`) is held throughout, so a retried request and reconcilers
-    never work on the same account at once (R-8). False if there was nothing to do.
+    The per-user topic lock (BAC-57 R-21d), then the row lock, are held throughout, so a
+    retried request and reconcilers work on one account one after the other, never at once
+    (R-8). False if there was nothing to do.
     Logs only step names and the user ID (R-15).
     """
     step = "claim"

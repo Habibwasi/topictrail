@@ -19,7 +19,8 @@
 **What changed:**
 - `app/services/privacy_service.py`: `finish_deletion` calls `topics.lock_user` before `users.claim_marked`.
 - `requirement.md`: new R-21d. `validation.md`: a test row for it.
-- `tests/test_account_pg.py`: `test_deletion_takes_the_topic_lock_before_the_users_row`.
+- `tests/test_account_pg.py`: `test_deletion_takes_the_topic_lock_before_the_users_row`, which waits until `pg_locks` shows the deletion waiting on the topic lock (no fixed sleep).
+- The `finish_deletion` docstring and `reconcile.py` now say the topic lock keeps two workers off one account; R-21d says where `SKIP LOCKED` still applies.
 
 ## 2026-11-28 — Decision 12: BERTopic centres the item vectors
 
