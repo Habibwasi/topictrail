@@ -70,6 +70,20 @@ def regroup_topics(_: Caller, task: RegroupTopicsTask) -> Response:
     return Response(status_code=204 if outcome is Outcome.DONE else 503)
 
 
+class SummarizeTopicTask(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    user_id: UUID = Field(alias="userId")
+    topic_id: UUID = Field(alias="topicId")
+
+
+@router.post("/summarize-topic")
+def summarize_topic(_: Caller, task: SummarizeTopicTask) -> Response:
+    """BAC-58 R-5. RETRY (endpoint waking up, another summary in this instance) → 503."""
+    outcome = runtime.run_summary(task.user_id, task.topic_id)
+    return Response(status_code=204 if outcome is Outcome.DONE else 503)
+
+
 @router.post("/sweep-embeddings")
 def sweep_embeddings(_: Caller) -> dict[str, int]:
     return {"queued": runtime.run_sweep()}

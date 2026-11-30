@@ -29,6 +29,7 @@ class TopicView:
     item_count: int
     is_stale: bool
     updated_at: datetime
+    has_summary: bool = False  # BAC-58 R-13
 
 
 def list_topics(
@@ -52,5 +53,7 @@ def open_topics(
             except DecryptionError:
                 log.error("outcome=decrypt_failed operation=%s topic=%s", operation, row.id)
                 raise ApiError(500, "INTERNAL") from None
-        found.append(TopicView(row.id, name, row.item_count, row.is_stale, row.updated_at))
+        found.append(
+            TopicView(row.id, name, row.item_count, row.is_stale, row.updated_at, row.has_summary)
+        )
     return found

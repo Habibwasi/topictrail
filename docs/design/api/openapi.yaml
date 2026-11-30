@@ -63,8 +63,10 @@ info:
     ## Deleting (NFR-8)
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
     items cascades to their engagement events, chunks, topic memberships and summary
-    sources; the affected topics and summaries are marked `isStale` and rebuilt in the
-    background. A date range `[from, to)` deletes the items whose first capture (`capturedAt`,
+    sources; the affected topics are marked `isStale` and rebuilt in the background. The
+    summary of every topic that had a deleted item as a member is **deleted**, cited or not,
+    and rebuilt after the topic is regrouped (BAC-17 R-14a, BAC-58 R-11), so no summary
+    text outlives an item it was written from. A date range `[from, to)` deletes the items whose first capture (`capturedAt`,
     the date the dashboard shows) falls in it, whole and with all their engagement events. Later
     captures don't count, so the range lists (`GET /v1/items`) and deletes the same items.
     "Clear all data" (`POST /v1/items/delete` with `all: true`) deletes every item, topic and
@@ -87,8 +89,11 @@ tags:
     description: Called by the dashboard (`WebApp` → `SearchService`).
   - name: Summaries
     description: |
-      Called by the dashboard (`WebApp` → `Summarizer`). Planned for a later sprint;
-      the shapes may still change.
+      Called by the dashboard (`WebApp` → `Summarizer`). BAC-58. Summaries are built by a
+      model on our own Hugging Face endpoint and, while there is no DPA, only for the team's
+      self-testing accounts: every other account gets `403` with code `SUMMARIES_DISABLED`
+      on all three operations. FR-7/FR-8/FR-9 here are FR-O/FR-P/FR-Q in the FR/NFR
+      spreadsheet.
 
 paths:
   /v1/me:
@@ -532,7 +537,10 @@ paths:
       tags: [Summaries]
       operationId: getSummary
       summary: Get a topic's summary
-      description: '`WebApp.showSummary(topicId)`. `404` if the topic has no summary yet; request one with `POST`.'
+      description: |
+        `WebApp.showSummary(topicId)`. The short tier: each section's `body` is its preview.
+        `404` if the topic has no summary (none requested yet, still being built, or deleted
+        with an item it was written from); request one with `POST`.
       responses:
         '200':
           description: The summary.
@@ -540,6 +548,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Summary' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Summaries]
@@ -548,10 +557,14 @@ paths:
       description: |
         `Summarizer.summarize(topicId)`, queued as a background job (Cloud Tasks). Poll
         `GET` until a summary with a newer `generatedAt` appears. Requesting again while a
-        job is queued doesn't queue a second one.
+        job is pending doesn't queue a second one (a request pending for over 30 minutes is
+        treated as lost and queued again). Limited to 10 per hour per user. A summary whose
+        topic only gained items is kept with `isStale: true` and is not rebuilt until it is
+        requested again.
       responses:
-        '202': { description: Queued. }
+        '202': { description: 'Queued, or already pending.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
@@ -562,7 +575,11 @@ paths:
       tags: [Summaries]
       operationId: expandSummary
       summary: Expand a summary for more detail
-      description: '`Summarizer.expand(summary)` (FR-8). Returns a longer version; the stored short summary is not replaced.'
+      description: |
+        `Summarizer.expand(summary)` (FR-8). The same `Summary` with each section's `body`
+        replaced by its longer detail, which the job stored with the short tier; no model
+        call, so it answers at once. The stored short summary is not replaced. Limited to 60
+        per minute per user.
       responses:
         '200':
           description: The expanded summary.
@@ -570,6 +587,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Summary' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
@@ -630,6 +648,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    SummariesDisabled:
+      description: '`SUMMARIES_DISABLED`: summaries are off, or this account is not one of the self-testing accounts (BAC-58 R-8).'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     RateLimited:
       description: '`RATE_LIMITED`: too many requests. Wait for `Retry-After` seconds.'
       headers:
@@ -655,7 +678,8 @@ components:
       description: |
         RFC 9457 problem details. Clients branch on `code`, never on `title` or `detail`.
         Codes: `UNAUTHENTICATED` (401), `ACCOUNT_DELETED` (401), `SIGNUP_CLOSED` (401), `CONSENT_REQUIRED` (403),
-        `NOT_FOUND` (404), `TRACKING_PAUSED` (409), `PAYLOAD_TOO_LARGE` (413),
+        `SUMMARIES_DISABLED` (403), `NOT_FOUND` (404), `TRACKING_PAUSED` (409),
+        `PAYLOAD_TOO_LARGE` (413),
         `VALIDATION_FAILED` (422), `RATE_LIMITED` (429), `INTERNAL` (500), `UNAVAILABLE` (503).
       required: [type, title, status, code]
       properties:
@@ -664,7 +688,7 @@ components:
         status: { type: integer, example: 409 }
         code:
           type: string
-          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, SIGNUP_CLOSED, CONSENT_REQUIRED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
+          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, SIGNUP_CLOSED, CONSENT_REQUIRED, SUMMARIES_DISABLED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
         detail: { type: string, description: Never contains captured content. }
         errors:
           type: array
@@ -1016,12 +1040,12 @@ components:
           description: Items were added or deleted since the topic was computed; a rebuild is queued.
         hasSummary:
           type: boolean
-          description: Always `false` until summaries exist (BAC-58).
+          description: A summary is stored for this topic (stale or not); `GET …/summary` returns it.
         updatedAt: { type: string, format: date-time }
 
     Summary:
       type: object
-      required: [topicId, overview, sections, sources, generatedAt, modelVersion, isStale]
+      required: [topicId, overview, sections, sources, omittedItemCount, generatedAt, modelVersion, isStale]
       properties:
         topicId: { type: string, format: uuid }
         overview: { type: string, description: A short overview (FR-8). }
@@ -1030,18 +1054,34 @@ components:
           description: Headings with grouped content (FR-7).
           items:
             type: object
-            required: [heading, body]
+            required: [heading, body, sourceIds]
             properties:
               heading: { type: string }
-              body: { type: string }
+              body: { type: string, description: 'The preview; from `…/expand`, the detail.' }
+              sourceIds:
+                type: array
+                minItems: 1
+                description: The items this section draws on; each is in `sources`.
+                items: { type: string, format: uuid }
+              detail:
+                type: string
+                description: Only in the export, beside `body`.
         sources:
           type: array
           description: Links back to the original items (FR-9). Never empty.
           minItems: 1
           items: { $ref: '#/components/schemas/SourceLink' }
+        omittedItemCount:
+          type: integer
+          minimum: 0
+          description: Items of the topic left out because the topic was too large for the model's call limit.
         generatedAt: { type: string, format: date-time }
-        modelVersion: { type: string }
-        isStale: { type: boolean }
+        modelVersion:
+          type: string
+          description: Model ID and revision plus the prompt version, e.g. `org/model@rev+p1`.
+        isStale:
+          type: boolean
+          description: The topic gained items since this summary was built; request it again to include them.
 
     SourceLink:
       type: object

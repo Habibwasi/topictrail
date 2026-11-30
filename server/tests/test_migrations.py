@@ -411,6 +411,7 @@ def test_topics_columns_and_checks(db):
         "algorithm_version": "NO",
         "is_stale": "NO",
         "stale_since": "YES",
+        "summary_requested_at": "YES",  # BAC-58 R-3
         "created_at": "NO",
         "updated_at": "NO",
     }
@@ -476,3 +477,75 @@ def test_topics_downgrade(db):
     assert db.execute("SELECT to_regclass('content_chunks')").fetchone()[0] is not None
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('topics')").fetchone()[0] is not None
+
+
+# --- BAC-58: summaries (R-1 to R-3) ---
+
+
+def summary(conn, owner, topic_id, summary_id=None):
+    summary_id = summary_id or uuid.uuid4()
+    conn.execute(
+        "INSERT INTO summaries (id, user_id, topic_id, overview, sections, model_version, "
+        "generated_at) VALUES (%s, %s, %s, 'o', 's', 'm+p1', now())",
+        (summary_id, owner, topic_id),
+    )
+    return summary_id
+
+
+def source(conn, owner, summary_id, item_id, position=0, at=None):
+    conn.execute(
+        "INSERT INTO summary_sources (user_id, summary_id, content_item_id, position, "
+        "source_timestamp_sec) VALUES (%s, %s, %s, %s, %s)",
+        (owner, summary_id, item_id, position, at),
+    )
+
+
+def test_summaries_stay_with_the_owner_and_cascade(db):
+    migrate(db, "up")
+    alice, bob = uuid.uuid4(), uuid.uuid4()
+    user(db, alice)
+    user(db, bob)
+    first, second, bobs_item = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    item(db, first, alice)
+    item(db, second, alice)
+    item(db, bobs_item, bob)
+    alices_topic, bobs_topic = topic(db, alice), topic(db, bob)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):  # a summary of bob's topic
+        summary(db, alice, bobs_topic)
+    s = summary(db, alice, alices_topic)
+    with pytest.raises(psycopg.errors.UniqueViolation):  # one summary per topic (R-1)
+        summary(db, alice, alices_topic)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):  # bob's item as a source
+        source(db, alice, s, bobs_item)
+    with pytest.raises(psycopg.errors.CheckViolation):
+        source(db, alice, s, first, at=-1)
+    source(db, alice, s, first, 0, 195)
+    source(db, alice, s, second, 1)
+    stale = db.execute("SELECT is_stale FROM summaries").fetchone()[0]
+    assert stale is False
+    db.execute("DELETE FROM content_items WHERE id = %s", (first,))
+    assert db.execute("SELECT count(*) FROM summary_sources").fetchone()[0] == 1
+    assert db.execute("SELECT count(*) FROM summaries").fetchone()[0] == 1
+    db.execute("DELETE FROM topics WHERE id = %s", (alices_topic,))
+    assert db.execute("SELECT count(*) FROM summaries").fetchone()[0] == 0
+    assert db.execute("SELECT count(*) FROM summary_sources").fetchone()[0] == 0
+    marker = db.execute(
+        "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'topics' "
+        "AND column_name = 'summary_requested_at' AND table_schema = current_schema()"
+    ).fetchone()
+    assert marker == ("YES",)
+
+
+def test_summaries_downgrade(db):
+    migrate(db, "up")
+    down_through(db, "008_summaries")
+    for name in ("summaries", "summary_sources"):
+        assert db.execute("SELECT to_regclass(%s)", (name,)).fetchone()[0] is None
+    left = db.execute(
+        "SELECT count(*) FROM information_schema.columns WHERE table_name = 'topics' "
+        "AND column_name = 'summary_requested_at' AND table_schema = current_schema()"
+    ).fetchone()[0]
+    assert left == 0
+    assert db.execute("SELECT to_regclass('topics')").fetchone()[0] is not None
+    migrate(db, "up")
+    assert db.execute("SELECT to_regclass('summaries')").fetchone()[0] is not None

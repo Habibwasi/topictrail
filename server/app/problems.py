@@ -34,6 +34,8 @@ _TITLES = {
     "PAYLOAD_TOO_LARGE": "Request body is over 5 MB",
     "VALIDATION_FAILED": "The request doesn't match the API spec",
     "RATE_LIMITED": "Too many requests",
+    # Summaries are off, or this account isn't on the self-testing list (BAC-58 R-8).
+    "SUMMARIES_DISABLED": "Summaries are not available for this account",
     "INTERNAL": "Internal error",
     "UNAVAILABLE": "Service unavailable",
     # Internal job endpoints only (BAC-45 R-22); not in openapi.yaml's public error codes.
@@ -61,12 +63,14 @@ class ApiError(Exception):
         code: str,
         detail: str | None = None,
         errors: list[dict[str, str]] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.detail = detail
         self.errors = errors
+        self.headers = headers
 
 
 def problem(
@@ -118,7 +122,7 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError) -> JSONResponse:
-        return problem(exc.status, exc.code, exc.detail, exc.errors)
+        return problem(exc.status, exc.code, exc.detail, exc.errors, exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
