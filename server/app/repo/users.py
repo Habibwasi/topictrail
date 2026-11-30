@@ -77,6 +77,16 @@ def find_by_id(conn: psycopg.Connection, user_id: UUID) -> UserRow | None:
     return UserRow(row[0], row[1], bytes(row[2])) if row else None
 
 
+def firebase_uid(conn: psycopg.Connection, user_id: UUID) -> str | None:
+    """The Firebase UID (`oauth_subject`) of a user, for the summary allow-list (BAC-58 R-8).
+    None for an account marked for deletion, so it is never allowed (BAC-58 R-5.1, BAC-42 R-4)."""
+    row = conn.execute(
+        "SELECT oauth_subject FROM users WHERE id = %s AND deletion_requested_at IS NULL",
+        (user_id,),
+    ).fetchone()
+    return None if row is None else row[0]
+
+
 def insert_user(
     conn: psycopg.Connection,
     user_id: UUID,

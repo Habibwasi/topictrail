@@ -243,6 +243,7 @@ def test_list_fields_are_decrypted_without_description(api) -> None:
         "engagementScore",
         "capturedAt",
         "lastCapturedAt",
+        "topicIds",  # BAC-57 R-23
     }
     assert item["id"] == item_id
     assert item["title"] == f"{TITLE} 1"

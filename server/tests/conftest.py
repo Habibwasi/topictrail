@@ -56,6 +56,8 @@ class RecordingQueue:
         self.pg = pg
         self.calls: list[tuple] = []
         self.committed: list[bool] = []
+        self.regroups: list = []  # BAC-57: user ids, in call order
+        self.summaries: list = []  # BAC-58: (user id, topic id), in call order
         self.error: Exception | None = None
 
     def enqueue_embed(self, user_id, item_id) -> None:
@@ -67,6 +69,16 @@ class RecordingQueue:
             ).fetchone()
         self.calls.append((user_id, item_id))
         self.committed.append(row is not None)
+
+    def enqueue_regroup(self, user_id) -> None:
+        if self.error is not None:
+            raise self.error
+        self.regroups.append(user_id)
+
+    def enqueue_summary(self, user_id, topic_id) -> None:
+        if self.error is not None:
+            raise self.error
+        self.summaries.append((user_id, topic_id))
 
 
 @dataclass

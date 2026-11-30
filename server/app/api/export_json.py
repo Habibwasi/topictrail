@@ -1,7 +1,8 @@
 """The export document (BAC-44 R-2, R-4 to R-7, R-10). Pure functions: no FastAPI, no database.
 
-Topics and summaries are added here by BAC-57 and BAC-58. Raise `FORMAT_VERSION` only if
-an existing field changes meaning (R-5).
+Topics and items' `topicIds` since BAC-57 (its R-24); summaries since BAC-58 (its R-15). Raise
+`FORMAT_VERSION` only if an existing field changes meaning (R-5): filling `topics` and adding
+the optional `topicIds` don't.
 """
 
 import json
@@ -14,7 +15,15 @@ from ..repo.consent import ConsentRow
 from ..repo.items import EventRow
 from ..repo.users import ProfileRow, SettingsRow
 from ..services.item_crypto import PlainItem
-from .json_shapes import consent_json, content_item_json, real, rfc3339, settings_json
+from ..services.topic_service import TopicView
+from .json_shapes import (
+    consent_json,
+    content_item_json,
+    real,
+    rfc3339,
+    settings_json,
+    topic_json,
+)
 
 FORMAT_VERSION = 1
 
@@ -45,8 +54,8 @@ def event_json(e: EventRow) -> dict[str, Any]:
 
 
 def item_json(item: PlainItem, events: Iterable[EventRow]) -> dict[str, Any]:
-    """An item with its description and events: browse's `ContentItem` plus `events`
-    (R-2, R-15); no `topicIds` until BAC-57 (R-5)."""
+    """An item with its description and events: browse's `ContentItem` (with `topicIds`)
+    plus `events` (R-2, R-15)."""
     body = content_item_json(item, with_description=True)
     body["events"] = [event_json(e) for e in events]
     return body
@@ -67,6 +76,8 @@ def export_document(
     consents: Iterable[ConsentRow],
     items: Iterable[PlainItem],
     events_by_item: Mapping[UUID, list[EventRow]],
+    topics: Iterable[TopicView] = (),
+    summaries: Iterable[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     return {
         "formatVersion": FORMAT_VERSION,
@@ -75,8 +86,8 @@ def export_document(
         "settings": settings_json(settings),
         "consentRecords": [consent_json(c) for c in consents],
         "items": [item_json(i, events_by_item.get(i.id, [])) for i in items],
-        "topics": [],
-        "summaries": [],
+        "topics": [topic_json(t) for t in topics],
+        "summaries": list(summaries),  # BAC-58 R-15: built by summary_service.summary_json
     }
 
 

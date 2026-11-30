@@ -63,8 +63,10 @@ info:
     ## Deleting (NFR-8)
     Every deletion and every consent revocation raises `archiveGeneration` by 1. Deleting
     items cascades to their engagement events, chunks, topic memberships and summary
-    sources; the affected topics and summaries are marked `isStale` and rebuilt in the
-    background. A date range `[from, to)` deletes the items whose first capture (`capturedAt`,
+    sources; the affected topics are marked `isStale` and rebuilt in the background. The
+    summary of every topic that had a deleted item as a member is **deleted**, cited or not,
+    and rebuilt after the topic is regrouped (BAC-17 R-14a, BAC-58 R-11), so no summary
+    text outlives an item it was written from. A date range `[from, to)` deletes the items whose first capture (`capturedAt`,
     the date the dashboard shows) falls in it, whole and with all their engagement events. Later
     captures don't count, so the range lists (`GET /v1/items`) and deletes the same items.
     "Clear all data" (`POST /v1/items/delete` with `all: true`) deletes every item, topic and
@@ -87,8 +89,11 @@ tags:
     description: Called by the dashboard (`WebApp` → `SearchService`).
   - name: Summaries
     description: |
-      Called by the dashboard (`WebApp` → `Summarizer`). Planned for a later sprint;
-      the shapes may still change.
+      Called by the dashboard (`WebApp` → `Summarizer`). BAC-58. Summaries are built by a
+      model on our own Hugging Face endpoint and, while there is no DPA, only for the team's
+      self-testing accounts: every other account gets `403` with code `SUMMARIES_DISABLED`
+      on all three operations. FR-7/FR-8/FR-9 here are FR-O/FR-P/FR-Q in the FR/NFR
+      spreadsheet.
 
 paths:
   /v1/me:
@@ -321,10 +326,16 @@ paths:
         - name: mode
           in: query
           description: |
-            How `q` is matched. Only `SEMANTIC` is available yet: `KEYWORD`, `HYBRID` and a
-            search without `mode` (the default is `HYBRID`) answer `422` ("Keyword and hybrid
-            search are not available yet; use mode=SEMANTIC") until keyword search lands
-            (BAC-55). Without `q`, `mode` is validated and has no effect.
+            How `q` is matched. `KEYWORD`: the words of `q` in the title and description
+            (case and accents ignored, no stemming), every item including ones not embedded
+            yet; items without any of the words are not results; no `matchedChunk`.
+            `SEMANTIC`: by meaning, over embedded items. `HYBRID` (the default): both, fused
+            by rank; items found only by keyword have no `matchedChunk`. While embedding jobs
+            finish, a `HYBRID` ranking can change between pages, so a page can repeat or skip
+            an item. Keyword search reads every candidate item: above a fixed number of
+            candidates, `KEYWORD` and `HYBRID` answer `422` ("Too many items for keyword
+            search; narrow the date range or use mode=SEMANTIC"); only items that pass `from`,
+            `to` and `contentType` count. Without `q`, `mode` is validated and has no effect.
           schema:
             type: string
             enum: [KEYWORD, SEMANTIC, HYBRID]
@@ -349,8 +360,10 @@ paths:
         - name: topicId
           in: query
           description: |
-            Only items in this topic (the browse-by-topic view, FR-4). Not available yet:
-            answered with `422` ("Topics are not available yet") until topics land (BAC-57).
+            Only items in this topic (the browse-by-topic view, FR-4), in list mode and in
+            search, where it narrows the candidates before ranking. A topic that doesn't exist
+            or belongs to someone else gives an empty page, never an error, so the answer
+            doesn't reveal whether another user's topic exists (BAC-57 R-23).
           schema: { type: string, format: uuid }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -364,8 +377,8 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '503':
           description: |
-            `UNAVAILABLE`: semantic search can't run right now (the embedding model can't be
-            loaded). Listing without `q` still works.
+            `UNAVAILABLE`: semantic or hybrid search can't run right now (the embedding model
+            can't be loaded). `KEYWORD` search and listing without `q` still work.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -496,10 +509,15 @@ paths:
       tags: [Browse & search]
       operationId: listTopics
       summary: List topics
-      description: '`SearchService.groupByTopic(userId)`. Topics are computed in the background, so a list can be stale for a while after new uploads or deletions (`isStale`).'
+      description: |
+        `SearchService.groupByTopic(userId)`. Topics are computed in the background (BAC-57),
+        so a list can be stale for a while after new uploads or deletions (`isStale`).
+        Topics without items are left out. An archive with fewer than 10 grouped items has no
+        topics. Items that fit no topic, and items beyond the newest 5 000, are in no topic
+        (`topicIds: []`); they are still listed by `GET /v1/items`.
       responses:
         '200':
-          description: All of the user's topics, largest first.
+          description: The user's topics with at least one item, largest first (ties by `id`).
           content:
             application/json:
               schema:
@@ -518,7 +536,10 @@ paths:
       tags: [Summaries]
       operationId: getSummary
       summary: Get a topic's summary
-      description: '`WebApp.showSummary(topicId)`. `404` if the topic has no summary yet; request one with `POST`.'
+      description: |
+        `WebApp.showSummary(topicId)`. The short tier: each section's `body` is its preview.
+        `404` if the topic has no summary (none requested yet, still being built, or deleted
+        with an item it was written from); request one with `POST`.
       responses:
         '200':
           description: The summary.
@@ -526,6 +547,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Summary' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Summaries]
@@ -534,10 +556,14 @@ paths:
       description: |
         `Summarizer.summarize(topicId)`, queued as a background job (Cloud Tasks). Poll
         `GET` until a summary with a newer `generatedAt` appears. Requesting again while a
-        job is queued doesn't queue a second one.
+        job is pending doesn't queue a second one (a request pending for over 30 minutes is
+        treated as lost and queued again). Limited to 10 per hour per user. A summary whose
+        topic only gained items is kept with `isStale: true` and is not rebuilt until it is
+        requested again.
       responses:
-        '202': { description: Queued. }
+        '202': { description: 'Queued, or already pending.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
@@ -548,7 +574,11 @@ paths:
       tags: [Summaries]
       operationId: expandSummary
       summary: Expand a summary for more detail
-      description: '`Summarizer.expand(summary)` (FR-8). Returns a longer version; the stored short summary is not replaced.'
+      description: |
+        `Summarizer.expand(summary)` (FR-8). The same `Summary` with each section's `body`
+        replaced by its longer detail, which the job stored with the short tier; no model
+        call, so it answers at once. The stored short summary is not replaced. Limited to 60
+        per minute per user.
       responses:
         '200':
           description: The expanded summary.
@@ -556,6 +586,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Summary' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/SummariesDisabled' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
@@ -613,6 +644,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    SummariesDisabled:
+      description: '`SUMMARIES_DISABLED`: summaries are off, or this account is not one of the self-testing accounts (BAC-58 R-8).'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     RateLimited:
       description: '`RATE_LIMITED`: too many requests. Wait for `Retry-After` seconds.'
       headers:
@@ -638,7 +674,8 @@ components:
       description: |
         RFC 9457 problem details. Clients branch on `code`, never on `title` or `detail`.
         Codes: `UNAUTHENTICATED` (401), `ACCOUNT_DELETED` (401), `CONSENT_REQUIRED` (403),
-        `NOT_FOUND` (404), `TRACKING_PAUSED` (409), `PAYLOAD_TOO_LARGE` (413),
+        `SUMMARIES_DISABLED` (403), `NOT_FOUND` (404), `TRACKING_PAUSED` (409),
+        `PAYLOAD_TOO_LARGE` (413),
         `VALIDATION_FAILED` (422), `RATE_LIMITED` (429), `INTERNAL` (500), `UNAVAILABLE` (503).
       required: [type, title, status, code]
       properties:
@@ -647,7 +684,7 @@ components:
         status: { type: integer, example: 409 }
         code:
           type: string
-          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, CONSENT_REQUIRED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
+          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, CONSENT_REQUIRED, SUMMARIES_DISABLED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
         detail: { type: string, description: Never contains captured content. }
         errors:
           type: array
@@ -919,6 +956,9 @@ components:
         lastCapturedAt: { type: string, format: date-time }
         topicIds:
           type: array
+          description: |
+            The topics this item belongs to: at most one for now (BAC-57). Empty while the
+            item waits for grouping, fits no topic, or is older than the newest 5 000 items.
           items: { type: string, format: uuid }
 
     ItemPage:
@@ -937,7 +977,7 @@ components:
                     description: Relevance, only when searching with `q`. Higher is better; only comparable within one response.
                   matchedChunk:
                     type: object
-                    description: The best-scoring chunk of the item's title or description, which gave it its `score` (semantic or hybrid search). `snippet` is that chunk's text, cut at a word boundary with "…" when longer than 300 characters.
+                    description: The best-scoring chunk of the item's title or description, which gave it its `score` (semantic or hybrid search). Absent in keyword search and for hybrid results found only by keyword. `snippet` is that chunk's text, cut at a word boundary with "…" when longer than 300 characters.
                     required: [position, textOrigin, snippet]
                     properties:
                       position: { type: integer, minimum: 0 }
@@ -984,17 +1024,24 @@ components:
       required: [id, name, itemCount, isStale, hasSummary, updatedAt]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string }
+        name:
+          type: [string, 'null']
+          description: |
+            Keywords from the topic's items, e.g. `rust · borrow · ownership` (no language
+            model). `null` while a topic that lost an item is rebuilt, so a deleted item's
+            words never outlive it (BAC-57 R-21b); show it as "Updating…".
         itemCount: { type: integer, minimum: 0 }
         isStale:
           type: boolean
           description: Items were added or deleted since the topic was computed; a rebuild is queued.
-        hasSummary: { type: boolean }
+        hasSummary:
+          type: boolean
+          description: A summary is stored for this topic (stale or not); `GET …/summary` returns it.
         updatedAt: { type: string, format: date-time }
 
     Summary:
       type: object
-      required: [topicId, overview, sections, sources, generatedAt, modelVersion, isStale]
+      required: [topicId, overview, sections, sources, omittedItemCount, generatedAt, modelVersion, isStale]
       properties:
         topicId: { type: string, format: uuid }
         overview: { type: string, description: A short overview (FR-8). }
@@ -1003,18 +1050,34 @@ components:
           description: Headings with grouped content (FR-7).
           items:
             type: object
-            required: [heading, body]
+            required: [heading, body, sourceIds]
             properties:
               heading: { type: string }
-              body: { type: string }
+              body: { type: string, description: 'The preview; from `…/expand`, the detail.' }
+              sourceIds:
+                type: array
+                minItems: 1
+                description: The items this section draws on; each is in `sources`.
+                items: { type: string, format: uuid }
+              detail:
+                type: string
+                description: Only in the export, beside `body`.
         sources:
           type: array
           description: Links back to the original items (FR-9). Never empty.
           minItems: 1
           items: { $ref: '#/components/schemas/SourceLink' }
+        omittedItemCount:
+          type: integer
+          minimum: 0
+          description: Items of the topic left out because the topic was too large for the model's call limit.
         generatedAt: { type: string, format: date-time }
-        modelVersion: { type: string }
-        isStale: { type: boolean }
+        modelVersion:
+          type: string
+          description: Model ID and revision plus the prompt version, e.g. `org/model@rev+p1`.
+        isStale:
+          type: boolean
+          description: The topic gained items since this summary was built; request it again to include them.
 
     SourceLink:
       type: object

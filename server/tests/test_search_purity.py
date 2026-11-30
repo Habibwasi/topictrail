@@ -11,7 +11,13 @@ APP = Path(__file__).resolve().parents[1] / "app"
 
 def test_search_helpers_import_no_io_or_model_library() -> None:
     modules = sorted((APP / "search").glob("*.py"))
-    assert {p.name for p in modules} >= {"__init__.py", "hamming.py", "rank.py", "snippet.py"}
+    assert {p.name for p in modules} >= {
+        "__init__.py",
+        "hamming.py",
+        "keyword.py",
+        "rank.py",
+        "snippet.py",
+    }
     for path in modules:
         assert not imported_roots(path) & FORBIDDEN, path.name
 

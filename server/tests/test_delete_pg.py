@@ -282,7 +282,7 @@ def test_stale_hook_gets_the_deleted_ids_or_all(api, monkeypatch) -> None:
     a, b = stored(api, clip(1), clip(2))
     calls = []
     monkeypatch.setattr(
-        derived, "mark_stale", lambda conn, user_id, ids: calls.append((user_id, ids))
+        derived, "mark_stale", lambda conn, user_id, ids, *_: calls.append((user_id, ids))
     )
     delete(api, {"ids": [a, str(uuid.uuid4())]})
     api.delete(f"/v1/items/{b}", headers=auth())

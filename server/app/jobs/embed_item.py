@@ -11,6 +11,9 @@ R-13, R-14 the model runs outside any transaction; if the item was deleted meanw
 write finds no row to lock and stores nothing.
 R-17 logs carry the job name, the outcome, a fixed reason and the duration. Never IDs,
 text or vectors.
+BAC-57 R-12, R-21: the chunk transaction takes the user's topic lock first (before the item
+row, the same order as deletes), marks the user's topics stale and clears the stored topic
+fingerprint; after the commit, `on_stored` queues a regroup.
 """
 
 import enum
@@ -31,6 +34,7 @@ from ..embedding.chunker import Chunk, chunk_item, clean
 from ..embedding.errors import ModelUnavailableError
 from ..repo import chunks as chunks_repo
 from ..repo import items as items_repo
+from ..repo import topics as topics_repo
 from ..repo import users as users_repo
 
 log = logging.getLogger("topictrail.jobs")
@@ -77,11 +81,15 @@ def run(
     get_embedder: Callable[[], Embedder],
     user_id: UUID,
     item_id: UUID,
+    *,
+    on_stored: Callable[[UUID], None] | None = None,
 ) -> Outcome:
     started = time.monotonic()
     try:
         reason = _run(connect, kek, get_embedder, user_id, item_id)
         outcome = Outcome.DONE
+        if reason == "stored" and on_stored is not None:
+            _notify(on_stored, user_id)
     except _Skip as skip:
         outcome, reason = Outcome.DONE, skip.reason
         _mark_skipped(connect, get_embedder, user_id, item_id)
@@ -148,12 +156,22 @@ def _run(
 
     # 4. Lock the item and replace its chunks, unless it is gone or another copy won.
     with connect() as conn, conn.transaction():
+        topics_repo.lock_user(conn, user_id)  # before the item row (BAC-57 R-21)
         if not items_repo.lock_item(conn, user_id, item_id):
             raise _Done("item_deleted")
         if chunks_repo.current(conn, user_id, item_id) == wanted:
             return "unchanged"
         chunks_repo.replace(conn, user_id, item_id, rows)
+        topics_repo.mark_all_stale(conn, user_id, datetime.now(UTC))
     return "stored"
+
+
+def _notify(on_stored: Callable[[UUID], None], user_id: UUID) -> None:
+    # A failure to queue never fails the job: the stale mark lets the sweep catch it (R-19).
+    try:
+        on_stored(user_id)
+    except Exception as exc:
+        log.warning("job=embed_item outcome=regroup_not_queued reason=%s", type(exc).__name__)
 
 
 def _mark_skipped(

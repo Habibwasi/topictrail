@@ -17,6 +17,7 @@ from app.config import identity_pepper
 from app.crypto import KeyDestroyedError, KeyEncryptionKeys, open_user
 from app.reconcile import reconcile
 from app.repo import deleted_identities as deleted_identities_repo
+from app.repo import topics as topics_repo
 from app.repo import users as users_repo
 from app.services import privacy_service
 
@@ -322,6 +323,47 @@ def test_first_request_racing_a_finished_deletion_creates_nothing(api, monkeypat
     # B provisioned a key before the re-check; it is destroyed, not left behind.
     assert len(api.kek.created) == created + 1
     assert live_keys(api) == set()
+
+
+def waiting_for_the_topic_lock(api, timeout: float = 10.0) -> bool:
+    """True once some session waits for a BAC-57 topic lock (`classid` 57, not granted)."""
+    deadline = time.monotonic() + timeout
+    with api.pg.connect() as conn:
+        while time.monotonic() < deadline:
+            row = conn.execute(
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' "
+                "AND classid = %s AND NOT granted",
+                (topics_repo.LOCK_NAMESPACE,),
+            ).fetchone()
+            if row and row[0]:
+                return True
+            time.sleep(0.05)
+    return False
+
+
+def test_deletion_takes_the_topic_lock_before_the_users_row(api) -> None:
+    """BAC-57 R-21d: the same order as the embed job, so the two can't deadlock."""
+    ready(api)
+    user = user_row(api)
+    done = threading.Event()
+    statuses: list[int] = []
+
+    def delete_in_background():
+        statuses.append(TestClient(api.app).delete("/v1/account", headers=auth()).status_code)
+        done.set()
+
+    with api.pg.connect() as holder, holder.transaction():
+        topics_repo.lock_user(holder, user.id)  # an embed job holding the topic lock
+        thread = threading.Thread(target=delete_in_background)
+        thread.start()
+        assert waiting_for_the_topic_lock(api), "the deletion never asked for the topic lock"
+        assert not done.is_set()
+        with api.pg.connect() as other, other.transaction():
+            # The users row is still free: the deletion waits on the topic lock first.
+            other.execute("SELECT 1 FROM users WHERE id = %s FOR UPDATE NOWAIT", (user.id,))
+    thread.join(timeout=10)
+    assert statuses == [202]
+    assert count(api, "users") == 0
 
 
 def test_creation_waits_for_a_deletion_holding_the_identity_lock(api) -> None:

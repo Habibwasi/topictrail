@@ -3,13 +3,13 @@ with `q` (BAC-56).
 
 Captured fields are decrypted here with one `UserCipher` per request, opened only when there
 is a row to decrypt (BAC-41 R-11, BAC-56 R-17). Search runs every mode through `search`:
-the mode only picks the ranker (BAC-56 R-11, R-12). Keyword ranking is BAC-55's; until it
-exists, `KEYWORD` and `HYBRID` answer `422` (BAC-56 R-2, Decision 1).
+the mode only picks the ranker (BAC-56 R-11, R-12): `keyword_rank` (BAC-55), `semantic_rank`
+(BAC-56), or both fused by RRF in `hybrid_rank` (BAC-55 R-10).
 """
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -23,11 +23,18 @@ from ..crypto import DecryptionError, UserCipher
 from ..embedding import vectors
 from ..embedding.errors import ModelUnavailableError
 from ..problems import ApiError, validation_error
-from ..repo import chunks, items
+from ..repo import chunks, items, topics
 from ..repo.items import ItemRow
-from ..search import hamming, snippet
-from ..search.rank import MatchedChunk, RankedItem, ScoredChunk, best_per_item, cosine
-from .item_crypto import PlainItem, open_item
+from ..search import hamming, keyword, snippet
+from ..search.rank import (
+    MatchedChunk,
+    RankedItem,
+    ScoredChunk,
+    best_per_item,
+    cosine,
+    fuse_rrf,
+)
+from .item_crypto import TABLE, PlainItem, open_item
 
 log = logging.getLogger("topictrail.search")
 
@@ -48,6 +55,7 @@ def list_items(
     end: datetime | None,
     content_type: str | None,
     limit: int,
+    topic_id: UUID | None = None,
 ) -> tuple[list[BrowsedItem], str | None]:
     """One page of the caller's items and the cursor of the next page (R-1 to R-6).
 
@@ -62,6 +70,7 @@ def list_items(
         end=end,
         content_type=content_type,
         limit=limit + 1,
+        topic_id=topic_id,
     )
     next_cursor = None
     if len(rows) > limit:
@@ -70,7 +79,8 @@ def list_items(
     if not rows:
         return [], None
     cipher = open_cipher()
-    return [_open(cipher, row, "searchItems") for row in rows], next_cursor
+    found = topics.topic_ids_for(conn, user_id, [row.id for row in rows])
+    return [_open(cipher, row, "searchItems", found.get(row.id, ())) for row in rows], next_cursor
 
 
 def get_item(
@@ -80,13 +90,16 @@ def get_item(
     row = items.find_one(conn, user_id, item_id)
     if row is None:
         raise ApiError(404, "NOT_FOUND")
-    return _open(open_cipher(), row, "getItem")
+    found = topics.topic_ids_for(conn, user_id, [row.id])
+    return _open(open_cipher(), row, "getItem", found.get(row.id, ()))
 
 
-def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
+def _open(
+    cipher: UserCipher, row: ItemRow, operation: str, topic_ids: Sequence[UUID] = ()
+) -> BrowsedItem:
     # The same decryption as the export (BAC-44 R-15), so the field binding lives in one place.
     try:
-        plain = open_item(cipher, row)
+        plain = open_item(cipher, row, topic_ids)
     except DecryptionError:
         # Decision 4: fail loudly. The item ID is ours, not captured content (R-14).
         log.error("outcome=decrypt_failed operation=%s item=%s", operation, row.id)
@@ -98,8 +111,13 @@ def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
 
 MAX_RESULTS = 100  # R-9: semantic search always finds something, so the result set is capped
 CHUNKS = "content_chunks"
-MODE_UNAVAILABLE = "Keyword and hybrid search are not available yet; use mode=SEMANTIC"
 MODEL_UNAVAILABLE = "Search is not available right now"
+# BAC-55 R-20: keyword search decrypts every candidate, so it has a cap. Set from the step 6
+# measurements (validation.md §4): 2 000 items take 341 ms, 2 500 take 577 ms (Decision 1).
+KEYWORD_MAX_CANDIDATES = 2000
+TOO_MANY_FOR_KEYWORD = (
+    "Too many items for keyword search; narrow the date range or use mode=SEMANTIC"
+)
 
 
 class QueryEmbedder(Protocol):
@@ -147,6 +165,7 @@ class Filters:
     start: datetime | None
     end: datetime | None
     content_type: str | None
+    topic_id: UUID | None = None  # BAC-57 R-23
 
 
 @dataclass
@@ -209,6 +228,13 @@ def semantic_rank(ctx: SearchContext) -> list[RankedItem]:
     An item scores its best chunk's cosine, and that chunk is its `matchedChunk`.
     """
     embedder, query = _embed(ctx)
+    return _semantic_from(ctx, embedder, query)
+
+
+def _semantic_from(
+    ctx: SearchContext, embedder: QueryEmbedder, query: np.ndarray
+) -> list[RankedItem]:
+    """`semantic_rank` after the query is embedded, so `hybrid_rank` embeds it once."""
     query_bits = vectors.binarize(query, embedder.centre)
     started = time.perf_counter()
     rows = chunks.bins_for_search(
@@ -218,6 +244,7 @@ def semantic_rank(ctx: SearchContext) -> list[RankedItem]:
         start=ctx.filters.start,
         end=ctx.filters.end,
         content_type=ctx.filters.content_type,
+        topic_id=ctx.filters.topic_id,
     )
     if not rows:
         return []
@@ -258,9 +285,95 @@ def semantic_rank(ctx: SearchContext) -> list[RankedItem]:
     return ranked[: ctx.depth]
 
 
-# R-11: the mode only picks the ranker. BAC-55 adds `"KEYWORD": keyword_rank` and
-# `"HYBRID": lambda ctx: fuse_rrf([keyword_rank(ctx), semantic_rank(ctx)])`.
-RANKERS: dict[str, Ranker] = {"SEMANTIC": semantic_rank}
+def _item_text(cipher: UserCipher, item_id: UUID, field: str, value: bytes | None) -> str | None:
+    try:
+        return cipher.decrypt_str(value, table=TABLE, row_id=item_id, field=field)
+    except DecryptionError:
+        # BAC-41 Decision 4: fail loudly. Operation and field only, no content (BAC-55 R-13).
+        log.error("outcome=decrypt_failed operation=searchItems field=%s", field)
+        raise ApiError(500, "INTERNAL") from None
+
+
+def keyword_rank(ctx: SearchContext) -> list[RankedItem]:
+    """BM25 over the decrypted title and description of the candidate items (BAC-55 R-4 to
+    R-7, R-20).
+
+    Counts the candidates first and answers the fixed `422` above `KEYWORD_MAX_CANDIDATES`
+    before any text is read. Then reads the texts in batches; each row is decrypted, counted
+    and dropped, so only per-item term counts outlive their batch. Never loads the model.
+    """
+    query_terms = keyword.terms(ctx.q)
+    if not query_terms:
+        return []
+    f = ctx.filters
+    started = time.perf_counter()
+    count = items.count_for_search(
+        ctx.conn,
+        ctx.user_id,
+        start=f.start,
+        end=f.end,
+        content_type=f.content_type,
+        topic_id=f.topic_id,
+    )
+    if count > KEYWORD_MAX_CANDIDATES:
+        raise validation_error(("query", "mode"), TOO_MANY_FOR_KEYWORD)
+    if count == 0:
+        return []
+    wanted = set(query_terms)
+    cipher = ctx.cipher()
+    docs = []
+    for batch in items.texts_for_search(
+        ctx.conn,
+        ctx.user_id,
+        start=f.start,
+        end=f.end,
+        content_type=f.content_type,
+        topic_id=f.topic_id,
+    ):
+        # Items stored between the count and these reads are not decrypted past the cap,
+        # so the R-20 memory bound holds (R-20.5).
+        room = KEYWORD_MAX_CANDIDATES - len(docs)
+        for item_id, title, description in batch[:room]:
+            docs.append(
+                keyword.make_doc(
+                    item_id,
+                    wanted,
+                    _item_text(cipher, item_id, "title", title) or "",
+                    _item_text(cipher, item_id, "description", description),
+                )
+            )
+        if len(docs) >= KEYWORD_MAX_CANDIDATES:
+            break
+    counted = time.perf_counter()
+    ranked = keyword.bm25(query_terms, docs, depth=ctx.depth)
+    if ctx.timings is not None:
+        ctx.timings["fetch_decrypt_ms"] = (counted - started) * 1000
+        ctx.timings["rank_ms"] = (time.perf_counter() - counted) * 1000
+    return ranked
+
+
+def hybrid_rank(ctx: SearchContext) -> list[RankedItem]:
+    """RRF of keyword and semantic ranking (BAC-55 R-10, BAC-56 R-13).
+
+    The query is embedded first: if the model can't load, this is `503` before any item
+    text is read, and a cold start's model load isn't paid after the keyword pass. The
+    keyword cap's `422` (R-20) comes after it, so `503` wins.
+    """
+    started = time.perf_counter()
+    embedder, query = _embed(ctx)
+    if ctx.timings is not None:
+        ctx.timings["embed_ms"] = (time.perf_counter() - started) * 1000
+    by_keyword = keyword_rank(ctx)
+    by_meaning = _semantic_from(ctx, embedder, query)
+    return fuse_rrf([by_keyword, by_meaning])[: ctx.depth]
+
+
+# BAC-56 R-11: the mode only picks the ranker.
+RANKERS: dict[str, Ranker] = {
+    "KEYWORD": keyword_rank,
+    "SEMANTIC": semantic_rank,
+    "HYBRID": hybrid_rank,
+}
 
 
 def search(
@@ -278,15 +391,14 @@ def search(
     limit: int,
     candidates: int | None,
     timings: dict[str, float] | None = None,
+    topic_id: UUID | None = None,
 ) -> tuple[list[SearchHit], str | None]:
     """One page of the caller's items ranked for `q` by `mode`, and the next page's cursor.
 
     Every mode gets the same candidates (R-3), depth (`MAX_RESULTS`), paging and response
     (R-11), so FR-5 compares rankings only. Each page re-runs the search (R-9).
     """
-    ranker = RANKERS.get(mode)
-    if ranker is None:
-        raise validation_error(("query", "mode"), MODE_UNAVAILABLE)
+    ranker = RANKERS[mode]  # `Mode` validation lets only the three names through
     offset = browse_cursor.decode_search(cursor) if cursor is not None else 0
     cipher = RequestCipher(open_cipher)
     ctx = SearchContext(
@@ -294,7 +406,7 @@ def search(
         user_id,
         cipher,
         q,
-        Filters(start, end, content_type),
+        Filters(start, end, content_type, topic_id),
         MAX_RESULTS,
         load_embedder,
         candidates,
@@ -314,6 +426,7 @@ def _hits(ctx: SearchContext, page: list[RankedItem]) -> list[SearchHit]:
     rows = items.find_by_ids(ctx.conn, ctx.user_id, [entry.item_id for entry in page])
     matched = [entry.matched_chunk.chunk_id for entry in page if entry.matched_chunk]
     texts = chunks.texts_for(ctx.conn, ctx.user_id, matched) if matched else {}
+    found = topics.topic_ids_for(ctx.conn, ctx.user_id, list(rows))
     cipher = ctx.cipher()
     hits = []
     for entry in page:
@@ -327,5 +440,6 @@ def _hits(ctx: SearchContext, page: list[RankedItem]) -> list[SearchHit]:
             text = snippet.cut(plain.decode())
         else:
             chunk = None
-        hits.append(SearchHit(_open(cipher, row, "searchItems"), entry.score, chunk, text))
+        item = _open(cipher, row, "searchItems", found.get(row.id, ()))
+        hits.append(SearchHit(item, entry.score, chunk, text))
     return hits
