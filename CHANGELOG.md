@@ -4,6 +4,46 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-29 — BAC-58 spec: review fixes (PR #108)
+
+**Who:** Samuel.
+
+**Why:** The PR #108 review requested four changes, and Habib had not replied 12 hours later, so Samuel made them (as agreed for stalled reviews).
+
+**What changed:**
+- `docs/specs/BAC-58-summaries/requirement.md` R-11: the rebuild marker is set only on topics whose summary was just deleted, so a delete or regroup never starts a model call for a topic without a summary.
+- R-5.1: the job also refuses accounts marked for deletion; R-11 and R-12 don't queue for them.
+- R-5.2: the topic, members and chunks are read in one transaction under the topic lock; a stale topic ends `DONE`; a `NULL` marker ends the job.
+- New R-5.8: every clear of the marker by the job is a compare-and-clear.
+- R-7, R-12: the marker timeout is `SUMMARY_REQUEST_TIMEOUT`, not Cloud Run's `REQUEST_TIMEOUT`.
+- §1 and R-6: two instances may run one topic's job at once; the store check keeps the result right.
+- `validation.md`: rows for each of these.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58 spec: the endpoint token (BAC-87, BAC-63 S-17)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-17: BAC-58 needed a requirement that the Hugging Face token can only call our endpoint. The other two parts of S-17 (no content in logs, per-user `429`) were already R-19 and R-9.
+
+**What changed:** `docs/specs/BAC-58-summaries/`: new R-17a, a manual check in `validation.md`, and a `CHANGELOG.md` entry.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58: summaries spec
+
+**Who:** Habib.
+
+**Why:** BAC-57 is merged, so summaries can be built per topic. BAC-17 fixed the prompt, output and evaluation; BAC-58 needs its storage, job, queueing, endpoints, endpoint client, rate limits and mock endpoint agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-58-summaries/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). It applies BAC-17 unchanged and answers BAC-17's contract questions 1, 2, 3, 12 and 13 (proposed: per-section `sourceIds` and `omittedItemCount` in `Summary`; `403 SUMMARIES_DISABLED`; a deleted item's summaries are deleted, not marked stale).
+- The Linear scope's "marked `isStale`, may still contain deleted material" is replaced by BAC-17 R-14a; the report must not say a summary can hold deleted material.
+- `OVERVIEW.md`: the specs list names the new folder. `openapi.yaml` and the diagrams change in the code pull request (plan step 1).
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-57, merge of main (BAC-55): the topic filter in every search mode
 
 **Who:** Samuel (merging main into PR #102).
