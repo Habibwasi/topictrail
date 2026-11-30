@@ -57,4 +57,6 @@ def enforce(window: SlidingWindow, user_id: UUID) -> None:
 UPLOADS = SlidingWindow(60, 60.0)  # POST /v1/sync/items: 60 per minute (R-1)
 SEARCHES = SlidingWindow(30, 60.0)  # GET /v1/items with `q`: 30 per minute (R-2)
 EXPORTS = SlidingWindow(10, 3600.0)  # GET /v1/export: 10 per hour (R-3)
-ALL = (UPLOADS, SEARCHES, EXPORTS)
+SUMMARY_REQUESTS = SlidingWindow(10, 3600.0)  # POST …/summary: 10 per hour (BAC-58 R-9)
+SUMMARY_EXPANDS = SlidingWindow(60, 60.0)  # POST …/summary/expand: 60 per minute (BAC-58 R-9)
+ALL = (UPLOADS, SEARCHES, EXPORTS, SUMMARY_REQUESTS, SUMMARY_EXPANDS)

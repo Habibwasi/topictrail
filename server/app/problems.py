@@ -32,6 +32,8 @@ _TITLES = {
     "PAYLOAD_TOO_LARGE": "Request body is over 5 MB",
     "VALIDATION_FAILED": "The request doesn't match the API spec",
     "RATE_LIMITED": "Too many requests",
+    # Summaries are off, or this account isn't on the self-testing list (BAC-58 R-8).
+    "SUMMARIES_DISABLED": "Summaries are not available for this account",
     "INTERNAL": "Internal error",
     "UNAVAILABLE": "Service unavailable",
     # Internal job endpoints only (BAC-45 R-22); not in openapi.yaml's public error codes.

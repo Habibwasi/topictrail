@@ -122,3 +122,45 @@ def regroup_delay() -> float:
     if value < 0:
         raise ValueError("TOPICTRAIL_REGROUP_DELAY must not be negative")
     return value
+
+
+# --- Summaries (BAC-58 R-8, R-17, R-18) ---
+
+
+def summaries_enabled() -> bool:
+    """`TOPICTRAIL_SUMMARIES_ENABLED`: `true` switches summaries on; anything else is off
+    (BAC-17 R-18: off by default while there is no DPA)."""
+    return os.environ.get("TOPICTRAIL_SUMMARIES_ENABLED", "").strip().lower() == "true"
+
+
+def summary_allowlist() -> frozenset[str]:
+    """`TOPICTRAIL_SUMMARY_ALLOWLIST`: comma-separated Firebase UIDs of the team's
+    self-testing accounts (default empty)."""
+    raw = os.environ.get("TOPICTRAIL_SUMMARY_ALLOWLIST", "")
+    return frozenset(uid.strip() for uid in raw.split(",") if uid.strip())
+
+
+def summaries_allowed(firebase_uid: str | None) -> bool:
+    return summaries_enabled() and firebase_uid is not None and firebase_uid in summary_allowlist()
+
+
+def summary_model():
+    """The model client, or None while summaries are off. With summaries on, a missing or
+    insecure endpoint setting stops start-up (R-18); there is no fallback (BAC-17 R-15)."""
+    if not summaries_enabled():
+        return None
+    from .summary.endpoint import HuggingFaceEndpoint
+
+    url = os.environ.get("TOPICTRAIL_SUMMARY_ENDPOINT_URL", "")
+    token = os.environ.get("TOPICTRAIL_SUMMARY_TOKEN", "")
+    model = os.environ.get("TOPICTRAIL_SUMMARY_MODEL", "")
+    insecure = os.environ.get("TOPICTRAIL_SUMMARY_ALLOW_INSECURE", "").lower() == "true"
+    if not url or not token or not model:
+        raise ConfigError(
+            "TOPICTRAIL_SUMMARY_ENDPOINT_URL, TOPICTRAIL_SUMMARY_TOKEN and "
+            "TOPICTRAIL_SUMMARY_MODEL must be set when TOPICTRAIL_SUMMARIES_ENABLED=true"
+        )
+    try:
+        return HuggingFaceEndpoint(url, token, model, allow_insecure=insecure)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
