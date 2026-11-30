@@ -27,7 +27,7 @@ from ..repo import consent, deleted_identities, items, topics, users
 from ..repo.consent import ConsentRow
 from ..repo.items import EventRow
 from ..repo.users import SettingsRow
-from . import derived
+from . import derived, summary_service
 from .item_crypto import PlainItem, open_item
 from .topic_service import TopicView, open_topics
 
@@ -169,6 +169,7 @@ def export_data(
         events = items.all_events(conn, user_id)
         topic_rows = topics.list_topics(conn, user_id)  # BAC-57 R-24
         topic_of_item = topics.topics_of_items(conn, user_id)
+        summary_rows = summary_service.read_for_export(conn, user_id)  # BAC-58 R-15
         if rows:  # no items, no key opened (R-9); topics exist only with items
             try:
                 cipher = open_cipher()
@@ -181,6 +182,7 @@ def export_data(
 
     plain: list[PlainItem] = []
     topic_views: list[TopicView] = []
+    summary_docs: list[dict] = []
     if cipher is not None:
         for row in rows:
             in_topic = [topic_of_item[row.id]] if row.id in topic_of_item else []
@@ -191,12 +193,23 @@ def export_data(
                 log.error("outcome=decrypt_failed operation=exportData item=%s", row.id)
                 raise ApiError(500, "INTERNAL") from None
         topic_views = open_topics(cipher, topic_rows, "exportData")
+        summary_docs = [
+            summary_service.summary_json(cipher, row, links, with_detail=True)
+            for row, links in summary_rows
+        ]
         del cipher
 
     event_count = sum(len(events_by_item.get(item.id, [])) for item in plain)
     body = export_json.encode(
         export_json.export_document(
-            exported_at, profile, settings, consents, plain, events_by_item, topic_views
+            exported_at,
+            profile,
+            settings,
+            consents,
+            plain,
+            events_by_item,
+            topic_views,
+            summary_docs,
         )
     )
     log.info(
