@@ -4,7 +4,7 @@ The API and background jobs: receives uploads from the extension, stores them en
 
 **Stack:** Python FastAPI on Cloud Run (EU region), Cloud SQL PostgreSQL, Firebase Authentication, Cloud KMS + Tink (one KMS key per user), Cloud Tasks, CPU embeddings, an open-weight LLM on a managed Hugging Face Inference Endpoint on AWS in the EU (Ireland, `eu-west-1`), operated under our own account (planned, not yet deployed), and BERTopic (k-means as baseline). NFR-6: captured content is never sent to a third-party AI service; the model runs on an endpoint operated under our own account. No Hugging Face DPA for the prototype, so summaries are for the team's own self-testing only.
 
-Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33), the delete endpoints (BAC-43), the account endpoints (BAC-42) and the data export (BAC-44) below, and the chunking and embeddings job (BAC-45).
+Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) and `SyncService` and related classes in the v3 class diagram. The API it implements is specified in `docs/design/api/openapi.yaml`. Implemented so far: `GET /health`, the sync endpoints (BAC-33), the delete endpoints (BAC-43), the account endpoints (BAC-42) and the data export (BAC-44) below, the chunking and embeddings job (BAC-45), topics (BAC-57) and summaries (BAC-58).
 
 ## Sync endpoints (BAC-33)
 
@@ -12,7 +12,7 @@ Design: `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` (database) a
 
 ## Delete endpoints (BAC-43)
 
-`DELETE /v1/items/{itemId}` and `POST /v1/items/delete` (`ids`, a date range `from`/`to`, or `all: true`), as in the contract. Each delete raises `archiveGeneration`, so uploads queued before it are rejected as `STALE_GENERATION`. Routes are in `app/api/privacy_routes.py`; `app/services/derived.py` is the hook where topics (BAC-57) and summaries (BAC-58) get marked stale. Spec: `docs/specs/BAC-43-delete-endpoints/`.
+`DELETE /v1/items/{itemId}` and `POST /v1/items/delete` (`ids`, a date range `from`/`to`, or `all: true`), as in the contract. Each delete raises `archiveGeneration`, so uploads queued before it are rejected as `STALE_GENERATION`. Routes are in `app/api/privacy_routes.py`; `app/services/derived.py` is the hook where topics (BAC-57) get marked stale and summaries (BAC-58) get deleted. Spec: `docs/specs/BAC-43-delete-endpoints/`.
 
 - **First request creates the user** (`app/accounts.py`): looked up by verified issuer and Firebase UID, never by email. On the first request the server provisions a key, then inserts the `users` row and the default settings (paused, the 24 default excluded sites) in one transaction. A key whose insert lost a race is destroyed; a key whose commit outcome is unknown is kept and logged by name.
 - **One transaction per write, behind the settings-row lock** (`app/repo/users.py: lock_settings`). Uploads, settings changes and consent changes for one user run one at a time, so an upload sees one `archiveGeneration` throughout. Any later code that raises the generation (deletions) must take the same lock.
@@ -68,6 +68,38 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?q=rust%20
 |---|---|
 | `TOPICTRAIL_SEARCH_CANDIDATES` | `K`: chunks the Hamming step keeps for the cosine step (default 400) |
 
+## Topics (BAC-57)
+
+`GET /v1/topics` lists the caller's topics, largest first: `{ id, name, itemCount, isStale, hasSummary, updatedAt }`. `GET /v1/items?topicId=…` lists one topic's items (also with `q`), and every item carries `topicIds`. Spec: `docs/specs/BAC-57-topic-grouping/`.
+
+- **Grouping** (`app/topics/`, pure): an item's vector is the mean of its current chunk embeddings. BERTopic (UMAP to 5 dimensions, HDBSCAN) groups them in production; k-means with `k` by silhouette is the baseline. BERTopic gets our vectors and placeholder documents, never captured text, and no embedding model, so PyTorch is not installed. Names are the top three c-TF-IDF keywords of the members' titles and descriptions (`rust · borrow · ownership`), computed here for both algorithms; no language model.
+- **The job** (`app/jobs/regroup_topics.py`) runs per user. It is queued 60 s after an embedding job stored chunks or a delete removed items, one run per burst. It skips work when its input fingerprint is unchanged, clusters outside any transaction, and writes under a per-user advisory lock after checking again. Topic IDs survive a rebuild when the members overlap (Jaccard ≥ 0.5). Under 10 items there are no topics; items that fit no topic, and items beyond the newest 5 000, have `topicIds: []`. One regroup runs at a time per process; a second answers retry.
+- **Deletes:** the topics that lost a member are marked stale and lose their name in the delete transaction (`name: null` until the rebuild), so a deleted item's words never outlive it. "Clear all data" deletes every topic.
+- **Dependencies:** `pip install --no-deps -r requirements-nodeps.txt` after `pip install -e ".[dev]"` installs `bertopic` without PyTorch. The Docker image compiles numba's code once at build time (`python -m app.topics.warm`), because the first import of UMAP takes about 34 s on one CPU.
+- **Privacy:** names are encrypted like other content; logs carry only counts, outcomes and durations.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/topics"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/v1/items?topicId=<id>"
+```
+
+| Variable | Meaning |
+|---|---|
+| `TOPICTRAIL_TOPIC_ALGORITHM` | `bertopic` (default) or `kmeans` |
+| `TOPICTRAIL_REGROUP_DELAY` | Seconds a regroup waits after its first trigger (default 60) |
+
+## Summaries (BAC-58)
+
+`GET`, `POST` and `POST …/expand` on `/v1/topics/{topicId}/summary`, as in the contract. Prompt, output and checks follow `docs/specs/BAC-17-summarization-design/`; storage, job, endpoints and limits follow `docs/specs/BAC-58-summaries/`.
+
+- **Off by default.** Only with `TOPICTRAIL_SUMMARIES_ENABLED=true`, and only for the Firebase UIDs in `TOPICTRAIL_SUMMARY_ALLOWLIST` (comma-separated). Everyone else gets `403 SUMMARIES_DISABLED` on all three routes before anything is read, and the job checks again. There is no Hugging Face DPA, so keep the list to the team's self-testing accounts.
+- **Endpoint:** `TOPICTRAIL_SUMMARY_ENDPOINT_URL` (our protected Hugging Face endpoint, `https` only), `TOPICTRAIL_SUMMARY_TOKEN` (Secret Manager in production), `TOPICTRAIL_SUMMARY_MODEL` (`org/model@revision`, which goes into `modelVersion`). With summaries on and any of them missing, the server doesn't start. `app/summary/endpoint.py` is the only code that sends anything out; errors and logs carry the HTTP status and timing only.
+- **Request (`POST`):** sets `topics.summary_requested_at` and queues one `summarize_topic` job unless one is pending (a request pending for over 30 minutes counts as lost). `202` either way. 10 per hour per user; expand 60 per minute (in process memory).
+- **The job** (`app/jobs/summarize_topic.py`): reads the topic's members' titles and descriptions only (no URLs, IDs or engagement data), segments them, calls the model per segment and once more for the overview, checks every output (one retry), and stores the summary encrypted under the topic lock if the topic is still fresh and has the same members. One job at a time per process; a stale topic waits for its regroup. A waking endpoint (`503`, `429`, timeout) is retried; two invalid outputs, a rejected request or the 270 s budget end the job and keep the old summary.
+- **Expand** returns the stored detail tier; it never calls the model.
+- **Deleting** an item deletes the summary of its topic in the same transaction, cited or not (BAC-17 R-14a); the regroup that follows queues the rebuild. A regroup that only adds items keeps the summary with `isStale: true`.
+- **Mock endpoint:** `python scripts/mock_llm.py --port 8080` answers like the real endpoint with fixed text that passes the checks (`MOCK_LLM_MODE=invalid|cold|error` for the failure paths). `compose.yaml` runs it as `mock-llm`; set `TOPICTRAIL_SUMMARIES_ENABLED=true` and `TOPICTRAIL_SUMMARY_ALLOWLIST=<your dev UID>` to try summaries locally. Tests use `FakeModel`, which builds the same answers.
+
 ## Chunks and embeddings (BAC-45)
 
 After an upload commits, each newly inserted item gets one `embed_item` job. The job splits the title and description into chunks of at most 256 model tokens with a 32-token overlap, embeds them on the CPU with `intfloat/multilingual-e5-small`, and stores the text, the embedding and a 1-bit copy, all encrypted, in `content_chunks`. Spec: `docs/specs/BAC-45-chunking-and-embeddings/`.
@@ -77,8 +109,8 @@ After an upload commits, each newly inserted item gets one `embed_item` job. The
 - **The queue** (`TOPICTRAIL_JOB_QUEUE`):
   - `local` (the default, used by Compose) runs jobs on one background thread and runs the sweep once at start-up.
 - **Logs:** the image starts uvicorn with `logging.json`, which prints the app's `topictrail.*` loggers at INFO (for example `INFO topictrail.jobs job=sweep outcome=done found=1 queued=1`). Job logs hold only job names, outcomes, counts and durations, never content or IDs (R-17).
-  - `cloudtasks` creates Cloud Tasks HTTP tasks, and mounts `POST /internal/jobs/embed-item` and `POST /internal/jobs/sweep-embeddings`. Both accept only a Google OIDC token for the tasks service account.
-- **The sweep** (`app/jobs/sweep.py`) queues items that have no chunks of the current model version. That covers lost jobs, items stored before BAC-45, and model changes.
+  - `cloudtasks` creates Cloud Tasks HTTP tasks, and mounts `POST /internal/jobs/embed-item`, `POST /internal/jobs/regroup-topics` (BAC-57) and `POST /internal/jobs/sweep-embeddings`. All accept only a Google OIDC token for the tasks service account.
+- **The sweep** (`app/jobs/sweep.py`) queues items that have no chunks of the current model version. That covers lost jobs, items stored before BAC-45, and model changes. It also queues a regroup for users whose topics were never built or stayed stale for over 10 minutes (BAC-57).
 - **Pure rules** (`app/embedding/chunker.py`, `vectors.py`, `fingerprint.py`, `version.py`) import no database, network or model library; a test checks this. CI tests use `FakeEmbedder`.
 
 | Variable | Meaning |
@@ -193,6 +225,7 @@ Needs Python 3.12 or newer.
 python -m venv .venv
 .venv/Scripts/activate              # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -e ".[dev]"             # once, and after pulling dependency changes
+pip install --no-deps -r requirements-nodeps.txt   # bertopic without PyTorch (BAC-57)
 
 uvicorn app.main:app --reload       # API at http://localhost:8000 (docs at /docs)
 ruff check .                        # lint

@@ -12,6 +12,7 @@ from typing import Any
 from ..repo.consent import ConsentRow
 from ..repo.users import SettingsRow
 from ..services.item_crypto import PlainItem
+from ..services.topic_service import TopicView
 
 
 def real(value: float) -> float:
@@ -43,8 +44,8 @@ def settings_json(s: SettingsRow) -> dict[str, Any]:
 
 def content_item_json(item: PlainItem, *, with_description: bool) -> dict[str, Any]:
     """`ContentItem`, the one item shape for browse, search (BAC-41 R-7, R-9, R-12) and the
-    export (BAC-44 R-2, R-7), so they cannot drift apart. `topicIds` is left out until
-    BAC-57."""
+    export (BAC-44 R-2, R-7), so they cannot drift apart. `topicIds` since BAC-57 (R-23,
+    R-24)."""
     body: dict[str, Any] = {
         "id": str(item.id),
         "platform": item.platform,
@@ -59,8 +60,21 @@ def content_item_json(item: PlainItem, *, with_description: bool) -> dict[str, A
         "engagementScore": real(item.engagement_score),
         "capturedAt": rfc3339(item.captured_at),
         "lastCapturedAt": rfc3339(item.last_captured_at),
+        "topicIds": [str(topic_id) for topic_id in item.topic_ids],
     }
     return body
+
+
+def topic_json(t: TopicView) -> dict[str, Any]:
+    """`Topic` for `GET /v1/topics` and the export (BAC-57 R-22, R-24)."""
+    return {
+        "id": str(t.id),
+        "name": t.name,
+        "itemCount": t.item_count,
+        "isStale": t.is_stale,
+        "hasSummary": t.has_summary,  # BAC-58 R-13
+        "updatedAt": rfc3339(t.updated_at),
+    }
 
 
 def consent_json(c: ConsentRow) -> dict[str, Any]:

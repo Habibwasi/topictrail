@@ -100,3 +100,67 @@ def search_candidates() -> int:
     if value <= 0:
         raise ValueError("TOPICTRAIL_SEARCH_CANDIDATES must be a positive integer")
     return value
+
+
+def topic_algorithm() -> str:
+    """`TOPICTRAIL_TOPIC_ALGORITHM`: `bertopic` (default) or `kmeans` (BAC-57 R-7)."""
+    from .topics.version import ALGORITHMS
+
+    value = os.environ.get("TOPICTRAIL_TOPIC_ALGORITHM", "bertopic")
+    if value not in ALGORITHMS:
+        raise ValueError(f"TOPICTRAIL_TOPIC_ALGORITHM must be one of {', '.join(ALGORITHMS)}")
+    return value
+
+
+REGROUP_DELAY = 60.0  # BAC-57 R-13, Decision 6 (proposed)
+
+
+def regroup_delay() -> float:
+    """`TOPICTRAIL_REGROUP_DELAY`: seconds a regroup waits after its first trigger, so a burst
+    of uploads runs one regroup (BAC-57 R-13). Non-negative; default 60."""
+    value = float(os.environ.get("TOPICTRAIL_REGROUP_DELAY", REGROUP_DELAY))
+    if value < 0:
+        raise ValueError("TOPICTRAIL_REGROUP_DELAY must not be negative")
+    return value
+
+
+# --- Summaries (BAC-58 R-8, R-17, R-18) ---
+
+
+def summaries_enabled() -> bool:
+    """`TOPICTRAIL_SUMMARIES_ENABLED`: `true` switches summaries on; anything else is off
+    (BAC-17 R-18: off by default while there is no DPA)."""
+    return os.environ.get("TOPICTRAIL_SUMMARIES_ENABLED", "").strip().lower() == "true"
+
+
+def summary_allowlist() -> frozenset[str]:
+    """`TOPICTRAIL_SUMMARY_ALLOWLIST`: comma-separated Firebase UIDs of the team's
+    self-testing accounts (default empty)."""
+    raw = os.environ.get("TOPICTRAIL_SUMMARY_ALLOWLIST", "")
+    return frozenset(uid.strip() for uid in raw.split(",") if uid.strip())
+
+
+def summaries_allowed(firebase_uid: str | None) -> bool:
+    return summaries_enabled() and firebase_uid is not None and firebase_uid in summary_allowlist()
+
+
+def summary_model():
+    """The model client, or None while summaries are off. With summaries on, a missing or
+    insecure endpoint setting stops start-up (R-18); there is no fallback (BAC-17 R-15)."""
+    if not summaries_enabled():
+        return None
+    from .summary.endpoint import HuggingFaceEndpoint
+
+    url = os.environ.get("TOPICTRAIL_SUMMARY_ENDPOINT_URL", "")
+    token = os.environ.get("TOPICTRAIL_SUMMARY_TOKEN", "")
+    model = os.environ.get("TOPICTRAIL_SUMMARY_MODEL", "")
+    insecure = os.environ.get("TOPICTRAIL_SUMMARY_ALLOW_INSECURE", "").lower() == "true"
+    if not url or not token or not model:
+        raise ConfigError(
+            "TOPICTRAIL_SUMMARY_ENDPOINT_URL, TOPICTRAIL_SUMMARY_TOKEN and "
+            "TOPICTRAIL_SUMMARY_MODEL must be set when TOPICTRAIL_SUMMARIES_ENABLED=true"
+        )
+    try:
+        return HuggingFaceEndpoint(url, token, model, allow_insecure=insecure)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None

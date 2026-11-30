@@ -25,5 +25,21 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL using the local database credentials}
       TOPICTRAIL_JOB_QUEUE: local  # BAC-45: embed jobs run on a thread in this container
+      # BAC-58: summaries against the mock endpoint below, for the accounts listed here.
+      TOPICTRAIL_SUMMARIES_ENABLED: ${TOPICTRAIL_SUMMARIES_ENABLED:-false}
+      TOPICTRAIL_SUMMARY_ALLOWLIST: ${TOPICTRAIL_SUMMARY_ALLOWLIST:-}
+      TOPICTRAIL_SUMMARY_ENDPOINT_URL: http://mock-llm:8080
+      TOPICTRAIL_SUMMARY_TOKEN: mock-token
+      TOPICTRAIL_SUMMARY_MODEL: mock/model@local
+      TOPICTRAIL_SUMMARY_ALLOW_INSECURE: "true"
+  mock-llm:
+    # BAC-58 R-21: answers like our Hugging Face endpoint; no GPU, no account, no network.
+    image: python:3.12-slim
+    command: ["python", "/srv/topictrail/scripts/mock_llm.py", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      MOCK_LLM_MODE: ${MOCK_LLM_MODE:-valid}
+    volumes:
+      - ./server/app:/srv/topictrail/app:ro
+      - ./server/scripts/mock_llm.py:/srv/topictrail/scripts/mock_llm.py:ro
 volumes:
   topictrail_pg:

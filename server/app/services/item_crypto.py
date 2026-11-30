@@ -5,6 +5,7 @@ each field is bound to `(user, content_items, row id, field)`, as `sync_service.
 encrypted it. Raises `DecryptionError` if any field fails; callers log only the item ID.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -27,9 +28,10 @@ class PlainItem:
     engagement_score: float
     captured_at: datetime
     last_captured_at: datetime
+    topic_ids: tuple[UUID, ...] = ()  # BAC-57 R-23, R-24: IDs only, never decrypted
 
 
-def open_item(cipher: UserCipher, row: ItemRow) -> PlainItem:
+def open_item(cipher: UserCipher, row: ItemRow, topic_ids: Sequence[UUID] = ()) -> PlainItem:
     def field(value: bytes | None, name: str) -> str | None:
         return cipher.decrypt_str(value, table=TABLE, row_id=row.id, field=name)
 
@@ -44,4 +46,5 @@ def open_item(cipher: UserCipher, row: ItemRow) -> PlainItem:
         engagement_score=row.engagement_score,
         captured_at=row.captured_at,
         last_captured_at=row.last_captured_at,
+        topic_ids=tuple(topic_ids),
     )

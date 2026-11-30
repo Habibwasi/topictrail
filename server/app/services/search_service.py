@@ -9,7 +9,7 @@ the mode only picks the ranker (BAC-56 R-11, R-12): `keyword_rank` (BAC-55), `se
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -23,7 +23,7 @@ from ..crypto import DecryptionError, UserCipher
 from ..embedding import vectors
 from ..embedding.errors import ModelUnavailableError
 from ..problems import ApiError, validation_error
-from ..repo import chunks, items
+from ..repo import chunks, items, topics
 from ..repo.items import ItemRow
 from ..search import hamming, keyword, snippet
 from ..search.rank import (
@@ -55,6 +55,7 @@ def list_items(
     end: datetime | None,
     content_type: str | None,
     limit: int,
+    topic_id: UUID | None = None,
 ) -> tuple[list[BrowsedItem], str | None]:
     """One page of the caller's items and the cursor of the next page (R-1 to R-6).
 
@@ -69,6 +70,7 @@ def list_items(
         end=end,
         content_type=content_type,
         limit=limit + 1,
+        topic_id=topic_id,
     )
     next_cursor = None
     if len(rows) > limit:
@@ -77,7 +79,8 @@ def list_items(
     if not rows:
         return [], None
     cipher = open_cipher()
-    return [_open(cipher, row, "searchItems") for row in rows], next_cursor
+    found = topics.topic_ids_for(conn, user_id, [row.id for row in rows])
+    return [_open(cipher, row, "searchItems", found.get(row.id, ())) for row in rows], next_cursor
 
 
 def get_item(
@@ -87,13 +90,16 @@ def get_item(
     row = items.find_one(conn, user_id, item_id)
     if row is None:
         raise ApiError(404, "NOT_FOUND")
-    return _open(open_cipher(), row, "getItem")
+    found = topics.topic_ids_for(conn, user_id, [row.id])
+    return _open(open_cipher(), row, "getItem", found.get(row.id, ()))
 
 
-def _open(cipher: UserCipher, row: ItemRow, operation: str) -> BrowsedItem:
+def _open(
+    cipher: UserCipher, row: ItemRow, operation: str, topic_ids: Sequence[UUID] = ()
+) -> BrowsedItem:
     # The same decryption as the export (BAC-44 R-15), so the field binding lives in one place.
     try:
-        plain = open_item(cipher, row)
+        plain = open_item(cipher, row, topic_ids)
     except DecryptionError:
         # Decision 4: fail loudly. The item ID is ours, not captured content (R-14).
         log.error("outcome=decrypt_failed operation=%s item=%s", operation, row.id)
@@ -159,6 +165,7 @@ class Filters:
     start: datetime | None
     end: datetime | None
     content_type: str | None
+    topic_id: UUID | None = None  # BAC-57 R-23
 
 
 @dataclass
@@ -237,6 +244,7 @@ def _semantic_from(
         start=ctx.filters.start,
         end=ctx.filters.end,
         content_type=ctx.filters.content_type,
+        topic_id=ctx.filters.topic_id,
     )
     if not rows:
         return []
@@ -300,7 +308,12 @@ def keyword_rank(ctx: SearchContext) -> list[RankedItem]:
     f = ctx.filters
     started = time.perf_counter()
     count = items.count_for_search(
-        ctx.conn, ctx.user_id, start=f.start, end=f.end, content_type=f.content_type
+        ctx.conn,
+        ctx.user_id,
+        start=f.start,
+        end=f.end,
+        content_type=f.content_type,
+        topic_id=f.topic_id,
     )
     if count > KEYWORD_MAX_CANDIDATES:
         raise validation_error(("query", "mode"), TOO_MANY_FOR_KEYWORD)
@@ -310,7 +323,12 @@ def keyword_rank(ctx: SearchContext) -> list[RankedItem]:
     cipher = ctx.cipher()
     docs = []
     for batch in items.texts_for_search(
-        ctx.conn, ctx.user_id, start=f.start, end=f.end, content_type=f.content_type
+        ctx.conn,
+        ctx.user_id,
+        start=f.start,
+        end=f.end,
+        content_type=f.content_type,
+        topic_id=f.topic_id,
     ):
         # Items stored between the count and these reads are not decrypted past the cap,
         # so the R-20 memory bound holds (R-20.5).
@@ -373,6 +391,7 @@ def search(
     limit: int,
     candidates: int | None,
     timings: dict[str, float] | None = None,
+    topic_id: UUID | None = None,
 ) -> tuple[list[SearchHit], str | None]:
     """One page of the caller's items ranked for `q` by `mode`, and the next page's cursor.
 
@@ -387,7 +406,7 @@ def search(
         user_id,
         cipher,
         q,
-        Filters(start, end, content_type),
+        Filters(start, end, content_type, topic_id),
         MAX_RESULTS,
         load_embedder,
         candidates,
@@ -407,6 +426,7 @@ def _hits(ctx: SearchContext, page: list[RankedItem]) -> list[SearchHit]:
     rows = items.find_by_ids(ctx.conn, ctx.user_id, [entry.item_id for entry in page])
     matched = [entry.matched_chunk.chunk_id for entry in page if entry.matched_chunk]
     texts = chunks.texts_for(ctx.conn, ctx.user_id, matched) if matched else {}
+    found = topics.topic_ids_for(ctx.conn, ctx.user_id, list(rows))
     cipher = ctx.cipher()
     hits = []
     for entry in page:
@@ -420,5 +440,6 @@ def _hits(ctx: SearchContext, page: list[RankedItem]) -> list[SearchHit]:
             text = snippet.cut(plain.decode())
         else:
             chunk = None
-        hits.append(SearchHit(_open(cipher, row, "searchItems"), entry.score, chunk, text))
+        item = _open(cipher, row, "searchItems", found.get(row.id, ()))
+        hits.append(SearchHit(item, entry.score, chunk, text))
     return hits
