@@ -1,8 +1,9 @@
 """The `summarize_topic` job: build one topic's summary (BAC-58 R-5, R-6; BAC-17 plan §2).
 
-1. The switch and allow-list, before any content is read (R-5.1, R-8).
-2. Read the topic, its members' titles, descriptions and chunk embeddings, holding no
-   transaction. A stale topic waits for its regroup, which queues this job again (R-5.2).
+1. The switch, the allow-list and the deletion mark, before any content is read (R-5.1, R-8).
+2. Read the topic, its members' titles, descriptions and chunk embeddings in one transaction
+   under the topic lock, released before any model call. A stale topic waits for its regroup,
+   which queues this job again (R-5.2).
 3. Segment, call the model per segment, check each output (one retry), and for more than
    one segment make the overview call (BAC-17 R-3, R-12).
 4. One write transaction: the topic lock first (BAC-57 R-21d), then check that the topic is
