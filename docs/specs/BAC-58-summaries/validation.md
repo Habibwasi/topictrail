@@ -38,6 +38,7 @@ How each requirement in `requirement.md` is proven. The BAC-17 tests listed in B
 | Users A and B with same-named topics and a marker in B's items: no request for A holds the marker; A's sources are all A's items | BAC-17 R-16 |
 | Danish-majority topic → system message names Danish; English-majority and tied → English | R-5.3 |
 | Stale topic → no model call, marker still set | R-5.2, Decision 7 |
+| A request already answered (marker `NULL`) → no model call | R-5.2 |
 | A member is deleted while the fake model "runs" (hook in the fake) → nothing stored, marker still set | R-5.5 |
 | The job reads the topic, members and chunks under `topics.lock_user`: while another connection holds the lock, the job waits (`pg_locks` shows it) and reads or sends nothing; so a delete or regroup can't commit between reading the topic's name and its members | R-5.2, BAC-57 R-21b |
 | Account marked for deletion with a marker set → `DONE`, no call, no content read, marker cleared | R-5.1 |
@@ -113,3 +114,11 @@ Synthetic data only; endpoint deleted afterwards.
 | Date | Model @ revision | Serving stack | Cold start (s) | One-call topic (s) | Segmented topic (s, calls) | Tokens in / out per summary | Session cost | RAGAS Faithfulness (n) |
 |---|---|---|---|---|---|---|---|---|
 | | | | | | | | | |
+
+## 6. Status (2026-11-29, code PR)
+
+Done and tested in CI: plan steps 1 to 8 and step 10. Every row in §2 has a test in `test_migrations.py`, `test_summary_pure.py`, `test_summary_endpoint.py`, `test_summary_purity.py`, `test_summarize_pg.py`, `test_summary_api.py`, `test_summary_lifecycle_pg.py` or `test_mock_llm.py`, except the `eval_summaries.py --mock` row.
+
+Not done yet:
+- Step 9: the offline set (`tests/fixtures/summary_eval/`), `scripts/eval_summaries.py` and its `--mock` test, and the measured run (R-23, R-24, §5). The run needs the test endpoint (BAC-46 §3) and the agreed spend (open question 3).
+- §3 manual checks: the `docker compose` run with the mock, and the endpoint settings screenshot.

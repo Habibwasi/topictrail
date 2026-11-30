@@ -245,17 +245,21 @@ class TopicRow:
     item_count: int
     is_stale: bool
     updated_at: datetime
+    has_summary: bool = False  # BAC-58 R-13
 
 
 def list_topics(conn: psycopg.Connection, user_id: UUID) -> list[TopicRow]:
     """Topics with at least one member, largest first, then by ID (R-22)."""
     rows = conn.execute(
-        "SELECT t.id, t.name, count(m.content_item_id), t.is_stale, t.updated_at "
+        "SELECT t.id, t.name, count(m.content_item_id), t.is_stale, t.updated_at, "
+        "  EXISTS (SELECT 1 FROM summaries s WHERE s.user_id = t.user_id AND s.topic_id = t.id) "
         "FROM topics t JOIN topic_memberships m ON m.user_id = t.user_id AND m.topic_id = t.id "
         "WHERE t.user_id = %s GROUP BY t.id ORDER BY count(m.content_item_id) DESC, t.id",
         (user_id,),
     ).fetchall()
-    return [TopicRow(r[0], None if r[1] is None else bytes(r[1]), r[2], r[3], r[4]) for r in rows]
+    return [
+        TopicRow(r[0], None if r[1] is None else bytes(r[1]), r[2], r[3], r[4], r[5]) for r in rows
+    ]
 
 
 def topic_ids_for(

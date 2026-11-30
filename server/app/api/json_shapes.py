@@ -72,7 +72,7 @@ def topic_json(t: TopicView) -> dict[str, Any]:
         "name": t.name,
         "itemCount": t.item_count,
         "isStale": t.is_stale,
-        "hasSummary": False,  # until BAC-58
+        "hasSummary": t.has_summary,  # BAC-58 R-13
         "updatedAt": rfc3339(t.updated_at),
     }
 

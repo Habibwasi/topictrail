@@ -24,6 +24,7 @@ log = logging.getLogger("topictrail.jobs")
 
 RunEmbed = Callable[[UUID, UUID], Outcome]
 RunRegroup = Callable[[UUID], Outcome]
+RunSummary = Callable[[UUID, UUID], Outcome]
 
 
 class JobQueue(Protocol):
@@ -33,6 +34,11 @@ class JobQueue(Protocol):
 
     def enqueue_regroup(self, user_id: UUID) -> None:
         """Queue a debounced `regroup_topics` job (BAC-57 R-13). May raise; non-fatal."""
+        ...
+
+    def enqueue_summary(self, user_id: UUID, topic_id: UUID) -> None:
+        """Queue one `summarize_topic` job (BAC-58 R-7, R-11, R-12). May raise; non-fatal:
+        the request marker stays set and the sweep queues it again."""
         ...
 
 
@@ -45,6 +51,9 @@ class NoJobQueue:
 
     def enqueue_regroup(self, user_id: UUID) -> None:
         log.warning("job=regroup_topics outcome=dropped reason=no_job_runner")
+
+    def enqueue_summary(self, user_id: UUID, topic_id: UUID) -> None:
+        log.warning("job=summarize_topic outcome=dropped reason=no_job_runner")
 
 
 class LocalJobQueue:
@@ -61,12 +70,14 @@ class LocalJobQueue:
         run_embed: RunEmbed,
         *,
         run_regroup: RunRegroup | None = None,
+        run_summary: RunSummary | None = None,
         regroup_delay: float = 60.0,
         retries: int = 3,
         backoff: float = 2.0,
     ) -> None:
         self._run_embed = run_embed
         self._run_regroup = run_regroup
+        self._run_summary = run_summary
         self._regroup_delay = regroup_delay
         self._retries = retries
         self._backoff = backoff
@@ -103,6 +114,12 @@ class LocalJobQueue:
             timer.daemon = True
             self._timers[user_id] = timer
         timer.start()
+
+    def enqueue_summary(self, user_id: UUID, topic_id: UUID) -> None:
+        run = self._run_summary
+        if run is None:
+            return
+        self._tasks.put(lambda: self._with_retries(lambda: run(user_id, topic_id)))
 
     def pending_regroups(self) -> int:
         with self._timers_lock:
