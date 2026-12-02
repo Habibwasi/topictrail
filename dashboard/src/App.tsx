@@ -32,6 +32,9 @@ interface ShownSearch extends SearchQuery {
 }
 
 const UNAVAILABLE_MESSAGE = 'Search isn\'t available right now. Your items are still listed.'
+// The text is already 1 to 500 characters (R-2, maxLength), so a first-page 422 in these modes is
+// BAC-55 R-20's fixed answer above its candidate cap; the dashboard has no date range to narrow it.
+const CANDIDATE_CAP_MESSAGE = 'Too many items for Hybrid or Keyword search. Choose Semantic.'
 const SLOW_SEARCH_MS = 1000
 
 function App() {
@@ -98,6 +101,7 @@ function App() {
       setRowStatus('')
       setRowAlert('')
       setDraft('')
+      setMode(DEFAULT_SEARCH_MODE)
       setSearchAlert('')
       listStale.current = false
       setLoading(Boolean(nextUser))
@@ -177,6 +181,8 @@ function App() {
         setSearchAlert('Search again to see more results.')
         // The cursor won't be accepted again; hide Load more instead of repeating the 422 (R-9).
         setSearch((shown) => (shown ? { ...shown, nextCursor: null } : shown))
+      } else if (cursor === undefined && searchMode !== 'SEMANTIC' && error instanceof ApiError && error.status === 422) {
+        setSearchAlert(CANDIDATE_CAP_MESSAGE)
       } else {
         setSearchAlert(messageFor(error, { validation: 'Search text must be 1 to 500 characters.', badResponse: 'The server returned an unexpected result.' }))
       }

@@ -543,7 +543,7 @@ test('R-8: the search text never reaches the URL, history, storage, cookies or t
 
   submitSearch(`${marker} 422`)
   await answer(await nextRequest(requests, 3), problemResponse(422, 'VALIDATION_FAILED'))
-  await screen.findByText('Search text must be 1 to 500 characters.')
+  await screen.findByText('Too many items for Hybrid or Keyword search. Choose Semantic.')
   check()
 
   submitSearch(`${marker} network`)
@@ -608,6 +608,40 @@ test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page
 
   submitSearch('climate')
   expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+})
+
+test('BAC-65 Decision 2: a delete re-runs the search in its own mode; an account change resets the mode', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'SEMANTIC' } })
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
+  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+
+  await signedIn('second@example.test', [])
+  expect((screen.getByLabelText('Mode') as HTMLSelectElement).value).toBe('HYBRID')
+})
+
+test('BAC-65 Decision 2: a 422 says "too many items" only in KEYWORD and HYBRID; in SEMANTIC it is the text-length message', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), problemResponse(422, 'VALIDATION_FAILED'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Too many items for Hybrid or Keyword search. Choose Semantic.')
+
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'SEMANTIC' } })
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 2), problemResponse(422, 'VALIDATION_FAILED'))
+  await screen.findByText('Search text must be 1 to 500 characters.')
 })
 
 test('R-9: Load more appends the next page without duplicates; a 422 keeps page 1', async () => {
@@ -677,7 +711,7 @@ test.each([
   ['503 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 503, headers: { 'Content-Type': 'text/html' } }), 'Search isn\'t available right now. Your items are still listed.'],
   ['500 problem', () => problemResponse(500, 'INTERNAL'), 'Something went wrong. Try again.'],
   ['502 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), 'Something went wrong. Try again.'],
-  ['422', () => problemResponse(422, 'VALIDATION_FAILED'), 'Search text must be 1 to 500 characters.'],
+  ['422 in the default HYBRID (BAC-55 R-20 cap)', () => problemResponse(422, 'VALIDATION_FAILED'), 'Too many items for Hybrid or Keyword search. Choose Semantic.'],
   ['401', () => problemResponse(401, 'UNAUTHENTICATED'), 'Your session has expired. Sign in again.'],
   ['429', () => problemResponse(429, 'RATE_LIMITED'), 'Too many requests. Try again in a minute.'],
   ['network failure', null, 'Could not reach the API server.'],

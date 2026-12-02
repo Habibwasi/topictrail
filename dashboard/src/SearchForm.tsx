@@ -47,7 +47,7 @@ export function SearchForm({ draft, onDraftChange, mode, onModeChange, onSearch,
         value={draft}
         onChange={(event) => onDraftChange(event.target.value)}
       />
-      <label htmlFor={modeId}>Mode</label>
+      <label htmlFor={modeId} className="mode-label">Mode</label>
       <select id={modeId} value={mode} onChange={(event) => onModeChange(event.target.value as SearchMode)}>
         {SEARCH_MODES.map((option) => <option key={option} value={option}>{MODE_LABELS[option]}</option>)}
       </select>

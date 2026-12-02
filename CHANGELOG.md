@@ -14,6 +14,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `dashboard/src/search.ts`: `searchItems` takes the mode (default `HYBRID`) in place of the `SEARCH_MODE` constant.
 - `SearchForm.tsx`: a "Mode" choice (Hybrid, Keyword, Semantic). Changing it doesn't search; the next search uses it.
 - `App.tsx`: the shown and pending search keep their mode, so Load more and the re-run after a delete continue in the same mode.
+- A first-page `422` in Keyword or Hybrid says "Too many items for Hybrid or Keyword search. Choose Semantic." instead of the text-length message (BAC-55 R-20's candidate cap); an account change resets the mode to Hybrid.
+- BAC-60 `requirement.md` R-3 and Decision 2, `dashboard/README.md`: describe the switch.
 - Tests in `search.test.ts` and `App.test.tsx`; the existing ones now expect `HYBRID` by default.
 
 **Backup:** Git history.
