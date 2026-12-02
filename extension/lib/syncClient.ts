@@ -131,7 +131,10 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
       res = await send(method, path, body, await token(true));
       signal?.throwIfAborted();
       // A refused first sign-up is not an ended session: say so (BAC-42 R-19).
-      if (res.status === 401) throw (await toApiError(res)).kind === 'SIGNUP_CLOSED' ? new ApiError(401, 'SIGNUP_CLOSED') : new ApiError(401, 'SESSION_EXPIRED');
+      if (res.status === 401) {
+        const error = await toApiError(res);
+        throw error.kind === 'SIGNUP_CLOSED' ? error : new ApiError(401, 'SESSION_EXPIRED');
+      }
     }
     if (!res.ok) throw await toApiError(res);
     const result = (await res.json()) as T;

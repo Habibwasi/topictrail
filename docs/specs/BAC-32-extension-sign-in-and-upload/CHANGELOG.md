@@ -11,7 +11,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 **Why:** With the sign-up allow-list (BAC-42 R-19), a Google account that isn't on the list gets `401 SIGNUP_CLOSED`. The extension treated every second `401` as an expired session, so that user was told "Your session has ended. Sign in again." and would loop through sign-in without learning why. The dashboard already shows its own message for this code.
 
 **What changed:**
-- BAC-42 `requirement.md` R-19, `plan.md` step 9, `validation.md` (extension tests); BAC-32 `requirement.md` R-10: the exception for `SIGNUP_CLOSED`.
+- BAC-42 `requirement.md` R-19, `plan.md` step 9, `validation.md` (extension tests); BAC-32 `requirement.md` R-10 and its `validation.md` row: the exception for `SIGNUP_CLOSED`.
 - `extension/lib/syncClient.ts`: a second `401` whose code is `SIGNUP_CLOSED` fails with that code instead of `SESSION_EXPIRED`.
 - `extension/lib/syncScheduler.ts`, `auth.ts`: it signs out like an expired session (no retry, the queue is kept) and leaves the notice `SIGNUP_CLOSED`.
 - `extension/entrypoints/popup/SignInScreen.tsx`, `MainScreen.tsx`: "This Google account isn't allowed to use TopicTrail yet."

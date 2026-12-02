@@ -98,6 +98,17 @@ test('a second 401 SIGNUP_CLOSED is "sign-up closed", not "session expired" (BAC
   expect(await queuedIds()).toHaveLength(1);
 });
 
+test('a first 401 SIGNUP_CLOSED that the refreshed token gets past is no error', async () => {
+  await readyToUpload();
+  await queue(1);
+  api.failNext({ status: 401, code: 'SIGNUP_CLOSED' }, 1, '/v1/sync/items');
+  const getIdToken = vi.fn(async (force: boolean) => (force ? 'token-fresh' : 'token-old'));
+  api.tokens.set('token-fresh', ALICE.uid);
+  await client({ getIdToken }).uploadPending();
+  expect(getIdToken.mock.calls).toEqual([[false], [true]]);
+  expect(await queuedIds()).toEqual([]);
+});
+
 test('an ended session is "session expired" without any request', async () => {
   await queue(1);
   const getIdToken = async () => {
