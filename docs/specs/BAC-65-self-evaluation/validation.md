@@ -18,13 +18,18 @@ Habib reads the three files before the sessions. In particular he checks the pri
 | Check | How | Requirement |
 |---|---|---|
 | No archive content in the repository | Before the results PR, both read `results.md` and the diff for titles, URLs, queries, topic labels, item ids and summary text. The PR description says this was done. | R-1, R-13 |
-| Sheets kept out of the repository | `git status` shows no sheet files; `sheet-template.md` holds headers only | R-2 |
-| The owner approved each task | Each sheet has an "owner OK" mark per task before its session | R-3 |
+| No new data flow | The sheets are local files outside the repository folder; the summaries came from our own endpoint; nothing was put in a cloud document, chat or email | R-2, R-5 |
+| Sheets kept out of the repository | `git status` shows no sheet files; `sheet-template.md` holds headers only; no committed script reads a sheet | R-2 |
+| The owner approved each task | Each sheet has an "owner OK" mark per task before its session; the writer's copy is deleted after the handover | R-3 |
+| The owner searched alone | Stated in `results.md` | R-3a |
+| The task mix | Each sheet has 4 tasks of each type, 2 hot and 2 cold per type, with hot items from 1 to 7 days before the writing date (or the real split is reported) | R-6 |
 | Mode assignment as planned | The sheet's assigned-mode column matches the table in `plan.md` step 3 | R-7 |
-| Every task has success, time and number of queries; every first query has three ranks (or "not in top 10") | Count the filled cells: 24 tasks, 72 replays | R-8, R-9 |
+| Every task has success, time (at most 3 minutes, else not found) and number of queries; every first query has three ranks (or "not in top 10") and its assigned mode | Count the filled cells: 24 tasks, up to 72 replays (tasks with no query reported) | R-8, R-9 |
 | Topic and summary ratings are done by the owner alone | Stated in `results.md` | R-4, R-10, R-11 |
+| Topics rated as defined | Every topic with at least 5 items, or the 10 largest; their number is in `results.md` | R-10 |
+| Self-report complete | Both SUS forms (10 items) and the three privacy questions are filled in; results per person | R-12 |
 | Results come from the deployed system, through the user interface | `results.md` names the deployed revision and the dates | R-14 |
-| Session problems recorded | Each noted problem has a Linear issue | R-15 |
+| Session problems recorded | Each noted problem has a Linear issue that names only the kind of failure | R-15 |
 | Limitations stated | `results.md` has the limitations section | R-16 |
 
 ## 4. Done when

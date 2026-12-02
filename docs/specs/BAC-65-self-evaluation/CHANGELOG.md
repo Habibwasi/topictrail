@@ -11,7 +11,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 **Why:** BAC-65 is due 2026-12-04 and had no spec. The report's evaluation and Discussion chapters need results from both archives, and the repository is public, so the rules for keeping archive content out of it have to be agreed before anyone writes a task.
 
 **What changed:** New `requirement.md`:
-- the privacy rules R-1 to R-5;
+- the privacy rules R-1 to R-5 (handover in person, sheets as local files, owners search alone);
 - retrieval tasks R-6 to R-9 (12 per person, swapped; one assigned mode per task; the first query replayed in all three modes for Hit@k, MRR and Recall);
 - topic ratings R-10, summary ratings R-11 and the self-report R-12;
 - reporting R-13 to R-16;
