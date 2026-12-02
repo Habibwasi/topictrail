@@ -25,10 +25,10 @@ Each row has 4 of each mode, and each type meets every mode at least once.
 Each owner, alone (R-3a), does the 12 tasks in order on the dashboard, with the mode switch set as the table says, timing each one and filling in the sheet; a task's targets are opened only after it is done (R-8). After all 12, the first query of each task is run in all three modes and the target ranks in the top 10 are recorded with the assigned mode (R-9). Problems are noted on the sheet; only their kind goes further (R-15).
 
 ### Step 5 – Topic and summary ratings (1.5 h each)
-Each person, alone, rates their own topics in the topics view (R-10) and up to 6 of their topics' summaries (R-11), then fills in the SUS and privacy questions (R-12).
+Each person, alone and in one sitting, rates their own topics in the topics view (R-10), requests the summaries of up to 6 of them from the topic page, rates each once it is ready (R-11), and fills in the SUS and privacy questions (R-12). The summary requests count against BAC-58's per-user limit (10 an hour), which is enough for 6.
 
 ### Step 6 – Results (2 h)
-Spreadsheet formulas in the private sheet compute Hit@1, Hit@10, MRR@10 and Recall@10 per mode (also split by assigned and not assigned mode), success and median time per mode and type, and the topic and summary means. Only these numbers go into `results.md`, with `n` (R-1, R-13), and its limitations section (R-16). Top-level and BAC-65 changelog entries; Linear BAC-65 links the PR.
+Spreadsheet formulas in the private sheet compute Hit@1, Hit@10, MRR@10 and Recall@10 per mode (also split by assigned and not assigned mode), success and median time per mode and per type, and the topic and summary means. Only these numbers go into `results.md`, with `n` (R-1, R-13), and its limitations section (R-16). Top-level and BAC-65 changelog entries; Linear BAC-65 links the PR.
 
 ## Risks
 
@@ -36,6 +36,7 @@ Spreadsheet formulas in the private sheet compute Hit@1, Hit@10, MRR@10 and Reca
 |---|---|
 | The deploy of the open PRs slips past Dec 3 | The evaluation runs on the system as deployed now; nothing in it needs the open security PRs. `results.md` names the deployed version. |
 | The summary endpoint is not running | R-11 is reported as not run (no substitute). |
+| An archive has more than 2 000 items | KEYWORD and HYBRID answer `422` there (BAC-55 R-20, a measured memory bound that isn't raised for this). Before the tasks are written, each owner runs one Keyword search: the `422` message means the archive is over the cap; if it is over, that owner's replays count `422` as no result (R-9) and `results.md` says so. |
 | The mode-switch PR isn't reviewed or deployed in time | It is built and tested in its own PR; the sessions wait for its deploy rather than run with SEMANTIC only, since R-7 needs all three modes. |
 | A hot target hasn't been embedded | Hot items come from 1 to 7 days before the writing day (R-6); a target found by KEYWORD but never by SEMANTIC is listed as a limitation (R-16). |
 | An archive is too small for 2 hot and 2 cold tasks per type | The writer uses what exists and `results.md` reports the real split. |
