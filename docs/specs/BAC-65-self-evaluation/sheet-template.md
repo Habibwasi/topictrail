@@ -1,6 +1,6 @@
 # BAC-65 – Evaluation on our own archives: sheet template
 
-Headers and questions only. Each person copies these tables into a local spreadsheet outside the repository folder (R-2), one tab per section. A filled-in sheet is never committed, put in a cloud document, or sent by chat or email (R-1, R-2).
+Headers and questions only. Each person copies these tables into a local spreadsheet outside the repository folder and outside any synced folder such as Dropbox or iCloud (R-2), one tab per section. A filled-in sheet is never committed, put in a cloud document, or sent by chat or email (R-1, R-2).
 
 ## Tab 1: Session
 
@@ -20,17 +20,17 @@ Headers and questions only. Each person copies these tables into a local spreads
 
 One row per position, 1 to 12. Type and assigned mode come from the table in `plan.md` step 3.
 
-The writer fills in the first six columns, and the owner marks "Owner OK" with the target column hidden. The owner fills in the rest: each task's targets are opened only after that task is done (R-3a), and the replay columns are filled in after all 12 (R-9).
+The writer fills in the first six columns, and the owner marks "Owner OK" with the target and number columns hidden. The owner fills in the rest: each task's targets and their number are opened only after that task is done (R-3a), and the replay columns are filled in after all 12 (R-9).
 
-| No. | Type (K, S, M) | Hot or cold | Task text | Target items (hidden until done) | Number of targets | Owner OK | Assigned mode | Success (K, S: 1 or 0; M: targets found) | Time in seconds (180 at the limit) | Queries typed | First query | Ranks KEYWORD | Ranks SEMANTIC | Ranks HYBRID | Kind of problem (R-15) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| No. | Type (K, S, M) | Hot or cold | Task text | Target items (hidden until done) | Number of targets (hidden until done) | Owner OK | Assigned mode | Success (K, S: 1 or 0; M: targets found) | Time in seconds (180 at the limit) | Queries typed | First query | Ranks KEYWORD | Ranks SEMANTIC | Ranks HYBRID | Kind of problem (R-15) | Problem details (stay here, R-15) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 How to fill in the cells:
 
 - **Removed task:** "Owner OK" is "no", and the rest of the row stays empty.
-- **Ranks:** one value per target, separated by commas, in the order of the target column: 1 to 10, or `-` when the target isn't in the first 10 results. `422` when the mode answered with the candidate cap, and `none` when the task had no query (R-9).
+- **Ranks:** one value per target, separated by semicolons (a comma can turn `1,10` into a number; format the three columns as plain text), in the order of the target column: 1 to 10, or `-` when the target isn't in the first 10 results. `422` when the mode answered with the candidate cap, and `none` when the task had no query (R-9).
 - **Several captures of the same page or video** count as one target; its best rank is recorded (R-6).
-- **Not found within 3 minutes:** success 0 for K and S. For M, the targets found by then.
+- **Not done within 3 minutes:** success 0, also for M (R-8).
 
 ## Tab 3: Topics
 
@@ -66,6 +66,8 @@ Up to 6 of the topics in tab 3, rated on the scales in BAC-17 `validation.md` §
 Score: the sum of (answer − 1) for the odd statements and (5 − answer) for the even ones, times 2.5. It is between 0 and 100 and is reported per person (R-12).
 
 ## Tab 6: Privacy controls
+
+1 (strongly disagree) to 5 (strongly agree).
 
 | Statement (R-12) | Answer (1 to 5) | Free text |
 |---|---|---|
