@@ -89,6 +89,15 @@ test('a second 401 is "session expired" and keeps the queue', async () => {
   expect(await queuedIds()).toHaveLength(2);
 });
 
+test('a second 401 SIGNUP_CLOSED is "sign-up closed", not "session expired" (BAC-42 R-19)', async () => {
+  await queue(1);
+  api.failNext({ status: 401, code: 'SIGNUP_CLOSED' }, 2);
+  const getIdToken = vi.fn(async () => 'token-unknown');
+  await expect(client({ getIdToken }).syncAll()).rejects.toMatchObject({ syncCode: 'SIGNUP_CLOSED' });
+  expect(getIdToken).toHaveBeenCalledTimes(2);
+  expect(await queuedIds()).toHaveLength(1);
+});
+
 test('an ended session is "session expired" without any request', async () => {
   await queue(1);
   const getIdToken = async () => {
