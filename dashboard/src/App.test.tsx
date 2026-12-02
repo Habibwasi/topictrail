@@ -584,6 +584,32 @@ test('R-8: an unsent draft and a shown search are gone after a direct account sw
   expect(document.body.textContent).not.toContain('shown search')
 })
 
+test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page\'s mode, a mode change alone does not search', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  const mode = screen.getByLabelText('Mode') as HTMLSelectElement
+  expect(mode.value).toBe('HYBRID')
+  fireEvent.change(mode, { target: { value: 'KEYWORD' } })
+  submitSearch('climate')
+  const first = await nextRequest(requests, 1)
+  expect(first.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25')
+  await answer(first, page([row('a', 'Item A')], 'cursor-2'))
+  await screen.findByText('Item A')
+
+  fireEvent.change(mode, { target: { value: 'SEMANTIC' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+  const second = await nextRequest(requests, 2)
+  expect(second.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25&cursor=cursor-2')
+  await answer(second, page([row('b', 'Item B')]))
+  await screen.findByText('Item B')
+  expect(requests).toHaveLength(2)
+
+  submitSearch('climate')
+  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+})
+
 test('R-9: Load more appends the next page without duplicates; a 422 keeps page 1', async () => {
   const requests = stubFetch()
   render(<App />)
@@ -593,7 +619,7 @@ test('R-9: Load more appends the next page without duplicates; a 422 keeps page 
   await answer(await nextRequest(requests, 1), page([row('a', 'Item A'), row('b', 'Item B')], 'cursor-2'))
   fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
   const second = await nextRequest(requests, 2)
-  expect(second.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25&cursor=cursor-2')
+  expect(second.url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25&cursor=cursor-2')
   await answer(second, page([row('b', 'Item B'), row('c', 'Item C')], 'cursor-3'))
   await screen.findByText('Item C')
   expect(screen.getAllByText('Item B')).toHaveLength(1)
@@ -624,7 +650,7 @@ test('R-10: delete in results re-runs the search; Clear reloads the list; Privac
   expect(`${deleteRequest.method} ${deleteRequest.url}`).toBe('DELETE /v1/items/gone')
   await answer(deleteRequest, new Response(null, { status: 204 }))
   const rerun = await nextRequest(requests, 3)
-  expect(rerun.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+  expect(rerun.url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
   expect(harness.loaders).toHaveLength(1)
   await answer(rerun, page([row('other', 'Other result')]))
   expect(screen.queryByText('Doomed')).toBeNull()
@@ -696,7 +722,7 @@ test('R-5, R-6, R-10: a delete confirmed while the first search is pending re-ru
 
   await answer(deleteRequest, new Response(null, { status: 204 }))
   const rerun = await nextRequest(requests, 3)
-  expect(rerun.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+  expect(rerun.url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
   expect(harness.loaders).toHaveLength(1)
 
   await answer(firstSearch, page([row('a', 'Listed video')]))

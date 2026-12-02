@@ -1,5 +1,19 @@
 # BAC-60 – Dashboard search: change log
 
+## 2026-12-02 — Search mode switch (BAC-65 Decision 2)
+
+**Who:** Samuel.
+
+**Why:** The BAC-65 evaluation compares KEYWORD, SEMANTIC and HYBRID from the dashboard, and the dashboard always sent SEMANTIC until the follow-up named in BAC-60 Decision 2 added a switch. HYBRID has been the API's default since BAC-55.
+
+**What changed:**
+- `dashboard/src/search.ts`: `searchItems` takes the mode (default `HYBRID`) in place of the `SEARCH_MODE` constant.
+- `SearchForm.tsx`: a "Mode" choice (Hybrid, Keyword, Semantic). Changing it doesn't search; the next search uses it.
+- `App.tsx`: the shown and pending search keep their mode, so Load more and the re-run after a delete continue in the same mode.
+- Tests in `search.test.ts` and `App.test.tsx`; the existing ones now expect `HYBRID` by default.
+
+**Backup:** Git history.
+
 ## 2026-11-25 — Code review fixes
 
 **Who:** Habib.
