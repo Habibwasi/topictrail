@@ -35,4 +35,6 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 `plan.md` covers six steps, including the dashboard mode switch and the fixed mode table. `validation.md` covers the tests and the checks on the evaluation itself.
 
+**Review fixes (same day):** R-1 also covers PR text, issues and chat. Multi-item targets are capped at 10, and a miss adds 0 to MRR. BAC-55's `422` over 2 000 items counts as no result. The share of items without a topic is dropped, because the view doesn't show them. Ratings happen in one sitting with no deploy in the window. Fine splits give counts only. Step 5 requests the summaries.
+
 **Backup:** Git history.

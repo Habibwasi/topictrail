@@ -28,7 +28,8 @@ Habib reads the three files before the sessions. In particular he checks the pri
 | Topic and summary ratings are done by the owner alone | Stated in `results.md` | R-4, R-10, R-11 |
 | Topics rated as defined | Every topic with at least 5 items, or the 10 largest; their number is in `results.md` | R-10 |
 | Self-report complete | Both SUS forms (10 items) and the three privacy questions are filled in; results per person | R-12 |
-| Results come from the deployed system, through the user interface | `results.md` names the deployed revision and the dates | R-14 |
+| Results come from the deployed system, through the user interface | `results.md` names the deployed revision and the dates; no deploy happened in between | R-14 |
+| Nothing from an archive outside the sheets | Both read the results PR's description and any Linear issues from the sessions for content before posting | R-1 |
 | Session problems recorded | Each noted problem has a Linear issue that names only the kind of failure | R-15 |
 | Limitations stated | `results.md` has the limitations section | R-16 |
 
