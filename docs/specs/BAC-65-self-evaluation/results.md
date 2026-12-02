@@ -76,7 +76,18 @@ Split by task type:
 | Multi-item | SEMANTIC | | | |
 | Multi-item | HYBRID | | | |
 
-Hot targets found by KEYWORD but never by SEMANTIC: (count).
+Split by hot and cold:
+
+| Age | Mode | `n` | Hit@1 (count) | Hit@10 (count) |
+|---|---|---|---|---|
+| Hot | KEYWORD | | | |
+| Hot | SEMANTIC | | | |
+| Hot | HYBRID | | | |
+| Cold | KEYWORD | | | |
+| Cold | SEMANTIC | | | |
+| Cold | HYBRID | | | |
+
+Hot targets in KEYWORD's top 10 but not in SEMANTIC's top 10 in the replay: (count) of (`n` hot targets in replayed tasks).
 
 ## 4. Topics (R-10)
 
@@ -121,7 +132,7 @@ Per person; two answers are not averaged.
 - Each person wrote the other's tasks, and only from the items the owner chose to show.
 - The numbers are small: at most 24 tasks in total and 8 per mode. There is no statistical test across modes.
 - The owners read their task texts before searching (R-3), so they could think about a query in advance.
-- The first query was written while looking at the assigned mode's results, so the replay in section 3 may favour that mode. The split in section 3 shows how much.
+- The first query was written while looking at the assigned mode's results, so the replay in section 3 may favour that mode. Section 3 shows the replay split by assigned and not assigned mode; with this `n` it can't measure the size of the effect, and the comparison is not bias-free.
 - The target sets of multi-item tasks may be incomplete, because the writer saw only the shared items. Recall@10 is measured against that set.
-- A hot target missing from SEMANTIC may not have been embedded yet (count in section 3).
+- A hot target missing from SEMANTIC's top 10 may not have been embedded yet, or may only have ranked lower (count in section 3).
 - A real user study is future work.
