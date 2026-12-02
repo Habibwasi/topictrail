@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-02 — Sheet template (plan step 2)
+
+**Who:** Samuel.
+
+**Why:** Both people need the same sheet, so the results can be counted the same way.
+
+**What changed:** New `sheet-template.md`: the headers for the tasks, topic ratings and summary ratings, the SUS and privacy questions, a session tab for the facts `results.md` has to state, and how to fill in the cells. No archive content.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — Spec for the evaluation on our own archives
 
 **Who:** Samuel.
