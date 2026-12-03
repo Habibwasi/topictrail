@@ -18,7 +18,7 @@ npm run build
 
 | Test | Requirement |
 |---|---|
-| `searchItems(token, 'climate change')` calls `/v1/items?q=climate+change&mode=SEMANTIC&limit=25` with the bearer token | R-3 |
+| `searchItems(token, 'climate change')` calls `/v1/items?q=climate+change&mode=SEMANTIC&limit=25` with the bearer token (`SEMANTIC` is the default; since the BAC-65 follow-up a chosen mode is sent instead) | R-3 |
 | Text with `&`, `#`, `=`, `%` and `æøå` round-trips through the query string unchanged | R-3 |
 | With a cursor, the same path plus `cursor=` | R-9 |
 | Guard accepts items with and without `matchedChunk`, `nextCursor` string, null or absent; rejects a missing `title`, a non-string `snippet`, a numeric `nextCursor` | R-12 |
@@ -53,7 +53,7 @@ Local Docker stack (server with the real model, Postgres) plus `npm run dev`, si
 |---|---|
 | M1 Search a topic of a captured video; it appears with a snippet from its title or description | R-3, R-4 |
 | M2 First search after restarting the API container shows the slow hint, then results | R-5 |
-| M3 DevTools Network: one request per submit, `mode=SEMANTIC`; the dashboard address bar never changes; Application tab shows no stored query | R-3, R-8 |
+| M3 DevTools Network: one request per submit, with the chosen mode (`mode=SEMANTIC` by default); the dashboard address bar never changes; Application tab shows no stored query | R-3, R-8 |
 | M4 Capture a new page with the extension and search for it at once: the "not searchable yet" text, then it appears a minute later | R-7 |
 | M5 Delete an item from results: it disappears, the rest keep their order | R-10 |
 | M6 Stop the API: search shows the network message, the list stays | R-11 |

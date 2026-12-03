@@ -376,6 +376,7 @@ paths:
               schema: { $ref: '#/components/schemas/ItemPage' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503':
           description: |
             `UNAVAILABLE`: semantic or hybrid search can't run right now (the embedding model
