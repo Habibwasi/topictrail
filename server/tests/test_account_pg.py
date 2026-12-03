@@ -15,7 +15,7 @@ from test_sync_pg import auth, conforms, count, ready, upload, user_row, video, 
 from app import auth as auth_module
 from app.config import identity_pepper
 from app.crypto import KeyDestroyedError, KeyEncryptionKeys, open_user
-from app.reconcile import reconcile
+from app.reconcile import log_result, reconcile
 from app.repo import deleted_identities as deleted_identities_repo
 from app.repo import topics as topics_repo
 from app.repo import users as users_repo
@@ -250,6 +250,37 @@ def test_reconciler_purges_tombstones_older_than_24_hours(api) -> None:
             )
     assert run_reconcile(api).tombstones_purged == 1
     assert count(api, "deleted_identities") == 1
+
+
+def test_reconciler_gate_counts_and_logs_numbers_only(api, caplog) -> None:
+    """BAC-80 R-6, Decision 3: the two gate counts, and no identity, hash or id in the log."""
+    ready(api)
+    user = user_row(api)
+    api.firebase.fail = RuntimeError("firebase down")
+    delete(api)  # marked; the Firebase step fails, so the account keeps waiting
+    with api.pg.connect() as conn:
+        conn.execute(
+            "INSERT INTO deleted_identities (identity_hash, deleted_at) VALUES (%s, now())",
+            (uuid.uuid4().bytes * 2,),
+        )
+
+    result = run_reconcile(api)
+    assert (result.failed, result.waiting, result.recent_tombstones) == (1, 1, 1)
+    with caplog.at_level(logging.INFO, logger="topictrail.reconcile"):
+        log_result(result)
+    (gate,) = [
+        r.getMessage() for r in caplog.records if r.getMessage().startswith("reconcile gate:")
+    ]
+    assert (
+        gate == "reconcile gate: 1 accounts waiting for deletion, 1 tombstones from the last 24 h"
+    )
+    for secret in ("alice", str(user.id), user.kms_key_name):
+        assert secret not in caplog.text
+
+    api.firebase.fail = None
+    done = run_reconcile(api)
+    assert (done.finished, done.waiting) == (1, 0)
+    assert done.recent_tombstones == 2  # the finished deletion wrote its own tombstone
 
 
 # --- Keeping creation and deletion apart (R-9 to R-11) ---

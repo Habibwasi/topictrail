@@ -247,6 +247,14 @@ def claim_marked(conn: psycopg.Connection, user_id: UUID) -> MarkedUser | None:
     return MarkedUser(*row) if row else None
 
 
+def count_marked(conn: psycopg.Connection) -> int:
+    """Accounts still waiting for their deletion to finish (BAC-80 R-6 gate)."""
+    row = conn.execute(
+        "SELECT count(*) FROM users WHERE deletion_requested_at IS NOT NULL"
+    ).fetchone()
+    return row[0]
+
+
 def marked_ids(conn: psycopg.Connection) -> list[UUID]:
     """Accounts whose deletion still has to be finished, oldest mark first (BAC-42 R-8)."""
     rows = conn.execute(
