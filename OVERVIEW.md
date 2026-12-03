@@ -21,7 +21,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | Folder | What it holds |
 |---|---|
 | `docs/project/` | Project proposal and research themes 1–6. |
-| `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt). All updated to the server design. |
+| `docs/requirements/` | PRD, functional and non-functional requirements, user stories, the FR/NFR spreadsheet and ToS Feasibility (.odt), with PDF exports of the PRD and ToS Feasibility. All updated to the server design. |
 | `docs/design/` | The current design: diagrams, the API spec, class diagram explainer and the tech stack decision. |
 | `docs/specs/` | One folder per issue, written before the code: `requirement.md`, `plan.md`, `validation.md` and a `CHANGELOG.md` for that feature (the top-level `CHANGELOG.md` covers the whole repo). Currently `BAC-8-youtube-capture/`, `BAC-17-summarization-design/`, `BAC-26-extension-skeleton/`, `BAC-29-encryption-module/`, `BAC-32-extension-sign-in-and-upload/`, `BAC-33-sync-endpoints/`, `BAC-41-browse-endpoints/`, `BAC-43-delete-endpoints/`, `BAC-44-data-export/`, `BAC-45-chunking-and-embeddings/`, `BAC-47-cloud-kms-backend/`, `BAC-48-extension-privacy-settings/`, `BAC-49-webpage-capture/`, `BAC-56-semantic-hybrid-search/`, `BAC-57-topic-grouping/`, `BAC-58-summaries/`, `BAC-59-dashboard-privacy-settings/`, `BAC-61-topics-view/` and `BAC-78-article-scroll-depth/`. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
@@ -51,16 +51,13 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 
 ### `docs/archive/`
 - `electron-design/diagrams/`: original class diagram (+ .html/.pdf), simplified class diagram, CRC cards, package diagram, flowchart (.json/.pdf) and the BAC-14 data schema image. All of them describe the Electron + local-storage design.
-- `electron-design/documents/`: `PRD (Reviewed).pdf` and `ToS Feasibility.pdf`, exports that still use the local-first wording; `before-2026-10-28-edit/` has the original PRD, NFR, requirements spreadsheet and ToS files, saved before they were updated to the server design.
+- `electron-design/documents/`: `PRD (Reviewed).pdf` and `ToS Feasibility.pdf`, exports that still use the local-first wording (the current exports are in `docs/requirements/`); `before-2026-10-28-edit/` has the original PRD, NFR, requirements spreadsheet and ToS files, saved before they were updated to the server design.
 - `earlier-drafts/diagrams/`: v1/v2 of the simplified web-app diagram + preview image, v3 before it was aligned with the data schema, and earlier versions of the data schema and CRC cards (`_before-…` in the file name says which change they predate).
 - `earlier-drafts/documents/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
 
 ## Still to do
-- Re-export `PRD (Reviewed).pdf` and `ToS Feasibility.pdf` from the new documents.
-- Re-export `docs/design/TopicTrail Tech Stack.pdf` from the updated Tech Stack Options document; it still says the model is self-hosted on a Cloud Run GPU (changed 2026-11-10).
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
 - Hugging Face endpoint: create one test endpoint in AWS `eu-west-1` to measure cold start, latency and cost (BAC-46, `BAC-46-findings.md` §3).
-- Mention in the PRD's GDPR section that Firebase Authentication keeps account data (email, user ID) in the US.
 - Cloud KMS (BAC-47): the test ring is in Google Cloud project `nomadic-raceway-515009-n8`; the live test and manual checks M1–M9 passed (2026-11-17/18), M10 comes after a week of self-testing. Still to do: remove the temporary Firebase Authentication Viewer grant on `topictrail`.
 - When deploying (BAC-54): set the Cloud SQL backup retention, and say in the report and privacy text that deleted items stay in backups until those expire (found in the BAC-43 spec).
 - When deploying (BAC-54): check that the Firebase Hosting rewrite to Cloud Run passes a large streamed `GET /v1/export` response (size and time limits; found in the BAC-44 spec).

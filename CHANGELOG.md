@@ -373,6 +373,22 @@ Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
 
 ---
 
+## 2026-11-27 — BAC-50: current PDF exports of the PRD and ToS Feasibility
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-50: the only PDFs of the PRD and ToS Feasibility were the archived exports with the old local-first (Electron) wording, and readers may open the PDF rather than the source. The sources were last changed by the Hugging Face region update (PR #91), so the exports are made now, once.
+
+**What changed:**
+- New `docs/requirements/Product Requirements Document (PRD).pdf` and `docs/requirements/ToS Feasibility.pdf`, exported with LibreOffice from the current `.docx` and `.odt` (13 and 2 pages). Neither says "self-hosted", "Cloud Run GPU" or "never leaves the device"; the PRD includes the Firebase-in-the-US note and the AWS Ireland endpoint.
+- `docs/design/TopicTrail Tech Stack.pdf` was already re-exported in PR #91; checked, it matches its source.
+- The archived exports in `docs/archive/electron-design/documents/` stay as they are (history); `OVERVIEW.md` points from there to the current ones.
+- `OVERVIEW.md`: the two re-export to-dos and the PRD Firebase to-do (already in the PRD) are removed.
+
+**Backup:** Git history; the old exports stay in `docs/archive/`.
+
+---
+
 ## 2026-11-27 — BAC-44 code: second review of PR #69
 
 **Who:** Samuel, after Habib's review of PR #69.
