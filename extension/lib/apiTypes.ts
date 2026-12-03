@@ -5,6 +5,7 @@ import type { ConsentRecord, UserSettings } from './types';
 /** `Problem.code` in the API spec. */
 export type ProblemCode =
   | 'UNAUTHENTICATED'
+  | 'SIGNUP_CLOSED'
   | 'CONSENT_REQUIRED'
   | 'NOT_FOUND'
   | 'TRACKING_PAUSED'

@@ -12,6 +12,7 @@ let api: MockApi;
 let clock: number;
 let retryAt: Array<number | null>;
 let sessionExpired: number;
+let expireNotice: string | undefined;
 
 function scheduler(overrides: Partial<SchedulerDeps> = {}) {
   return createSyncScheduler({
@@ -19,7 +20,7 @@ function scheduler(overrides: Partial<SchedulerDeps> = {}) {
     sessionFor: () => ({
       signal: new AbortController().signal,
       getIdToken: async () => 'token-alice',
-      expire: async () => { sessionExpired += 1; },
+      expire: async (notice) => { sessionExpired += 1; expireNotice = notice; },
     }),
     createClient: (account, session) =>
       createSyncClient({
@@ -45,6 +46,7 @@ beforeEach(async () => {
   clock = Date.UTC(2026, 10, 3);
   retryAt = [];
   sessionExpired = 0;
+  expireNotice = undefined;
   await signInAs(ALICE);
   await ConsentManager.requestOptIn(['ARTICLE']);
   await ExtensionStorage.updateSettings({ trackingPaused: false });
@@ -119,6 +121,16 @@ test('an expired session signs out once and schedules no retry', async () => {
   });
   expect(await s.run('alarm')).toEqual({ status: 'failed', code: 'SESSION_EXPIRED' });
   expect(sessionExpired).toBe(1);
+  expect(retryAt).toEqual([null]);
+  expect(await ExtensionStorage.forAccount(ALICE.uid).loadPending()).toHaveLength(1);
+});
+
+test('a refused sign-up signs out with its own notice and schedules no retry (BAC-42 R-19)', async () => {
+  await ExtensionStorage.savePending(capture(1));
+  api.failNext({ status: 401, code: 'SIGNUP_CLOSED' }, 2);
+  expect(await scheduler().run('alarm')).toEqual({ status: 'failed', code: 'SIGNUP_CLOSED' });
+  expect(sessionExpired).toBe(1);
+  expect(expireNotice).toBe('SIGNUP_CLOSED');
   expect(retryAt).toEqual([null]);
   expect(await ExtensionStorage.forAccount(ALICE.uid).loadPending()).toHaveLength(1);
 });

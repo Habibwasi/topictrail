@@ -2,7 +2,7 @@
 // The identity provider sits behind `AuthBackend`, so this logic is tested
 // without Firebase or Chrome (R-24). Nothing here logs tokens or errors.
 import { ExtensionStorage } from './extensionStorage';
-import type { Account } from './types';
+import type { Account, SignInNotice } from './types';
 
 /** The user closed Google's window or picked nothing. */
 export class SignInCancelled extends Error {
@@ -54,7 +54,8 @@ export type SwitchChoice = 'keep' | 'delete' | 'cancel';
 export interface AuthSession {
   signal: AbortSignal;
   getIdToken(forceRefresh: boolean): Promise<string>;
-  expire(): Promise<void>;
+  /** Signs out and leaves `notice` for the sign-in screen. */
+  expire(notice?: SignInNotice): Promise<void>;
 }
 
 async function withAuthLock<T>(action: () => Promise<T>): Promise<T> {
@@ -157,11 +158,11 @@ export function createAuth(backend: AuthBackend) {
           signal.throwIfAborted();
           return token;
         },
-        expire: () => withAuthLock(async () => {
+        expire: (notice: SignInNotice = 'SESSION_EXPIRED') => withAuthLock(async () => {
           if (signal.aborted) return;
           endSession();
           await ExtensionStorage.setPendingSwitch(null);
-          await ExtensionStorage.setSignInNotice('SESSION_EXPIRED');
+          await ExtensionStorage.setSignInNotice(notice);
           await ExtensionStorage.setActiveAccount(null);
           await backend.signOut();
         }),

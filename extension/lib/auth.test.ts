@@ -106,6 +106,15 @@ test('an expired session signs out, keeps data and leaves a notice for the sign-
   expect(await ExtensionStorage.getSignInNotice()).toBeNull();
 });
 
+test('a refused sign-up signs out with its own notice (BAC-42 R-19)', async () => {
+  const { backend, state } = fakeBackend();
+  const auth = createAuth(backend);
+  await auth.signIn();
+  await auth.sessionFor(ALICE.uid)!.expire('SIGNUP_CLOSED');
+  expect(state.session).toBeNull();
+  expect(await ExtensionStorage.getSignInNotice()).toBe('SIGNUP_CLOSED');
+});
+
 test('an old session cannot expire a new sign-in to the same account', async () => {
   const { backend, state } = fakeBackend();
   const auth = createAuth(backend);

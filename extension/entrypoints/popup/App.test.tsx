@@ -200,6 +200,13 @@ test('after an expired session the sign-in screen explains it', async () => {
   expect((await screen.findByRole('status')).textContent).toMatch(/session has ended/);
 });
 
+test('after a refused sign-up the sign-in screen says the account is not allowed (BAC-42 R-19)', async () => {
+  await ExtensionStorage.setSignInNotice('SIGNUP_CLOSED');
+  await ExtensionStorage.setActiveAccount(null);
+  render(<App />);
+  expect((await screen.findByRole('status')).textContent).toMatch(/isn't allowed to use TopicTrail yet/);
+});
+
 test('the main screen shows the account, and Sign out asks the service worker', async () => {
   const user = userEvent.setup();
   await renderWithConsent();
