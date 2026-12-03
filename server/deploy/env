@@ -23,6 +23,7 @@ KEEP_IMAGES=5                      # older images are deleted by a cleanup polic
 # Service accounts (R-4, R-12)
 API_SA_NAME=topictrail-api
 TASKS_SA_NAME=topictrail-tasks
+AUTH_DELETE_ROLE=topictrailAuthDelete  # custom role: firebaseauth.users.delete only (BAC-63 S-1)
 
 # Cloud SQL (R-7 to R-10)
 SQL_INSTANCE=topictrail-db
@@ -31,6 +32,7 @@ SQL_TIER=db-f1-micro               # proposed
 DB_NAME=topictrail
 DB_USER=topictrail_app
 DB_URL_SECRET_NAME=topictrail-database-url
+SIGNUP_SECRET_NAME=topictrail-signup-allowlist  # emails allowed to sign up (BAC-42 R-19); not in the repo
 BACKUP_COUNT=7                     # daily backups kept; a deleted item lives on in them this long (BAC-43)
                                    # point-in-time recovery is off: no transaction logs kept beyond that
 

@@ -294,7 +294,7 @@ bash server/deploy/setup.sh
 The project needs a billing account linked first. The script then:
 - turns on the APIs;
 - creates the Artifact Registry repository, which keeps the 5 newest images;
-- creates the two service accounts and their grants;
+- creates the two service accounts and their grants, including `topictrailAuthDelete`, the one-permission role that lets the API delete a Firebase user when an account is deleted (run the script again once to add it to an existing project);
 - creates the KMS ring and its narrow key role;
 - creates the Cloud SQL instance, database, user and the database URL secret (the first run takes about 10 minutes);
 - creates the Cloud Tasks queue;
@@ -370,6 +370,20 @@ gcloud scheduler jobs pause topictrail-reconcile --location=europe-west1 --proje
 ```
 
 While paused, the API answers with errors. To resume, run the same commands with `--activation-policy=ALWAYS` and `resume`.
+
+### Who can sign up
+
+A first sign-in creates an account only if its verified email is in `TOPICTRAIL_SIGNUP_ALLOWLIST` (comma-separated, any case; `*` lets anyone in). List the address exactly as the Google account shows it: Gmail dot and `+` variants are not matched. Without the setting, Docker, CI and tests (the local key backend) let anyone in, and production (Cloud KMS) lets nobody in. Accounts that already exist keep working whatever the list says.
+
+In production the list is the Secret Manager secret `topictrail-signup-allowlist`, so the emails stay out of this public repository. `deploy.sh` uses it if it exists. To create it or change it, then run `deploy.sh` again:
+
+```sh
+gcloud secrets create topictrail-signup-allowlist --replication-policy=user-managed --locations=europe-west1 --project=topictrail   # first time only
+printf '%s' 'first@example.com,second@example.com' |
+  gcloud secrets versions add topictrail-signup-allowlist --data-file=- --project=topictrail
+```
+
+The OAuth consent screen in Testing mode (BAC-54 R-19) is the first barrier; this list is the second.
 
 ### Database password
 
