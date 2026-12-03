@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-03 — BAC-84: require TLS on new Cloud SQL instances, and warn on old ones
+
+**Who:** Samuel.
+
+**Why:** Plan step 1 of the BAC-84 spec (BAC-63 finding S-11).
+
+**What changed:**
+- `server/deploy/setup.sh`: `--ssl-mode=ENCRYPTED_ONLY` on create. A re-run warns about an existing instance that doesn't require TLS, and doesn't change it.
+- `server/README.md`: the "Cloud SQL TLS (BAC-84)" section, with the owner's patch, the check and the undo.
+- An entry in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: spec for requiring TLS on the Cloud SQL instance
 
 **Who:** Samuel.
