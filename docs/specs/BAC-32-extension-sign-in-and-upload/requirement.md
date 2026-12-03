@@ -58,7 +58,7 @@ The user signs in with Google (Firebase Authentication) before anything else; on
 ### Requests
 
 - **R-9** Every request to the API carries `Authorization: Bearer <ID token>`. The API base URL comes from build configuration and must be `https` (plain `http` only for `localhost` in development builds). No `userId` is ever sent.
-- **R-10** A `401` triggers one forced token refresh and one retry. If it fails again, the user is shown as signed out (session expired), the queue is kept, and nothing else is retried.
+- **R-10** A `401` triggers one forced token refresh and one retry. If it fails again, the user is shown as signed out (session expired), the queue is kept, and nothing else is retried. A second `401` with code `SIGNUP_CLOSED` signs out the same way but says the account isn't allowed yet (BAC-42 R-19, added 2026-12-02).
 - **R-11** Error handling branches on `Problem.code` (or the HTTP status when there is no problem body), never on the message text. Error details and request bodies are never written to the console or any log (NFR-6).
 
 ### Upload (`POST /v1/sync/items`)
