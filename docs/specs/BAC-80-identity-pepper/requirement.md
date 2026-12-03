@@ -19,7 +19,7 @@ When an account is deleted, the server stores a tombstone: an HMAC of the Fireba
 - **R-4** `deploy.sh` decides from two facts:
   - **The secret is usable:** it has at least one enabled version. Then the deploy passes it to the service and the reconciler job, from one variable.
   - **The secret isn't usable, and production doesn't use a pepper yet:** the deployed service has no `TOPICTRAIL_IDENTITY_PEPPER`. Then the deploy says so and continues with the development pepper, as today.
-  - **The secret isn't usable, but production already uses a pepper:** the deploy stops with an error. A failed lookup must never switch production back to the development pepper (R-7).
+  - **The secret isn't usable, but production already uses a pepper:** the deploy stops with an error. A failed lookup must never switch production back to the development pepper (R-7). So only a "not found" for the service (the first deploy) counts as no pepper in production; any other failure to describe the service stops the deploy.
 - **R-5** Creating the secret is the owner's step (BAC-63 S-3). `server/README.md` gives the commands, which never print the value.
 - **R-6** The switch reopens the 24-hour race window once: tombstones written under the development pepper no longer match. The service and the reconciler job are deployed one after the other, so for a short time they can use different peppers. So the switch happens only when the reconciler's last run reports:
   - no account waiting for deletion (`users.deletion_requested_at` set);

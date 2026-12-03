@@ -23,5 +23,9 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 - The switch waits until no deletion is pending.
 - The checks use the deploy descriptions, not the log.
 - R-2 names only the grant on the secret.
+- Only "not found" for the service counts as no pepper in production.
+- A deploy comes before the gate, so the job logs the counts.
+- The gate reads the one counts line.
+- The commands carry region and project.
 
 **Backup:** Git history.

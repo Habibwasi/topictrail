@@ -13,16 +13,18 @@ Companion files: `requirement.md`, `validation.md`.
     - **usable:** grant `topictrail-api` `secretAccessor` on the secret, and add `TOPICTRAIL_IDENTITY_PEPPER=$PEPPER_SECRET_NAME:latest` to one variable used by both the service's and the reconciler job's `--set-secrets` (R-3);
     - **not usable, no pepper in production:** print that the development pepper stays in use;
     - **not usable, pepper in production:** `die`.
-  - A failed lookup counts as not usable, so it can only stop the deploy, never undo the switch.
-- **`app/reconcile.py`:** each run logs the number of accounts waiting for deletion and of tombstones from the last 24 hours, numbers only (Decision 3), with a test.
+  - A failed secret lookup counts as not usable (explicitly, since the script runs with `set -e`). Only "not found" from `services describe` counts as no pepper in production; any other failure there stops the deploy. So a failed lookup can only stop the deploy, never undo the switch.
+- **`app/reconcile.py`:** each run logs one line starting `reconcile gate:` with the number of accounts waiting for deletion and of tombstones from the last 24 hours, numbers only (Decision 3), with a test. Its docstring points manual runs at the job (R-3).
 - **`server/README.md`:**
   - Line 30: after the switch, run the reconciler only through `gcloud run jobs execute topictrail-reconcile` (R-3).
   - A new section, "Identity pepper (BAC-80)", with the owner's steps (R-5, R-6):
 
 ```sh
-# 1. The gate (R-6): the reconciler's last run must log 0 waiting and 0 tombstones in the last 24 h.
+# 0. Deploy once before the secret exists, so the reconciler job has the code that logs the counts.
+bash server/deploy/deploy.sh
+# 1. The gate (R-6): the run must log 0 waiting and 0 tombstones in the last 24 h.
 gcloud run jobs execute topictrail-reconcile --region=europe-west1 --project=topictrail --wait
-gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="topictrail-reconcile"' --project=topictrail --limit=5 --format='value(textPayload)'
+gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="topictrail-reconcile" AND textPayload:"reconcile gate:"' --project=topictrail --limit=1 --format='value(textPayload)'
 # 2. The secret; the value is never printed.
 gcloud secrets create topictrail-identity-pepper --replication-policy=user-managed --locations=europe-west1 --project=topictrail
 openssl rand -base64 48 | tr -d '\n' | gcloud secrets versions add topictrail-identity-pepper --data-file=- --project=topictrail
@@ -33,7 +35,7 @@ bash server/deploy/deploy.sh
 - Changelog entries.
 
 ### Step 3 – Production (owner's approval)
-The owner runs the README steps. Both `describe` commands then show the secret (`validation.md`). The two counts go in this folder's `CHANGELOG.md`, and Linear BAC-80 is closed.
+The owner runs the README steps, starting with the deploy in step 0. Both `describe` commands then show the secret (`validation.md`). The two counts go in this folder's `CHANGELOG.md`, and Linear BAC-80 is closed.
 
 ## Risks
 
