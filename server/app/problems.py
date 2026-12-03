@@ -70,7 +70,7 @@ class ApiError(Exception):
         self.code = code
         self.detail = detail
         self.errors = errors
-        self.headers = headers
+        self.headers = headers  # e.g. `Retry-After` on a 429 (BAC-81 R-4)
 
 
 def problem(

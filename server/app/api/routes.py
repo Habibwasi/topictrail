@@ -7,6 +7,7 @@ from typing import Annotated, Any
 import psycopg
 from fastapi import APIRouter, Depends, status
 
+from .. import rate_limit
 from ..accounts import current_user, current_user_for_deletion, open_cipher
 from ..config import get_firebase_accounts, get_kek, identity_pepper
 from ..crypto import KeyEncryptionKeys
@@ -79,6 +80,7 @@ def revoke_consent(user: User, conn: Conn) -> dict[str, Any]:
 def upload_items(
     user: User, conn: Conn, kek: Kek, queue: Queue, body: UploadRequest
 ) -> dict[str, Any]:
+    rate_limit.enforce(rate_limit.UPLOADS, user.id)  # BAC-81 R-1, before any write
     result = sync_service.upload_items(conn, user.id, body.items, lambda: open_cipher(kek, user))
     # Built only after upload_items returned, i.e. after the commit (R-20). The embed jobs are
     # queued only now too (BAC-45 R-7), and a queue failure never fails the upload (R-8).
