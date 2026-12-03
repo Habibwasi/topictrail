@@ -41,6 +41,7 @@ All four must pass (R-23).
 | 403 `CONSENT_REQUIRED`, 409 `TRACKING_PAUSED`, 429, 500, 503 and a network error each leave the queue unchanged | R-14 |
 | Branching uses `code`, not `title` or `detail` | R-11 |
 | 401 forces one refresh and retries once; a second 401 reports "session expired" and keeps the queue | R-10 |
+| A second 401 with code `SIGNUP_CLOSED` reports "sign-up closed" instead and keeps the queue (added 2026-12-02) | R-10 |
 | 413 halves the batch until it fits | R-15 |
 | 422 isolates the one invalid item among 5: it moves to `failedItems`, the other 4 upload | R-15 |
 | A 200 response's explicitly rejected IDs follow R-13 and are not confused with an item isolated by 422 | R-13, R-15 |

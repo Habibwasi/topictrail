@@ -22,6 +22,7 @@ interface Props {
 const SYNC_PROBLEMS: Record<SyncErrorCode, string> = {
   NOT_CONFIGURED: 'Uploading is not set up in this version of TopicTrail.',
   SESSION_EXPIRED: 'Your session has ended. Sign in again.',
+  SIGNUP_CLOSED: "This Google account isn't allowed to use TopicTrail yet.",
   // The extension checks the server's consent instead of re-sending it (BAC-59 R-23).
   CONSENT_REQUIRED: 'TopicTrail has no consent on record for this account. Checking again shortly.',
   TRACKING_PAUSED: 'TopicTrail has tracking paused for this account. Will try again.',
