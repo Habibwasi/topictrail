@@ -61,6 +61,17 @@ for role in roles/cloudsql.client roles/firebaseauth.viewer; do
     --condition=None >/dev/null
   info "$API_SA_NAME: $role"
 done
+# Account deletion removes the Firebase user (BAC-42 R-5a), which Firebase Authentication
+# Viewer does not allow. One permission, in a custom role, instead of the broader Admin role.
+if exists g iam roles describe "$AUTH_DELETE_ROLE"; then
+  info "role $AUTH_DELETE_ROLE exists"
+else
+  g iam roles create "$AUTH_DELETE_ROLE" --title="TopicTrail Firebase user deleter" --stage=GA \
+    --permissions=firebaseauth.users.delete
+fi
+g projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$API_SA" \
+  --role="projects/$PROJECT/roles/$AUTH_DELETE_ROLE" --condition=None >/dev/null
+info "$API_SA_NAME: $AUTH_DELETE_ROLE"
 # The API signs Cloud Tasks OIDC tokens as the tasks account.
 g iam service-accounts add-iam-policy-binding "$TASKS_SA" --member="serviceAccount:$API_SA" \
   --role=roles/iam.serviceAccountUser >/dev/null

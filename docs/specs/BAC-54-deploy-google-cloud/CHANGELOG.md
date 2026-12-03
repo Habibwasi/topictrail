@@ -1,5 +1,19 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
+
+**Who:** Samuel.
+
+**Why:** The BAC-63 security review read the deployed IAM policy. `topictrail-api` holds Firebase Authentication Viewer, which has `firebaseauth.users.get` but not `firebaseauth.users.delete`. `DELETE /v1/account` deletes the Firebase user as its first step (BAC-42 R-5a), so in production that step would be refused, the row would stay marked, and the user's KMS key would not be destroyed. No account has been deleted in production yet, so nothing is stuck.
+
+**What changed:**
+- `server/deploy/env` and `setup.sh`: a custom role `topictrailAuthDelete` with only `firebaseauth.users.delete`, granted to `topictrail-api` on the project. The Admin role was not used, because it also allows creating and updating users.
+- `requirement.md` R-4 lists the role; `validation.md` has the new check M18 (delete a throwaway account end to end).
+- `server/tests/test_deploy_iam.py` reads the two files and fails if the role, its single permission or the grant is missing.
+- `server/README.md` says to run `setup.sh` again once to add the role.
+
+**Still to do (owner):** run `bash server/deploy/setup.sh` against `topictrail`, then M18. The review changed no deployed configuration.
+
 ## 2026-11-17 — Open items handed over in Linear
 
 **Who:** Habib (with Claude Code).
