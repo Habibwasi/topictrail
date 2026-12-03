@@ -99,6 +99,14 @@ info "$API_SA_NAME: $KEY_ROLE on the ring only"
 step "Cloud SQL instance $SQL_INSTANCE (takes about 10 minutes the first time)"
 if exists g sql instances describe "$SQL_INSTANCE"; then
   info "instance exists"
+  # BAC-84 R-2: report an instance that still accepts plain text; changing it is the owner's step (R-3).
+  ssl_mode="$(g sql instances describe "$SQL_INSTANCE" --format='value(settings.ipConfiguration.sslMode)')"
+  if [ "$ssl_mode" = "ENCRYPTED_ONLY" ]; then
+    info "TLS required (sslMode ENCRYPTED_ONLY)"
+  else
+    info "WARNING: sslMode is ${ssl_mode:-not set}, so the instance accepts connections without TLS." \
+      "server/README.md (Cloud SQL TLS) says how to require it."
+  fi
 else
   # Enterprise edition: PostgreSQL 16 defaults to Enterprise Plus, which has no shared-core tiers.
   # Public IP with no authorised networks: reachable only through the Cloud SQL connector.
@@ -106,7 +114,7 @@ else
     --tier="$SQL_TIER" --region="$REGION" --availability-type=ZONAL \
     --storage-type=SSD --storage-size=10GB --storage-auto-increase \
     --backup-start-time=02:00 --retained-backups-count="$BACKUP_COUNT" \
-    --no-enable-point-in-time-recovery --deletion-protection
+    --no-enable-point-in-time-recovery --deletion-protection --ssl-mode=ENCRYPTED_ONLY
 fi
 if exists g sql databases describe "$DB_NAME" --instance="$SQL_INSTANCE"; then
   info "database $DB_NAME exists"

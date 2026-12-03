@@ -4,17 +4,26 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-11-29 — Server dependencies installed from a lock file (BAC-63 S-7, BAC-83)
+## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
 
-**Why:** The image ran `pip install .` on version ranges with no lock file, so every build could resolve versions other than the audited ones (BAC-63 finding S-7). Open question 1 of BAC-63 asked whether to fix it now; this takes the fix the findings propose, and it can be dropped if Habib prefers to accept the risk.
+**Why:** BAC-84 plan step 2 (BAC-63 finding S-11).
+
+**What changed:** The Cloud SQL instance `topictrail-db` now has `sslMode` `ENCRYPTED_ONLY`; the migrate job still connects. Details in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
+
+**Backup:** Git history; `server/README.md` gives the undo.
+
+## 2026-12-03 — BAC-84: require TLS on new Cloud SQL instances, and warn on old ones
+
+**Who:** Samuel.
+
+**Why:** Plan step 1 of the BAC-84 spec (BAC-63 finding S-11).
 
 **What changed:**
-- `server/requirements.lock`: the 85 runtime packages (71 before BAC-57's topic packages from PR #102 were merged in) at exact versions with hashes, from `uv pip compile` for Linux x86-64 and Python 3.12. `pip-audit` finds no known vulnerability in them.
-- `server/Dockerfile`: installs the lock with `--require-hashes`, then the app with `--no-deps`. `requirements-nodeps.txt` (`bertopic`, BAC-57 R-9a) now carries its PyPI hashes and is installed with `--require-hashes` too. `.gcloudignore` comment updated.
-- CI (`server` job): installs the lock before the tests, checks that the regenerated lock equals the committed one, runs `pip-audit` on it.
-- BAC-54 `requirement.md` R-3a, a `validation.md` row; `server/README.md` says how to update the lock.
+- `server/deploy/setup.sh`: `--ssl-mode=ENCRYPTED_ONLY` on create. A re-run warns about an existing instance that doesn't require TLS, and doesn't change it.
+- `server/README.md`: the "Cloud SQL TLS (BAC-84)" section, with the owner's patch, the check and the undo.
+- An entry in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
 
 **Backup:** Git history.
 
@@ -126,6 +135,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `summary/limits.py`, `jobs/sweep.py`, `services/summary_service.py`: `REQUEST_TIMEOUT` is now `SUMMARY_REQUEST_TIMEOUT`.
 - `api/openapi.yaml`: the `202` description is quoted (the api-spec lint failed on the comma).
 - Tests: `test_an_account_marked_for_deletion_causes_no_call`, `test_a_failing_job_keeps_a_request_made_while_it_ran`, `test_the_read_waits_for_the_topic_lock`, `test_a_deletion_marked_during_the_job_stops_the_next_call` (`test_summarize_pg.py`); `test_a_topic_without_a_summary_gets_no_request_when_it_loses_a_member`, `test_nothing_is_queued_for_an_account_marked_for_deletion`, `test_a_delete_during_a_failing_job_keeps_its_rebuild` (`test_summary_lifecycle_pg.py`).
+
+**Backup:** Git history.
+
+## 2026-11-29 — Server dependencies installed from a lock file (BAC-63 S-7, BAC-83)
+
+**Who:** Samuel.
+
+**Why:** The image ran `pip install .` on version ranges with no lock file, so every build could resolve versions other than the audited ones (BAC-63 finding S-7). Open question 1 of BAC-63 asked whether to fix it now; this takes the fix the findings propose, and it can be dropped if Habib prefers to accept the risk.
+
+**What changed:**
+- `server/requirements.lock`: the 85 runtime packages (71 before BAC-57's topic packages from PR #102 were merged in) at exact versions with hashes, from `uv pip compile` for Linux x86-64 and Python 3.12. `pip-audit` finds no known vulnerability in them.
+- `server/Dockerfile`: installs the lock with `--require-hashes`, then the app with `--no-deps`. `requirements-nodeps.txt` (`bertopic`, BAC-57 R-9a) now carries its PyPI hashes and is installed with `--require-hashes` too. `.gcloudignore` comment updated.
+- CI (`server` job): installs the lock before the tests, checks that the regenerated lock equals the committed one, runs `pip-audit` on it.
+- BAC-54 `requirement.md` R-3a, a `validation.md` row; `server/README.md` says how to update the lock.
 
 **Backup:** Git history.
 
