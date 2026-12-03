@@ -12,13 +12,14 @@ LOCK_ID = 836171094
 
 
 def checksums(sql: bytes) -> set[str]:
-    """The file's checksum with LF and with CRLF line endings.
+    """The file's checksum as it is, with LF and with CRLF line endings.
 
     A Windows checkout turns LF into CRLF, so an image built there holds the same migration with
     other bytes. Production's ledger holds checksums from such images; either form is the same file.
     """
     lf = sql.replace(b"\r\n", b"\n")
-    return {hashlib.sha256(lf).hexdigest(), hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest()}
+    crlf = lf.replace(b"\n", b"\r\n")
+    return {hashlib.sha256(form).hexdigest() for form in (sql, lf, crlf)}
 
 
 def migrate(conn: psycopg.Connection, direction: str, directory: Path = MIGRATIONS) -> None:

@@ -11,10 +11,10 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Deploying main (fcc5320) on 2026-12-03 stopped at the migrations job with "Applied migration has changed: 001_initial"; the service kept its revision. The earlier images were built from a Windows checkout, where `text=auto` turns the SQL files into CRLF, so production's ledger holds checksums of CRLF files. A build from a macOS checkout has LF files, which hash differently although the SQL is the same.
 
 **What changed:**
-- `server/app/migrate.py`: an applied migration matches its ledger checksum with either LF or CRLF line endings; any other change is still rejected. New ledger rows are written as before.
+- `server/app/migrate.py`: an applied migration matches its ledger checksum as it is, or with LF or CRLF line endings; any other change is still rejected. New ledger rows are written as before.
 - `server/tests/test_migrations.py`: applying CRLF files and then checking LF files passes; a real edit still fails.
 - `.gitattributes`: `server/migrations/*.sql` keep LF in every checkout.
-- `server/README.md` and BAC-28 `validation.md` say the same.
+- `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
 
 **Backup:** Git history.
 

@@ -101,7 +101,8 @@ def test_changed_applied_migration_is_rejected(db, tmp_path):
 def test_line_endings_alone_are_not_a_change(db, tmp_path):
     # Production's ledger holds checksums of CRLF files from a Windows-built image (2026-12-03).
     for path in MIGRATIONS.glob("*.sql"):
-        (tmp_path / path.name).write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        lf = path.read_bytes().replace(b"\r\n", b"\n")
+        (tmp_path / path.name).write_bytes(lf.replace(b"\n", b"\r\n"))
     migrate(db, "up", tmp_path)
     for path in tmp_path.glob("*.sql"):
         path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
