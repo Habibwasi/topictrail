@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-03 — BAC-80: spec for setting the identity pepper in production
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-3: production uses the development pepper, which is in the public source code, for the deleted-identity tombstones.
+
+**What changed:**
+- New `docs/specs/BAC-80-identity-pepper/` with the requirements, plan, validation and change log.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58 code: review fixes (PR #109)
 
 **Who:** Samuel.
