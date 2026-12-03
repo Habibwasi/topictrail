@@ -2,7 +2,8 @@
 
 Linear: BAC-63 "Security review before the evaluation (threat model, dependency audit, endpoint check)". 4 h, assignee Samuel, due 30 November. Habib reviews this spec in the pull request before the review is carried out and its findings are written up.
 Builds on: everything deployed by BAC-54 (Cloud Run, Cloud SQL, Cloud Tasks, Firebase Hosting, Cloud KMS from BAC-47), the endpoints of BAC-33, BAC-41, BAC-42, BAC-43 and BAC-56, the extension of BAC-26, BAC-32, BAC-8 and BAC-49, the dashboard of BAC-27, BAC-59 and BAC-60.
-Runs alongside: BAC-44 export (PR #69), BAC-59 export and account deletion (PRs #77, #82) and BAC-78 (PRs #86, #87). These are reviewed as they stand when the review runs, so the export rate-limit question is answered once.
+Runs alongside: BAC-44 export (PR #69), BAC-59 export and account deletion (PRs #77, #82) and BAC-78 (PRs #86, #87). All of them merged on 2026-11-27 and 2026-11-28, so the review reads them on `main`.
+Answered since this spec was written: the per-user rate limits (Decision 4) by BAC-81 (PR #112), and the Python lock file (open question 1) by BAC-83 (PR #107).
 Blocks: BAC-65 (running the evaluation on our own archives): blocking findings are fixed first.
 Companion files: `plan.md` (how the review is done), `validation.md` (how we show it was done), and later `findings.md` (the result).
 
@@ -22,11 +23,11 @@ Must never happen:
 | Linear BAC-63 | Scope: threat model (STRIDE or similar) over extension → API → database → background jobs → Hugging Face endpoint; dependency audit of all three projects, including the four high `npm audit` findings first noted in the BAC-27 pull request (Firebase / gRPC chain) and anything from `pip-audit`; endpoint check (verified token on every route, every query scoped to the caller's `user_id`, no captured content in logs or problem+json errors, rate limits on export and summary); extension (minimum permissions, CSP, no remote code); deployed config (CORS, Firebase authorised domains, Cloud Run ingress, IAM roles, budget alert). Done when: findings with fix or accepted risk, blocking ones fixed before the evaluation, summary usable in the report, changelog entry. |
 | PRD, NFR document | NFR-1 (encryption at rest, per-user key), NFR-6 (no captured content to a third-party AI service), NFR-8 (delete, export), NFR-9 (tracking visible and pausable). |
 | BAC-33 R-23 to R-25 | User ID only from the token; problem details; no captured content in logs or error bodies. |
-| BAC-44 Decision 7, BAC-43 | Rate limiting left to Cloud Run or a gateway. |
+| BAC-44 Decision 7, BAC-43 | Rate limiting left to Cloud Run or a gateway. Replaced by BAC-81's per-user limits (PR #112). |
 | BAC-45, BAC-54 | Internal job routes are mounted only with Cloud Tasks and accept only an OIDC token from the tasks service account; deploy and setup scripts in `server/deploy/`. |
 | BAC-47 | One KMS key per user, EU locations only, 24 h scheduled destruction. |
 | BAC-32 R-21, BAC-49 R-5 | Extension permissions `storage`, `identity`, `alarms`; host permission only for the API; content scripts on `https://www.youtube.com/*` (BAC-8) and on every `http`/`https` page for articles (BAC-49, hence Chrome's "all websites" install warning); never in incognito. |
-| `server/Dockerfile` | `pip install .` from `pyproject.toml` ranges, with no lock file. |
+| `server/Dockerfile` | `pip install .` from `pyproject.toml` ranges, with no lock file, until BAC-83 (PR #107) installs `server/requirements.lock` with hashes. |
 | Chrome Web Store policy | Manifest V3 forbids remotely hosted code. |
 | Proposal `docs/proposals/hf-endpoint-region/`, BAC-46 (PR #79) | The summary endpoint is planned, not deployed; its region and processor terms. |
 
@@ -34,15 +35,15 @@ Must never happen:
 
 1. **Not every boundary is in the Linear list.** The dashboard reaches the API through the Firebase Hosting rewrite, and Firebase Authentication issues the tokens everything trusts. Both are boundaries (R-1).
 2. **`npm audit` mixes shipped and development-only packages.** A dev tool's ReDoS doesn't reach a user. Findings are split into shipped (bundled into the extension or dashboard) and development only, and the shipped ones are checked against the built bundle (R-3, Decision 3).
-3. **The server's Python dependencies are not pinned.** `pyproject.toml` gives ranges and there is no lock file, so each image build may resolve different versions than the ones audited. The audit records the resolved versions, and the missing lock is itself a finding to decide on (R-3).
+3. **The server's Python dependencies are not pinned.** `pyproject.toml` gives ranges and there is no lock file, so each image build may resolve different versions than the ones audited. The audit records the resolved versions, and the missing lock is itself a finding (R-3). Decided: BAC-83 (PR #107) adds the lock.
 4. **The Hugging Face endpoint doesn't exist yet.** Its boundary is threat-modelled from the design, and the findings become requirements for BAC-58 rather than fixes now (R-1, Decision 5).
-5. **Open pull requests change the attack surface.** The export endpoint (#69) is the one the rate-limit question is about. It is reviewed at its head commit when the review runs (R-4).
+5. **Open pull requests change the attack surface.** The export endpoint (#69) is the one the rate-limit question is about. It merged on 2026-11-28, so it is reviewed on `main` (R-4).
 
 ## 3. In scope
 
 - A threat model of the deployed design and the planned summary endpoint.
 - Dependency audit of `extension/`, `dashboard/` and `server/`.
-- Endpoint check of every route on `main`, plus `GET /v1/export` from PR #69.
+- Endpoint check of every route on `main`, including `GET /v1/export` (BAC-44, PR #69).
 - Extension and dashboard client checks.
 - A read-only check of the deployed Google Cloud and Firebase configuration.
 - `findings.md` with every finding and its outcome, and a report summary.
@@ -81,7 +82,7 @@ Must never happen:
 - **R-3** Audit each project:
   - **Extension and dashboard:** `npm audit` on each, split into shipped (`npm audit --omit=dev`) and development-only findings.
   - **Shipped high or critical findings:** checked against the production build, to see whether the vulnerable code is in the bundle and can be reached.
-  - **Server:** `pip-audit` over the versions the server resolves today. The resolved versions are written down, because nothing pins them.
+  - **Server:** `pip-audit` over the versions the server resolves today, written down because nothing pinned them when the review ran. Since BAC-83 (PR #107), CI runs `pip-audit` on `server/requirements.lock`.
 
   Every finding gets an outcome: upgraded, overridden, or accepted with the reason.
 
@@ -146,13 +147,12 @@ Must never happen:
 2. **STRIDE per boundary**, in one table per boundary. It is short, and it is the method the report can cite. Attack trees would take longer and add little at this size.
 3. **Only shipped dependency findings can be blocking.** Development-only findings (for example `typescript-eslint` / `minimatch`, or `node-forge` under the extension's dev runner) are fixed with a non-breaking `npm audit fix` if one exists, or else accepted. In the pre-review run on 2026-11-26, all four high findings come from `@grpc/grpc-js` under `firebase` → `@firebase/firestore`, and neither client imports Firestore. The proposed outcome is to show that grpc-js is not in the built bundles and accept the risk, instead of forcing an `overrides` entry that Firebase doesn't support.
 4. **Rate limiting.**
-   - **The finding:** no per-user application rate limit exists, so this is recorded as a finding with an outcome.
-   - **The current limit:** Cloud Run's `max-instances` and `concurrency` cap the total load and therefore the cost, so the proposed outcome is accepted risk while only the two of us use the system.
-   - **The trigger:** a per-user limit on export and summary goes in before anyone else is given access.
+   - **The finding:** no per-user application rate limit existed, so this is recorded as a finding with an outcome.
+   - **The outcome:** fixed by BAC-81 (PR #112): per-user limits on upload, search and export, beside BAC-58's summary limits. Cloud Run's `max-instances` and `concurrency` stay the outer limit. The first proposal was accepted risk while only the two of us use the system; it was replaced because the limits were small to add.
 5. **The Hugging Face boundary becomes requirements for BAC-58**, not fixes now: no captured content in its logs, a private endpoint with a token from Secret Manager, an EU region, and a DPA. Most of these are already in the proposal. The review lists the ones that are missing.
 6. **Severity uses the "blocking" test from R-9.** It doesn't use a CVSS score, because the question for the evaluation is whether a privacy claim holds, not how bad a bug is in general.
 
 ## 7. Open questions
 
-1. Should the missing Python lock file be fixed now, as a small pull request with a `pip-compile` or `uv` lock used in the Dockerfile, or recorded as accepted risk for the prototype?
+1. ~~Should the missing Python lock file be fixed now, or recorded as accepted risk for the prototype?~~ Answered: fixed now, by BAC-83 (PR #107), a `uv` lock with hashes used in the Dockerfile and in CI.
 2. Is a 7-day sample of Cloud Run logs enough for R-8, or should the check search the whole log retention period?

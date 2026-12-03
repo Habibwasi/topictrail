@@ -47,6 +47,16 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | Tombstoned identity on a first request, and a request whose row was deleted mid-request (the R-9 and R-10 tests above) → code `ACCOUNT_DELETED` | R-17 |
 | Unverified email on a first request, and an email that belongs to another account → code `UNAUTHENTICATED` | R-17 |
 
+### `tests/test_signup.py` (added 2026-11-29)
+
+| Test | Requirement |
+|---|---|
+| `signup_allowed`: unset or empty list → allowed with `local`, refused with `gcp-kms`; a list matches without case and ignores blanks; `*` allows anyone; a set list applies with `local` too | R-19 |
+| An email off the list on a first request → `401 SIGNUP_CLOSED` (a valid `Problem`), no `users` row, no key created, no uid or email in the body | R-19 |
+| `DELETE /v1/account` from an email off the list with no account → `401 SIGNUP_CLOSED`, nothing created | R-19 |
+| An email on the list (other case) → `200`, account created | R-19 |
+| An existing account still gets `200` after the list stops naming it | R-19 |
+
 ### `tests/test_firebase_accounts.py`
 
 | Test | Requirement |
@@ -78,6 +88,7 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | M4 | Sign in again with the same Google account | New Firebase UID; `GET /v1/me` returns a new `id` | R-11 |
 | M5 | Leave a deletion unfinished right after the mark: set `users.deletion_requested_at` by hand in SQL, the state a crash after step 1 leaves. Call `GET /v1/me`, then run `python -m app.reconcile` twice | `401` while marked; the first run finishes the deletion (row, key, Firebase account, tombstone); the second run finishes 0 | R-8 |
 | M6 | Second test account signed in during M2 | Its settings and items are unaffected | R-14 |
+| M7 | Production, after `deploy.sh` with the secret `topictrail-signup-allowlist`: sign in with a Google test user that is not on the list | `GET /v1/me` → `401 SIGNUP_CLOSED`; no new row in `users`; the listed accounts still work. `gcloud secrets get-iam-policy topictrail-signup-allowlist` grants only `topictrail-api` | R-19 |
 
 ## 4. Definition of done
 

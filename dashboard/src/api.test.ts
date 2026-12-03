@@ -44,6 +44,12 @@ test('401 UNAUTHENTICATED asks the user to sign in again', async () => {
   expect(messageFor(error)).toBe('Your session has expired. Sign in again.')
 })
 
+test('401 SIGNUP_CLOSED says the account is not allowed, not that the session expired (BAC-42 R-19)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => problem(401, { type: 'about:blank', title: 'x', status: 401, code: 'SIGNUP_CLOSED' })))
+  const error = await failureOf(apiRequest('tok', '/me', { guard: isObject }))
+  expect(messageFor(error)).toBe('This Google account isn\'t allowed to use TopicTrail yet.')
+})
+
 test('401 ACCOUNT_DELETED maps like UNAUTHENTICATED (BAC-42 R-17)', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => problem(401, { type: 'about:blank', title: 'x', status: 401, code: 'ACCOUNT_DELETED' })))
   const error = await failureOf(apiRequest('tok', '/settings', { guard: isObject }))

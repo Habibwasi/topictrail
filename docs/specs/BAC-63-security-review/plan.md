@@ -6,7 +6,7 @@ How the review in `requirement.md` is carried out. About 4 h, plus the fixes for
 
 | # | Step | Requirement | Time |
 |---|---|---|---|
-| 1 | Fix the commit under review: `main` at the time of review, plus PR #69's head for `GET /v1/export`, both written at the top of `findings.md`. | R-4 | 5 min |
+| 1 | Fix the commit under review: `main` at the time of review (it includes `GET /v1/export`, merged in PR #69), written at the top of `findings.md`. | R-4 | 5 min |
 | 2 | **Dependency audit.** Run `npm ci` and then `npm audit --json` and `npm audit --omit=dev --json` in `extension/` and `dashboard/`. Build both (`npm run build`) and search the output for each shipped high or critical package (for example `grep -r "grpc" .output/ dist/`). Run `pip-audit` on `server/` in a clean virtual environment, then `pip freeze` for the resolved versions. Apply the non-breaking `npm audit fix` in its own pull request if it changes only development packages. | R-3 | 40 min |
 | 3 | **Endpoint table.** List the routes from `server/app/main.py` and each router. For each route, follow the dependency (`current_user`, `current_user_for_deletion`, OIDC in `jobs/`) and the repo functions it calls; check each SQL statement for `user_id = %s` taken from the token. Search for `logger.` and `problem(` calls that format item fields. Read the size limits from the request models. | R-4, R-5 | 60 min |
 | 4 | **Clients.** Build the extension and read `.output/chrome-mv3/manifest.json`. Search the build for `eval(`, `new Function` and `http` script URLs. Read the background's sender checks. For the dashboard, `curl -I` the deployed Hosting URL to check the headers, and search `src/` for `dangerouslySetInnerHTML`, `href=` and `localStorage`. | R-6, R-7 | 30 min |
