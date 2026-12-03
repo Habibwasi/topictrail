@@ -1,5 +1,15 @@
 # BAC-63 – Security review: change log
 
+## 2026-12-03 — Spec brought up to date (review of PR #88)
+
+**Who:** Samuel.
+
+**Why:** Habib's review: later pull requests overtook the spec. BAC-81 (PR #112) adds per-user rate limits, BAC-83 (PR #107) answers open question 1, and the PRs listed as open have merged.
+
+**What changed:** `requirement.md`: the PRs listed as running alongside are merged and read on `main`; Decision 4's outcome is the fix in BAC-81; open question 1 is answered by BAC-83; the Dockerfile and BAC-44 source rows and R-3 say what changed. `plan.md` step 1 and `validation.md` no longer name PR #69's head.
+
+**Backup:** Git history.
+
 ## 2026-11-26 — Spec first written
 
 **Who:** Samuel; decisions to be confirmed by Habib, who reviews in the pull request.

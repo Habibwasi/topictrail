@@ -10,7 +10,7 @@ How we show the review in `requirement.md` was done. This task produces a docume
 | The audit section lists, for the extension and the dashboard, the shipped and development-only findings separately, with an outcome for each; it says which commands were run, on which commit, and on which date | R-3 |
 | Every shipped high or critical finding has the result of the bundle search ("not in the build" or "in the build, reachable via …") | R-3 |
 | The `pip-audit` result and the resolved server versions are listed | R-3 |
-| The endpoint table has one row per route in `server/app/main.py` and its routers (including `/health`, both internal job routes and PR #69's `GET /v1/export`), with all five columns (a)–(e) filled in | R-4 |
+| The endpoint table has one row per route in `server/app/main.py` and its routers (including `/health`, both internal job routes and `GET /v1/export`), with all five columns (a)–(e) filled in | R-4 |
 | The internal job routes' OIDC check and their conditional mounting are confirmed with file and line references, or a finding | R-5 |
 | The extension section lists the built manifest's permissions, host permissions and content-script matches, the result of the remote-code search, and the sender checks | R-6 |
 | The dashboard section has the deployed response headers and the results of the `dangerouslySetInnerHTML`, link-scheme and `localStorage` searches | R-7 |
