@@ -98,6 +98,21 @@ def test_changed_applied_migration_is_rejected(db, tmp_path):
         migrate(db, "up", tmp_path)
 
 
+def test_line_endings_alone_are_not_a_change(db, tmp_path):
+    # Production's ledger holds checksums of CRLF files from a Windows-built image (2026-12-03).
+    for path in MIGRATIONS.glob("*.sql"):
+        (tmp_path / path.name).write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+    migrate(db, "up", tmp_path)
+    for path in tmp_path.glob("*.sql"):
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+    migrate(db, "up", tmp_path)
+    assert db.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == MIGRATION_COUNT
+    target = next(tmp_path.glob("*.up.sql"))
+    target.write_bytes(target.read_bytes() + b"\n-- changed\n")
+    with pytest.raises(ValueError, match="has changed"):
+        migrate(db, "up", tmp_path)
+
+
 def test_failed_downgrade_keeps_schema_and_ledger(db, tmp_path):
     for path in MIGRATIONS.glob("*.sql"):
         (tmp_path / path.name).write_bytes(path.read_bytes())
