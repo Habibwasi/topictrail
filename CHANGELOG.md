@@ -149,6 +149,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-11-28 — Development-only npm updates in extension and dashboard (BAC-63)
+
+**Who:** Samuel.
+
+**Why:** The BAC-63 security review's `npm audit` showed moderate findings in the lint tooling (`typescript-eslint`, `minimatch`) in both projects and in `node-forge`, which only the extension's `web-ext` dev runner uses.
+
+**What changed:** `extension/package-lock.json` and `dashboard/package-lock.json` only, from `npm audit fix` (no `--force`, no `package.json` change). Every changed package is a development dependency; the production dependency set is identical, so `npm audit --omit=dev` gives the same four high findings as before (`@grpc/grpc-js`, not in either build). Lint, compile, tests and build pass in both projects. The remaining `npm audit` result is those four findings.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-28 — Review fix: account deletion takes the topic lock first (BAC-57 R-21d)
 
 **Who:** Samuel (review of PR #102, pushed to Habib's branch after no reply in 12 h).
