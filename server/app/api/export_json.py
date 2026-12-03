@@ -1,6 +1,6 @@
 """The export document (BAC-44 R-2, R-4 to R-7, R-10). Pure functions: no FastAPI, no database.
 
-Topics and items' `topicIds` since BAC-57 (its R-24); summaries come with BAC-58. Raise
+Topics and items' `topicIds` since BAC-57 (its R-24); summaries since BAC-58 (its R-15). Raise
 `FORMAT_VERSION` only if an existing field changes meaning (R-5): filling `topics` and adding
 the optional `topicIds` don't.
 """
@@ -77,6 +77,7 @@ def export_document(
     items: Iterable[PlainItem],
     events_by_item: Mapping[UUID, list[EventRow]],
     topics: Iterable[TopicView] = (),
+    summaries: Iterable[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     return {
         "formatVersion": FORMAT_VERSION,
@@ -86,7 +87,7 @@ def export_document(
         "consentRecords": [consent_json(c) for c in consents],
         "items": [item_json(i, events_by_item.get(i.id, [])) for i in items],
         "topics": [topic_json(t) for t in topics],
-        "summaries": [],
+        "summaries": list(summaries),  # BAC-58 R-15: built by summary_service.summary_json
     }
 
 

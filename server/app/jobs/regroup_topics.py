@@ -28,6 +28,7 @@ from ..crypto import (
     open_user,
 )
 from ..embedding import vectors as embedding_vectors
+from ..repo import summaries as summaries_repo
 from ..repo import topics as topics_repo
 from ..repo import users as users_repo
 from ..topics import fingerprint, matching, naming, vectors
@@ -162,6 +163,7 @@ def _run(
             return "input_changed"  # that change queued its own regroup (R-12)
         live = set(latest.members)
         planned = [t if not t.keep or t.id in live else _renew(cipher, t) for t in planned]
+        _summaries_follow(conn, user_id, latest.members, planned)
         topics_repo.write(
             conn,
             user_id,
@@ -172,6 +174,26 @@ def _run(
             now=now(),
         )
     return "written" if planned else "no_topics"
+
+
+def _summaries_follow(
+    conn, user_id: UUID, old: dict[UUID, frozenset[UUID]], planned: list[topics_repo.NewTopic]
+) -> None:
+    """BAC-58 R-11 (BAC-17 R-14a): a kept topic that loses a member loses its summary and
+    wants a rebuild; one that only gains members keeps it, marked stale. A topic that isn't
+    kept loses its summary with the topic (cascade)."""
+    lost, gained = [], []
+    for topic in planned:
+        if not topic.keep or topic.id not in old:
+            continue
+        before = old[topic.id]
+        after = frozenset(item_id for item_id, _ in topic.members)
+        if before - after:
+            lost.append(topic.id)
+        elif after - before:
+            gained.append(topic.id)
+    summaries_repo.delete_for_topics(conn, user_id, lost)
+    summaries_repo.mark_stale(conn, user_id, gained)
 
 
 def _fingerprint(

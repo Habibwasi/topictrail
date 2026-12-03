@@ -4,6 +4,102 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-02 — BAC-65: sheet template for the evaluation
+
+**Who:** Samuel.
+
+**Why:** Plan step 2 of BAC-65: both people need the same sheet before the tasks are written.
+
+**What changed:** New `docs/specs/BAC-65-self-evaluation/sheet-template.md`, with headers and questions only, and an entry in that folder's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-02 — BAC-65: spec for the evaluation on our own archives
+
+**Who:** Samuel.
+
+**Why:** BAC-65 is due 2026-12-04 and had no spec. The report's evaluation and Discussion chapters need results from both archives, and the repository is public, so the rules for keeping archive content out of it have to be agreed before anyone writes a task.
+
+**What changed:**
+- New `docs/specs/BAC-65-self-evaluation/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`:
+  - privacy rules: no archive content in the repository, and private sheets;
+  - 12 swapped retrieval tasks per person, with a fixed mode table and the first query replayed in all three modes;
+  - owner ratings of topics and summaries, a SUS and privacy-control self-report, and the limitations to state.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58 code: review fixes (PR #109)
+
+**Who:** Samuel.
+
+**Why:** The PR #109 review requested changes, and Habib had not replied 12 hours later, so Samuel made them (as agreed for stalled reviews), following the spec fixes in PR #108.
+
+**What changed:**
+- `server/app/jobs/summarize_topic.py`: the topic, members and chunks are read in one transaction under `topics.lock_user` (R-5.2), so a summary can't be built from a name that a delete cleared. An account marked for deletion (no usable UID) is refused before any read, again under the topic lock, before each model call and in the store step. Clearing the marker is a compare-and-clear with the value the job read (R-5.8).
+- `repo/summaries.py`: `delete_for_topics` sets the marker only on topics whose summary it deleted, with a new value (R-11, R-5.8); `clear_request` takes the expected value; `lost_requests` skips accounts marked for deletion (R-12); `TopicInput.requested_at`.
+- `repo/users.py`: `firebase_uid` is `None` for an account marked for deletion, so the allow-list refuses it in the job, after a regroup and in the sweep (R-5.1).
+- `summary/limits.py`, `jobs/sweep.py`, `services/summary_service.py`: `REQUEST_TIMEOUT` is now `SUMMARY_REQUEST_TIMEOUT`.
+- `api/openapi.yaml`: the `202` description is quoted (the api-spec lint failed on the comma).
+- Tests: `test_an_account_marked_for_deletion_causes_no_call`, `test_a_failing_job_keeps_a_request_made_while_it_ran`, `test_the_read_waits_for_the_topic_lock`, `test_a_deletion_marked_during_the_job_stops_the_next_call` (`test_summarize_pg.py`); `test_a_topic_without_a_summary_gets_no_request_when_it_loses_a_member`, `test_nothing_is_queued_for_an_account_marked_for_deletion`, `test_a_delete_during_a_failing_job_keeps_its_rebuild` (`test_summary_lifecycle_pg.py`).
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58: summaries code (job, endpoints, contract)
+
+**Who:** Habib.
+
+**Why:** BAC-58's spec (PR #108) is written; the code follows it, stacked on the spec branch so both can be reviewed together.
+
+**What changed:**
+- `server/`: migration `008_summaries`, `app/summary/`, the `summarize_topic` job, the summary routes (`GET`, `POST`, `POST …/expand`) behind the allow-list and rate limits, `hasSummary`, summaries in the export, deletes and regroups that delete or mark summaries, a mock endpoint (`scripts/mock_llm.py`, compose service `mock-llm`). README section "Summaries (BAC-58)".
+- `docs/design/api/openapi.yaml`: `sections[].sourceIds`, `omittedItemCount`, `403 SUMMARIES_DISABLED` on the three operations, the *Deleting* text (summaries are deleted, not marked stale), `hasSummary` and `isStale` described, FR-O/FR-P/FR-Q named next to FR-7/FR-8/FR-9.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: `summaries` FK to topics is same-owner, `sections` contents, `summary_sources.position`, storage-only `topics.summaryRequestedAt`, the delete note. `TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: `Summary.omittedItemCount`.
+- `docs/specs/BAC-58-summaries/`: R-5.2 and R-5.6 refined, a validation row and a status section; the feature changelog has the details.
+- `OVERVIEW.md`: BAC-58 follow-ups in the to-dos.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58 spec: review fixes (PR #108)
+
+**Who:** Samuel.
+
+**Why:** The PR #108 review requested four changes, and Habib had not replied 12 hours later, so Samuel made them (as agreed for stalled reviews).
+
+**What changed:**
+- `docs/specs/BAC-58-summaries/requirement.md` R-11: the rebuild marker is set only on topics whose summary was just deleted, so a delete or regroup never starts a model call for a topic without a summary.
+- R-5.1: the job also refuses accounts marked for deletion; R-11 and R-12 don't queue for them.
+- R-5.2: the topic, members and chunks are read in one transaction under the topic lock; a stale topic ends `DONE`; a `NULL` marker ends the job.
+- New R-5.8: every clear of the marker by the job is a compare-and-clear.
+- R-7, R-12: the marker timeout is `SUMMARY_REQUEST_TIMEOUT`, not Cloud Run's `REQUEST_TIMEOUT`.
+- §1 and R-6: two instances may run one topic's job at once; the store check keeps the result right.
+- `validation.md`: rows for each of these.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58 spec: the endpoint token (BAC-87, BAC-63 S-17)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-17: BAC-58 needed a requirement that the Hugging Face token can only call our endpoint. The other two parts of S-17 (no content in logs, per-user `429`) were already R-19 and R-9.
+
+**What changed:** `docs/specs/BAC-58-summaries/`: new R-17a, a manual check in `validation.md`, and a `CHANGELOG.md` entry.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-58: summaries spec
+
+**Who:** Habib.
+
+**Why:** BAC-57 is merged, so summaries can be built per topic. BAC-17 fixed the prompt, output and evaluation; BAC-58 needs its storage, job, queueing, endpoints, endpoint client, rate limits and mock endpoint agreed before code.
+
+**What changed:**
+- New `docs/specs/BAC-58-summaries/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`). It applies BAC-17 unchanged and answers BAC-17's contract questions 1, 2, 3, 12 and 13 (proposed: per-section `sourceIds` and `omittedItemCount` in `Summary`; `403 SUMMARIES_DISABLED`; a deleted item's summaries are deleted, not marked stale).
+- The Linear scope's "marked `isStale`, may still contain deleted material" is replaced by BAC-17 R-14a; the report must not say a summary can hold deleted material.
+- `OVERVIEW.md`: the specs list names the new folder. `openapi.yaml` and the diagrams change in the code pull request (plan step 1).
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-57, merge of main (BAC-55): the topic filter in every search mode
 
 **Who:** Samuel (merging main into PR #102).
@@ -13,6 +109,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
 - `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
+
+## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
+
+**Who:** Samuel.
+
+**Why:** The security review (BAC-63) found that `topictrail-api` holds Firebase Authentication Viewer, which cannot delete users. In production `DELETE /v1/account` would stop at its first step, so a deleted account would stay in the database with its key alive, against NFR-8 and the privacy notice. No production account has been deleted yet.
+
+**What changed:** `server/deploy/env` and `setup.sh` add the custom role `topictrailAuthDelete` (only `firebaseauth.users.delete`) for `topictrail-api`; `server/tests/test_deploy_iam.py` checks it; BAC-54's R-4, validation (new M18), change log and the server README are updated. The owner still has to run `setup.sh` once.
+
+---
 
 ## 2026-11-28 — Development-only npm updates in extension and dashboard (BAC-63)
 
@@ -301,6 +407,22 @@ Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
   - Second review: the embed transaction takes the per-user advisory lock first (R-21), so a regroup can't overwrite its stale marks and the two can't deadlock; sweep wording (10 to 70 minutes), R-19(b) skips users with `topics_skipped_version` and has no item minimum; `mark_stale`'s new parameter named; `MAX_ITEMS`/`MIN_ITEMS` are constants; Decision 7 and M8 order tidied.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-50: current PDF exports of the PRD and ToS Feasibility
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-50: the only PDFs of the PRD and ToS Feasibility were the archived exports with the old local-first (Electron) wording, and readers may open the PDF rather than the source. The sources were last changed by the Hugging Face region update (PR #91), so the exports are made now, once.
+
+**What changed:**
+- New `docs/requirements/Product Requirements Document (PRD).pdf` and `docs/requirements/ToS Feasibility.pdf`, exported with LibreOffice from the current `.docx` and `.odt` (13 and 2 pages). Neither says "self-hosted", "Cloud Run GPU" or "never leaves the device"; the PRD includes the Firebase-in-the-US note and the AWS Ireland endpoint.
+- `docs/design/TopicTrail Tech Stack.pdf` was already re-exported in PR #91; checked, it matches its source.
+- The archived exports in `docs/archive/electron-design/documents/` stay as they are (history); `OVERVIEW.md` points from there to the current ones.
+- `OVERVIEW.md`: the two re-export to-dos and the PRD Firebase to-do (already in the PRD) are removed.
+
+**Backup:** Git history; the old exports stay in `docs/archive/`.
 
 ---
 
