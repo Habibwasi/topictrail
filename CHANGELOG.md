@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-03 — BAC-63: spec brought up to date (review of PR #88)
+
+**Who:** Samuel.
+
+**Why:** Habib's review: BAC-81 (PR #112) and BAC-83 (PR #107) answered Decision 4 and open question 1, and the PRs the spec listed as open have merged.
+
+**What changed:** `docs/specs/BAC-63-security-review/requirement.md`, `plan.md`, `validation.md` and its `CHANGELOG.md`; `OVERVIEW.md` lists the spec folder.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
@@ -687,6 +697,18 @@ This records the agreement only; the documents in `README.md` §4 still say "on 
 **Backup:** Git history.
 
 ---
+
+## 2026-11-26 — BAC-63: spec for the security review before the evaluation
+
+**Who:** Samuel.
+
+**Why:** From the evaluation (BAC-65) on, the deployed system holds our own real browsing history, and the report makes privacy claims about it. The review's scope and its "blocking" test are agreed before it is carried out.
+
+**What changed:**
+- New `docs/specs/BAC-63-security-review/`: `requirement.md` (R-1 to R-12, 6 decisions and 2 open questions), `plan.md`, `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md` lists the folder.
+
+**Backup:** Git history.
 
 ## 2026-11-26 — BAC-48: extension privacy settings and reminders spec
 
