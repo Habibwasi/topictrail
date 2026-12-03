@@ -85,6 +85,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
 - `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
 
+## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
+
+**Who:** Samuel.
+
+**Why:** The security review (BAC-63) found that `topictrail-api` holds Firebase Authentication Viewer, which cannot delete users. In production `DELETE /v1/account` would stop at its first step, so a deleted account would stay in the database with its key alive, against NFR-8 and the privacy notice. No production account has been deleted yet.
+
+**What changed:** `server/deploy/env` and `setup.sh` add the custom role `topictrailAuthDelete` (only `firebaseauth.users.delete`) for `topictrail-api`; `server/tests/test_deploy_iam.py` checks it; BAC-54's R-4, validation (new M18), change log and the server README are updated. The owner still has to run `setup.sh` once.
+
+---
+
 ## 2026-11-28 — Review fix: account deletion takes the topic lock first (BAC-57 R-21d)
 
 **Who:** Samuel (review of PR #102, pushed to Habib's branch after no reply in 12 h).
