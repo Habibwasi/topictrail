@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-02 — BAC-65: results file with empty tables
+
+**Who:** Samuel.
+
+**Why:** The first part of BAC-65 plan step 6, so only the numbers are left after the sessions.
+
+**What changed:** New `docs/specs/BAC-65-self-evaluation/results.md` with empty tables and the limitations, marked as not run yet, and an entry in that folder's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.

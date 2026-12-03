@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-02 — Results file, empty tables (plan step 6, first part)
+
+**Who:** Samuel.
+
+**Why:** The sessions are close to the due date. With the tables and the limitations ready, only the numbers are left to fill in.
+
+**What changed:** New `results.md`: empty tables for R-8 to R-12 and R-15, what R-14 asks for, and the limitations (R-16). It says that nothing has been run yet.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — Sheet template (plan step 2)
 
 **Who:** Samuel.
