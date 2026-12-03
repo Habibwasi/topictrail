@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-03 — BAC-84: spec for requiring TLS on the Cloud SQL instance
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-11: the instance accepts connections without TLS. Only the connector reaches it today, and the connector always encrypts, but a later change could open a plain connection.
+
+**What changed:**
+- New `docs/specs/BAC-84-cloud-sql-tls/` with the requirements, plan, validation and change log.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58 code: review fixes (PR #109)
 
 **Who:** Samuel.
