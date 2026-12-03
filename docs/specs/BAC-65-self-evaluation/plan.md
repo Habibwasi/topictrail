@@ -5,7 +5,7 @@ Companion files: `requirement.md` (what and why), `validation.md` (how each requ
 Due 2026-12-04; the report is due 2026-12-10. Steps 1 and 2 can start before the deploy of the open security PRs; steps 3 to 6 need the deployed system.
 
 ### Step 1 – Mode switch in the dashboard (2 h)
-`dashboard/src/search.ts` takes the mode as a parameter instead of the `SEARCH_MODE` constant; `SearchForm.tsx` gets a three-way choice (Hybrid, Keyword, Semantic), default Hybrid. A new search keeps the chosen mode; paging keeps the mode of the first page. Tests in `search.test.ts` and the form's tests. Own small PR, with a BAC-60 changelog entry (the follow-up its Decision 2 names). (Decision 2)
+`dashboard/src/search.ts` takes the mode as a parameter instead of the `SEARCH_MODE` constant; `SearchForm.tsx` gets a three-way choice (Semantic, Keyword, Hybrid), default Semantic. A new search keeps the chosen mode; paging keeps the mode of the first page. Tests in `search.test.ts` and the form's tests. Own small PR, with a BAC-60 changelog entry (the follow-up its Decision 2 names). (Decision 2)
 
 ### Step 2 – Sheets and forms (1 h)
 One private sheet per person (R-2) with these columns: task number, type, hot or cold, task text, target items, assigned mode, success, time, number of queries, first query, and the rank of each target in KEYWORD, SEMANTIC and HYBRID. Also a topic-rating tab (R-10), a summary-rating tab (R-11) and the SUS and privacy questions (R-12). A template with the headers only, and no content, goes into this folder as `sheet-template.md`.
