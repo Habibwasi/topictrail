@@ -4,6 +4,31 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-02 — BAC-65: sheet template for the evaluation
+
+**Who:** Samuel.
+
+**Why:** Plan step 2 of BAC-65: both people need the same sheet before the tasks are written.
+
+**What changed:** New `docs/specs/BAC-65-self-evaluation/sheet-template.md`, with headers and questions only, and an entry in that folder's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-02 — BAC-65: spec for the evaluation on our own archives
+
+**Who:** Samuel.
+
+**Why:** BAC-65 is due 2026-12-04 and had no spec. The report's evaluation and Discussion chapters need results from both archives, and the repository is public, so the rules for keeping archive content out of it have to be agreed before anyone writes a task.
+
+**What changed:**
+- New `docs/specs/BAC-65-self-evaluation/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`:
+  - privacy rules: no archive content in the repository, and private sheets;
+  - 12 swapped retrieval tasks per person, with a fixed mode table and the first query replayed in all three modes;
+  - owner ratings of topics and summaries, a SUS and privacy-control self-report, and the limitations to state.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-82: only allowed emails can sign up (BAC-63 S-5)
 
 **Who:** Samuel.
@@ -101,6 +126,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
 - `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
+
+## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
+
+**Who:** Samuel.
+
+**Why:** The security review (BAC-63) found that `topictrail-api` holds Firebase Authentication Viewer, which cannot delete users. In production `DELETE /v1/account` would stop at its first step, so a deleted account would stay in the database with its key alive, against NFR-8 and the privacy notice. No production account has been deleted yet.
+
+**What changed:** `server/deploy/env` and `setup.sh` add the custom role `topictrailAuthDelete` (only `firebaseauth.users.delete`) for `topictrail-api`; `server/tests/test_deploy_iam.py` checks it; BAC-54's R-4, validation (new M18), change log and the server README are updated. The owner still has to run `setup.sh` once.
+
+---
 
 ## 2026-11-28 — Review fix: account deletion takes the topic lock first (BAC-57 R-21d)
 
@@ -377,6 +412,22 @@ Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
   - Second review: the embed transaction takes the per-user advisory lock first (R-21), so a regroup can't overwrite its stale marks and the two can't deadlock; sweep wording (10 to 70 minutes), R-19(b) skips users with `topics_skipped_version` and has no item minimum; `mark_stale`'s new parameter named; `MAX_ITEMS`/`MIN_ITEMS` are constants; Decision 7 and M8 order tidied.
 
 **Backup:** Git history.
+
+---
+
+## 2026-11-27 — BAC-50: current PDF exports of the PRD and ToS Feasibility
+
+**Who:** Samuel.
+
+**Why:** Linear BAC-50: the only PDFs of the PRD and ToS Feasibility were the archived exports with the old local-first (Electron) wording, and readers may open the PDF rather than the source. The sources were last changed by the Hugging Face region update (PR #91), so the exports are made now, once.
+
+**What changed:**
+- New `docs/requirements/Product Requirements Document (PRD).pdf` and `docs/requirements/ToS Feasibility.pdf`, exported with LibreOffice from the current `.docx` and `.odt` (13 and 2 pages). Neither says "self-hosted", "Cloud Run GPU" or "never leaves the device"; the PRD includes the Firebase-in-the-US note and the AWS Ireland endpoint.
+- `docs/design/TopicTrail Tech Stack.pdf` was already re-exported in PR #91; checked, it matches its source.
+- The archived exports in `docs/archive/electron-design/documents/` stay as they are (history); `OVERVIEW.md` points from there to the current ones.
+- `OVERVIEW.md`: the two re-export to-dos and the PRD Firebase to-do (already in the PRD) are removed.
+
+**Backup:** Git history; the old exports stay in `docs/archive/`.
 
 ---
 
