@@ -266,16 +266,18 @@ def test_reconciler_gate_counts_and_logs_numbers_only(api, caplog) -> None:
 
     result = run_reconcile(api)
     assert (result.failed, result.waiting, result.recent_tombstones) == (1, 1, 1)
+    # Only what log_result writes: the deletion step's own error line names the user id.
+    caplog.clear()
     with caplog.at_level(logging.INFO, logger="topictrail.reconcile"):
         log_result(result)
-    (gate,) = [
-        r.getMessage() for r in caplog.records if r.getMessage().startswith("reconcile gate:")
-    ]
+    messages = [r.getMessage() for r in caplog.records if r.name == "topictrail.reconcile"]
+    assert len(messages) == 2
     assert (
-        gate == "reconcile gate: 1 accounts waiting for deletion, 1 tombstones from the last 24 h"
+        messages[1]
+        == "reconcile gate: 1 accounts waiting for deletion, 1 tombstones from the last 24 h"
     )
     for secret in ("alice", str(user.id), user.kms_key_name):
-        assert secret not in caplog.text
+        assert all(secret not in message for message in messages)
 
     api.firebase.fail = None
     done = run_reconcile(api)

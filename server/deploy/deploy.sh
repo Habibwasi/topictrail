@@ -62,10 +62,18 @@ else
 fi
 # BAC-80 R-3, R-4: the identity pepper. Optional until the owner creates the secret, then
 # required: a failed lookup must never put production back on the development pepper.
-# Usable means the secret has an enabled version; a failed lookup counts as not usable.
+# Usable means the secret has an enabled version. Only "not found" means not usable; any other
+# lookup failure stops the deploy, so a transient error can't delay the switch past its gate (R-6).
 pepper_secret=""
-pepper_version="$(g secrets versions list "$PEPPER_SECRET_NAME" --filter=state:enabled --limit=1 \
-  --format='value(name)' 2>/dev/null || true)"
+pepper_version=""
+if ! pepper_lookup="$(gcloud --project="$PROJECT" --quiet secrets versions list "$PEPPER_SECRET_NAME" \
+  --filter=state:enabled --limit=1 --format='value(name)' 2>&1)"; then
+  case "$pepper_lookup" in
+  *NOT_FOUND*) pepper_lookup="" ;;
+  *) die "could not read the versions of $PEPPER_SECRET_NAME (BAC-80 R-4): $pepper_lookup" ;;
+  esac
+fi
+pepper_version="$(printf '%s' "$pepper_lookup" | tr -d '\r')"
 # Does production already use a pepper? Only "not found" (the first deploy) means no.
 pepper_live=""
 if service_json="$(gcloud --project="$PROJECT" --quiet run services describe "$SERVICE" \
@@ -74,7 +82,7 @@ if service_json="$(gcloud --project="$PROJECT" --quiet run services describe "$S
 else
   case "$service_json" in
   *"Cannot find service"*) ;;
-  *) die "could not describe $SERVICE, so it is unknown whether production uses the identity pepper (BAC-80 R-4)" ;;
+  *) die "could not describe $SERVICE, so it is unknown whether production uses the identity pepper (BAC-80 R-4): $service_json" ;;
   esac
 fi
 if [ -n "$pepper_version" ]; then
