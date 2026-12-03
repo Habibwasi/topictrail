@@ -1,0 +1,24 @@
+# BAC-65 – Evaluation on our own archives: change log
+
+Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) and, later, to its results. Newest first. Repo-wide changes go in the top-level `CHANGELOG.md`.
+
+---
+
+## 2026-12-02 — Spec for the evaluation on our own archives
+
+**Who:** Samuel.
+
+**Why:** BAC-65 is due 2026-12-04 and had no spec. The report's evaluation and Discussion chapters need results from both archives, and the repository is public, so the rules for keeping archive content out of it have to be agreed before anyone writes a task.
+
+**What changed:** New `requirement.md`:
+- the privacy rules R-1 to R-5 (handover in person, sheets as local files, owners search alone);
+- retrieval tasks R-6 to R-9 (12 per person, swapped; one assigned mode per task; the first query replayed in all three modes for Hit@k, MRR and Recall);
+- topic ratings R-10, summary ratings R-11 and the self-report R-12;
+- reporting R-13 to R-16;
+- four proposed decisions.
+
+`plan.md` covers six steps, including the dashboard mode switch and the fixed mode table. `validation.md` covers the tests and the checks on the evaluation itself.
+
+**Review fixes (same day):** R-1 also covers PR text, issues and chat. Multi-item targets are capped at 10, and a miss adds 0 to MRR. BAC-55's `422` over 2 000 items counts as no result. The share of items without a topic is dropped, because the view doesn't show them. Ratings happen in one sitting with no deploy in the window. Fine splits give counts only. Step 5 requests the summaries.
+
+**Backup:** Git history.

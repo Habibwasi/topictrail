@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-02 — BAC-65: spec for the evaluation on our own archives
+
+**Who:** Samuel.
+
+**Why:** BAC-65 is due 2026-12-04 and had no spec. The report's evaluation and Discussion chapters need results from both archives, and the repository is public, so the rules for keeping archive content out of it have to be agreed before anyone writes a task.
+
+**What changed:**
+- New `docs/specs/BAC-65-self-evaluation/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`:
+  - privacy rules: no archive content in the repository, and private sheets;
+  - 12 swapped retrieval tasks per person, with a fixed mode table and the first query replayed in all three modes;
+  - owner ratings of topics and summaries, a SUS and privacy-control self-report, and the limitations to state.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58 code: review fixes (PR #109)
 
 **Who:** Samuel.
