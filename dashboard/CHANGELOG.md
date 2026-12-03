@@ -1,5 +1,15 @@
 # Dashboard – Change log
 
+## 2026-11-28 — Development-only dependency updates (BAC-63)
+
+**Who:** Samuel.
+
+**Why:** The BAC-63 security review's `npm audit` listed moderate findings in `typescript-eslint` and `minimatch` (a ReDoS in glob matching), used only by the linter.
+
+**What changed:** `package-lock.json` only: `npm audit fix` moved `typescript-eslint` and its packages from 8.72.1 to 8.74.0 and `minimatch` under them to 11.0.9. Every changed package is a development dependency; none is in the built bundle. The four high findings (`@grpc/grpc-js` under `firebase`) are unchanged: Firestore is not used and not in the bundle (see BAC-63 `findings.md`). Lint, tests and build pass.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Topics view: review fixes (BAC-61)
 
 **Who:** Habib.

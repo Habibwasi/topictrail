@@ -79,6 +79,24 @@ def get_firebase_accounts() -> FirebaseAccounts:
     return AdminSdkFirebaseAccounts()
 
 
+SIGNUP_ALLOWLIST = "TOPICTRAIL_SIGNUP_ALLOWLIST"
+
+
+def signup_allowed(email: str) -> bool:
+    """Whether a verified email may create an account (BAC-42 R-19, BAC-63 S-5).
+
+    `TOPICTRAIL_SIGNUP_ALLOWLIST` holds comma-separated emails, compared without case, or
+    `*` for anyone. Unset or empty, sign-up is open only with the local KEK backend (Docker,
+    CI, tests); with Cloud KMS nobody can sign up, so production fails closed. Read on each
+    call: it is checked only when an account would be created.
+    """
+    raw = os.environ.get(SIGNUP_ALLOWLIST, "")
+    entries = {entry.strip().casefold() for entry in raw.split(",") if entry.strip()}
+    if not entries:
+        return os.environ.get(_BACKEND, "local") == "local"
+    return "*" in entries or email.strip().casefold() in entries
+
+
 @lru_cache(maxsize=1)
 def identity_pepper() -> bytes:
     """Key for the deleted-identity tombstones (BAC-42 R-9). Set `TOPICTRAIL_IDENTITY_PEPPER`
