@@ -26,6 +26,8 @@ _TITLES = {
     "UNAUTHENTICATED": "Sign in again",
     # A 401 for an account that is gone, so clients can tell it from a bad token (BAC-42 R-17).
     "ACCOUNT_DELETED": "This account has been deleted",
+    # A first sign-in whose email isn't on the sign-up allow-list (BAC-42 R-19).
+    "SIGNUP_CLOSED": "Sign-up is closed for this account",
     "CONSENT_REQUIRED": "Consent is required",
     "NOT_FOUND": "Not found",
     "TRACKING_PAUSED": "Tracking is paused",

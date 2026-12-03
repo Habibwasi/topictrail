@@ -4,7 +4,8 @@ Identity comes only from `require_firebase_identity` (verified token claims). Th
 stored but never used to find or match an account.
 
 BAC-42: an account marked for deletion is refused everywhere except `DELETE /v1/account`
-(R-7), and an identity deleted in the last 24 h is never recreated (R-9).
+(R-7), and an identity deleted in the last 24 h is never recreated (R-9). Only emails on
+the sign-up allow-list can create an account (R-19).
 """
 
 import logging
@@ -15,7 +16,7 @@ import psycopg
 from fastapi import Depends
 
 from .auth import FirebaseIdentity, require_firebase_identity
-from .config import get_kek, identity_pepper
+from .config import get_kek, identity_pepper, signup_allowed
 from .crypto import (
     KeyEncryptionKeys,
     KeyServiceUnavailableError,
@@ -59,6 +60,11 @@ def get_or_create_user(
         return existing
     if not identity.email or not identity.email_verified:
         raise ApiError(401, "UNAUTHENTICATED", "Sign in with an account that has a verified email")
+    # R-19: only allowed emails get an account; checked before a key is provisioned. Existing
+    # accounts were found above, so the list never locks anyone out of their data.
+    if not signup_allowed(identity.email):
+        log.info("sign-up refused: email not on the allow-list")
+        raise ApiError(401, "SIGNUP_CLOSED")
     # BAC-42 R-9: a cheap early check, so a deleted identity doesn't get a key provisioned.
     # It can't be the only one: it may run before the deletion commits (see below).
     digest = deleted_identities.identity_hash(identity_pepper(), identity.issuer, identity.uid)
