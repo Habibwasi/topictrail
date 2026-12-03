@@ -2,6 +2,16 @@
 
 Newest entries at the top.
 
+## 2026-12-03 — Review fix (PR #112)
+
+**Who:** Samuel.
+
+**Why:** Habib's review: Decision 3 said the dashboard searches as the user types, but it searches only on submit (BAC-60 Decision 1).
+
+**What changed:** `requirement.md` Decision 3: searches happen on submit, and each Load more counts as one search.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — Spec and code
 
 **Who:** Samuel.

@@ -102,7 +102,8 @@ paths:
       operationId: getMe
       summary: The signed-in user
       description: |
-        Returns the user from the login token (creates the user on first sign-in).
+        Returns the user from the login token (creates the user on first sign-in, if the
+        email is on the sign-up allow-list; otherwise `401` with code `SIGNUP_CLOSED`).
         `401` with code `ACCOUNT_DELETED` if the account has been deleted or its deletion
         has been requested.
       responses:
@@ -627,6 +628,9 @@ components:
         `UNAUTHENTICATED`: the token is missing, invalid, expired or revoked. Sign in again.
         `ACCOUNT_DELETED`: the account was deleted or its deletion was requested (on any
         route that needs a user). Signing in again creates a new, empty account.
+        `SIGNUP_CLOSED`: a first sign-in whose email isn't on the server's sign-up allow-list
+        (on any route that needs a user). No account is created. Existing accounts are never
+        refused this way.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -674,7 +678,7 @@ components:
       type: object
       description: |
         RFC 9457 problem details. Clients branch on `code`, never on `title` or `detail`.
-        Codes: `UNAUTHENTICATED` (401), `ACCOUNT_DELETED` (401), `CONSENT_REQUIRED` (403),
+        Codes: `UNAUTHENTICATED` (401), `ACCOUNT_DELETED` (401), `SIGNUP_CLOSED` (401), `CONSENT_REQUIRED` (403),
         `SUMMARIES_DISABLED` (403), `NOT_FOUND` (404), `TRACKING_PAUSED` (409),
         `PAYLOAD_TOO_LARGE` (413),
         `VALIDATION_FAILED` (422), `RATE_LIMITED` (429), `INTERNAL` (500), `UNAVAILABLE` (503).
@@ -685,7 +689,7 @@ components:
         status: { type: integer, example: 409 }
         code:
           type: string
-          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, CONSENT_REQUIRED, SUMMARIES_DISABLED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
+          enum: [UNAUTHENTICATED, ACCOUNT_DELETED, SIGNUP_CLOSED, CONSENT_REQUIRED, SUMMARIES_DISABLED, NOT_FOUND, TRACKING_PAUSED, PAYLOAD_TOO_LARGE, VALIDATION_FAILED, RATE_LIMITED, INTERNAL, UNAVAILABLE]
         detail: { type: string, description: Never contains captured content. }
         errors:
           type: array

@@ -33,4 +33,4 @@ One signed-in user must not be able to use up the server's CPU, memory or KMS ca
 
 1. **In-process counters**, not PostgreSQL or Redis: no extra write per request and no new service. Sign-up is limited to the team (BAC-42 R-19), so twice a limit across two instances is acceptable. Revisit if `MAX_INSTANCES` is raised or sign-up opens.
 2. **No export size cap.** Refusing an export would block the user's right to their data (BAC-44). The rate limit stops repeated large exports; a streamed export is left for when archives grow past what 2 GiB holds.
-3. **Starting points** (R-1 to R-3) sit well above normal use: the extension sends one batch per sync, the dashboard searches as the user types with a debounce, and an export is a rare action.
+3. **Starting points** (R-1 to R-3) sit well above normal use: the extension sends one batch per sync, the dashboard searches only when the user submits (BAC-60 Decision 1), and each Load more is one more search, and an export is a rare action.

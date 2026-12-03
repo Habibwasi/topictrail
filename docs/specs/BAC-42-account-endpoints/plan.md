@@ -52,6 +52,9 @@ Run `validation.md` section 3 against Docker PostgreSQL and the real Firebase pr
 ### Step 8 – `ACCOUNT_DELETED` for a deleted account (1 h, added 2026-11-28)
 `repo/users.py` `account_gone()` returns `ApiError(401, "ACCOUNT_DELETED", …)`; `problems.py` gets the title. In `auth.py`, `UserNotFoundError` from `verify_id_token` raises its own exception (e.g. `FirebaseAccountGone`), which `require_firebase_identity` turns into the same `ACCOUNT_DELETED` problem; `InvalidIdTokenError` (revoked included) and `UserDisabledError` stay `UNAUTHENTICATED`. Tests first: the R-17 rows in `validation.md` (update the existing `401` assertions in `test_account_pg.py` to check the code). Then `openapi.yaml` (R-18) and a line in `server/README.md`. (R-17, R-18)
 
+### Step 9 – Sign-up allow-list (1 h, added 2026-11-29, BAC-82)
+`config.signup_allowed(email)` reads `TOPICTRAIL_SIGNUP_ALLOWLIST`; `accounts.get_or_create_user` calls it after the verified-email check and before the tombstone check and key provisioning, and raises `401 SIGNUP_CLOSED`. `problems.py` gets the title, `openapi.yaml` the code. `deploy.sh` passes the secret `topictrail-signup-allowlist` as `TOPICTRAIL_SIGNUP_ALLOWLIST` when it exists and grants `topictrail-api` access to it. README section "Who can sign up". Tests in `tests/test_signup.py`. (R-19)
+
 ## 3. Risks
 
 | Risk | Handling |

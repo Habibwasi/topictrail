@@ -47,6 +47,17 @@ env_vars="FIREBASE_PROJECT_ID=$PROJECT"
 env_vars="$env_vars|TOPICTRAIL_KEK_BACKEND=gcp-kms|TOPICTRAIL_KMS_KEY_RING=$KEY_RING_NAME"
 env_vars="$env_vars|TOPICTRAIL_JOB_QUEUE=cloudtasks|TOPICTRAIL_TASKS_QUEUE=$QUEUE_NAME"
 env_vars="$env_vars|TOPICTRAIL_WORKER_URL=$URL|TOPICTRAIL_TASKS_SERVICE_ACCOUNT=$TASKS_SA"
+# BAC-42 R-19: the sign-up allow-list holds people's emails, so it lives in Secret Manager,
+# not in this public repository. Without the secret, nobody new can sign up.
+secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest"
+if exists g secrets describe "$SIGNUP_SECRET_NAME"; then
+  g secrets add-iam-policy-binding "$SIGNUP_SECRET_NAME" --member="serviceAccount:$API_SA" \
+    --role=roles/secretmanager.secretAccessor >/dev/null
+  secrets="$secrets,TOPICTRAIL_SIGNUP_ALLOWLIST=$SIGNUP_SECRET_NAME:latest"
+  info "sign-up allow-list from $SIGNUP_SECRET_NAME"
+else
+  info "secret $SIGNUP_SECRET_NAME missing or not visible to you: sign-up is closed (server/README.md, 'Who can sign up')"
+fi
 g run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" \
   --service-account="$API_SA" --port=8000 \
   --cpu="$CPU" --memory="$MEMORY" --cpu-boost \
@@ -54,7 +65,7 @@ g run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" \
   --concurrency="$CONCURRENCY" --timeout="$REQUEST_TIMEOUT" \
   --set-cloudsql-instances="$SQL_CONNECTION" \
   --set-env-vars="^|^$env_vars" \
-  --set-secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest" \
+  --set-secrets="$secrets" \
   --allow-unauthenticated
 # The app's own token checks guard every route (Firebase ID token on /v1, Cloud Tasks
 # OIDC on /internal); Hosting can't call an IAM-protected service.
