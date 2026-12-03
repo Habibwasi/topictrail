@@ -543,7 +543,7 @@ test('R-8: the search text never reaches the URL, history, storage, cookies or t
 
   submitSearch(`${marker} 422`)
   await answer(await nextRequest(requests, 3), problemResponse(422, 'VALIDATION_FAILED'))
-  await screen.findByText('Too many items for Hybrid or Keyword search. Choose Semantic.')
+  await screen.findByText('Search text must be 1 to 500 characters.')
   check()
 
   submitSearch(`${marker} network`)
@@ -590,7 +590,7 @@ test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page
   await signedIn('me@example.test', [])
 
   const mode = screen.getByLabelText('Mode') as HTMLSelectElement
-  expect(mode.value).toBe('HYBRID')
+  expect(mode.value).toBe('SEMANTIC')
   fireEvent.change(mode, { target: { value: 'KEYWORD' } })
   submitSearch('climate')
   const first = await nextRequest(requests, 1)
@@ -598,7 +598,7 @@ test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page
   await answer(first, page([row('a', 'Item A')], 'cursor-2'))
   await screen.findByText('Item A')
 
-  fireEvent.change(mode, { target: { value: 'SEMANTIC' } })
+  fireEvent.change(mode, { target: { value: 'HYBRID' } })
   fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
   const second = await nextRequest(requests, 2)
   expect(second.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25&cursor=cursor-2')
@@ -607,7 +607,7 @@ test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page
   expect(requests).toHaveLength(2)
 
   submitSearch('climate')
-  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
 })
 
 test('BAC-65 Decision 2: a delete re-runs the search in its own mode; an account change resets the mode', async () => {
@@ -615,17 +615,17 @@ test('BAC-65 Decision 2: a delete re-runs the search in its own mode; an account
   render(<App />)
   await signedIn('me@example.test', [])
 
-  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'SEMANTIC' } })
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'HYBRID' } })
   submitSearch('climate')
   await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
   fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
   fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
-  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
+  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
 
   await signedIn('second@example.test', [])
-  expect((screen.getByLabelText('Mode') as HTMLSelectElement).value).toBe('HYBRID')
+  expect((screen.getByLabelText('Mode') as HTMLSelectElement).value).toBe('SEMANTIC')
 })
 
 test('BAC-65 Decision 2: a 422 says "too many items" only in KEYWORD and HYBRID; in SEMANTIC it is the text-length message', async () => {
@@ -653,7 +653,7 @@ test('R-9: Load more appends the next page without duplicates; a 422 keeps page 
   await answer(await nextRequest(requests, 1), page([row('a', 'Item A'), row('b', 'Item B')], 'cursor-2'))
   fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
   const second = await nextRequest(requests, 2)
-  expect(second.url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25&cursor=cursor-2')
+  expect(second.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25&cursor=cursor-2')
   await answer(second, page([row('b', 'Item B'), row('c', 'Item C')], 'cursor-3'))
   await screen.findByText('Item C')
   expect(screen.getAllByText('Item B')).toHaveLength(1)
@@ -684,7 +684,7 @@ test('R-10: delete in results re-runs the search; Clear reloads the list; Privac
   expect(`${deleteRequest.method} ${deleteRequest.url}`).toBe('DELETE /v1/items/gone')
   await answer(deleteRequest, new Response(null, { status: 204 }))
   const rerun = await nextRequest(requests, 3)
-  expect(rerun.url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
+  expect(rerun.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
   expect(harness.loaders).toHaveLength(1)
   await answer(rerun, page([row('other', 'Other result')]))
   expect(screen.queryByText('Doomed')).toBeNull()
@@ -711,7 +711,7 @@ test.each([
   ['503 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 503, headers: { 'Content-Type': 'text/html' } }), 'Search isn\'t available right now. Your items are still listed.'],
   ['500 problem', () => problemResponse(500, 'INTERNAL'), 'Something went wrong. Try again.'],
   ['502 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), 'Something went wrong. Try again.'],
-  ['422 in the default HYBRID (BAC-55 R-20 cap)', () => problemResponse(422, 'VALIDATION_FAILED'), 'Too many items for Hybrid or Keyword search. Choose Semantic.'],
+  ['422 in the default SEMANTIC', () => problemResponse(422, 'VALIDATION_FAILED'), 'Search text must be 1 to 500 characters.'],
   ['401', () => problemResponse(401, 'UNAUTHENTICATED'), 'Your session has expired. Sign in again.'],
   ['429', () => problemResponse(429, 'RATE_LIMITED'), 'Too many requests. Try again in a minute.'],
   ['network failure', null, 'Could not reach the API server.'],
@@ -756,7 +756,7 @@ test('R-5, R-6, R-10: a delete confirmed while the first search is pending re-ru
 
   await answer(deleteRequest, new Response(null, { status: 204 }))
   const rerun = await nextRequest(requests, 3)
-  expect(rerun.url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
+  expect(rerun.url).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25')
   expect(harness.loaders).toHaveLength(1)
 
   await answer(firstSearch, page([row('a', 'Listed video')]))

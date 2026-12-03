@@ -4,15 +4,15 @@
 
 **Who:** Samuel.
 
-**Why:** The BAC-65 evaluation compares KEYWORD, SEMANTIC and HYBRID from the dashboard, and the dashboard always sent SEMANTIC until the follow-up named in BAC-60 Decision 2 added a switch. HYBRID has been the API's default since BAC-55.
+**Why:** The BAC-65 evaluation compares KEYWORD, SEMANTIC and HYBRID from the dashboard, and the dashboard always sent SEMANTIC until the follow-up named in BAC-60 Decision 2 added a switch. The default stays SEMANTIC (Habib's review): KEYWORD and HYBRID answer `422` above BAC-55's candidate cap of 2 000 items.
 
 **What changed:**
-- `dashboard/src/search.ts`: `searchItems` takes the mode (default `HYBRID`) in place of the `SEARCH_MODE` constant.
-- `SearchForm.tsx`: a "Mode" choice (Hybrid, Keyword, Semantic). Changing it doesn't search; the next search uses it.
+- `dashboard/src/search.ts`: `searchItems` takes the mode (default `SEMANTIC`) in place of the `SEARCH_MODE` constant.
+- `SearchForm.tsx`: a "Mode" choice (Semantic, Keyword, Hybrid). Changing it doesn't search; the next search uses it.
 - `App.tsx`: the shown and pending search keep their mode, so Load more and the re-run after a delete continue in the same mode.
-- A first-page `422` in Keyword or Hybrid says "Too many items for Hybrid or Keyword search. Choose Semantic." instead of the text-length message (BAC-55 R-20's candidate cap); an account change resets the mode to Hybrid.
-- BAC-60 `requirement.md` R-3 and Decision 2, `dashboard/README.md`: describe the switch.
-- Tests in `search.test.ts` and `App.test.tsx`; the existing ones now expect `HYBRID` by default.
+- A first-page `422` in Keyword or Hybrid says "Too many items for Hybrid or Keyword search. Choose Semantic." instead of the text-length message (BAC-55 R-20's candidate cap); an account change resets the mode to Semantic.
+- BAC-60 `requirement.md` R-3 and Decision 2, `plan.md`, `validation.md`, BAC-65 Decision 2, `plan.md`, `validation.md`, `dashboard/README.md`: describe the switch and the default.
+- Tests in `search.test.ts` and `App.test.tsx`; the existing ones still expect `SEMANTIC` by default.
 
 **Backup:** Git history.
 

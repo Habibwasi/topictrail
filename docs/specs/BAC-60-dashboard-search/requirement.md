@@ -66,7 +66,7 @@ Must never happen:
 
 - **R-1** In the library view, a search form with a field of `type="search"` (label "Search your library", `maxLength` 500, `autoComplete="off"`), a Search button and, while a search is shown, a Clear button. Submitting with Enter or the button starts a search (the submit handler calls `preventDefault()`); typing alone does not (Decision 1).
 - **R-2** The text is trimmed before sending. Blank text after trimming doesn't send a request; it returns to the list view if a search was shown.
-- **R-3** The request is `GET /v1/items?q=<encoded>&mode=<mode>&limit=25` through `apiRequest`, with `q` encoded by `URLSearchParams`. Until 2026-12-02 `mode=SEMANTIC` was always sent (Decision 2); since the BAC-65 follow-up the mode is the form's "Mode" choice, default `HYBRID`, and Load more and a re-run keep the mode of the search they continue. A first-page `422` in `KEYWORD` or `HYBRID` shows "Too many items for Hybrid or Keyword search. Choose Semantic." (BAC-55 R-20).
+- **R-3** The request is `GET /v1/items?q=<encoded>&mode=<mode>&limit=25` through `apiRequest`, with `q` encoded by `URLSearchParams`. Until 2026-12-02 `mode=SEMANTIC` was always sent (Decision 2); since the BAC-65 follow-up the mode is the form's "Mode" choice, default `SEMANTIC` (no candidate cap), and Load more and a re-run keep the mode of the search they continue. A first-page `422` in `KEYWORD` or `HYBRID` shows "Too many items for Hybrid or Keyword search. Choose Semantic." (BAC-55 R-20).
 
 ### Results
 
@@ -98,7 +98,7 @@ Must never happen:
 Proposed by Samuel; Habib reviews in the spec PR.
 
 1. **Search on submit, not while typing.** Each semantic search decrypts every chunk vector of the user (BAC-56 R-6, about 0.65 s at 25 000 chunks) and the first one loads the model. Live search would send one such request per pause in typing. Rejected: debounced live search (300 ms); it multiplies server load for little gain in a demo, and the race guard (R-6) is needed anyway.
-2. **The dashboard always sends `mode=SEMANTIC` and shows no mode switch** until BAC-55 (done 2026-12-02 in the BAC-65 follow-up: a "Mode" select, default `HYBRID`). A switch with two disabled options adds nothing for a user. When BAC-55 lands, a follow-up adds the switch with `HYBRID` as default, so FR-5's comparison can be shown in the demo. Rejected: send no `mode` and rely on the default; that is `422` today (BAC-56 Decision 2).
+2. **The dashboard always sends `mode=SEMANTIC` and shows no mode switch** until BAC-55 (done 2026-12-02 in the BAC-65 follow-up: a "Mode" select; its default stays `SEMANTIC`, because `KEYWORD` and `HYBRID` answer `422` above BAC-55's candidate cap). A switch with two disabled options adds nothing for a user. When BAC-55 lands, a follow-up adds the switch with `HYBRID` as default, so FR-5's comparison can be shown in the demo. Rejected: send no `mode` and rely on the default; that is `422` today (BAC-56 Decision 2).
 3. **Search state stays out of the URL** (R-8). Captured items say a lot about a person; a search term in the address bar ends up in browser history, sync and screenshots. The cost: a reload or the back button doesn't restore a search. Rejected: `?q=` in the URL for shareable searches; nothing in TopicTrail is shared.
 4. **No score in the UI.** The contract says `score` is only comparable within one response. Order already carries that information.
 5. **No class-diagram, schema or API change.** `WebApp.search(text)` exists; everything else is UI.

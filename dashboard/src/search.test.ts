@@ -12,12 +12,12 @@ function stubFetch(response: () => Response = () => Response.json({ items: [], n
   return fetchMock
 }
 
-test('R-3: sends q, mode=HYBRID (the default) and limit=25 with the bearer token', async () => {
+test('R-3: sends q, mode=SEMANTIC (the default) and limit=25 with the bearer token', async () => {
   const fetchMock = stubFetch()
   await searchItems('token-1', 'climate change')
   expect(fetchMock).toHaveBeenCalledOnce()
   const [url, init] = fetchMock.mock.calls[0]
-  expect(url).toBe('/v1/items?q=climate+change&mode=HYBRID&limit=25')
+  expect(url).toBe('/v1/items?q=climate+change&mode=SEMANTIC&limit=25')
   expect(init?.method).toBe('GET')
   expect(init?.headers).toEqual({ Authorization: 'Bearer token-1' })
 })
@@ -29,7 +29,7 @@ test('R-3: special characters round-trip through the query string unchanged', as
   const url = new URL(fetchMock.mock.calls[0][0], 'https://dashboard.test')
   expect(url.pathname).toBe('/v1/items')
   expect(url.searchParams.get('q')).toBe(text)
-  expect(url.searchParams.get('mode')).toBe('HYBRID')
+  expect(url.searchParams.get('mode')).toBe('SEMANTIC')
   expect(url.searchParams.get('limit')).toBe('25')
   expect(url.searchParams.has('cursor')).toBe(false)
 })
@@ -44,7 +44,7 @@ test.each(['KEYWORD', 'SEMANTIC', 'HYBRID'] as const)('BAC-65 Decision 2: sends 
 test('R-9: with a cursor the same path plus cursor=', async () => {
   const fetchMock = stubFetch()
   await searchItems('token', 'climate', 'offset:25')
-  expect(fetchMock.mock.calls[0][0]).toBe('/v1/items?q=climate&mode=HYBRID&limit=25&cursor=offset%3A25')
+  expect(fetchMock.mock.calls[0][0]).toBe('/v1/items?q=climate&mode=SEMANTIC&limit=25&cursor=offset%3A25')
 })
 
 test.each([

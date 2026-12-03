@@ -3,10 +3,13 @@
 import { apiRequest } from './api'
 import { isCapturedItem, type CapturedItem } from './items'
 
-/** The API's search modes (BAC-55, BAC-56). HYBRID is the API's own default since BAC-55. */
-export const SEARCH_MODES = ['HYBRID', 'KEYWORD', 'SEMANTIC'] as const
+/**
+ * The API's search modes (BAC-55, BAC-56). The dashboard's default stays SEMANTIC: KEYWORD and
+ * HYBRID answer 422 above BAC-55's candidate cap (2 000 items), SEMANTIC has no cap.
+ */
+export const SEARCH_MODES = ['SEMANTIC', 'KEYWORD', 'HYBRID'] as const
 export type SearchMode = (typeof SEARCH_MODES)[number]
-export const DEFAULT_SEARCH_MODE: SearchMode = 'HYBRID'
+export const DEFAULT_SEARCH_MODE: SearchMode = 'SEMANTIC'
 export const SEARCH_PAGE_SIZE = 25
 
 export interface SearchResult extends CapturedItem {

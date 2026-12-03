@@ -1,7 +1,7 @@
 import { useId, useRef, type FormEvent } from 'react'
 import { SEARCH_MODES, type SearchMode } from './search'
 
-const MODE_LABELS: Record<SearchMode, string> = { HYBRID: 'Hybrid', KEYWORD: 'Keyword', SEMANTIC: 'Semantic' }
+const MODE_LABELS: Record<SearchMode, string> = { SEMANTIC: 'Semantic', KEYWORD: 'Keyword', HYBRID: 'Hybrid' }
 
 interface SearchFormProps {
   /** The draft lives in `App`, so an account change clears it (R-8). */
