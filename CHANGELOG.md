@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-02 — BAC-65: sheet template for the evaluation
+
+**Who:** Samuel.
+
+**Why:** Plan step 2 of BAC-65: both people need the same sheet before the tasks are written.
+
+**What changed:** New `docs/specs/BAC-65-self-evaluation/sheet-template.md`, with headers and questions only, and an entry in that folder's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — BAC-65: spec for the evaluation on our own archives
 
 **Who:** Samuel.
