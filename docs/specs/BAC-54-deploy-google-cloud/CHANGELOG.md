@@ -14,6 +14,20 @@
 
 **Backup:** Git history.
 
+## 2026-11-29 — Server dependencies installed from a lock file (BAC-63 S-7, BAC-83)
+
+**Who:** Samuel.
+
+**Why:** The image ran `pip install .` on version ranges with no lock file, so every build could resolve versions other than the audited ones (BAC-63 finding S-7). Open question 1 of BAC-63 asked whether to fix it now; this takes the fix the findings propose, and it can be dropped if Habib prefers to accept the risk.
+
+**What changed:**
+- `server/requirements.lock`: the 85 runtime packages (71 before BAC-57's topic packages from PR #102 were merged in) at exact versions with hashes, from `uv pip compile` for Linux x86-64 and Python 3.12. `pip-audit` finds no known vulnerability in them.
+- `server/Dockerfile`: installs the lock with `--require-hashes`, then the app with `--no-deps`. `requirements-nodeps.txt` (`bertopic`, BAC-57 R-9a) now carries its PyPI hashes and is installed with `--require-hashes` too. `.gcloudignore` comment updated.
+- CI (`server` job): installs the lock before the tests, checks that the regenerated lock equals the committed one, runs `pip-audit` on it.
+- BAC-54 `requirement.md` R-3a, a `validation.md` row; `server/README.md` says how to update the lock.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
 
 **Who:** Samuel.
