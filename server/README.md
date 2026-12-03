@@ -370,6 +370,20 @@ gcloud scheduler jobs pause topictrail-sweep --location=europe-west1 --project=t
 
 While paused, the API answers with errors. To resume, run the same two commands with `--activation-policy=ALWAYS` and `resume`.
 
+### Who can sign up
+
+A first sign-in creates an account only if its verified email is in `TOPICTRAIL_SIGNUP_ALLOWLIST` (comma-separated, any case; `*` lets anyone in). List the address exactly as the Google account shows it: Gmail dot and `+` variants are not matched. Without the setting, Docker, CI and tests (the local key backend) let anyone in, and production (Cloud KMS) lets nobody in. Accounts that already exist keep working whatever the list says.
+
+In production the list is the Secret Manager secret `topictrail-signup-allowlist`, so the emails stay out of this public repository. `deploy.sh` uses it if it exists. To create it or change it, then run `deploy.sh` again:
+
+```sh
+gcloud secrets create topictrail-signup-allowlist --replication-policy=user-managed --locations=europe-west1 --project=topictrail   # first time only
+printf '%s' 'first@example.com,second@example.com' |
+  gcloud secrets versions add topictrail-signup-allowlist --data-file=- --project=topictrail
+```
+
+The OAuth consent screen in Testing mode (BAC-54 R-19) is the first barrier; this list is the second.
+
 ### Database password
 
 The app's database user is `topictrail_app`. Its password exists only inside the URL in Secret Manager; nobody needs to know it. To change it, or to recover when `setup.sh` reports that the user exists but the secret doesn't, run the following in bash. It never prints the password.
