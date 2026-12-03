@@ -259,9 +259,9 @@ Everything runs in the Google Cloud project **`topictrail`** (the Firebase proje
 |---|---|
 | Dashboard and API for users | `https://topictrail.web.app` (Firebase Hosting sends `/v1/**` to Cloud Run) |
 | API directly | `https://topictrail-api-864664110012.europe-west1.run.app` (also what Cloud Tasks and Scheduler call) |
-| Cloud Run | service `topictrail-api`, migrate job `topictrail-migrate` |
+| Cloud Run | service `topictrail-api`, migrate job `topictrail-migrate`, deletion reconciler job `topictrail-reconcile` |
 | Database | Cloud SQL `topictrail-db`, PostgreSQL 16, `db-f1-micro`, 7 daily backups, no point-in-time recovery |
-| Jobs | Cloud Tasks queue `topictrail-jobs`; Scheduler job `topictrail-sweep` (hourly) |
+| Jobs | Cloud Tasks queue `topictrail-jobs`; Scheduler jobs `topictrail-sweep` (hourly) and `topictrail-reconcile` (hourly at half past; finishes half-done account deletions, BAC-42 R-8) |
 | Keys | KMS ring `topictrail-users` (one key per user); the database URL in Secret Manager `topictrail-database-url` |
 
 All names and sizes are in `deploy/env`. No password or key is in the repository: the database URL exists only in Secret Manager.
@@ -366,9 +366,10 @@ To pause between test rounds, run the commands below. Storage and backups are st
 ```sh
 gcloud sql instances patch topictrail-db --activation-policy=NEVER --project=topictrail   # stop the database
 gcloud scheduler jobs pause topictrail-sweep --location=europe-west1 --project=topictrail
+gcloud scheduler jobs pause topictrail-reconcile --location=europe-west1 --project=topictrail
 ```
 
-While paused, the API answers with errors. To resume, run the same two commands with `--activation-policy=ALWAYS` and `resume`.
+While paused, the API answers with errors. To resume, run the same commands with `--activation-policy=ALWAYS` and `resume`.
 
 ### Who can sign up
 
@@ -402,3 +403,14 @@ gcloud run services update topictrail-api --region=europe-west1 --project=topict
 ```
 
 Running instances keep the old URL until they are replaced, and the old password stops working at once. So expect database errors for the minute until the new revision serves. The migrate job reads the secret each time it runs, so it needs nothing. Afterwards, disable the old version with `gcloud secrets versions disable <n> --secret=topictrail-database-url --project=topictrail`.
+
+### Cloud SQL TLS (BAC-84)
+
+The service and the migrate job reach the database only through the Cloud SQL connector (`--set-cloudsql-instances`), which always encrypts. `setup.sh` creates the instance with `--ssl-mode=ENCRYPTED_ONLY`, so nothing can connect without TLS, and it warns when an existing instance still allows it. To change an existing instance (an Owner's step; it can be undone with `--ssl-mode=ALLOW_UNENCRYPTED_AND_ENCRYPTED`):
+
+```sh
+gcloud sql instances patch topictrail-db --ssl-mode=ENCRYPTED_ONLY --project=topictrail
+gcloud sql instances describe topictrail-db --project=topictrail --format='value(settings.ipConfiguration.sslMode)'
+```
+
+Then check that the database still connects: `gcloud run jobs execute topictrail-migrate --region=europe-west1 --project=topictrail --wait` succeeds (it applies nothing new), and the dashboard still lists your items. (`/health` doesn't use the database, so it proves nothing here.)

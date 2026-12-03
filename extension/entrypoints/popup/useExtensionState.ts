@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { isActive } from '../../lib/consentManager';
 import { DEFAULT_SYNC_STATE, ExtensionStorage } from '../../lib/extensionStorage';
-import type { Account, ContentType, FailedItem, PendingSwitch, SyncState } from '../../lib/types';
+import type { Account, ContentType, FailedItem, PendingSwitch, SignInNotice, SyncState } from '../../lib/types';
 
 export interface ExtensionState {
   loading: boolean;
   account: Account | null;
   pendingSwitch: PendingSwitch | null;
-  notice: 'SESSION_EXPIRED' | null;
+  notice: SignInNotice | null;
   hasConsent: boolean;
   /** The types the active consent covers; empty without consent (BAC-48 R-7). */
   allowedTypes: ContentType[];
