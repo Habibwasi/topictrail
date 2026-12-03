@@ -16,6 +16,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `.gitattributes`: `server/migrations/*.sql` keep LF in every checkout.
 - `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
 
+**Deployed meanwhile (2026-12-03, 22:00 UTC):** so BAC-65 could go ahead, main (fcc5320) was deployed from a checkout with `core.eol=crlf`, which gives the migration files the same bytes as the earlier images (checked file by file against the 745616e build source). The tag of the first, LF-built image was removed so `deploy.sh` built again. Migrations 001 to 007 matched, 008 was applied, and revision `topictrail-api-00007-d4f` serves all traffic. `/health` answers 200; the hosting headers and the API's 404 are as in `dashboard/README.md`; `/v1/items` without a token answers 401. The dashboard was published from the same commit. A manual run of `topictrail-reconcile` finished with 0 deletions and 0 failures (M19), and the sweep and reconciler schedules are enabled. The sign-up allow-list secret doesn't exist yet, so sign-up is closed; existing accounts keep working. The database wasn't changed by hand. Once this PR is merged, a normal checkout deploys again.
+
 **Backup:** Git history.
 
 ## 2026-12-03 — BAC-84: production requires TLS
