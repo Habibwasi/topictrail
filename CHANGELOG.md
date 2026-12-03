@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-03 — BAC-84: production requires TLS
+
+**Who:** Samuel.
+
+**Why:** BAC-84 plan step 2 (BAC-63 finding S-11).
+
+**What changed:** The Cloud SQL instance `topictrail-db` now has `sslMode` `ENCRYPTED_ONLY`; the migrate job still connects. Details in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
+
+**Backup:** Git history; `server/README.md` gives the undo.
+
 ## 2026-12-03 — BAC-84: require TLS on new Cloud SQL instances, and warn on old ones
 
 **Who:** Samuel.
