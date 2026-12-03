@@ -75,6 +75,7 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 | M12 | Samuel, on his laptop, follows the README: deploys a trivial change, then rolls back | Both succeed without help; anything unclear is fixed in the guide | R-23 |
 | M13 | Break a migration on a throwaway branch and run `deploy.sh` | The migrate job fails, and the service keeps the previous revision | R-9 |
 | M14 | Billing → Budgets | The budget exists, filtered to `topictrail`, with 50/90/100 % thresholds | R-21 |
+| M18 | After `setup.sh` has added `topictrailAuthDelete`: with a throwaway Google account, sign in to the dashboard, then `DELETE /v1/account` | `202`; the Firebase user is gone; the user's KMS key is scheduled for destruction; the user row is gone; the log shows `account deleted` and no `account deletion step … failed` line. Before the role is added, the log shows `step firebase failed` and the row stays marked | R-4 |
 | M17 | Cloud Scheduler → `topictrail-sweep` → Force run | Logs show `job=sweep outcome=done` and the run status is success (no 401/403) | R-12a |
 | M15 | `docker history` on the deployed image; Cloud Run service YAML | No password or `.env` values in layers or plain env vars; `DATABASE_URL` is a secret reference | R-8, R-20 |
 | M16 | Firebase console → Authentication → Settings | Hosting domains in authorised domains; consent screen still Testing with two test users | R-19 |

@@ -130,6 +130,8 @@ export function messageFor(error: unknown, overrides: MessageOverrides = {}): st
   if (!(error instanceof ApiError)) return overrides.fallback ?? GENERIC
   const { code, status } = error
   if (code === 'NETWORK') return overrides.network ?? 'Could not reach the API server.'
+  // BAC-42 R-19: signing in again won't help, so say why instead.
+  if (code === 'SIGNUP_CLOSED') return 'This Google account isn\'t allowed to use TopicTrail yet.'
   if (code === 'UNAUTHENTICATED' || status === 401) return 'Your session has expired. Sign in again.'
   if (code === 'CONSENT_REQUIRED') return CONSENT_REQUIRED_MESSAGE
   if ((code === 'NOT_FOUND' || status === 404) && overrides.notFound) return overrides.notFound
