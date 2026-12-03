@@ -1,5 +1,25 @@
 # BAC-63 – Security review: change log
 
+## 2026-12-03 — Status of the fixes
+
+**Who:** Samuel.
+
+**Why:** Several fixes have merged or been carried out since the findings were written.
+
+**What changed:** `findings.md` section 8 gets a status list for 2026-12-03. The findings and their first outcomes stay as written.
+
+**Backup:** Git history.
+
+## 2026-12-03 — Spec brought up to date (review of PR #88)
+
+**Who:** Samuel.
+
+**Why:** Habib's review: later pull requests overtook the spec. BAC-81 (PR #112) adds per-user rate limits, BAC-83 (PR #107) answers open question 1, and the PRs listed as open have merged.
+
+**What changed:** `requirement.md`: the PRs listed as running alongside are merged and read on `main`; Decision 4's outcome is the fix in BAC-81; open question 1 is answered by BAC-83; the Dockerfile and BAC-44 source rows and R-3 say what changed. `plan.md` step 1 and `validation.md` no longer name PR #69's head.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Review carried out; findings written up
 
 **Who:** Samuel.
@@ -16,16 +36,6 @@
 - Open question 2 (the log sample): the review read 7 and 30 days, counting matches only; none held captured content.
 
 The review changed no deployed configuration. The audit tools ran outside the repository, and no raw cloud or log output was kept.
-
-**Backup:** Git history.
-
-## 2026-12-03 — Spec brought up to date (review of PR #88)
-
-**Who:** Samuel.
-
-**Why:** Habib's review: later pull requests overtook the spec. BAC-81 (PR #112) adds per-user rate limits, BAC-83 (PR #107) answers open question 1, and the PRs listed as open have merged.
-
-**What changed:** `requirement.md`: the PRs listed as running alongside are merged and read on `main`; Decision 4's outcome is the fix in BAC-81; open question 1 is answered by BAC-83; the Dockerfile and BAC-44 source rows and R-3 say what changed. `plan.md` step 1 and `validation.md` no longer name PR #69's head.
 
 **Backup:** Git history.
 

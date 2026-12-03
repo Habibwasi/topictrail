@@ -381,6 +381,16 @@ Severity: **blocking** means it could expose one user's captured content or keys
 
 Only **S-1** meets the blocking test. Every query on user data is scoped to the token's user, content is encrypted per user and per field, and errors and logs carry no captured content. S-5 and S-4 depend on each other: S-4 is accepted only while S-5's restriction holds.
 
+**Status on 2026-12-03** (the table below keeps the outcomes as first written):
+- **S-1:** PR #95 merged. `setup.sh` ran against `topictrail` on 2026-12-03: the custom role `topictrailAuthDelete` exists and `topictrail-api` holds it. Check M18 (delete a throwaway account end to end) is still to do.
+- **S-2:** BAC-79, PR #110 (the reconciler runs every hour), in review.
+- **S-3:** BAC-80, spec in PR #120, in review.
+- **S-4, S-6:** BAC-81, PR #112 (per-user limits on upload, search and export), in review. This replaces the accepted risk.
+- **S-5:** BAC-82, PR #111 merged (sign-up only for allowed emails). It takes effect with the next deploy. The extension message is in PR #113.
+- **S-7:** BAC-83, PR #107, in review.
+- **S-9:** PR #96 merged.
+- **S-11:** BAC-84, spec PR #118 merged. The production instance requires TLS since 2026-12-03, and the script change is in PR #119.
+
 | ID | Area | Finding | Evidence | Severity | Outcome |
 |---|---|---|---|---|---|
 | **S-1** | IAM, account deletion (2.5, 2.7) | `topictrail-api` cannot delete Firebase users. `DELETE /v1/account` deletes the Firebase user as its first step. Firebase Authentication Viewer holds `firebaseauth.users.get` only. In production the step is refused, the row stays marked for deletion, the user's KMS key is not destroyed and the data stays in the database. The deletion claim (NFR-8; the notice's deletion sentence, which BAC-47 says to use "once account deletion is built and tested") would be untrue. Nobody has deleted an account in production yet, so nothing is stuck. | 7.3; `server/deploy/setup.sh:58-63`; `server/app/firebase_accounts.py:23-32`; `privacy_service.py:155-160`; `gcloud iam roles describe roles/firebaseauth.viewer` and `roles/firebaseauth.admin`; no `DELETE /v1/account` in 30 days of logs (7.7) | **blocking** | **Fix in PR #95** (custom role `topictrailAuthDelete` with only `firebaseauth.users.delete`, granted to `topictrail-api` in `setup.sh`, with a test and the BAC-54 spec updated). **Open until** PR #95 is merged, the owner has run `bash server/deploy/setup.sh` once, and BAC-54 check M18 (delete a throwaway account end to end) passes. The review changed no IAM. |
