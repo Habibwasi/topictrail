@@ -76,6 +76,7 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 | M14 | Billing → Budgets | The budget exists, filtered to `topictrail`, with 50/90/100 % thresholds | R-21 |
 | M18 | After `setup.sh` has added `topictrailAuthDelete`: with a throwaway Google account, sign in to the dashboard, then `DELETE /v1/account` | `202`; the Firebase user is gone; the user's KMS key is scheduled for destruction; the user row is gone; the log shows `account deleted` and no `account deletion step … failed` line. Before the role is added, the log shows `step firebase failed` and the row stays marked | R-4 |
 | M17 | Cloud Scheduler → `topictrail-sweep` → Force run | Logs show `job=sweep outcome=done` and the run status is success (no 401/403) | R-12a |
+| M19 | Mark a test account for deletion with the KMS step made to fail (for example by removing `topictrailKeyUser` from `topictrail-api` for the test, then restoring it), then Cloud Scheduler → `topictrail-reconcile` → Force run | A new execution of the job `topictrail-reconcile` appears; its log shows `reconcile: 1 deletions finished, 0 failed`; the `users` row is gone. `gcloud run jobs get-iam-policy topictrail-reconcile` lists only `topictrail-tasks` as invoker | R-12b |
 | M15 | `docker history` on the deployed image; Cloud Run service YAML | No password or `.env` values in layers or plain env vars; `DATABASE_URL` is a secret reference | R-8, R-20 |
 | M16 | Firebase console → Authentication → Settings | Hosting domains in authorised domains; consent screen still Testing with two test users | R-19 |
 
@@ -84,7 +85,7 @@ shellcheck --shell=bash server/deploy/*.sh                       # new CI step (
 - [x] Decisions in `requirement.md` confirmed (2026-11-17)
 - [ ] Service redeployed from a `main` commit after #48 and #53 merge (Decision 6)
 - [ ] All automated tests in section 2 written and passing
-- [ ] Manual checks M1 to M17 run and recorded in `CHANGELOG.md`
+- [ ] Manual checks M1 to M17 and M19 run and recorded in `CHANGELOG.md`
 - [ ] Deploy guide in `server/README.md` and `dashboard/README.md`; `extension/README.md` and `OVERVIEW.md` updated
 - [ ] Feature and top-level `CHANGELOG.md` entries written
 - [ ] CI green

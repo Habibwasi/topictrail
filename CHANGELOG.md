@@ -14,6 +14,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-03 — BAC-84: production requires TLS
+
+**Who:** Samuel.
+
+**Why:** BAC-84 plan step 2 (BAC-63 finding S-11).
+
+**What changed:** The Cloud SQL instance `topictrail-db` now has `sslMode` `ENCRYPTED_ONLY`; the migrate job still connects. Details in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
+
+**Backup:** Git history; `server/README.md` gives the undo.
+
+## 2026-12-03 — BAC-84: require TLS on new Cloud SQL instances, and warn on old ones
+
+**Who:** Samuel.
+
+**Why:** Plan step 1 of the BAC-84 spec (BAC-63 finding S-11).
+
+**What changed:**
+- `server/deploy/setup.sh`: `--ssl-mode=ENCRYPTED_ONLY` on create. A re-run warns about an existing instance that doesn't require TLS, and doesn't change it.
+- `server/README.md`: the "Cloud SQL TLS (BAC-84)" section, with the owner's patch, the check and the undo.
+- An entry in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: spec for requiring TLS on the Cloud SQL instance
 
 **Who:** Samuel.
@@ -22,6 +45,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:**
 - New `docs/specs/BAC-84-cloud-sql-tls/` with the requirements, plan, validation and change log.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
+## 2026-12-03 — BAC-80: spec for setting the identity pepper in production
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-3: production uses the development pepper, which is in the public source code, for the deleted-identity tombstones.
+
+**What changed:**
+- New `docs/specs/BAC-80-identity-pepper/` with the requirements, plan, validation and change log.
 - `OVERVIEW.md`: the spec list.
 
 **Backup:** Git history.
@@ -51,6 +86,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-02 — BAC-82: the extension says when sign-up is closed
+
+**Who:** Samuel.
+
+**Why:** With the sign-up allow-list (BAC-42 R-19), a Google account that isn't on the list gets `401 SIGNUP_CLOSED`. The extension treated every second `401` as an expired session, so that user was told "Your session has ended. Sign in again." and would loop through sign-in without learning why. The dashboard already shows its own message for this code.
+
+**What changed:**
+- BAC-42 `requirement.md` R-19, `plan.md` step 9, `validation.md` (extension tests); BAC-32 `requirement.md` R-10 and its `validation.md` row: the exception for `SIGNUP_CLOSED`.
+- `extension/lib/syncClient.ts`: a second `401` whose code is `SIGNUP_CLOSED` fails with that code instead of `SESSION_EXPIRED`.
+- `extension/lib/syncScheduler.ts`, `auth.ts`: it signs out like an expired session (no retry, the queue is kept) and leaves the notice `SIGNUP_CLOSED`.
+- `extension/entrypoints/popup/SignInScreen.tsx`, `MainScreen.tsx`: "This Google account isn't allowed to use TopicTrail yet."
+- `extension/lib/types.ts`, `apiTypes.ts`, `extensionStorage.ts`: the new code and the `SignInNotice` type.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-82: only allowed emails can sign up (BAC-63 S-5)
 
 **Who:** Samuel.
@@ -65,6 +115,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `server/deploy/deploy.sh` and `env`: the list comes from the Secret Manager secret `topictrail-signup-allowlist` if it exists (the repository is public, so the emails stay out of it); without it, nobody new can sign up.
 - `server/README.md`: "Who can sign up".
 - `dashboard/src/api.ts`: `SIGNUP_CLOSED` shows "This Google account isn't allowed to use TopicTrail yet." instead of "session expired".
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-79: run the deletion reconciler every hour (BAC-63 S-2)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-2: nothing ran `python -m app.reconcile` in production, so an account deletion whose Firebase, KMS or database step failed would stay half-done. BAC-42 left the schedule to BAC-54.
+
+**What changed:**
+- BAC-54 `requirement.md`: new R-12b. `plan.md` (deploy step) and `validation.md` (manual check M19, definition of done) match.
+- `server/deploy/deploy.sh`: after the service, creates or updates the Cloud Run job `topictrail-reconcile` (same image, `topictrail-api`, the service's Firebase and KMS settings, the database secret), grants `topictrail-tasks` `roles/run.invoker` on that job only, and creates or updates the Scheduler job `topictrail-reconcile` (hourly at half past) that starts it through the Cloud Run Admin API.
+- `server/deploy/env`: `RECONCILE_JOB`, `RECONCILE_SCHEDULER_JOB`, `RECONCILE_SCHEDULE`.
+- `server/README.md`: the reconciler in the resources table and the pause commands.
 
 **Backup:** Git history.
 

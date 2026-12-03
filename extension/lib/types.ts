@@ -82,10 +82,14 @@ export interface FailedItem {
   failedAt: string;
 }
 
+/** Why the user was signed out, shown once on the sign-in screen (BAC-42 R-19 for `SIGNUP_CLOSED`). */
+export type SignInNotice = 'SESSION_EXPIRED' | 'SIGNUP_CLOSED';
+
 /** Why the last sync stopped. Shown in the popup; never contains captured content. */
 export type SyncErrorCode =
   | 'NOT_CONFIGURED'
   | 'SESSION_EXPIRED'
+  | 'SIGNUP_CLOSED'
   | 'CONSENT_REQUIRED'
   | 'TRACKING_PAUSED'
   | 'RATE_LIMITED'

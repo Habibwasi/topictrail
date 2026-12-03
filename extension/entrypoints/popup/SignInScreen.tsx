@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { SignInResult } from '../../lib/auth';
 import { sendToBackground } from '../../lib/messages';
+import type { SignInNotice } from '../../lib/types';
 
 interface Props {
-  notice: 'SESSION_EXPIRED' | null;
+  notice: SignInNotice | null;
 }
 
 /** What to tell the user after a sign-in attempt. Never contains error details. */
@@ -39,6 +40,7 @@ function SignInScreen({ notice }: Props) {
       {notice === 'SESSION_EXPIRED' && (
         <p role="status">Your session has ended. Sign in again; items waiting on this device are kept.</p>
       )}
+      {notice === 'SIGNUP_CLOSED' && <p role="status">This Google account isn't allowed to use TopicTrail yet.</p>}
       <p>
         Sign in to start. TopicTrail captures nothing until you are signed in, have chosen what may be captured, and
         have turned tracking on.
