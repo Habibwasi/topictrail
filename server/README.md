@@ -403,3 +403,14 @@ gcloud run services update topictrail-api --region=europe-west1 --project=topict
 ```
 
 Running instances keep the old URL until they are replaced, and the old password stops working at once. So expect database errors for the minute until the new revision serves. The migrate job reads the secret each time it runs, so it needs nothing. Afterwards, disable the old version with `gcloud secrets versions disable <n> --secret=topictrail-database-url --project=topictrail`.
+
+### Cloud SQL TLS (BAC-84)
+
+The service and the migrate job reach the database only through the Cloud SQL connector (`--set-cloudsql-instances`), which always encrypts. `setup.sh` creates the instance with `--ssl-mode=ENCRYPTED_ONLY`, so nothing can connect without TLS, and it warns when an existing instance still allows it. To change an existing instance (an Owner's step; it can be undone with `--ssl-mode=ALLOW_UNENCRYPTED_AND_ENCRYPTED`):
+
+```sh
+gcloud sql instances patch topictrail-db --ssl-mode=ENCRYPTED_ONLY --project=topictrail
+gcloud sql instances describe topictrail-db --project=topictrail --format='value(settings.ipConfiguration.sslMode)'
+```
+
+Then check that the database still connects: `gcloud run jobs execute topictrail-migrate --region=europe-west1 --project=topictrail --wait` succeeds (it applies nothing new), and the dashboard still lists your items. (`/health` doesn't use the database, so it proves nothing here.)
