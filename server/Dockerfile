@@ -9,6 +9,10 @@ RUN python scripts/fetch_model.py "$TOPICTRAIL_MODEL_DIR"
 # The service never downloads a model while running.
 ENV HF_HUB_OFFLINE=1
 
+# BAC-54 R-3a (BAC-63 S-7): the exact audited versions, each checked against its hash,
+# then the app and bertopic below.
+COPY requirements.lock ./
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 COPY pyproject.toml ./
 COPY app ./app
 COPY migrations ./migrations
@@ -16,8 +20,10 @@ COPY migrations ./migrations
 # container log (BAC-45 M3/M5). Only job names, outcomes and counts are logged (R-17).
 COPY logging.json ./
 COPY requirements-nodeps.txt ./
-RUN pip install --no-cache-dir . \
- && pip install --no-cache-dir --no-deps -r requirements-nodeps.txt
+# The app without resolving anything again (R-3a), then bertopic without its dependencies
+# (BAC-57 R-9a), also checked against its hashes.
+RUN pip install --no-cache-dir --no-deps . \
+ && pip install --no-cache-dir --require-hashes --no-deps -r requirements-nodeps.txt
 # BAC-57 R-9a: numba compiles UMAP's code on first import (~34 s on 1 CPU). Compile it once
 # here and keep the cache; `generic` makes the cache usable on Cloud Run's CPU, which is not
 # the build machine's. The job imports the clustering libraries only when it runs.

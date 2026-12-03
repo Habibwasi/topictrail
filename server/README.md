@@ -217,6 +217,10 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/$PROJECT/locations/$REGION/keyRings/topict
 
 Prices read 2026-11-15: a software key version costs $0.06 a month while it is active. Disabled and scheduled-for-destruction versions also count as active; destroyed versions are free. Operations cost $0.03 per 10,000. With 25 test users and an estimated 1.5 k operations a day each, that is about $1.50 for keys and $3.40 for operations, about **$5 a month**. Each deleted account is billed for another 24 hours at most. Details and assumptions: `docs/specs/BAC-47-cloud-kms-backend/plan.md` §3.
 
+## Rate limits (BAC-81)
+
+Per user and per route, counted in each instance's memory (`app/rate_limit.py`): 60 uploads a minute, 30 searches (`GET /v1/items` with `q`) a minute, 10 exports an hour. Over a limit the API answers `429 RATE_LIMITED` with `Retry-After`. With `MAX_INSTANCES=2` a user can reach twice a limit. Tests start with empty counters (`conftest.py`).
+
 ## Commands
 
 Needs Python 3.12 or newer.
@@ -234,6 +238,16 @@ pytest                              # tests
 ```
 
 CI runs ruff and pytest on every pull request (Python 3.12).
+
+### Dependency lock
+
+The image installs the runtime dependencies from `requirements.lock`: exact versions with their hashes, resolved for the image (Linux x86-64, Python 3.12). After changing `dependencies` in `pyproject.toml`, regenerate it and commit both files:
+
+```sh
+uv pip compile pyproject.toml --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-header -o requirements.lock
+```
+
+The command keeps the versions already in the lock where they still fit. To take newer versions, add `--upgrade` (or `--upgrade-package <name>`). CI fails if the lock doesn't match `pyproject.toml`, and runs `pip-audit` on it. `requirements-nodeps.txt` (`bertopic`) is pinned by hand: when its version changes, copy the new file hashes from the PyPI page.
 
 ## Local database development
 
