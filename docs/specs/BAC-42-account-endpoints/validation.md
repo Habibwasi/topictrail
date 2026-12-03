@@ -57,6 +57,15 @@ CI also builds the image and runs the migrations twice with `docker compose` (th
 | An email on the list (other case) → `200`, account created | R-19 |
 | An existing account still gets `200` after the list stops naming it | R-19 |
 
+### Extension: `syncClient.test.ts`, `syncScheduler.test.ts`, `auth.test.ts`, `App.test.tsx` (added 2026-12-02)
+
+| Test | Requirement |
+|---|---|
+| A second `401 SIGNUP_CLOSED` after the forced refresh fails with `SIGNUP_CLOSED`, not `SESSION_EXPIRED`, and keeps the queue | R-19 |
+| The scheduler signs out once with the notice `SIGNUP_CLOSED` and schedules no retry; the queue is kept | R-19 |
+| `expire('SIGNUP_CLOSED')` signs out and leaves that notice | R-19 |
+| The sign-in screen with that notice says the account isn't allowed yet | R-19 |
+
 ### `tests/test_firebase_accounts.py`
 
 | Test | Requirement |

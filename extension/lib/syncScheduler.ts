@@ -75,10 +75,10 @@ export function createSyncScheduler(deps: SchedulerDeps) {
       if (session.signal.aborted) return { status: 'signed-out' };
       const error = e instanceof ApiError ? e : null;
       const code: SyncErrorCode = error?.syncCode ?? 'UNEXPECTED';
-      if (code === 'SESSION_EXPIRED') {
+      if (code === 'SESSION_EXPIRED' || code === 'SIGNUP_CLOSED') {
         await store.updateSyncState({ lastError: code, nextAttemptAt: null });
         await deps.setRetryAt(null);
-        await session.expire();
+        await session.expire(code);
         return { status: 'failed', code };
       }
       const failures = (await store.getSyncState()).failures + 1;

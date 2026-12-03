@@ -27,6 +27,7 @@ export class ApiError extends Error {
     switch (this.kind) {
       case 'NETWORK':
       case 'SESSION_EXPIRED':
+      case 'SIGNUP_CLOSED':
       case 'CONSENT_REQUIRED':
       case 'TRACKING_PAUSED':
       case 'RATE_LIMITED':
@@ -42,6 +43,7 @@ export class ApiError extends Error {
 
 const KNOWN_CODES: readonly ProblemCode[] = [
   'UNAUTHENTICATED',
+  'SIGNUP_CLOSED',
   'CONSENT_REQUIRED',
   'NOT_FOUND',
   'TRACKING_PAUSED',
@@ -128,7 +130,11 @@ export function createSyncClient({ baseUrl, fetch, getIdToken, signal, store }: 
     if (res.status === 401) {
       res = await send(method, path, body, await token(true));
       signal?.throwIfAborted();
-      if (res.status === 401) throw new ApiError(401, 'SESSION_EXPIRED');
+      // A refused first sign-up is not an ended session: say so (BAC-42 R-19).
+      if (res.status === 401) {
+        const error = await toApiError(res);
+        throw error.kind === 'SIGNUP_CLOSED' ? error : new ApiError(401, 'SESSION_EXPIRED');
+      }
     }
     if (!res.ok) throw await toApiError(res);
     const result = (await res.json()) as T;
