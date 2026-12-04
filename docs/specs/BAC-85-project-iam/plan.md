@@ -6,7 +6,7 @@ Companion files: `requirement.md`, `validation.md`.
 `setup.sh` grants `roles/cloudbuild.builds.builder` to the Compute account with `gcloud projects add-iam-policy-binding` (adding a binding that exists changes nothing). It then reads the project policy and prints a warning naming "Project IAM (BAC-85)" if the account still holds `roles/editor` (R-2). `server/README.md` gets that section with the removal, the check and the undo (R-3), and "Access you need" says which roles Cloud Build runs with. Changelog entries.
 
 ### Step 2 – Production
-An Owner grants `roles/cloudbuild.builds.builder` to the Compute account, then removes `roles/editor` from it, with the README commands (R-1, R-3). The grant comes first, so builds never run without the roles they need. Then `deploy.sh` runs from main with a commit that has no image yet, so Cloud Build builds again (R-4). If the build fails on a permission, the undo goes back in at once and the error is recorded. The result and the owners by role (R-5) go in this folder's `CHANGELOG.md`, and Linear BAC-85 is closed.
+An Owner grants `roles/cloudbuild.builds.builder` to the Compute account, then removes `roles/editor` from it, with the README commands (R-1, R-3). The grant comes first, so builds never run without the roles they need. The same Owner removes the leftover BAC-47 `roles/firebaseauth.viewer` binding from the person's account, after checking that the account is still an owner (R-6). Then `deploy.sh` runs from main with a commit that has no image yet, so Cloud Build builds again (R-4). If the build fails on a permission, the undo goes back in at once and the error is recorded. The result and the owners by role (R-5) go in this folder's `CHANGELOG.md`, and Linear BAC-85 is closed.
 
 ## Risks
 

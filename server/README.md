@@ -445,3 +445,12 @@ The last command should print `roles/cloudbuild.builds.builder` only. IAM change
 ```sh
 gcloud projects add-iam-policy-binding topictrail --member=serviceAccount:864664110012-compute@developer.gserviceaccount.com --role=roles/editor --condition=None
 ```
+
+BAC-85 R-6 also removes the temporary Firebase Authentication Viewer grant that the BAC-47 live test gave a person's account. First check that the account is still an owner, so it loses nothing. `topictrail-api` keeps its own grant. Replace `<account>` with the address the first command prints next to `user:`:
+
+```sh
+gcloud projects get-iam-policy topictrail --flatten=bindings --filter="bindings.role:roles/firebaseauth.viewer" --format="value(bindings.members)"
+gcloud projects remove-iam-policy-binding topictrail --member=user:<account> --role=roles/firebaseauth.viewer --condition=None
+```
+
+To undo, run the same binding with `add-iam-policy-binding`.
