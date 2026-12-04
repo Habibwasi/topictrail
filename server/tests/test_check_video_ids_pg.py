@@ -6,10 +6,12 @@ as in production. Since step 1 the server stores no ID, so the test writes the s
 values that older uploads left behind directly.
 """
 
+import pytest
 from test_browse_pg import clip, stored
 from test_sync_pg import ready, web
 
 from app.check_video_ids import VideoIdCounts, check
+from app.crypto.errors import KeyDestroyedError, KeyServiceUnavailableError
 
 SNAPSHOT = "SELECT id, platform_item_id, source_url FROM content_items ORDER BY id"
 
@@ -52,3 +54,36 @@ def test_nothing_stored_counts_nothing(api) -> None:
     stored(api, clip(1))
     with api.pg.connect() as conn:
         assert check(conn, api.kek) == VideoIdCounts()
+
+
+def _store_one_with_value(api) -> None:
+    ready(api)
+    (item_id,) = stored(api, clip(1))
+    with api.pg.connect() as conn:
+        conn.execute(
+            "UPDATE content_items SET platform_item_id = 'vid00000001' WHERE id = %s", (item_id,)
+        )
+        conn.commit()
+
+
+def test_a_key_that_cannot_be_opened_counts_its_items_as_failed(api, monkeypatch) -> None:
+    _store_one_with_value(api)
+
+    def destroyed(*_args, **_kwargs):
+        raise KeyDestroyedError("destroyed")
+
+    monkeypatch.setattr("app.check_video_ids.open_user", destroyed)
+    with api.pg.connect() as conn:
+        assert check(conn, api.kek) == VideoIdCounts(youtube=1, failed=1)
+
+
+def test_an_unreachable_key_service_fails_the_job(api, monkeypatch) -> None:
+    """Not counted as bad data: the job stops, so no count line is recorded."""
+    _store_one_with_value(api)
+
+    def unavailable(*_args, **_kwargs):
+        raise KeyServiceUnavailableError("down")
+
+    monkeypatch.setattr("app.check_video_ids.open_user", unavailable)
+    with api.pg.connect() as conn, pytest.raises(KeyServiceUnavailableError):
+        check(conn, api.kek)

@@ -11,9 +11,9 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 **Why:** Plan step 2: before any stored ID is removed, count how many differ from their address or cannot be checked.
 
 **What changed:**
-- `server/app/check_video_ids.py` (`python -m app.check_video_ids`): reads items with a stored value, decrypts their addresses with each user's key and prints `youtube=<n> differ=<m> web=<w> failed=<f>`. A key or address that cannot be opened counts as `failed`. It writes nothing and prints no ID, address or user (R-4, R-7).
-- `server/deploy/deploy.sh`, `server/deploy/env`: deploys it as the Cloud Run job `topictrail-check-video-ids` with the reconciler's service account and key settings; it is never scheduled.
-- `server/tests/test_check_video_ids_pg.py`: the R-4 proof in `validation.md` (one match, one difference, one `WEB` value, one address that doesn't decrypt), and that rows without a stored value are not counted.
+- `server/app/check_video_ids.py` (`python -m app.check_video_ids`): reads items with a stored value, decrypts their addresses with each user's key and prints `youtube=<n> differ=<m> web=<w> failed=<f>`. A key or address that cannot be opened counts as `failed`; an unreachable key service fails the job instead, so an outage never reads as bad data. The session is read-only in PostgreSQL, and it prints no ID, address or user (R-4, R-7).
+- `server/deploy/deploy.sh`, `server/deploy/env`: deploys it as the Cloud Run job `topictrail-check-video-ids` with the reconciler's service account and key settings; it is never scheduled. A dedicated account with only Cloud SQL, the database secret and KMS decrypt would be narrower; the job is run once, with no more access than the API service already has, so the plan's choice stands.
+- `server/tests/test_check_video_ids_pg.py`: the R-4 proof in `validation.md` (one match, one difference, one `WEB` value, one address that doesn't decrypt), that rows without a stored value are not counted, that a key that can't be opened counts as `failed`, and that an unreachable key service fails the job.
 
 **Backup:** Git history.
 

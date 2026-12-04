@@ -5,8 +5,9 @@
 #
 #   bash server/deploy/deploy.sh
 #
-# Order (R-9): build -> migrate job -> service -> sweep and reconciler schedules. If the
-# migrations fail, the service keeps its current revision.
+# Order (R-9): build -> migrate job -> service -> sweep and reconciler schedules -> the
+# BAC-88 check job (not scheduled). If the migrations fail, the service keeps its current
+# revision.
 
 # shellcheck source=lib.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"

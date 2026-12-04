@@ -15,6 +15,7 @@ import psycopg
 
 from .config import get_kek
 from .crypto import KeyEncryptionKeys, open_user
+from .crypto.errors import CryptoError, KeyServiceUnavailableError
 from .services.item_crypto import TABLE
 from .sync.urls import youtube_video_id
 
@@ -43,7 +44,9 @@ def check(conn: psycopg.Connection, kek: KeyEncryptionKeys) -> VideoIdCounts:
         items = list(items)
         try:
             cipher = open_user(kek, user_id, key_name, bytes(wrapped))
-        except Exception:
+        except KeyServiceUnavailableError:
+            raise  # an outage or missing permission is not a data problem: the job fails
+        except CryptoError:
             cipher = None  # e.g. a key already destroyed; every item counts as failed
         for *_, item_id, platform, stored, source_url in items:
             if platform == "WEB":
@@ -71,6 +74,8 @@ def main() -> int:
         print("DATABASE_URL must be set", file=sys.stderr)
         return 2
     with psycopg.connect(url, autocommit=True) as conn:
+        # PostgreSQL itself refuses any write in this session.
+        conn.execute("SET default_transaction_read_only = on")
         counts = check(conn, get_kek())
     print(counts.line())
     return 0
