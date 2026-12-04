@@ -15,7 +15,7 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 - `server/app/api/schemas.py`: a `YOUTUBE` upload whose address isn't the watch address of its `platformItemId` is `422`; the message names no value (R-3, R-7).
 - `server/app/repo/items.py`: `NewItem` and `ItemRow` lose `platform_item_id`; new rows store `NULL` and no query reads the column (R-1). Callers in `sync_service.py` and two scripts follow.
 - `server/app/services/item_crypto.py`: `platformItemId` is taken from the decrypted address for `YOUTUBE`, `null` for `WEB` (R-2).
-- Tests: `test_sync_urls.py`, `test_problems.py`, `test_browse_pg.py` (new); `topics_support.py` maps uploads by `client_item_id`, `test_export_pg.py` checks the column is `NULL` and the ID comes from the address.
+- Tests: `test_sync_urls.py`, `test_problems.py`, `test_browse_pg.py`, `test_search_keyword_pg.py` (new); `topics_support.py` maps uploads by `client_item_id`, `test_export_pg.py` checks the column is `NULL` and the ID comes from the address.
 
 **Backup:** Git history.
 

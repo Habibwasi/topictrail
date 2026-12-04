@@ -425,3 +425,18 @@ def test_only_own_user_rows_are_read(api, fake, monkeypatch) -> None:
         assert "user_id" in query
         values = params.values() if isinstance(params, dict) else params
         assert owner in values, query
+
+
+def test_search_returns_the_video_id_from_the_address(api, fake) -> None:
+    """BAC-88 R-2: search, like browse, takes `platformItemId` from the encrypted address."""
+    ready(api)
+    rust, _ = store(
+        api,
+        fake,
+        item(1, "Rust ownership explained", "Moves and borrows."),
+        item(2, "Bread at home", "Flour and water."),
+        embed=False,
+    )
+    (hit,) = found(api, "rust ownership")["items"]
+    assert hit["id"] == rust
+    assert hit["platformItemId"] == "vid00000001"

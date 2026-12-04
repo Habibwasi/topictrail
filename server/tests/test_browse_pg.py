@@ -412,3 +412,12 @@ def test_video_id_is_not_stored_but_still_returned(api) -> None:
     assert by_id[page_id]["platformItemId"] is None  # a WEB item never has one
     one = api.get(f"/v1/items/{video_id}", headers=auth()).json()
     assert one["platformItemId"] == "vid00000007"
+
+
+def test_a_video_id_that_differs_from_the_address_stores_nothing(api) -> None:
+    """BAC-88 R-3: refused with 422 like the other upload checks, and nothing is stored."""
+    ready(api)
+    response = upload(api, clip(8, platformItemId="otherVideo1"))
+    assert response.status_code == 422, response.text
+    with api.pg.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM content_items").fetchone()[0] == 0
