@@ -2,6 +2,16 @@
 
 Newest entries at the top.
 
+## 2026-12-04 — Spec: the leftover BAC-47 grant (R-6)
+
+**Who:** Samuel.
+
+**Why:** `OVERVIEW.md` still listed the temporary Firebase Authentication Viewer grant from the BAC-47 live test as to be removed. It is on a person's account that is also an owner, so it is a leftover of the same kind as S-12.
+
+**What changed:** New R-6, step 2 removes the binding, and a validation row checks that only `topictrail-api` holds the role. `OVERVIEW.md` points the to-do here.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — Spec
 
 **Who:** Samuel.

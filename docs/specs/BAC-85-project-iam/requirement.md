@@ -9,6 +9,7 @@ Two things in the project's IAM policy give more access than the work needs (S-1
 
 - The Compute Engine default service account (`864664110012-compute@developer.gserviceaccount.com`) holds the project-wide `roles/editor`. Google grants that by default. Cloud Build runs as this account (every build in `europe-west1` so far did). Nothing else does: the API service, the migrate and reconcile jobs run as `topictrail-api`, and both Scheduler jobs sign as `topictrail-tasks` (checked 2026-12-04). Editor lets anything that runs as it change most resources in the project, such as Cloud Run services, Cloud SQL settings and storage buckets, far beyond building an image. (It holds no key decryption and no secret access, BAC-63 section 7.3.)
 - Three Google accounts hold `roles/owner`. Owners can read the data and the keys by design. Two of them are team accounts on the sign-up allow-list (BAC-82); the third is not.
+- One person's account still holds `roles/firebaseauth.viewer` on the project: the temporary grant from the BAC-47 live test (M6), which was to be removed after the checks (BAC-47 `CHANGELOG.md`, `OVERVIEW.md`). That account is also an owner, so the grant gives it nothing, but it is a leftover that makes the policy harder to read.
 
 ## 2. Requirements
 
@@ -17,6 +18,7 @@ Two things in the project's IAM policy give more access than the work needs (S-1
 - **R-3** `server/README.md` has a section "Project IAM (BAC-85)" with the command that removes Editor from the Compute account, the check, and the undo (one command that grants it again). The production change is made by an Owner with that command.
 - **R-4** After the change, `server/deploy/deploy.sh` still builds and deploys: Cloud Build succeeds, and the new revision answers `/health` with 200.
 - **R-5** The owners are recorded in this folder's `CHANGELOG.md` by role (team member or not) and never by address, since the repository is public. Samuel and Habib confirm on the pull request that each owner is intended. Removing an owner isn't part of this issue: if one turns out not to be intended, that is a separate change with its own approval.
+- **R-6** The temporary BAC-47 grant of `roles/firebaseauth.viewer` to a person's account is removed. `topictrail-api` keeps its own `roles/firebaseauth.viewer` (BAC-54 R-4). The removal is made only while that account is still an owner, so no one loses access; the undo is one command.
 
 ## 3. Decisions (proposed; please confirm on the pull request)
 
