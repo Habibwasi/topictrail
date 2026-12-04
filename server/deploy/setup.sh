@@ -79,8 +79,7 @@ info "$API_SA_NAME may act as $TASKS_SA_NAME"
 # Cloud Build runs as the Compute Engine default account (BAC-85). The builder role covers a
 # build here; Editor, which Google grants that account by default, is removed by an Owner
 # (README "Project IAM (BAC-85)"), not by this script.
-number="$(g projects describe "$PROJECT" --format='value(projectNumber)')"
-BUILD_SA="$number-compute@developer.gserviceaccount.com"
+BUILD_SA="$(project_number)-compute@developer.gserviceaccount.com"
 g projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$BUILD_SA" \
   --role=roles/cloudbuild.builds.builder --condition=None >/dev/null
 info "Cloud Build account: roles/cloudbuild.builds.builder"

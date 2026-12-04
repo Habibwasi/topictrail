@@ -295,7 +295,7 @@ All names and sizes are in `deploy/env`. No password or key is in the repository
 - Service Account User on three accounts:
   - `topictrail-api`, which the service runs as;
   - `topictrail-tasks`, which Scheduler signs its calls as;
-  - `864664110012-compute@developer.gserviceaccount.com`, which Cloud Build runs as (with the Cloud Build builder role only, see "Project IAM (BAC-85)").
+  - `864664110012-compute@developer.gserviceaccount.com`, which Cloud Build runs as (see "Project IAM (BAC-85)").
 
 ### One-time setup
 
@@ -309,6 +309,7 @@ The project needs a billing account linked first. The script then:
 - turns on the APIs;
 - creates the Artifact Registry repository, which keeps the 5 newest images;
 - creates the two service accounts and their grants, including `topictrailAuthDelete`, the one-permission role that lets the API delete a Firebase user when an account is deleted (run the script again once to add it to an existing project);
+- gives the Cloud Build account the builder role, and warns while it still holds Editor (BAC-85; run the script again once, or use the grant in "Project IAM (BAC-85)");
 - creates the KMS ring and its narrow key role;
 - creates the Cloud SQL instance, database, user and the database URL secret (the first run takes about 10 minutes);
 - creates the Cloud Tasks queue;
@@ -431,14 +432,15 @@ Then check that the database still connects: `gcloud run jobs execute topictrail
 
 ### Project IAM (BAC-85)
 
-Cloud Build runs as the Compute Engine default account, `864664110012-compute@developer.gserviceaccount.com`. Nothing else runs as it. `setup.sh` gives it `roles/cloudbuild.builds.builder`, which covers a build here (read the source from the staging bucket, write the build log, push the image), and warns while it still holds `roles/editor`, the project-wide role Google grants it by default. To remove Editor (an Owner's step; grant the builder role first, which `setup.sh` does):
+Cloud Build runs as the Compute Engine default account, `864664110012-compute@developer.gserviceaccount.com`. Nothing else runs as it. `setup.sh` gives it `roles/cloudbuild.builds.builder`, which covers a build here (read the source from the staging bucket, write the build log, push the image), and warns while it still holds `roles/editor`, the project-wide role Google grants it by default. To remove Editor (an Owner's step), grant the builder role first, so builds never run without what they need, then remove Editor and check:
 
 ```sh
+gcloud projects add-iam-policy-binding topictrail --member=serviceAccount:864664110012-compute@developer.gserviceaccount.com --role=roles/cloudbuild.builds.builder --condition=None
 gcloud projects remove-iam-policy-binding topictrail --member=serviceAccount:864664110012-compute@developer.gserviceaccount.com --role=roles/editor --condition=None
 gcloud projects get-iam-policy topictrail --flatten=bindings --filter="bindings.members:serviceAccount:864664110012-compute@developer.gserviceaccount.com" --format="value(bindings.role)"
 ```
 
-The second command should print `roles/cloudbuild.builds.builder` only. Then deploy a commit that has no image yet, so Cloud Build builds again, and check that `/health` answers 200. If the build fails on a permission, undo at once and note the error:
+The last command should print `roles/cloudbuild.builds.builder` only. IAM changes can take a few minutes to apply, so wait about 10 minutes, then deploy a commit that has no image yet, so Cloud Build builds again, and check that `/health` answers 200. If the build fails on a permission, undo at once and note the error:
 
 ```sh
 gcloud projects add-iam-policy-binding topictrail --member=serviceAccount:864664110012-compute@developer.gserviceaccount.com --role=roles/editor --condition=None
