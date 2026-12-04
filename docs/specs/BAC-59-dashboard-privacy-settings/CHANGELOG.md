@@ -4,7 +4,7 @@
 
 **Who:** Samuel.
 
-**Why:** Deleting items keeps the account's key, so the deleted rows stay in the Cloud SQL backups and transaction logs for up to 7 days. `OVERVIEW.md` and the BAC-43 spec ask that the privacy text say so; the dashboard's delete confirmations didn't.
+**Why:** Deleting items keeps the account's key, so the deleted rows stay in the daily Cloud SQL backups for up to 7 days. `OVERVIEW.md` and the BAC-43 spec ask that the privacy text say so; the dashboard's delete confirmations didn't.
 
 **What changed:**
 - BAC-59 R-32 (requirement, plan, validation): the row, range and delete-all confirmations say "Copies stay in the database backups for up to 7 days, until those backups expire."
