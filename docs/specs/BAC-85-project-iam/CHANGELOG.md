@@ -2,6 +2,18 @@
 
 Newest entries at the top.
 
+## 2026-12-04 — BAC-85: the Cloud Build account gets the builder role (plan step 1)
+
+**Who:** Samuel.
+
+**Why:** BAC-85 plan step 1 (BAC-63 finding S-12): Cloud Build runs as the Compute account, which holds the project-wide Editor role.
+
+**What changed:**
+- `server/deploy/setup.sh` grants `roles/cloudbuild.builds.builder` to the Compute account and warns while it still holds `roles/editor`; it doesn't remove Editor (R-2).
+- `server/README.md` gains "Project IAM (BAC-85)" with the removal, the check and the undo (R-3), and "Access you need" points to it.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — Spec
 
 **Who:** Samuel.

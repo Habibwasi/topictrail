@@ -295,7 +295,7 @@ All names and sizes are in `deploy/env`. No password or key is in the repository
 - Service Account User on three accounts:
   - `topictrail-api`, which the service runs as;
   - `topictrail-tasks`, which Scheduler signs its calls as;
-  - `864664110012-compute@developer.gserviceaccount.com`, which Cloud Build runs as.
+  - `864664110012-compute@developer.gserviceaccount.com`, which Cloud Build runs as (with the Cloud Build builder role only, see "Project IAM (BAC-85)").
 
 ### One-time setup
 
@@ -428,3 +428,18 @@ gcloud sql instances describe topictrail-db --project=topictrail --format='value
 ```
 
 Then check that the database still connects: `gcloud run jobs execute topictrail-migrate --region=europe-west1 --project=topictrail --wait` succeeds (it applies nothing new), and the dashboard still lists your items. (`/health` doesn't use the database, so it proves nothing here.)
+
+### Project IAM (BAC-85)
+
+Cloud Build runs as the Compute Engine default account, `864664110012-compute@developer.gserviceaccount.com`. Nothing else runs as it. `setup.sh` gives it `roles/cloudbuild.builds.builder`, which covers a build here (read the source from the staging bucket, write the build log, push the image), and warns while it still holds `roles/editor`, the project-wide role Google grants it by default. To remove Editor (an Owner's step; grant the builder role first, which `setup.sh` does):
+
+```sh
+gcloud projects remove-iam-policy-binding topictrail --member=serviceAccount:864664110012-compute@developer.gserviceaccount.com --role=roles/editor --condition=None
+gcloud projects get-iam-policy topictrail --flatten=bindings --filter="bindings.members:serviceAccount:864664110012-compute@developer.gserviceaccount.com" --format="value(bindings.role)"
+```
+
+The second command should print `roles/cloudbuild.builds.builder` only. Then deploy a commit that has no image yet, so Cloud Build builds again, and check that `/health` answers 200. If the build fails on a permission, undo at once and note the error:
+
+```sh
+gcloud projects add-iam-policy-binding topictrail --member=serviceAccount:864664110012-compute@developer.gserviceaccount.com --role=roles/editor --condition=None
+```

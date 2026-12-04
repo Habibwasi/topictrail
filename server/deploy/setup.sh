@@ -76,6 +76,20 @@ info "$API_SA_NAME: $AUTH_DELETE_ROLE"
 g iam service-accounts add-iam-policy-binding "$TASKS_SA" --member="serviceAccount:$API_SA" \
   --role=roles/iam.serviceAccountUser >/dev/null
 info "$API_SA_NAME may act as $TASKS_SA_NAME"
+# Cloud Build runs as the Compute Engine default account (BAC-85). The builder role covers a
+# build here; Editor, which Google grants that account by default, is removed by an Owner
+# (README "Project IAM (BAC-85)"), not by this script.
+number="$(g projects describe "$PROJECT" --format='value(projectNumber)')"
+BUILD_SA="$number-compute@developer.gserviceaccount.com"
+g projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$BUILD_SA" \
+  --role=roles/cloudbuild.builds.builder --condition=None >/dev/null
+info "Cloud Build account: roles/cloudbuild.builds.builder"
+build_roles="$(g projects get-iam-policy "$PROJECT" --flatten=bindings \
+  --filter="bindings.members:serviceAccount:$BUILD_SA" --format='value(bindings.role)')"
+if printf '%s\n' "$build_roles" | grep -qx roles/editor; then
+  info "WARNING: the Cloud Build account still holds roles/editor." \
+    "Remove it with the command in server/README.md, \"Project IAM (BAC-85)\"."
+fi
 
 # --- 4. Cloud KMS (BAC-47) ---------------------------------------------------------------
 step "Cloud KMS ring $KEY_RING"
