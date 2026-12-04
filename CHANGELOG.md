@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-88: spec for removing the plain-text YouTube video ID
+
+**Who:** Samuel.
+
+**Why:** `content_items.platform_item_id` is the only captured value stored in plain text: for a YouTube item it is the video ID, so the database shows which videos each user captured. The encrypted address already holds the same ID.
+
+**What changed:** New `docs/specs/BAC-88-video-id-plaintext/`: the server stops storing the ID and works it out from the decrypted address, the API stays the same, a mismatching upload is refused, and the values are removed (and the table rewritten) only after a count-only check shows no difference and the owner agrees; backups keep them for up to 7 more days.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
