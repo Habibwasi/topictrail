@@ -190,7 +190,10 @@ def test_items_are_decrypted_and_equal_the_stored_rows(api) -> None:
     for item_id, platform, platform_item_id, content_type, first, last, score in rows:
         (item,) = [i for i in body["items"] if i["id"] == str(item_id)]
         assert item["platform"] == platform
-        assert item["platformItemId"] == platform_item_id
+        # Not stored; taken from the address (BAC-88 R-1, R-2).
+        assert platform_item_id is None
+        expected = item["sourceUrl"].split("v=")[1] if platform == "YOUTUBE" else None
+        assert item["platformItemId"] == expected
         assert item["contentType"] == content_type
         assert datetime.fromisoformat(item["capturedAt"]) == first
         assert datetime.fromisoformat(item["lastCapturedAt"]) == last

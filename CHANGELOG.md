@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-88 step 1: the server stops storing the YouTube video ID
+
+**Who:** Samuel.
+
+**Why:** The video ID was the only captured value kept in plain text. It is already inside the encrypted address.
+
+**What changed:** Server only: uploads store `NULL` in `content_items.platform_item_id`, responses take `platformItemId` from the decrypted address, and a YouTube upload whose ID and address differ is refused. The API is unchanged. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-88: spec for removing the plain-text YouTube video ID
 
 **Who:** Samuel.

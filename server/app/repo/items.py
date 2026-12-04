@@ -30,7 +30,6 @@ class ItemRow:
 
     id: UUID
     platform: str
-    platform_item_id: str | None
     source_url: bytes
     title: bytes
     description: bytes | None
@@ -60,7 +59,6 @@ class NewItem:
     id: UUID
     client_item_id: UUID
     platform: str
-    platform_item_id: str | None
     url_hash: bytes
     source_url: bytes
     title: bytes
@@ -122,18 +120,19 @@ def find_by_url_hash(conn: psycopg.Connection, user_id: UUID, url_hash: bytes) -
 
 
 def insert_item(conn: psycopg.Connection, user_id: UUID, item: NewItem) -> None:
+    # `platform_item_id` stays NULL: the video ID is only kept inside the encrypted
+    # address (BAC-88 R-1).
     conn.execute(
-        "INSERT INTO content_items (id, user_id, client_item_id, platform, platform_item_id, "
+        "INSERT INTO content_items (id, user_id, client_item_id, platform, "
         "url_hash, source_url, title, description, content_type, engagement_score, "
         "captured_at, last_captured_at) "
-        "VALUES (%s, %s, %s, %s::source_platform, %s, %s, %s, %s, %s, %s::content_type, "
+        "VALUES (%s, %s, %s, %s::source_platform, %s, %s, %s, %s, %s::content_type, "
         "%s, %s, %s)",
         (
             item.id,
             user_id,
             item.client_item_id,
             item.platform,
-            item.platform_item_id,
             item.url_hash,
             item.source_url,
             item.title,
@@ -229,7 +228,7 @@ def delete_all(conn: psycopg.Connection, user_id: UUID) -> list[UUID]:
 def all_items(conn: psycopg.Connection, user_id: UUID) -> list[ItemRow]:
     """Every item of the user, oldest first capture first (BAC-44 R-2)."""
     rows = conn.execute(
-        "SELECT id, platform::text, platform_item_id, source_url, title, description, "
+        "SELECT id, platform::text, source_url, title, description, "
         "content_type::text, engagement_score, captured_at, last_captured_at "
         "FROM content_items WHERE user_id = %s ORDER BY captured_at, id",
         (user_id,),
@@ -238,14 +237,13 @@ def all_items(conn: psycopg.Connection, user_id: UUID) -> list[ItemRow]:
         ItemRow(
             row[0],
             row[1],
-            row[2],
+            bytes(row[2]),
             bytes(row[3]),
-            bytes(row[4]),
-            None if row[5] is None else bytes(row[5]),
-            row[6],
-            float(row[7]),
+            None if row[4] is None else bytes(row[4]),
+            row[5],
+            float(row[6]),
+            row[7],
             row[8],
-            row[9],
         )
         for row in rows
     ]
@@ -270,14 +268,14 @@ def all_events(conn: psycopg.Connection, user_id: UUID) -> list[EventRow]:
 def _columns(with_description: bool) -> str:
     description = "description" if with_description else "NULL::bytea"
     return (
-        "id, platform::text, platform_item_id, source_url, title, "
+        "id, platform::text, source_url, title, "
         f"{description}, content_type::text, engagement_score, captured_at, last_captured_at"
     )
 
 
 def _item_row(row: tuple[Any, ...]) -> ItemRow:
-    description = None if row[5] is None else bytes(row[5])
-    return ItemRow(row[0], row[1], row[2], bytes(row[3]), bytes(row[4]), description, *row[6:])
+    description = None if row[4] is None else bytes(row[4])
+    return ItemRow(row[0], row[1], bytes(row[2]), bytes(row[3]), description, *row[5:])
 
 
 def filter_clauses(

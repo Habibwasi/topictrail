@@ -65,6 +65,15 @@ def normalize_url(url: str) -> str:
     return urlunsplit((scheme, netloc, path, "", ""))
 
 
+def youtube_video_id(normalized_url: str) -> str | None:
+    """The `v` value of a normalised YouTube watch address, otherwise `None` (BAC-88 R-2)."""
+    prefix = "https://www.youtube.com/watch?v="
+    if not normalized_url.startswith(prefix):
+        return None
+    video_id = normalized_url[len(prefix) :]
+    return video_id if _VIDEO_ID.fullmatch(video_id) else None
+
+
 def is_excluded(normalized_url: str, excluded_sites: list[str] | tuple[str, ...]) -> bool:
     """True if the host is (a subdomain of) an excluded site, or the page is never captured."""
     parts = urlsplit(normalized_url)
