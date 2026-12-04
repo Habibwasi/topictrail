@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-69: two stale statements in the report
+
+**Who:** Samuel.
+
+**Why:** Read-through for BAC-69. `Solution.tex` still said the qualifying rule for web pages was not fixed, although BAC-7, BAC-49 and BAC-78 fixed it. The report also didn't say that deleted items stay in the database backups until they expire, which `OVERVIEW.md` and the BAC-43 spec ask for.
+
+**What changed:** `docs/report/Chapters/Solution.tex`: the page rule (30 s of active dwell, 25 % scroll depth, 30 s idle cutoff, depth per `<article>` in `web-dwell-scroll-v2`, proposed defaults), and one sentence after crypto-shredding. Single deleted items stay in Cloud SQL backups and transaction logs for up to 7 days (7 daily backups, 7 days of logs, checked 2026-12-04). The OVERVIEW to-do for the privacy text stays.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
