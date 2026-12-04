@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-69: first draft of the Software Engineering Practices chapter
+
+**Who:** Samuel.
+
+**Why:** `SE.tex` still held the template text.
+
+**What changed:**
+- `docs/report/Chapters/SE.tex`: how we planned (two-week cycles in Linear, biweekly reports), the spec-first workflow with a traceability example (BAC-42 R-8 from requirement to tests and code), branches, pull requests and review (counts from GitHub on 2026-12-04), code quality checks, the three levels of tests, the server's layers, migrations and scripted deploys, privacy as a design constraint, and the security and dependency practices. It points to the Implementation chapter for tools and test counts and to the Discussion for what worked. Checked against the code, specs, CI file and GitHub; rules that had exceptions (review before merge, spec before code) are stated as rules with their exceptions.
+- `Implementation.tex`, `Discussion.tex`: the review rule says that a few early pull requests were merged without it.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-69: first draft of the Conclusion chapter
 
 **Who:** Samuel.
