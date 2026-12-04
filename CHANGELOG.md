@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-69: the Abstract states the results
+
+**Who:** Samuel.
+
+**Why:** The Abstract described the design but gave no results, and said topics are "summarised", while summaries are switched off in production until the endpoint runs.
+
+**What changed:** `docs/report/Chapters/Abstract.tex`: summaries are described as built and tested but switched off; a closing paragraph gives the results from the Implementation and Conclusion chapters (94 % of the targets in the top ten, V-measure 0.533 against 0.003 for k-means, 0.67 s at 25 000 chunks against the 500 ms target) and the open points (the plain-text video ID, the evaluation on our own archives). Habib's text is otherwise unchanged.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-69: first draft of the Software Engineering Practices chapter
 
 **Who:** Samuel.
