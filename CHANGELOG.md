@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-59 R-32: delete confirmations mention the backups
+
+**Who:** Samuel.
+
+**Why:** Deleting items keeps the account's key, so the deleted rows stay in the Cloud SQL backups and transaction logs for up to 7 days. `OVERVIEW.md` and the BAC-43 spec ask that the privacy text say so; the dashboard's delete confirmations didn't.
+
+**What changed:**
+- BAC-59 R-32 (requirement, plan, validation): the row, range and delete-all confirmations say "Copies stay in the database backups for up to 7 days, until those backups expire."
+- `dashboard/src/PrivacyPage.tsx` (`BACKUP_NOTE`), `App.tsx`; tests in `PrivacyPage.test.tsx` and `App.test.tsx`.
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the same fact after the account-deletion sentence.
+- `OVERVIEW.md` is left alone here because PR #125 rewrites the same block; its to-do for the report and the privacy text is closed once this, #125 and #126 are merged.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
