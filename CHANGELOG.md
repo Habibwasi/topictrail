@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-69: first draft of the Discussion chapter
+
+**Who:** Samuel.
+
+**Why:** `Discussion.tex` still held the template text.
+
+**What changed:** `docs/report/Chapters/Discussion.tex`: how far each sub-goal (SG-1 to SG-6) is met; the challenges recorded in the specs and this change log (encryption against search speed, the e5 vectors' shared direction and language signal, the Hugging Face region, deletion and consent defects found in review, the extension's service-worker lifetime, migration line endings); which practices worked; lessons for future projects. Every statement was checked against the change log, specs and code. Habib and Samuel add their own reflections before it is final.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-69: first draft of the Implementation chapter
 
 **Who:** Samuel.
