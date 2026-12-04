@@ -115,6 +115,28 @@
 
 \noindent At 25\,000 chunks the two-step search takes about 58\,\% of the time of the exhaustive search and still finds 96\,\% of its top-10 items. Almost all of the remaining time is spent fetching and decrypting the 48-byte binary copies, one row at a time (about 25\,\textmu s per chunk), and it does not depend on $K$. The 500\,ms target is therefore missed at 25\,000 chunks on the test machine; keeping the decrypted bits in a short per-user cache, or storing all of a user's bits in one encrypted block, would remove most of that cost.
 
+\subsection{Topic Grouping}
+
+\noindent BERTopic and the $k$-means baseline (with $k$ chosen by the silhouette score) were compared on 152 synthetic items in eight labelled topics, built as four overlapping pairs (Rust and Go, savings and stocks, bread and pasta, running and cycling), about a third of them in Danish and mostly titles only (Table~\ref{tab:topics}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Topic grouping compared with the labelled topics]{Topic grouping on 152 labelled synthetic items (8 topics), measured 2026-11-28 with the real embedding model on 1~CPU. Outliers count as one extra cluster.}
+  \label{tab:topics}
+  \footnotesize
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Method} & \textbf{Topics found} & \textbf{Homogeneity} & \textbf{Completeness} & \textbf{V-measure} \\
+    \midrule
+    $k$-means, $k$ by silhouette & 2 & 0.002 & 0.006 & 0.003 \\
+    BERTopic & 5 & 0.437 & 0.573 & 0.496 \\
+    BERTopic as shipped (centred on the batch mean) & 10 & 0.546 & 0.521 & 0.533 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent $k$-means chose two clusters and split the items by language, English against Danish, with all eight topics in each half. BERTopic found most topics, and centring the item vectors on the batch mean before grouping raised its V-measure further, so the shipped version does that. Close pairs (savings and stocks, bread and pasta) were split by language under every method, which shows that language is the strongest signal in these vectors for short titles. An archive with one topic was split into two or three topics by every method.
+
 \subsection{Not Yet Measured}
 
-\noindent The comparison of BERTopic with $k$-means on a labelled set (V-measure), the quality of the summaries, and the self-evaluation on our own browsing archives are not yet in this draft.
+\noindent The quality of the summaries and the self-evaluation on our own browsing archives are not yet in this draft.
