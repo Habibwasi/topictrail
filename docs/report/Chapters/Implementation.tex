@@ -3,32 +3,118 @@
 % -------------------------------------------------------------
 
 \section{Implementation}
+\label{sec:implementation}
 
-\noindent This is the technical implementation of your solution.
+\noindent This chapter describes how the design in Section~\ref{sec:class_design} was built: the code base, the three components, how the server is deployed, and how the code is tested. All code is in one Git repository with three code folders (\texttt{extension/}, \texttt{dashboard/}, \texttt{server/}); documents, specifications and this report live in \texttt{docs/}.
 
-\subsection{What should go into this chapter?}
+\subsection{Technologies and Code Base}
 
-\begin{itemize}
+\noindent Table~\ref{tab:impl_components} lists the main technologies per component and the size of each automated test suite on the main branch on 3~December~2026.
 
-    \item [-] Topics to cover, but not limited to:
+\begin{table}[htbp]
+  \centering
+  \caption[Components, main technologies and automated tests]{Components, main technologies and automated tests (main branch, 2026-12-03).}
+  \label{tab:impl_components}
+  \footnotesize
+  \begin{tabular}{p{2.2cm}p{7.2cm}p{4.2cm}}
+    \toprule
+    \textbf{Component} & \textbf{Main technologies} & \textbf{Automated tests} \\
+    \midrule
+    Extension & TypeScript~5.9, React~19, WXT~0.21 (Manifest~V3), Firebase Authentication SDK~12 & 547 Vitest tests in 26 files \\
+    Dashboard & TypeScript~5.9, React~19, Vite~8, Firebase Authentication SDK~12, Firebase Hosting & 234 Vitest tests in 13 files \\
+    Server & Python~3.12, FastAPI, psycopg~3 with a connection pool, Google Tink, Cloud KMS client, ONNX Runtime and \texttt{tokenizers}, scikit-learn, UMAP and HDBSCAN & 867 pytest tests (11 skipped) \\
+    API contract & OpenAPI~3.1 (\texttt{docs/design/api/openapi.yaml}) & Linted with Redocly \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-    \begin{itemize}
-        \item Technologies used. E.g., programming languages, tools, etc.
-        \item Code and other technical artifacts. 
-        \item ML models and their evaluation techniques
-        \item Diagrams to illustrate the implementation.
-        \item Datasets, tests and results.
-    \end{itemize}
+\noindent The server's dependencies are installed from a lock file in which every package is pinned by version and hash (\texttt{requirements.lock}); CI checks that the lock file matches \texttt{pyproject.toml} and runs \texttt{pip-audit} on the locked versions. The database schema is created by eight numbered SQL migrations, each with an \texttt{up} and a \texttt{down} file, applied by a small migration runner (\texttt{app.migrate}) that records a checksum per applied file and refuses to start when an applied migration has changed.
 
-\end{itemize}
+\subsection{Browser Extension}
 
+\noindent The extension is built with WXT, which produces a Manifest~V3 extension from TypeScript entry points: a background service worker, content scripts for YouTube and for web pages, and a React popup. Most logic sits in plain TypeScript modules under \texttt{extension/lib/} so that it can be unit-tested without a browser: \texttt{captureRules} and \texttt{engagement} implement the qualifying rules of Section~\ref{sec:class_design}, \texttt{urlRules} the excluded sites, \texttt{consentManager} the opt-in, \texttt{extensionStorage} the local queue, and \texttt{syncClient} and \texttt{syncScheduler} the upload. The browser APIs are passed in as small interfaces, so tests replace them with fakes.
+
+\noindent Captured items wait in the local queue until the next sync. A periodic alarm in the service worker starts the upload, and a failed upload is retried later with a separate alarm, because a Manifest~V3 service worker can be stopped at any time and timers inside it are not reliable. Each item carries its \texttt{clientItemId}, so an upload that is repeated after a lost response does not create a duplicate on the server. Sign-in uses Google through Firebase Authentication; every request carries the Firebase ID token.
+
+\subsection{Server}
+
+\noindent The server is one Python package (\texttt{server/app}) used in three ways: as the HTTP API, as the target of background tasks, and as two command-line jobs.
+
+\paragraph{API.} FastAPI routes in \texttt{app/api/} implement the endpoints of Table~\ref{tab:api_endpoints}. Every request is authenticated by verifying the Firebase ID token; the user's row is looked up from the token, and every database query is filtered by that user's ID. Errors are returned as problem JSON (RFC~9457) with a fixed \texttt{code} per case, which the extension and dashboard map to their own messages. Upload, search and export have per-user rate limits (a sliding window kept in process memory), and sign-up is limited to an allow-list of e-mail addresses while the prototype is tested by the team.
+
+\paragraph{Encryption.} \texttt{app/crypto/} wraps Google Tink. Each user has their own Cloud KMS key, which wraps that user's Tink data key; the wrapped data key is stored in the user's row. Each encrypted field uses AES-GCM with the user ID, table, row ID and field name as associated data, so a ciphertext copied into another row, field or account fails to decrypt. For local development and CI the KMS client is replaced by a local key-encryption key, so the tests need no cloud access.
+
+\paragraph{Background jobs.} Storing an item only writes the encrypted item and queues a Cloud Task that carries the item's ID, never its content. The task handler (\texttt{app/jobs/}) splits the item into chunks (the title as one chunk of up to 500 tokens, the description in windows of 256 tokens with a 32-token overlap), embeds each chunk with \texttt{intfloat/multilingual-e5-small} (384 dimensions) on ONNX Runtime on the CPU, and stores the encrypted float vector and its encrypted 48-byte binary copy. Before binarisation the model's fixed centre vector is subtracted; without this, e5 vectors share one dominant direction and most bits are the same for every text, which made the Hamming step much weaker in our first measurement. A second task regroups the user's topics with BERTopic (UMAP, HDBSCAN and c-TF-IDF; $k$-means is kept as the baseline and can be chosen with a setting), and a third builds a topic summary when summaries are switched on. An hourly sweep, started by Cloud Scheduler, queues any item or user whose task was lost.
+
+\paragraph{Search.} Semantic search follows the two-step method of Section~\ref{sec:data_model_encryption}: decrypt the binary copies of the user's chunks, keep the $K = 400$ nearest by Hamming distance, then decrypt only those float vectors and rank them by cosine similarity. Keyword search uses BM25 over the decrypted titles and descriptions, with title terms counted twice; because it has to decrypt every candidate item, keyword and hybrid search refuse a search with more than 2\,000 candidate items after the filters with a fixed error, a limit set by the measured latency. Hybrid search combines the two ranked lists with reciprocal rank fusion ($k = 60$). All three modes apply the same filters (date range, content type, topic) before ranking.
+
+\paragraph{Deletion.} Deleting an account deletes the Firebase user, schedules the destruction of the user's KMS key and then deletes the user's rows. A crash between these steps could leave a deletion half done, so a reconciler job (\texttt{app.reconcile}) finishes interrupted deletions; it runs every hour as a Cloud Run job. Deleting single items or a date range keeps the key, so those rows stay in the daily database backups until the backups expire (Section~\ref{sec:data_model_encryption}).
+
+\paragraph{Summaries.} The summary code is complete and tested against a mock model, but summaries are switched off in production: they run only when \texttt{TOPICTRAIL\_SUMMARIES\_ENABLED} is set and only for users on a separate allow-list, and the Hugging Face endpoint in \texttt{eu-west-1} has not been deployed.
+
+\subsection{Dashboard}
+
+\noindent The dashboard is a React single-page application built with Vite and served from Firebase Hosting, which also forwards \texttt{/v1} requests to the Cloud Run service. It has three views: the library (item list with a delete button per item, and search with a mode switch between keyword, semantic and hybrid), topics, and privacy. The privacy view lets the user manage excluded sites, see and withdraw consent, delete a date range or all data, export their data as one JSON file, and delete their account. Every change is shown only after the server has confirmed it, and destructive actions ask for confirmation; deleting all data and deleting the account require typing a phrase.
+
+\subsection{Deployment and Operations}
+
+\noindent The server runs in the Google Cloud project \texttt{topictrail} in \texttt{europe-west1}. Two shell scripts in \texttt{server/deploy/} do the work: \texttt{setup.sh} creates the one-time resources (service accounts and their roles, the KMS key ring, the Cloud SQL instance, the database connection secret in Secret Manager and the Cloud Tasks queue), and \texttt{deploy.sh} builds the image with Cloud Build, runs the migrations as a Cloud Run job, deploys a new revision and sets the two hourly Cloud Scheduler jobs (the sweep and the reconciler). The service runs with 1~CPU and 2~GiB memory, scales to zero, and is capped at two instances. The container image includes the embedding model and a warmed numba cache, so a cold instance does not download anything. Cloud SQL keeps seven daily backups, with point-in-time recovery switched off so no transaction logs are kept beyond them, and requires TLS for connections.
+
+\noindent Production was first deployed on 17~November~2026 from an integration branch and has been deployed from the main branch since 24~November~2026.
+
+\subsection{Testing and Continuous Integration}
+
+\noindent Every pull request runs five CI jobs: the OpenAPI lint; lint, type check, tests and build for the extension and for the dashboard; and for the server the lock-file check, \texttt{pip-audit}, \texttt{ruff}, \texttt{pytest} against a real PostgreSQL database, and \texttt{shellcheck} on the deploy scripts. A fifth job starts the whole stack with \texttt{docker compose}, applies the migrations twice to show they are idempotent, and checks the health endpoint and the migrated tables. A pull request needs one approving review from the other team member and passing checks before it can be merged.
+
+\noindent Each feature was specified before it was coded: its \texttt{validation.md} lists the automated test that proves each requirement and the manual checks that need a real browser or the cloud. Manual checks were recorded in the feature's change log when they were run.
 
 \section{Results}
+\label{sec:results}
 
-\begin{itemize}
+\subsection{Search Quality}
 
-    \item [-] Evaluate to what extent the solution mitigated, improved, or addressed the problem.
-    \item [-] Provide evidence of success achieved (if any) and challenges faced.
-    \item [-] Discuss any potential improvements if the solution were to be used again.
+\noindent The three search modes were compared on a labelled set of 115 items and 30 queries (\texttt{server/tests/fixtures/search\_eval/}), each query with known target items. Table~\ref{tab:search_quality} shows recall@10, mean reciprocal rank (MRR) and nDCG@10 for the deployed code, measured on 4~December~2026 with $K = 400$. An earlier run on 28~November gave the same recall@10 and slightly higher MRR and nDCG@10 for keyword and hybrid search (0.703 and 0.562, 0.844 and 0.729).
 
-\end{itemize}
+\begin{table}[htbp]
+  \centering
+  \caption[Search quality per mode]{Search quality per mode on the labelled set (115 items, 30 queries, model version \texttt{614241f622f5|centre-1|chunker-2}).}
+  \label{tab:search_quality}
+  \footnotesize
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Mode} & \textbf{recall@10} & \textbf{MRR} & \textbf{nDCG@10} \\
+    \midrule
+    Keyword (BM25) & 0.583 & 0.698 & 0.559 \\
+    Semantic & 0.939 & 0.961 & 0.882 \\
+    Hybrid (RRF) & 0.794 & 0.828 & 0.721 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent Semantic search is clearly best on this set. Hybrid search is worse than semantic search alone because reciprocal rank fusion gives the weaker keyword list equal weight. The set was written to test meaning (paraphrases, and Danish queries for English items and the reverse), which keyword search cannot match without shared words, so it favours semantic search; a set with exact names or rare terms would favour keyword search. Hybrid stays the default mode, as the API contract specifies, and a weighted fusion is left for future work.
+
+\subsection{Two-Step Search: Recall and Latency}
+
+\noindent The Hamming step trades a little recall for speed. It was measured on synthetic archives of 1\,000, 5\,000 and 25\,000 chunks with the same 30 queries, by comparing the top-10 items of the two-step search with those of an exhaustive float search (Table~\ref{tab:two_step}; median times on a laptop under x86-64 emulation, so slower than on Cloud Run).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Two-step search compared with an exhaustive float search]{Two-step search ($K = 400$) compared with decrypting and ranking every float vector. ``Top-10 found'' is the mean share of the exhaustive top-10 items that the two-step search also returns.}
+  \label{tab:two_step}
+  \footnotesize
+  \begin{tabular}{rccc}
+    \toprule
+    \textbf{Chunks} & \textbf{Top-10 found} & \textbf{Two-step (ms)} & \textbf{Exhaustive (ms)} \\
+    \midrule
+    1\,000 & 1.000 & 48 & 52 \\
+    5\,000 & 0.977 & 140 & 225 \\
+    25\,000 & 0.960 & 665 & 1\,155 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent At 25\,000 chunks the two-step search takes about 58\,\% of the time of the exhaustive search and still finds 96\,\% of its top-10 items. Almost all of the remaining time is spent fetching and decrypting the 48-byte binary copies, one row at a time (about 25\,\textmu s per chunk), and it does not depend on $K$. The 500\,ms target is therefore missed at 25\,000 chunks on the test machine; keeping the decrypted bits in a short per-user cache, or storing all of a user's bits in one encrypted block, would remove most of that cost.
+
+\subsection{Not Yet Measured}
+
+\noindent The comparison of BERTopic with $k$-means on a labelled set (V-measure), the quality of the summaries, and the self-evaluation on our own browsing archives are not yet in this draft.
