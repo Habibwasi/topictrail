@@ -116,6 +116,17 @@ else
   info "schedule created"
 fi
 
+# BAC-88 R-4: the read-only count of stored video IDs. Same identity and key settings as
+# the reconciler; deployed only, run by hand:
+#   gcloud run jobs execute "$CHECK_VIDEO_IDS_JOB" --region="$REGION" --wait
+step "Check job $CHECK_VIDEO_IDS_JOB"
+g run jobs deploy "$CHECK_VIDEO_IDS_JOB" --image="$IMAGE" --region="$REGION" \
+  --service-account="$API_SA" --set-cloudsql-instances="$SQL_CONNECTION" \
+  --set-env-vars="^|^$key_env" \
+  --set-secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest" \
+  --command=python --args=-m,app.check_video_ids --max-retries=0 --task-timeout=600s >/dev/null
+info "deployed; not scheduled"
+
 # --- 7. Smoke check ----------------------------------------------------------------------
 step "Health"
 if command -v curl >/dev/null && curl -fsS --max-time 60 "$URL/health" >/dev/null; then
