@@ -4,6 +4,16 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-05 — Plan step 3: statistics and rollback
+
+**Who:** Samuel.
+
+**Why:** Review of the prepared removal: ANALYZE keeps a column's common values in `pg_statistic`, which `VACUUM FULL content_items` doesn't rewrite, and the plan had no rollback order.
+
+**What changed:** `plan.md` step 10: the rewrite also tries `pg_statistic` and its result is recorded; how to roll back (traffic to a step-1 or step-2 revision, or the down migration first). `validation.md` R-5: the rewrite test follows the production order and says what SQL can't show.
+
+**Backup:** Git history.
+
 ## 2026-12-05 — Plan step 3: what the removal pull request also changes
 
 **Who:** Samuel.
