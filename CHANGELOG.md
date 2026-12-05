@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-05 — BAC-88 step 3 prepared: drop the plain-text video ID column
+
+**Who:** Samuel.
+
+**Why:** Ready for when the check shows nothing would be lost and the owner says yes; removing production data can't be undone, so it isn't merged before that.
+
+**What changed:** Migration `009_drop_platform_item_id`, `server/app/vacuum_items.py` for the table rewrite, the check job removed from the code and `deploy.sh`, tests. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-05 — BAC-88 step 2: count-only check of the stored video IDs
 
 **Who:** Samuel.

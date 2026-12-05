@@ -11,6 +11,7 @@ import pytest
 from psycopg import sql
 
 from app.migrate import MIGRATIONS, migrate
+from app.vacuum_items import vacuum
 
 MIGRATION_COUNT = len(list(MIGRATIONS.glob("*.up.sql")))
 
@@ -549,3 +550,45 @@ def test_summaries_downgrade(db):
     assert db.execute("SELECT to_regclass('topics')").fetchone()[0] is not None
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('summaries')").fetchone()[0] is not None
+
+
+def _has_video_id_column(db) -> bool:
+    return bool(
+        db.execute(
+            "SELECT 1 FROM information_schema.columns WHERE table_name = 'content_items' "
+            "AND column_name = 'platform_item_id' AND table_schema = current_schema()"
+        ).fetchone()
+    )
+
+
+def test_video_id_column_is_cleared_and_dropped(db):
+    """BAC-88 R-5: 009 clears and drops the column; down adds it back, empty."""
+    migrate(db, "up")
+    down_through(db, "009_drop_platform_item_id")
+    alice = uuid.uuid4()
+    user(db, alice)
+    item(db, uuid.uuid4(), alice)
+    db.execute("UPDATE content_items SET platform_item_id = 'storedVideo'")
+    migrate(db, "up")
+    assert not _has_video_id_column(db)
+    assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
+    migrate(db, "down")
+    assert _has_video_id_column(db)
+    assert db.execute(
+        "SELECT count(*) FROM content_items WHERE platform_item_id IS NOT NULL"
+    ).fetchone() == (0,)
+    migrate(db, "up")
+    assert not _has_video_id_column(db)
+
+
+def test_vacuum_rewrites_content_items(db):
+    """BAC-88 R-5: the rewrite runs outside a transaction and keeps every row."""
+    migrate(db, "up")
+    alice = uuid.uuid4()
+    user(db, alice)
+    item(db, uuid.uuid4(), alice)
+    before = db.execute("SELECT pg_relation_filenode('content_items')").fetchone()[0]
+    vacuum(db)
+    after = db.execute("SELECT pg_relation_filenode('content_items')").fetchone()[0]
+    assert after != before  # a new file: the old row versions are gone with the old one
+    assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
