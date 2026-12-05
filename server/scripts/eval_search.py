@@ -148,7 +148,6 @@ def insert_items(
                 id=item_id,
                 client_item_id=uuid.uuid4(),
                 platform="WEB",
-                platform_item_id=None,
                 url_hash=cipher.url_hash(url),
                 source_url=seal(url, "source_url"),  # type: ignore[arg-type]
                 title=seal(title, "title"),  # type: ignore[arg-type]

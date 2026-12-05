@@ -24,6 +24,34 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 **Backup:** Git history.
 
+## 2026-12-05 — The count-only check (plan step 2)
+
+**Who:** Samuel.
+
+**Why:** Plan step 2: before any stored ID is removed, count how many differ from their address or cannot be checked.
+
+**What changed:**
+- `server/app/check_video_ids.py` (`python -m app.check_video_ids`): reads items with a stored value, decrypts their addresses with each user's key and prints `youtube=<n> differ=<m> web=<w> failed=<f>`. A key or address that cannot be opened counts as `failed`; an unreachable key service fails the job instead, so an outage never reads as bad data. The session is read-only in PostgreSQL, and it prints no ID, address or user (R-4, R-7).
+- `server/deploy/deploy.sh`, `server/deploy/env`: deploys it as the Cloud Run job `topictrail-check-video-ids` with the reconciler's service account and key settings; it is never scheduled. A dedicated account with only Cloud SQL, the database secret and KMS decrypt would be narrower; the job is run once, with no more access than the API service already has, so the plan's choice stands.
+- `server/tests/test_check_video_ids_pg.py`: the R-4 proof in `validation.md` (one match, one difference, one `WEB` value, one address that doesn't decrypt), that rows without a stored value are not counted, that a key that can't be opened counts as `failed`, and that an unreachable key service fails the job.
+
+**Backup:** Git history.
+
+## 2026-12-04 — Stop writing and reading the column (plan step 1)
+
+**Who:** Samuel.
+
+**Why:** Plan step 1: the video ID is kept only inside the encrypted address.
+
+**What changed:**
+- `server/app/sync/urls.py`: `youtube_video_id()` (R-2).
+- `server/app/api/schemas.py`: a `YOUTUBE` upload whose address isn't the watch address of its `platformItemId` is `422`; the message names no value (R-3, R-7).
+- `server/app/repo/items.py`: `NewItem` and `ItemRow` lose `platform_item_id`; new rows store `NULL` and no query reads the column (R-1). Callers in `sync_service.py` and two scripts follow.
+- `server/app/services/item_crypto.py`: `platformItemId` is taken from the decrypted address for `YOUTUBE`, `null` for `WEB` (R-2).
+- Tests: `test_sync_urls.py`, `test_problems.py`, `test_browse_pg.py`, `test_search_keyword_pg.py` (new); `topics_support.py` maps uploads by `client_item_id`, `test_export_pg.py` checks the column is `NULL` and the ID comes from the address.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — Spec
 
 **Who:** Samuel.

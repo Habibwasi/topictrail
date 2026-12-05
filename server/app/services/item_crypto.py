@@ -12,6 +12,7 @@ from uuid import UUID
 
 from ..crypto import UserCipher
 from ..repo.items import ItemRow
+from ..sync.urls import youtube_video_id
 
 TABLE = "content_items"
 
@@ -35,11 +36,13 @@ def open_item(cipher: UserCipher, row: ItemRow, topic_ids: Sequence[UUID] = ()) 
     def field(value: bytes | None, name: str) -> str | None:
         return cipher.decrypt_str(value, table=TABLE, row_id=row.id, field=name)
 
+    source_url: str = field(row.source_url, "source_url")  # type: ignore[assignment]
     return PlainItem(
         id=row.id,
         platform=row.platform,
-        platform_item_id=row.platform_item_id,
-        source_url=field(row.source_url, "source_url"),  # type: ignore[arg-type]
+        # Not stored: taken from the encrypted address, `null` for web pages (BAC-88 R-2).
+        platform_item_id=youtube_video_id(source_url) if row.platform == "YOUTUBE" else None,
+        source_url=source_url,
         title=field(row.title, "title"),  # type: ignore[arg-type]
         description=field(row.description, "description"),
         content_type=row.content_type,

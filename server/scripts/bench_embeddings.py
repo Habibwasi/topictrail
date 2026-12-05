@@ -101,7 +101,6 @@ def with_database(args: argparse.Namespace, embedder: E5Embedder) -> None:
                         id=item_id,
                         client_item_id=uuid.uuid4(),
                         platform="WEB",
-                        platform_item_id=None,
                         url_hash=os.urandom(32),
                         source_url=seal(f"https://example.test/bench/{n}", "source_url"),
                         title=seal(title, "title"),
