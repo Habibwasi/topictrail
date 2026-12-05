@@ -1,11 +1,63 @@
-\section{Software Engineering Practices}
+% -------------------------------------------------------------
+% Software Engineering Practices
+% -------------------------------------------------------------
 
-\noindent Describe and discuss the software engineering practices you used in your project to deliver a reliable solution. See this chapter as an opportunity to showcase and demonstrate your software engineering skills. This may include but not limited to:
+\section{Software Engineering Practices}
+\label{sec:se_practices}
+
+\noindent This chapter describes how we worked: how the work was planned, how each feature went from a requirement to merged code, how changes were reviewed and tested, and which design and security practices we followed. The tools and test suites are listed in Section~\ref{sec:implementation}; what worked and what we would change is discussed in Section~\ref{sec:discussion}.
+
+\subsection{Planning and Iterations}
+
+\noindent We worked in two-week cycles in the style of Scrum. Tasks are issues in Linear (team \emph{Bachelor Project}, issues \texttt{BAC-1} to \texttt{BAC-88}). The issue's assignee owns the task regardless of which part of the system it touches, so both of us worked on the extension, the dashboard and the server. From the third cycle on, we wrote a formal biweekly report for the supervisor with the work done and the plan for the next cycle (\texttt{docs/agile-reports/}).
+
+\subsection{Specification Before Code}
+
+\noindent Each feature has a written specification in a folder \texttt{docs/specs/<issue>-<name>/} with four files:
 
 \begin{itemize}
-
-    \item [-] Software quality: code quality standards adopted, code review, quality assurance practices, e.g., unit testing, etc.
-    \item [-] SE processes: e.g., CI pipeline, source code management, collaborative workflows, e.g., Scrum, pair programming, etc..
-    \item [-] Software design and architecture best practices.
-
+    \item \texttt{requirement.md}: what and why, as numbered requirements (\texttt{R-1}, \texttt{R-2}, \ldots), in most features with numbered decisions that name the options we rejected and why;
+    \item \texttt{plan.md}: how, as ordered steps small enough for one pull request each, in most features with a risk table;
+    \item \texttt{validation.md}: for each requirement, the automated test or manual check that proves it;
+    \item \texttt{CHANGELOG.md}: every change to the specification and to the feature's code, with the reason.
 \end{itemize}
+
+\noindent The main branch holds 33 such folders. The specification was usually reviewed in its own pull request before the code, which followed in pull requests that refer to it; a few smaller or urgent features put both in one pull request. This lets us trace most code to a requirement and back. For example, BAC-42 R-8 requires that an account deletion interrupted by a crash is finished later; \texttt{validation.md} lists three test cases for it (a crash after the first step, a failed key step, and two reconcilers running at once); the tests sit under a section marked R-8 in \texttt{server/tests/test\_account\_pg.py}; and the code that meets it (\texttt{server/app/reconcile.py}) names R-8 in its first line. Our rule was that a changed requirement also changes the plan and validation in the same pull request, so the three files stay consistent.
+
+\noindent The same discipline applied to the design documents. The class diagram decides which concepts exist and the data schema decides how they are stored; a schema change that adds a concept also updates the class diagram. A design change updates every document that states it, and each such change gets an entry with \emph{Who}, \emph{Why} and \emph{What changed} at the top of the repository's change log, which had 199 entries on 4~December~2026.
+
+\subsection{Source Code Management and Review}
+
+\noindent All code and documents are in one Git repository on GitHub. After the initial setup commits, changes went through branches, normally named after author and topic (for example \texttt{samuel/bac-81-rate-limits}). Each was opened as a pull request with what changed and why. Our rule was to merge with a merge commit after one approving review from the other person and passing CI checks; the exceptions were a few early pull requests and small review-fix pull requests merged into a feature branch before that branch was itself reviewed. The change-log entry is part of the same pull request, so a change and its reason are merged together. When code had to wait for its specification's review, it was prepared on a branch stacked on the specification's branch and opened as a draft, so waiting for a review did not stop work.
+
+\noindent By 4~December~2026, 106 pull requests had been merged, 56 opened by Samuel and 50 by Habib. In 22 of them the reviewer requested changes at least once. Reviews checked the code against the specification's requirements rather than only reading the diff; the defects they found, such as an account recreated by a request that arrived just after its deletion, are discussed in Section~\ref{sec:discussion}. Defects in behaviour were normally fixed with a new or changed requirement and a test, not only a code change, which guards against their return.
+
+\subsection{Code Quality}
+
+\noindent Each component has an enforced style and static checks, run locally and in CI (Section~\ref{sec:implementation}). The server uses \texttt{ruff} for linting and formatting; the extension and dashboard use ESLint and the TypeScript compiler. Data entering the API is validated by typed request schemas, and every error is answered as problem JSON with a fixed code, so the clients never parse error text. The API is described first in an OpenAPI file that is linted in CI; the extension, dashboard and server are written against that contract, so a client and the server could be built at the same time. The extension's tests also check the requests of its mock server against that file.
+
+\noindent We preferred simple code that a reviewer can check against a requirement. Comments explain why a line exists and name the requirement it serves rather than restating what it does. Dependencies were chosen in the specifications with a reason: for example, BERTopic is installed without its dependencies so that PyTorch never enters the server image.
+
+\subsection{Testing Strategy}
+
+\noindent Tests are written at three levels:
+
+\begin{itemize}
+    \item \textbf{Unit tests} for pure logic, such as the engagement rules, URL normalisation, chunking and the search ranking.
+    \item \textbf{Integration tests} for the server against a real PostgreSQL database (in CI a PostgreSQL~16 service), with synthetic data only. Database behaviour such as row locks, constraints and the order in which two transactions take their locks was tested on the real database rather than on a mock, because several of our defects were in exactly that behaviour. The Cloud KMS client is replaced by a local key-encryption key, so the encryption code runs unchanged without cloud access.
+    \item \textbf{Component tests} for the extension and dashboard with Vitest and Testing Library in a simulated browser, with the browser APIs the extension uses replaced by test doubles.
+\end{itemize}
+
+\noindent Above these, a CI job starts the whole stack with \texttt{docker compose} and applies the migrations twice. What automated tests cannot show, such as a sign-in in a real browser or a deploy to Google Cloud, is listed as a manual check in the feature's \texttt{validation.md}, and the result is recorded in its change log when it has been run.
+
+\subsection{Design and Architecture Practices}
+
+\noindent The server separates layers: routes in \texttt{app/api/} validate input and map errors, services in \texttt{app/services/} and the background job handlers in \texttt{app/jobs/} hold the use cases and the encryption of fields, and repositories in \texttt{app/repo/} hold the SQL. Most SQL lives in the repositories, and every query made for a user is filtered by that user's ID, which keeps account isolation easy to check in review; only the sweep and the deletion reconciler search across users. Background work is triggered by tasks that carry only IDs, never content, and an hourly sweep queues again any task that was lost, so the handlers are written to do no harm when a task runs twice.
+
+\noindent Database changes are numbered migrations with an \texttt{up} and a \texttt{down} script. The migration runner stores a checksum of each applied migration and stops if an applied file has changed or the applied sequence differs from the repository's, so a changed or out-of-sequence migration is caught before a new revision is deployed. Deploys are scripted (\texttt{server/deploy/deploy.sh}) in a fixed order: migrations first, then the new service revision, so a failed migration leaves the running service untouched.
+
+\noindent Privacy was treated as a design constraint, not a feature added later. Captured content is encrypted per user before it is stored (except the YouTube video ID, which is still stored in plain text; Section~\ref{sec:discussion}), it is never sent in task payloads, and logs and error messages leave it out: the access log, for example, drops query strings because search text travels in them.
+
+\subsection{Security and Dependency Practices}
+
+\noindent Production secrets are kept in Google Secret Manager, not in the repository, and the deploy scripts refer to them by name (the identity pepper, which still falls back to a development value, is being moved there); the CI job that starts the whole stack generates its own temporary credentials. The server's dependencies are installed from a lock file pinned by hash, CI checks that the lock file matches the declared dependencies and audits it with \texttt{pip-audit}, and the extension and dashboard were checked with \texttt{npm audit} during the security review. Before the evaluation, a security review (BAC-63) went through a threat model of the deployed system, the dependencies and every endpoint. Its 19 numbered findings (S-1 to S-19) were fixed in pull requests, accepted as risks or turned into follow-up issues. The fixes include per-user rate limits, sign-up limited to an allow-list, the hashed lock file and TLS required on the database. At the time of writing, the fixes for the identity pepper (S-3) and project IAM (S-12) were not yet merged, and the budget alert (S-13) had not been confirmed.
