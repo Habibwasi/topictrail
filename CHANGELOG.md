@@ -4,6 +4,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-05 — BAC-69: the topic grouping table fits the page
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build showed Table `tab:topics` in the Implementation chapter 42 pt wider than the text, because the method names sat in one unbroken column.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
+
+**Backup:** Git history.
+
+## 2026-12-04 — BAC-69: first draft of the Implementation chapter
+
+**Who:** Samuel.
+
+**Why:** `Implementation.tex` still held the template text. The search section of `Solution.tex` still said the Hamming step keeps 50 candidates and binarises the raw vector, but production keeps 400 (BAC-56 Decision 4) and subtracts the model's centre vector first (BAC-45).
+
+**What changed:**
+- `docs/report/Chapters/Implementation.tex`: technologies and test counts per component; the extension, server (API, encryption, background jobs, search, deletion, summaries), dashboard, deployment, and testing and CI. Results: search quality per mode (BAC-55, BAC-56), the two-step search's recall and latency (BAC-56 §4), topic grouping (BAC-57 §4.2), plus what isn't measured yet.
+- `docs/report/Chapters/Solution.tex`: `K` = 400, the centre vector, and a pointer to the measurement instead of "must be measured".
+- Checked against the code and specs; the 4 December search numbers are the re-run in PR #125.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
