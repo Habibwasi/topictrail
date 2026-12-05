@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-05 — BAC-69: the topic grouping table fits the page
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build showed Table `tab:topics` in the Implementation chapter 42 pt wider than the text, because the method names sat in one unbroken column.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-69: first draft of the Conclusion chapter
 
 **Who:** Samuel.
@@ -12,8 +22,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `docs/report/Chapters/Conclusion.tex`: half a page answering the problem statement (what the system does and where it runs), the main results (search quality, topic grouping, the cost of per-user encryption on search speed, what is not yet measured) and the key takeaways from the Discussion. Every figure is taken from the Implementation and Discussion chapters.
 
-**Backup:** Git history.
-
 ## 2026-12-04 — BAC-69: first draft of the Discussion chapter
 
 **Who:** Samuel.
@@ -21,8 +29,6 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** `Discussion.tex` still held the template text.
 
 **What changed:** `docs/report/Chapters/Discussion.tex`: how far each sub-goal (SG-1 to SG-6) is met; the challenges recorded in the specs and this change log (encryption against search speed, the e5 vectors' shared direction and language signal, the Hugging Face region, deletion and consent defects found in review, the extension's service-worker lifetime, migration line endings); which practices worked; lessons for future projects. Every statement was checked against the change log, specs and code. Habib and Samuel add their own reflections before it is final.
-
-**Backup:** Git history.
 
 ## 2026-12-04 — BAC-69: first draft of the Implementation chapter
 
@@ -1288,7 +1294,6 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 ---
 
-
 ## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #57.
@@ -1570,6 +1575,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
 
 **What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
+
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
@@ -1611,6 +1617,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
 
 **What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
+
 ## 2026-11-15 — BAC-43: NFR-8 date-range wording
 
 **Who:** Habib; Samuel reviews in pull request #50.
