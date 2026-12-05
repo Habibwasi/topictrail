@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-05 — BAC-69: the topic grouping table fits the page
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build showed Table `tab:topics` in the Implementation chapter 42 pt wider than the text, because the method names sat in one unbroken column.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-69: first draft of the Implementation chapter
 
 **Who:** Samuel.
