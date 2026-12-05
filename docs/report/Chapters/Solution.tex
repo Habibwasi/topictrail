@@ -231,7 +231,7 @@ For an archive of $1{,}000$--$10{,}000$ chunks, the proposed binary vectors occu
   \caption[Summary of TopicTrail REST API endpoints (\texttt{/v1})]{Summary of TopicTrail OpenAPI~3.1 endpoints (\texttt{/v1}) and their corresponding class diagram methods.}
   \label{tab:api_endpoints}
   \footnotesize
-  \begin{tabular}{p{2.2cm}p{2.9cm}p{3.8cm}p{4.5cm}}
+  \begin{tabular}{p{2.2cm}p{2.9cm}p{3.8cm}p{4.3cm}}
     \toprule
     \textbf{Method} & \textbf{Path} & \textbf{Class Diagram Method} & \textbf{Purpose \& Consistency Rules} \\
     \midrule
@@ -239,7 +239,7 @@ For an archive of $1{,}000$--$10{,}000$ chunks, the proposed binary vectors occu
     \texttt{DELETE} & \texttt{/v1/account} & \texttt{PrivacyService.\allowbreak deleteAccount()} & Cascades account deletion and schedules Cloud KMS key destruction (\texttt{202 Accepted}). \\
     \texttt{POST} & \texttt{/v1/sync/items} & \texttt{SyncService.\allowbreak uploadItems()} & Idempotent batch upload of engaged items via \texttt{clientItemId}; checks \texttt{archiveGeneration}. \\
     \texttt{GET/PATCH} & \texttt{/v1/settings} & \texttt{SyncService.\allowbreak getSettings()}, \texttt{PrivacyService.\allowbreak updateSettings()} & Reads or updates threshold, continuation time, \texttt{excludedSites}, and \texttt{trackingPaused}. \\
-    \texttt{GET/POST/\allowbreak DELETE} & \texttt{/v1/consent} & \texttt{SyncService.\allowbreak saveConsent()}, \texttt{ConsentManager.revoke()} & Retrieves, records, or revokes opt-in consent; revocation pauses tracking and increments \texttt{archiveGeneration}. \\
+    \texttt{GET/POST/\allowbreak DELETE} & \texttt{/v1/consent} & \texttt{SyncService.\allowbreak saveConsent()}, \texttt{ConsentManager.\allowbreak revoke()} & Retrieves, records, or revokes opt-in consent; revocation pauses tracking and increments \texttt{archiveGeneration}. \\
     \texttt{GET} & \texttt{/v1/items} & \texttt{SearchService.search()} & Lists or searches items with \texttt{mode} $\in \{\texttt{KEYWORD}, \texttt{SEMANTIC}, \texttt{HYBRID}\}$ (default \texttt{HYBRID}), date range, content-type and topic filters. \\
     \texttt{GET/DELETE} & \texttt{/v1/items/\{id\}} & \texttt{PrivacyService.\allowbreak deleteItems()} & Fetches a single item or deletes it (raising \texttt{archiveGeneration} and marking affected topics/summaries \texttt{isStale}). \\
     \texttt{POST} & \texttt{/v1/items/delete} & \texttt{PrivacyService.\allowbreak deleteItems()} & Bulk deletion by item ID list, date range $[t_{\text{from}}, t_{\text{to}})$, or \texttt{\{"all": true\}}. \\

@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-05 — BAC-69: the report no longer runs into the margin
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build of `docs/report/main.tex` showed 14 lines running up to 82 pt into the right margin, mostly long `\texttt` names that LaTeX can't hyphenate, and the API table in the Solution chapter 2.5 pt too wide.
+
+**What changed:**
+- `docs/report/main.tex`: `\emergencystretch` of 3em, so a paragraph with a long code name gets more space between words instead of running over.
+- `docs/report/Chapters/Solution.tex`: the API table's last column is 0.2 cm narrower, and `ConsentManager.revoke()` may break after the dot.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
