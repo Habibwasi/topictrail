@@ -4,6 +4,16 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-05 — Plan step 3: what the removal pull request also changes
+
+**Who:** Samuel.
+
+**Why:** While preparing the migration: once the column is dropped, the check job and three tests that read it directly would fail, and the plan didn't say how `VACUUM FULL` runs as a job.
+
+**What changed:** `plan.md` step 10: the removal pull request is prepared as a draft and merged only after the owner's yes. It also removes the check job (module, test, deploy step, env line) and the tests' direct reads of the column, and adds `app/vacuum_items.py`, run once with `gcloud run jobs execute topictrail-migrate --args=-m,app.vacuum_items`. The deploy order (migration before revision) is safe because the running code already ignores the column. `validation.md` R-5: a test also covers the rewrite module.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — Spec
 
 **Who:** Samuel.
