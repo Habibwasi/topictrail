@@ -7,7 +7,13 @@ job's settings:
 
     gcloud run jobs execute topictrail-migrate --args=-m,app.vacuum_items --wait
 
-It takes an exclusive lock on the table while it runs (seconds at our size).
+ANALYZE kept the column's most common values in `pg_statistic`; dropping the column
+deletes that row, but the old row versions stay in the catalog's file until it is
+rewritten too. That needs more rights than a table owner may have, so the job tries and
+says whether it worked. It prints table names and yes/no only, never a value.
+
+Each statement waits at most 5 s for its lock, so it can't hold up the API behind a long
+transaction; if one times out, run the job again.
 """
 
 import os
@@ -15,11 +21,29 @@ import sys
 
 import psycopg
 
+LOCK_TIMEOUT = "5s"
 
-def vacuum(conn: psycopg.Connection) -> None:
+
+def _filenode(conn: psycopg.Connection, table: str) -> int:
+    return conn.execute("SELECT pg_relation_filenode(%s)", (table,)).fetchone()[0]
+
+
+def vacuum(conn: psycopg.Connection) -> bool:
+    """Rewrite `content_items`, refresh its statistics, then try `pg_statistic`.
+
+    Returns whether `pg_statistic` was rewritten as well."""
     if not conn.autocommit:
         raise ValueError("VACUUM needs an autocommit connection")
+    conn.execute(f"SET lock_timeout = '{LOCK_TIMEOUT}'")
     conn.execute("VACUUM FULL content_items")
+    conn.execute("ANALYZE content_items")
+    before = _filenode(conn, "pg_catalog.pg_statistic")
+    try:
+        # Without the right, PostgreSQL skips it with a warning instead of an error.
+        conn.execute("VACUUM FULL pg_catalog.pg_statistic")
+    except psycopg.errors.InsufficientPrivilege:
+        return False
+    return _filenode(conn, "pg_catalog.pg_statistic") != before
 
 
 def main() -> int:
@@ -28,8 +52,8 @@ def main() -> int:
         print("DATABASE_URL must be set", file=sys.stderr)
         return 2
     with psycopg.connect(url, autocommit=True) as conn:
-        vacuum(conn)
-    print("content_items rewritten")
+        statistics = vacuum(conn)
+    print(f"content_items rewritten; pg_statistic rewritten: {'yes' if statistics else 'no'}")
     return 0
 
 

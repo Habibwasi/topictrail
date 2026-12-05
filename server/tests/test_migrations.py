@@ -581,14 +581,33 @@ def test_video_id_column_is_cleared_and_dropped(db):
     assert not _has_video_id_column(db)
 
 
-def test_vacuum_rewrites_content_items(db):
-    """BAC-88 R-5: the rewrite runs outside a transaction and keeps every row."""
+def test_vacuum_rewrites_content_items_after_the_drop(db):
+    """BAC-88 R-5, in the production order: a stored value, 009 up, then the rewrite.
+
+    Whether the old bytes are gone can't be read through SQL; a new file for the table is
+    what shows the rewrite happened. `pg_statistic` is only rewritten with enough rights,
+    so the test accepts either answer."""
     migrate(db, "up")
+    down_through(db, "009_drop_platform_item_id")
     alice = uuid.uuid4()
     user(db, alice)
     item(db, uuid.uuid4(), alice)
+    db.execute("UPDATE content_items SET platform_item_id = 'storedVideo'")
+    db.execute("ANALYZE content_items")
+    migrate(db, "up")
     before = db.execute("SELECT pg_relation_filenode('content_items')").fetchone()[0]
-    vacuum(db)
+    assert vacuum(db) in (True, False)
     after = db.execute("SELECT pg_relation_filenode('content_items')").fetchone()[0]
-    assert after != before  # a new file: the old row versions are gone with the old one
+    assert after != before
     assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
+    assert not _has_video_id_column(db)
+
+
+def test_vacuum_refuses_a_transaction(db):
+    db.autocommit = False
+    try:
+        with pytest.raises(ValueError):
+            vacuum(db)
+    finally:
+        db.rollback()
+        db.autocommit = True

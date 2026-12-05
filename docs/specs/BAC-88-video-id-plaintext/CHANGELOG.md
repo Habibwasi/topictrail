@@ -11,10 +11,10 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 **Why:** Plan step 10: with the check's counts and the owner's yes, the stored IDs are removed. Prepared as a draft so it is ready.
 
 **What changed:**
-- `server/migrations/009_drop_platform_item_id.{up,down}.sql`: up clears every stored value and drops the column; down adds it back as `text`, empty (R-5).
-- `server/app/vacuum_items.py` (`python -m app.vacuum_items`): `VACUUM FULL content_items` on an autocommit connection, run once after the deploy with `gcloud run jobs execute topictrail-migrate --args=-m,app.vacuum_items --wait`.
+- `server/migrations/009_drop_platform_item_id.{up,down}.sql`: up takes the table lock first (at most 5 s), clears every stored value and drops the column; down adds it back as `text`, empty (R-5).
+- `server/app/vacuum_items.py` (`python -m app.vacuum_items`): `VACUUM FULL content_items` and `ANALYZE` on an autocommit connection, each waiting at most 5 s for its lock, run once after the deploy with `gcloud run jobs execute topictrail-migrate --args=-m,app.vacuum_items --wait`. It then tries `VACUUM FULL pg_statistic`, where earlier ANALYZE runs left the column's common values, and prints whether that worked; it needs more rights than a table owner may have, and the result is recorded here.
 - The check job is retired with the column: `server/app/check_video_ids.py`, its test, its step in `server/deploy/deploy.sh` and its line in `server/deploy/env` are removed. The Cloud Run job itself is deleted after the run (`gcloud run jobs delete topictrail-check-video-ids`).
-- Tests: `test_migrations.py` covers 009 up (a stored value, then no column), down (the column back, every value `NULL`) and up again, and that the rewrite gives `content_items` a new file and keeps its rows. `test_browse_pg.py` checks that the column doesn't exist; `test_export_pg.py` no longer reads it.
+- Tests: `test_migrations.py` covers 009 up (a stored value, then no column), down (the column back, every value `NULL`) and up again; in the production order (stored value, ANALYZE, 009 up, rewrite) the table gets a new file and keeps its rows; the rewrite refuses a transaction. That the `UPDATE` cleared the old bytes can't be read through SQL; the new file is the evidence. `test_browse_pg.py` checks that the column doesn't exist; `test_export_pg.py` no longer reads it.
 
 **Backup:** Git history. The removed values stay in the daily Cloud SQL backups for 7 days after the migration (R-6).
 
