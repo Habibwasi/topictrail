@@ -13,6 +13,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `docs/report/main.tex`: `\emergencystretch` of 3em, so a paragraph with a long code name gets more space between words instead of running over.
 - `docs/report/Chapters/Solution.tex`: the API table's last column is 0.2 cm narrower, and `ConsentManager.revoke()` may break after the dot.
+- `.github/workflows/ci.yml`: a `report` job builds the report with TeX Live (image pinned by digest), fails on an undefined reference or citation or an overfull line, and attaches `main.pdf` to the run.
 
 **Backup:** Git history.
 
