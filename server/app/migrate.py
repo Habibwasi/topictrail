@@ -11,6 +11,17 @@ MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 LOCK_ID = 836171094
 
 
+def checksums(sql: bytes) -> set[str]:
+    """The file's checksum as it is, with LF and with CRLF line endings.
+
+    A Windows checkout turns LF into CRLF, so an image built there holds the same migration with
+    other bytes. Production's ledger holds checksums from such images; either form is the same file.
+    """
+    lf = sql.replace(b"\r\n", b"\n")
+    crlf = lf.replace(b"\n", b"\r\n")
+    return {hashlib.sha256(form).hexdigest() for form in (sql, lf, crlf)}
+
+
 def migrate(conn: psycopg.Connection, direction: str, directory: Path = MIGRATIONS) -> None:
     """Apply pending migrations or reverse the latest, atomically and in order."""
     if not conn.autocommit:
@@ -33,7 +44,7 @@ def migrate(conn: psycopg.Connection, direction: str, directory: Path = MIGRATIO
         if list(applied) != list(versions)[: len(applied)]:
             raise ValueError("Applied migrations do not match the available migration sequence")
         for version, checksum in rows:
-            if hashlib.sha256(versions[version].read_bytes()).hexdigest() != checksum:
+            if checksum not in checksums(versions[version].read_bytes()):
                 raise ValueError(f"Applied migration has changed: {version}")
         if direction == "up":
             for version, path in versions.items():
