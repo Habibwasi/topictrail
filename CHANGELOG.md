@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-03 — Deploy: migrations failed on line endings
+
+**Who:** Samuel.
+
+**Why:** Deploying main (fcc5320) on 2026-12-03 stopped at the migrations job with "Applied migration has changed: 001_initial"; the service kept its revision. The earlier images were built from a Windows checkout, where `text=auto` turns the SQL files into CRLF, so production's ledger holds checksums of CRLF files. A build from a macOS checkout has LF files, which hash differently although the SQL is the same.
+
+**What changed:**
+- `server/app/migrate.py`: an applied migration matches its ledger checksum as it is, or with LF or CRLF line endings; any other change is still rejected. New ledger rows are written as before.
+- `server/tests/test_migrations.py`: applying CRLF files and then checking LF files passes; a real edit still fails.
+- `.gitattributes`: `server/migrations/*.sql` keep LF in every checkout.
+- `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
+
+**Deployed meanwhile (2026-12-03, 22:00 UTC):** so BAC-65 could go ahead, main (fcc5320) was deployed from a checkout with `core.eol=crlf`, which gives the migration files the same bytes as the earlier images (checked file by file against the 745616e build source). The tag of the first, LF-built image was removed so `deploy.sh` built again. Migrations 001 to 007 matched, 008 was applied, and revision `topictrail-api-00007-d4f` serves all traffic. `/health` answers 200; the hosting headers and the API's 404 are as in `dashboard/README.md`; `/v1/items` without a token answers 401. The dashboard was published from the same commit. A manual run of `topictrail-reconcile` finished with 0 deletions and 0 failures (M19), and the sweep and reconciler schedules are enabled. Later the same evening the Secret Manager secret `topictrail-signup-allowlist` was created (BAC-42 R-19, BAC-82) with the four Google accounts that had already signed up, Samuel's two and Habib's two, as Samuel decided. `deploy.sh` ran again with the same image, and revision `topictrail-api-00008-vl9` reads the list; `/health` answers 200. The addresses are only in the secret, not in this repository. The database wasn't changed by hand. Once this PR is merged, a normal checkout deploys again.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
