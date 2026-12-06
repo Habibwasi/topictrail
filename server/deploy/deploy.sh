@@ -60,6 +60,43 @@ if exists g secrets describe "$SIGNUP_SECRET_NAME"; then
 else
   info "secret $SIGNUP_SECRET_NAME missing or not visible to you: sign-up is closed (server/README.md, 'Who can sign up')"
 fi
+# BAC-80 R-3, R-4: the identity pepper. Optional until the owner creates the secret, then
+# required: a failed lookup must never put production back on the development pepper.
+# Usable means the secret has an enabled version. Only "not found" means not usable; any other
+# lookup failure stops the deploy, so a transient error can't delay the switch past its gate (R-6).
+pepper_secret=""
+# stdout alone is the version name; gcloud's warnings go to stderr, which is read only on failure.
+pepper_err="$(mktemp)"
+if ! pepper_version="$(g secrets versions list "$PEPPER_SECRET_NAME" --filter=state:enabled --limit=1 \
+  --format='value(name)' 2>"$pepper_err")"; then
+  case "$(cat "$pepper_err")" in
+  *NOT_FOUND*) pepper_version="" ;;
+  *) die "could not read the versions of $PEPPER_SECRET_NAME (BAC-80 R-4): $(cat "$pepper_err")" ;;
+  esac
+fi
+rm -f "$pepper_err"
+# Does production already use a pepper? Only "not found" (the first deploy) means no.
+pepper_live=""
+if service_json="$(gcloud --project="$PROJECT" --quiet run services describe "$SERVICE" \
+  --region="$REGION" --format=json 2>&1)"; then
+  case "$service_json" in *TOPICTRAIL_IDENTITY_PEPPER*) pepper_live=1 ;; esac
+else
+  case "$service_json" in
+  *"Cannot find service"*) ;;
+  *) die "could not describe $SERVICE, so it is unknown whether production uses the identity pepper (BAC-80 R-4): $service_json" ;;
+  esac
+fi
+if [ -n "$pepper_version" ]; then
+  g secrets add-iam-policy-binding "$PEPPER_SECRET_NAME" --member="serviceAccount:$API_SA" \
+    --role=roles/secretmanager.secretAccessor >/dev/null
+  pepper_secret="TOPICTRAIL_IDENTITY_PEPPER=$PEPPER_SECRET_NAME:latest"
+  secrets="$secrets,$pepper_secret"
+  info "identity pepper from $PEPPER_SECRET_NAME"
+elif [ -n "$pepper_live" ]; then
+  die "$SERVICE uses the identity pepper, but $PEPPER_SECRET_NAME is missing or has no enabled version; not deploying (BAC-80 R-4)"
+else
+  info "secret $PEPPER_SECRET_NAME missing or not usable: the development pepper stays in use (server/README.md, 'Identity pepper')"
+fi
 g run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" \
   --service-account="$API_SA" --port=8000 \
   --cpu="$CPU" --memory="$MEMORY" --cpu-boost \
@@ -92,14 +129,15 @@ else
 fi
 
 # --- 6. Hourly deletion reconciler (R-12b, BAC-42 R-8) -----------------------------------
-# A Cloud Run job with the new image and the service's identity and key settings. Cloud
+# A Cloud Run job with the new image and the service's identity, key settings and identity
+# pepper (the same `pepper_secret` as the service, BAC-80 R-3). Cloud
 # Scheduler starts it through the Cloud Run Admin API as the tasks account, which may run
 # this one job and nothing else.
 step "Reconciler job $RECONCILE_JOB"
 g run jobs deploy "$RECONCILE_JOB" --image="$IMAGE" --region="$REGION" \
   --service-account="$API_SA" --set-cloudsql-instances="$SQL_CONNECTION" \
   --set-env-vars="^|^$key_env" \
-  --set-secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest" \
+  --set-secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest${pepper_secret:+,$pepper_secret}" \
   --command=python --args=-m,app.reconcile --max-retries=0 --task-timeout=600s >/dev/null
 g run jobs add-iam-policy-binding "$RECONCILE_JOB" --region="$REGION" \
   --member="serviceAccount:$TASKS_SA" --role=roles/run.invoker >/dev/null

@@ -55,6 +55,7 @@ Tests run with a fixed time zone: set `TZ=Europe/Copenhagen` in `vitest.config.t
 ### Step 5 – Delete data (1.5 h)
 - Range form with two `<input type="date">`, `dayRangeToInstants`, confirmation text from R-10, result message (R-10).
 - "Delete all data" with `requirePhrase="DELETE"` (R-11).
+- R-32: `BACKUP_NOTE` in `PrivacyPage.tsx`, one paragraph in the row, range and delete-all confirmations (`App.tsx` imports it).
 - In `App.tsx`: a "Delete" button per row, a confirmation naming the title as text, `deleteItem`, then reload the list (R-9, R-19). Move the list loading into a `reloadItems()` function so both the row delete and the privacy page's `onItemsChanged` can call it (R-12). It keeps the stale-response guard that the `useEffect` has today: a `useRef` holds the uid of the signed-in user (set in `onAuthStateChanged`); `reloadItems` captures the uid when it starts and calls `setItems` only if the ref still holds it when the response arrives (R-25). The initial load uses the same function.
 - After each delete: reload settings, call `onItemsChanged` (R-12).
 

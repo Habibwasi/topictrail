@@ -17,7 +17,7 @@ When an account is deleted, the server stores a tombstone: an HMAC of the Fireba
 
   After the switch, the reconciler runs against production only as that job (`gcloud run jobs execute`), never by hand with only `DATABASE_URL`. The migrate job doesn't need the pepper. If one process used another pepper, its tombstones wouldn't match the others', and the race guard would fail silently.
 - **R-4** `deploy.sh` decides from two facts:
-  - **The secret is usable:** it has at least one enabled version. Then the deploy passes it to the service and the reconciler job, from one variable.
+  - **The secret is usable:** it has at least one enabled version. Only "not found" makes it not usable; any other failure to list its versions stops the deploy, so a transient error can't postpone the switch to a later deploy that skips the gate (R-6). Then the deploy passes it to the service and the reconciler job, from one variable.
   - **The secret isn't usable, and production doesn't use a pepper yet:** the deployed service has no `TOPICTRAIL_IDENTITY_PEPPER`. Then the deploy says so and continues with the development pepper, as today.
   - **The secret isn't usable, but production already uses a pepper:** the deploy stops with an error. A failed lookup must never switch production back to the development pepper (R-7). So only a "not found" for the service (the first deploy) counts as no pepper in production; any other failure to describe the service stops the deploy.
 - **R-5** Creating the secret is the owner's step (BAC-63 S-3). `server/README.md` gives the commands, which never print the value.
