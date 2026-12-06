@@ -584,6 +584,66 @@ test('R-8: an unsent draft and a shown search are gone after a direct account sw
   expect(document.body.textContent).not.toContain('shown search')
 })
 
+test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page\'s mode, a mode change alone does not search', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  const mode = screen.getByLabelText('Mode') as HTMLSelectElement
+  expect(mode.value).toBe('SEMANTIC')
+  fireEvent.change(mode, { target: { value: 'KEYWORD' } })
+  submitSearch('climate')
+  const first = await nextRequest(requests, 1)
+  expect(first.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25')
+  await answer(first, page([row('a', 'Item A')], 'cursor-2'))
+  await screen.findByText('Item A')
+
+  fireEvent.change(mode, { target: { value: 'HYBRID' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+  const second = await nextRequest(requests, 2)
+  expect(second.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25&cursor=cursor-2')
+  await answer(second, page([row('b', 'Item B')]))
+  await screen.findByText('Item B')
+  expect(requests).toHaveLength(2)
+
+  submitSearch('climate')
+  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
+})
+
+test('BAC-65 Decision 2: a delete re-runs the search in its own mode; an account change resets the mode', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'HYBRID' } })
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
+  expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
+
+  await signedIn('second@example.test', [])
+  expect((screen.getByLabelText('Mode') as HTMLSelectElement).value).toBe('SEMANTIC')
+})
+
+test('BAC-65 Decision 2: a 422 says "too many items" only in KEYWORD and HYBRID; in SEMANTIC it is the text-length message', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 1), problemResponse(422, 'VALIDATION_FAILED'))
+  expect((await screen.findByRole('alert')).textContent).toBe('Too many items for Hybrid or Keyword search. Choose Semantic.')
+
+  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'SEMANTIC' } })
+  submitSearch('climate')
+  await answer(await nextRequest(requests, 2), problemResponse(422, 'VALIDATION_FAILED'))
+  await screen.findByText('Search text must be 1 to 500 characters.')
+})
+
 test('R-9: Load more appends the next page without duplicates; a 422 keeps page 1', async () => {
   const requests = stubFetch()
   render(<App />)
@@ -651,7 +711,7 @@ test.each([
   ['503 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 503, headers: { 'Content-Type': 'text/html' } }), 'Search isn\'t available right now. Your items are still listed.'],
   ['500 problem', () => problemResponse(500, 'INTERNAL'), 'Something went wrong. Try again.'],
   ['502 without a problem body', () => new Response('<html>TITLE-MARKER</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), 'Something went wrong. Try again.'],
-  ['422', () => problemResponse(422, 'VALIDATION_FAILED'), 'Search text must be 1 to 500 characters.'],
+  ['422 in the default SEMANTIC', () => problemResponse(422, 'VALIDATION_FAILED'), 'Search text must be 1 to 500 characters.'],
   ['401', () => problemResponse(401, 'UNAUTHENTICATED'), 'Your session has expired. Sign in again.'],
   ['429', () => problemResponse(429, 'RATE_LIMITED'), 'Too many requests. Try again in a minute.'],
   ['network failure', null, 'Could not reach the API server.'],

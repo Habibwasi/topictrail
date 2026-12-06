@@ -19,7 +19,7 @@ from ..db import get_conn
 from ..jobs.queue import JobQueue
 from ..jobs.runtime import get_queue
 from ..problems import ApiError
-from ..rate_limit import SUMMARY_EXPANDS, SUMMARY_REQUESTS, SlidingWindow
+from ..rate_limit import SUMMARY_EXPANDS, SUMMARY_REQUESTS, enforce
 from ..repo.users import UserRow
 from ..services import summary_service
 
@@ -35,12 +35,6 @@ Queue = Annotated[JobQueue, Depends(get_queue)]
 def _allowed(identity: FirebaseIdentity) -> None:
     if not summaries_allowed(identity.uid):
         raise ApiError(403, "SUMMARIES_DISABLED")
-
-
-def _limit(window: SlidingWindow, user: UserRow) -> None:
-    wait = window.hit(user.id)
-    if wait is not None:
-        raise ApiError(429, "RATE_LIMITED", headers={"Retry-After": str(wait)})
 
 
 @router.get("/topics/{topicId}/summary", operation_id="getSummary")
@@ -68,7 +62,7 @@ def request_summary(
     queue: Queue,
 ) -> Response:
     _allowed(identity)
-    _limit(SUMMARY_REQUESTS, user)
+    enforce(SUMMARY_REQUESTS, user.id)
     summary_service.request(conn, queue, user.id, topicId)
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
@@ -82,5 +76,5 @@ def expand_summary(
     kek: Kek,
 ) -> dict[str, Any]:
     _allowed(identity)
-    _limit(SUMMARY_EXPANDS, user)
+    enforce(SUMMARY_EXPANDS, user.id)
     return summary_service.get(conn, user.id, topicId, lambda: open_cipher(kek, user), expand=True)

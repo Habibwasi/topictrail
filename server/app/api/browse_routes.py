@@ -12,6 +12,7 @@ import psycopg
 from fastapi import APIRouter, Depends, Query
 from pydantic import AwareDatetime
 
+from .. import rate_limit
 from ..accounts import current_user, open_cipher
 from ..config import get_kek, search_candidates
 from ..crypto import KeyEncryptionKeys
@@ -105,6 +106,7 @@ def search_items(
     if from_ is not None and to is not None and from_ >= to:
         raise validation_error(("query", "from"), "from must be earlier than to")
     if q is not None:
+        rate_limit.enforce(rate_limit.SEARCHES, user.id)  # BAC-81 R-2, after validation
         hits, next_cursor = search_service.search(
             conn,
             user.id,

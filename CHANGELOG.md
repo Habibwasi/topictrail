@@ -19,6 +19,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-03 — Deploy: migrations failed on line endings
+
+**Who:** Samuel.
+
+**Why:** Deploying main (fcc5320) on 2026-12-03 stopped at the migrations job with "Applied migration has changed: 001_initial"; the service kept its revision. The earlier images were built from a Windows checkout, where `text=auto` turns the SQL files into CRLF, so production's ledger holds checksums of CRLF files. A build from a macOS checkout has LF files, which hash differently although the SQL is the same.
+
+**What changed:**
+- `server/app/migrate.py`: an applied migration matches its ledger checksum as it is, or with LF or CRLF line endings; any other change is still rejected. New ledger rows are written as before.
+- `server/tests/test_migrations.py`: applying CRLF files and then checking LF files passes; a real edit still fails.
+- `.gitattributes`: `server/migrations/*.sql` keep LF in every checkout.
+- `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
+
+**Deployed meanwhile (2026-12-03, 22:00 UTC):** so BAC-65 could go ahead, main (fcc5320) was deployed from a checkout with `core.eol=crlf`, which gives the migration files the same bytes as the earlier images (checked file by file against the 745616e build source). The tag of the first, LF-built image was removed so `deploy.sh` built again. Migrations 001 to 007 matched, 008 was applied, and revision `topictrail-api-00007-d4f` serves all traffic. `/health` answers 200; the hosting headers and the API's 404 are as in `dashboard/README.md`; `/v1/items` without a token answers 401. The dashboard was published from the same commit. A manual run of `topictrail-reconcile` finished with 0 deletions and 0 failures (M19), and the sweep and reconciler schedules are enabled. Later the same evening the Secret Manager secret `topictrail-signup-allowlist` was created (BAC-42 R-19, BAC-82) with the four Google accounts that had already signed up, Samuel's two and Habib's two, as Samuel decided. `deploy.sh` ran again with the same image, and revision `topictrail-api-00008-vl9` reads the list; `/health` answers 200. The addresses are only in the secret, not in this repository. The database wasn't changed by hand. Once this PR is merged, a normal checkout deploys again.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-84: production requires TLS
 
 **Who:** Samuel.
@@ -73,6 +89,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Plan step 2 of BAC-65: both people need the same sheet before the tasks are written.
 
 **What changed:** New `docs/specs/BAC-65-self-evaluation/sheet-template.md`, with headers and questions only, and an entry in that folder's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-02 — Search mode switch (BAC-65 Decision 2)
+
+**Who:** Samuel.
+
+**Why:** The BAC-65 evaluation compares KEYWORD, SEMANTIC and HYBRID from the dashboard, and the dashboard always sent SEMANTIC until the follow-up named in BAC-60 Decision 2 added a switch. The default stays SEMANTIC (Habib's review): KEYWORD and HYBRID answer `422` above BAC-55's candidate cap of 2 000 items.
+
+**What changed:**
+- `dashboard/src/search.ts`: `searchItems` takes the mode (default `SEMANTIC`) in place of the `SEARCH_MODE` constant.
+- `SearchForm.tsx`: a "Mode" choice (Semantic, Keyword, Hybrid). Changing it doesn't search; the next search uses it.
+- `App.tsx`: the shown and pending search keep their mode, so Load more and the re-run after a delete continue in the same mode.
+- A first-page `422` in Keyword or Hybrid says "Too many items for Hybrid or Keyword search. Choose Semantic." instead of the text-length message (BAC-55 R-20's candidate cap); an account change resets the mode to Semantic.
+- BAC-60 `requirement.md` R-3 and Decision 2, `plan.md`, `validation.md`, BAC-65 Decision 2, `plan.md`, `validation.md`, `dashboard/README.md`: describe the switch and the default.
+- Tests in `search.test.ts` and `App.test.tsx`; the existing ones still expect `SEMANTIC` by default.
 
 **Backup:** Git history.
 
@@ -137,6 +169,24 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-29 — BAC-81: per-user rate limits on upload, search and export (BAC-63 S-4, S-6)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 findings S-4 and S-6: one signed-in user could use up the server's CPU, memory and KMS calls with uploads, searches or exports. `openapi.yaml` promised `429` on upload and export, but nothing enforced it.
+
+**What changed:**
+- New `docs/specs/BAC-81-rate-limits/` (`requirement.md` R-1 to R-8, `plan.md`, `validation.md`, `CHANGELOG.md`).
+- `server/app/rate_limit.py`: an in-process sliding window per user (the same class as BAC-58's), `enforce()`, and limits of 60 uploads a minute, 30 searches a minute and 10 exports an hour. `ApiError` takes `headers` for `Retry-After`.
+- `api/routes.py`, `api/browse_routes.py`, `api/privacy_routes.py`: the checks. Listing without `q` is not limited.
+- After BAC-58 merged: its two summary windows live in `rate_limit.py` beside these (all five in `ALL`, so tests reset them together), and `api/summary_routes.py` uses `enforce()` instead of its own copy of the same check.
+- `openapi.yaml`: `429` on `searchItems`.
+- `tests/test_rate_limit.py`; `conftest.py` empties the windows before each test.
+- `OVERVIEW.md`: the specs list; `server/README.md`: the limits.
+- Review (Habib): Decision 3 says the dashboard searches only on submit (BAC-60 Decision 1), and Load more counts as a search.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58 code: review fixes (PR #109)
 
 **Who:** Samuel.
@@ -150,6 +200,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `summary/limits.py`, `jobs/sweep.py`, `services/summary_service.py`: `REQUEST_TIMEOUT` is now `SUMMARY_REQUEST_TIMEOUT`.
 - `api/openapi.yaml`: the `202` description is quoted (the api-spec lint failed on the comma).
 - Tests: `test_an_account_marked_for_deletion_causes_no_call`, `test_a_failing_job_keeps_a_request_made_while_it_ran`, `test_the_read_waits_for_the_topic_lock`, `test_a_deletion_marked_during_the_job_stops_the_next_call` (`test_summarize_pg.py`); `test_a_topic_without_a_summary_gets_no_request_when_it_loses_a_member`, `test_nothing_is_queued_for_an_account_marked_for_deletion`, `test_a_delete_during_a_failing_job_keeps_its_rebuild` (`test_summary_lifecycle_pg.py`).
+
+**Backup:** Git history.
+
+## 2026-11-29 — Server dependencies installed from a lock file (BAC-63 S-7, BAC-83)
+
+**Who:** Samuel.
+
+**Why:** The image ran `pip install .` on version ranges with no lock file, so every build could resolve versions other than the audited ones (BAC-63 finding S-7). Open question 1 of BAC-63 asked whether to fix it now; this takes the fix the findings propose, and it can be dropped if Habib prefers to accept the risk.
+
+**What changed:**
+- `server/requirements.lock`: the 85 runtime packages (71 before BAC-57's topic packages from PR #102 were merged in) at exact versions with hashes, from `uv pip compile` for Linux x86-64 and Python 3.12. `pip-audit` finds no known vulnerability in them.
+- `server/Dockerfile`: installs the lock with `--require-hashes`, then the app with `--no-deps`. `requirements-nodeps.txt` (`bertopic`, BAC-57 R-9a) now carries its PyPI hashes and is installed with `--require-hashes` too. `.gcloudignore` comment updated.
+- CI (`server` job): installs the lock before the tests, checks that the regenerated lock equals the committed one, runs `pip-audit` on it.
+- BAC-54 `requirement.md` R-3a, a `validation.md` row; `server/README.md` says how to update the lock.
 
 **Backup:** Git history.
 

@@ -10,7 +10,7 @@ Habib reads the three files before the sessions. In particular he checks the pri
 
 | Test | Requirement |
 |---|---|
-| `search.test.ts`: the request carries the chosen mode (`KEYWORD`, `SEMANTIC`, `HYBRID`); the default is `HYBRID`; the next page keeps the first page's mode | Decision 2 |
+| `search.test.ts`: the request carries the chosen mode (`KEYWORD`, `SEMANTIC`, `HYBRID`); the default is `SEMANTIC`; the next page keeps the first page's mode | Decision 2 |
 | The search form's tests: the mode choice is a labelled control and is reachable by keyboard; changing it and searching sends that mode | Decision 2 |
 
 ## 3. Checks on the evaluation itself
