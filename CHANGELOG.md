@@ -16,6 +16,17 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `app/reconcile.py`: `ReconcileResult` carries the number of accounts still waiting for deletion and of tombstones from the last 24 h; each run logs them on one `reconcile gate:` line, numbers only (R-6, Decision 3). The docstring points manual runs at the job (R-3). `repo/users.count_marked` and `repo/deleted_identities.count_recent` give the counts.
 - `tests/test_account_pg.py`: the gate counts before and after a failed and a finished deletion, and the reconciler's own log lines hold no UID, user id or key name.
 - `server/README.md`: the reconciler section says manual runs go through the job; a new "Identity pepper (BAC-80)" section with the owner's steps.
+## 2026-12-04 — BAC-59 R-32: delete confirmations mention the backups
+
+**Who:** Samuel.
+
+**Why:** Deleting items keeps the account's key, so the deleted rows stay in the daily Cloud SQL backups for up to 7 days. `OVERVIEW.md` and the BAC-43 spec ask that the privacy text say so; the dashboard's delete confirmations didn't.
+
+**What changed:**
+- BAC-59 R-32 (requirement, plan, validation): the row, range and delete-all confirmations say "Copies stay in the database backups for up to 7 days, until those backups expire."
+- `dashboard/src/PrivacyPage.tsx` (`BACKUP_NOTE`), `App.tsx`; tests in `PrivacyPage.test.tsx` and `App.test.tsx`.
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the same fact after the account-deletion sentence.
+- `OVERVIEW.md` is left alone here because PR #125 rewrites the same block; its to-do for the report and the privacy text is closed once this, #125 and #126 are merged.
 
 **Backup:** Git history.
 
