@@ -27,8 +27,8 @@ Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `TOPICTRAIL_IDENTITY_PEPPER`
 `GET /v1/me` and `DELETE /v1/account`, as in the contract. Spec: `docs/specs/BAC-42-account-endpoints/`.
 
 - **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401 with code `ACCOUNT_DELETED` (as does any token whose Firebase account is gone; other 401s stay `UNAUTHENTICATED`, BAC-42 R-17), and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
-- **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. Until BAC-54 schedules it, run it by hand.
-- **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h.
+- **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. In production it runs every hour as the Cloud Run job `topictrail-reconcile`; once the identity pepper is set (below), run it by hand only with `gcloud run jobs execute topictrail-reconcile --region=europe-west1 --project=topictrail`, never with only `DATABASE_URL`, which would write tombstones under the development pepper (BAC-80 R-3).
+- **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h. Production: see "Identity pepper (BAC-80)".
 - **Firebase calls** live only in `app/firebase_accounts.py`; tests replace it with a fake (`tests/conftest.py`).
 
 ## Browse endpoints (BAC-41)
@@ -398,6 +398,27 @@ printf '%s' 'first@example.com,second@example.com' |
 ```
 
 The OAuth consent screen in Testing mode (BAC-54 R-19) is the first barrier; this list is the second.
+
+### Identity pepper (BAC-80)
+
+Deleted-identity tombstones are keyed with `TOPICTRAIL_IDENTITY_PEPPER`. In production it is the Secret Manager secret `topictrail-identity-pepper`, and `deploy.sh` passes the same secret to the service and the reconciler job. Until the secret exists, the deploy says so and the development pepper stays in use. Once the service has the pepper, a deploy that can't read the secret stops instead of switching back.
+
+The switch reopens the 24-hour race window once, so do it only when the reconciler reports no account waiting for deletion and no tombstone from the last 24 hours. The value is never printed:
+
+```sh
+# 0. Deploy once before the secret exists, so the reconciler job logs the counts.
+bash server/deploy/deploy.sh
+# 1. The gate: the run must log 0 waiting and 0 tombstones in the last 24 h.
+gcloud run jobs execute topictrail-reconcile --region=europe-west1 --project=topictrail --wait
+gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="topictrail-reconcile" AND textPayload:"reconcile gate:"' --project=topictrail --limit=1 --format='value(textPayload)'
+# 2. The secret.
+gcloud secrets create topictrail-identity-pepper --replication-policy=user-managed --locations=europe-west1 --project=topictrail
+openssl rand -base64 48 | tr -d '\n' | gcloud secrets versions add topictrail-identity-pepper --data-file=- --project=topictrail
+# 3. The deploy passes it to the service and the reconciler job.
+bash server/deploy/deploy.sh
+```
+
+Never change or remove the pepper afterwards without a new decision (BAC-80 R-7). After the switch, run the reconciler by hand only through the job.
 
 ### Database password
 
