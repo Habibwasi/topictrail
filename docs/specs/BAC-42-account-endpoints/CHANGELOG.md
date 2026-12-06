@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-03 — BAC-82: the allow-list in production
+
+**Who:** Samuel.
+
+**Why:** After the deploy of main, production let nobody new sign up, because the secret didn't exist (R-19). Samuel decided the list holds the four Google accounts that had already signed up, so either of us can delete an account and sign up again during testing.
+
+**What changed:** Secret Manager secret `topictrail-signup-allowlist` (EU, user-managed replication) with those four addresses, created with the commands in `server/README.md`, "Who can sign up". `deploy.sh` ran again; revision `topictrail-api-00008-vl9` reads it as `TOPICTRAIL_SIGNUP_ALLOWLIST`. No code change. The addresses stay out of this public repository.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — BAC-82: the extension says when sign-up is closed
 
 **Who:** Samuel.
