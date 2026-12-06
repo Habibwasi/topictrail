@@ -4,6 +4,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-12: the default Compute account, which Cloud Build runs as, holds the project-wide Editor role, and the three owners haven't been confirmed. The temporary Firebase Authentication Viewer grant from the BAC-47 live test is still on a person's account.
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
 ## 2026-12-03 — BAC-80: identity pepper from Secret Manager (code)
 
 **Who:** Samuel.
@@ -408,7 +415,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** BAC-61 (topics list, topic page, summary with sources, Expand and Generate/Refresh) is spec-first. BAC-57 has its spec merged; BAC-58 has no spec yet, so the spec states what it assumes from `openapi.yaml` and BAC-17 and keeps the dashboard tolerant of it.
 
-**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with eleven decisions to confirm and eight dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder. No code, contract or diagram change.
+**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with eleven decisions to confirm and eight dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6. No code, contract or diagram change.
 
 Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
 - Poller starts only if the panel's counter is unchanged after the `POST` resolves (R-11, plan step 4, new tests).
@@ -1046,7 +1053,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 **Why:** PR #65 (BAC-46 check) found that Hugging Face endpoints on Google Cloud run only in `us-east4`, so "on Google Cloud" and "in the EU" can't both hold, and that a DPA needs an Enterprise Hub subscription. Running the model ourselves on a Cloud Run GPU was considered and not chosen: Habib and Samuel keep the managed endpoint (#38).
 
-**What changed:** New `docs/proposals/hf-endpoint-region/` with `README.md` (options, proposal: AWS `eu-west-1`, protected endpoint with scale to zero, no DPA for the prototype and self-testing only, the list of documents to update) and `REVIEW.md` (keeping Hugging Face agreed; the rest proposed). `OVERVIEW.md` lists the folder and its to-do replaces the old "create an endpoint on Google Cloud" line. No design document is changed until the region is agreed.
+**What changed:** New `docs/proposals/hf-endpoint-region/` with `README.md` (options, proposal: AWS `eu-west-1`, protected endpoint with scale to zero, no DPA for the prototype and self-testing only, the list of documents to update) and `REVIEW.md` (keeping Hugging Face agreed; the rest proposed). `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.and its to-do replaces the old "create an endpoint on Google Cloud" line. No design document is changed until the region is agreed.
 
 ---
 
@@ -1268,7 +1275,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 **Why:** BAC-45's encrypted chunk embeddings are in place, and FR-5 asks for keyword, semantic and combined search compared against each other. Keyword search (BAC-55) hasn't started, so the spec decides how semantic search ships alone. The spec comes before the code (AGENTS.md).
 
-**What changed:** New `docs/specs/BAC-56-semantic-hybrid-search/` with `requirement.md` (R-1 to R-23, 6 proposed decisions), `plan.md`, `validation.md` and `CHANGELOG.md`. Proposed: `mode=SEMANTIC` works, `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55, RRF fusion is built and tested now, the model may load on the first search (changes BAC-45 R-23 in the code PR). `OVERVIEW.md` lists the folder.
+**What changed:** New `docs/specs/BAC-56-semantic-hybrid-search/` with `requirement.md` (R-1 to R-23, 6 proposed decisions), `plan.md`, `validation.md` and `CHANGELOG.md`. Proposed: `mode=SEMANTIC` works, `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55, RRF fusion is built and tested now, the model may load on the first search (changes BAC-45 R-23 in the code PR). `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
 
 ---
 
