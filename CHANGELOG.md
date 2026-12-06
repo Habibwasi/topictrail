@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-06 — BAC-18: evaluation design, task scripts and manual test cases
+
+**Who:** Habib.
+
+**Why:** The report's method section needs the evaluation design argued, and the supervisor's Testing Guide (2026-11-25) makes written manual test cases with recorded results mandatory. BAC-65 already fixes the task mix and the mode table, so BAC-18 adds what was missing (agreed with Samuel). The recruitment and consent outline was dropped on 2026-11-10.
+
+**What changed:**
+- New `docs/specs/BAC-18-test-plan/` with `requirement.md` (R-1 to R-19, decisions agreed 2026-12-06), `plan.md`, `validation.md` and `CHANGELOG.md`.
+- New folder `docs/testing/`: `evaluation-design.md` (templates for known-item, single-fact and multi-item tasks with a writer's checklist; why own archives; the counterbalancing of the mode table with its counts; hot and cold; what a real user study would need) and `test-cases.md` (65 test cases in ten areas, positive, negative and destructive, with boundary cases; results to be filled in by the run).
+- `docs/specs/BAC-65-self-evaluation/plan.md` step 3 points to the templates; BAC-17 `validation.md` §8 handover ticked; `OVERVIEW.md` lists `docs/testing/` and the spec folder.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-85: spec for tidying project IAM
 
 **Who:** Samuel.

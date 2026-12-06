@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-06 — Task templates from BAC-18 (plan step 3)
+
+**Who:** Habib (agreed with Samuel).
+
+**Why:** BAC-18 wrote a task script template for each task type and a writer's checklist, so both writers phrase tasks the same way and no task text favours KEYWORD or gives away hot or cold. The tasks haven't been written yet, so the writers can use them.
+
+**What changed:** `plan.md` step 3 says each task follows the template and checklist in `docs/testing/evaluation-design.md` §1. No number, rule or measure in this spec changes.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — Sheet template (plan step 2)
 
 **Who:** Samuel.
