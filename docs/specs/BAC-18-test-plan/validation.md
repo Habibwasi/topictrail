@@ -7,8 +7,8 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
 | # | Check | Requirement |
 |---|---|---|
 | V1 | `evaluation-design.md` has three templates, named Item = K, Lookup = S, Multi-item = M | R-1 |
-| V2 | Each template has situation, cue, completion rule and what the writer records | R-2 |
-| V3 | The checklist has every rule in R-3: no title words, no site, channel or author names, no time cue, shared items only, one task per target, a stated fact for S | R-3 |
+| V2 | Each template has situation, cue, completion rule and what the owner records | R-2 |
+| V3 | The checklist has every rule in R-3: no title words, no site, channel or author names, no time cue, cue from memory and not a reworded title, one task per target, a stated fact for S | R-3 |
 | V4 | No example matches anything in either archive (both of us read them) | R-4 |
 | V5 | Every number in the templates matches BAC-65 R-6 to R-8 and the mode table (12, 4 per type, 2 hot and 2 cold, 3 minutes) | R-5 |
 | V6 | The design argument cites `elsweiler2007towards`, `bendersky2025searching` and `dumais2003stuff`, keys that exist in `References.bib` | R-6 |
@@ -21,7 +21,7 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
 | V13 | Five expected results picked at random match their quoted spec requirement word for word | R-13 |
 | V14 | No destructive case sends requests outside our own accounts or generates load | R-14 |
 | V15 | No test input or actual result names a personal archive's title, URL or query | R-15 |
-| V16 | H delete-all and J cases name the test account as precondition and the tombstone note is there | R-16 |
+| V16 | Every case names the test account as precondition, except TC-A04 (an account not on the list), TC-E05 (second account) and TC-F09 (own account, only after BAC-65); the tombstone note and the filler-item note are there | R-16 |
 
 ## 2. Checks on the run
 

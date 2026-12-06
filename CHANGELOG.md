@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-06 — BAC-18: own tasks and every test case on the test account
+
+**Who:** Habib.
+
+**Why:** BAC-65 now has each person write the tasks for their own archive (PR #139). Running test cases on our own accounts before BAC-65's sessions would show us our archives between writing and searching the tasks.
+
+**What changed:** `docs/testing/evaluation-design.md` templates and checklist written for the owner, §2 argues the own-tasks design and its bias. `docs/testing/test-cases.md` runs every case on the test account, with filler items first, TC-G04 before the summary allow-list, and no deploy until BAC-65 is done. BAC-18 `requirement.md`, `plan.md` and `validation.md` to match. Details in `docs/specs/BAC-18-test-plan/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-06 — BAC-18: evaluation design, task scripts and manual test cases
 
 **Who:** Habib.

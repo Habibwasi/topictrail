@@ -1,6 +1,6 @@
 # TopicTrail – Evaluation design and task scripts
 
-Written for BAC-18 (`docs/specs/BAC-18-test-plan/`, R-1 to R-9). The evaluation itself is BAC-65 (`docs/specs/BAC-65-self-evaluation/`): its `requirement.md` fixes the task mix, the privacy rules and the measures, and its `plan.md` step 3 fixes the mode table. This document doesn't change any of those numbers. It adds the task script templates the writers use (§1) and the argument for the design (§2 to §4), which the report's method section takes over.
+Written for BAC-18 (`docs/specs/BAC-18-test-plan/`, R-1 to R-9). The evaluation itself is BAC-65 (`docs/specs/BAC-65-self-evaluation/`): its `requirement.md` fixes the task mix, the privacy rules and the measures, and its `plan.md` step 3 fixes the mode table. This document doesn't change any of those numbers. It adds the task script templates each of us uses to write the tasks for our own archive (§1) and the argument for the design (§2 to §4), which the report's method section takes over.
 
 Citation keys refer to `docs/report/References.bib`.
 
@@ -12,17 +12,17 @@ Citation keys refer to `docs/report/References.bib`.
 
 Elsweiler and Ruthven (`elsweiler2007towards`) sort re-finding tasks into three kinds. We use their categories with the names FR-6 and BAC-65 use:
 
-| Elsweiler and Ruthven | Our name | Code | What the searcher needs | Targets the writer records (BAC-65 R-6) |
+| Elsweiler and Ruthven | Our name | Code | What the searcher needs | Targets the owner records (BAC-65 R-6) |
 |---|---|---|---|---|
 | Item | Known-item | K | One particular item they remember | 1 |
-| Lookup | Single-fact | S | One fact they came across; any item stating it would do, but the writer had one in mind | 1 |
-| Multi-item | Multi-item | M | Everything they saw on a theme | The relevant shared items the writer saw, at most 10 |
+| Lookup | Single-fact | S | One fact they came across; any item stating it would do, but the owner had one in mind | 1 |
+| Multi-item | Multi-item | M | Everything they saw on a theme | The relevant items the owner found while writing the task, at most 10 |
 
 Each person writes 12 tasks for the other: 4 of each type, 2 hot and 2 cold per type, in the order K, S, M, K, S, M, … (BAC-65 R-6 and `plan.md` step 3). The searcher has 3 minutes per task (R-8).
 
 ### 1.2 Templates
 
-Each template has four parts: the **situation** the searcher imagines, the **cue** (what the writer remembers about the target, in the writer's own words), the **completion rule** (when the searcher may stop), and **what the writer records** on the sheet. Square brackets are the slots the writer fills in. The examples are invented and come from neither archive (R-4).
+Each template has four parts: the **situation** the searcher imagines, the **cue** (what the owner remembers about the target, in their own words), the **completion rule** (when the searcher may stop), and **what the owner records** in their private sheet. Square brackets are the slots the owner fills in. Since BAC-65 Decision 5 the owner writes the tasks and later searches for them, so writer and searcher are the same person. The examples are invented and come from neither archive (R-4).
 
 #### K – Known-item (Item)
 
@@ -31,7 +31,7 @@ Each template has four parts: the **situation** the searcher imagines, the **cue
 | Situation | "You want to show someone a [video / article] you came across, but you don't remember what it was called." |
 | Cue | "In it, [what happened or what was explained, in your own words]. You remember that [one detail that isn't in its title]." |
 | Completion rule | "Stop when you have that [video / article] in front of you, or when you give up." |
-| Writer records | The one target item. |
+| Owner records | The one target item. |
 
 Example: *"You want to show someone a video you came across, but you don't remember what it was called. In it, someone fixed a bike's rear brake. You remember that they tightened the cable before touching the brake pads. Stop when you have that video in front of you, or when you give up."*
 
@@ -42,7 +42,7 @@ Example: *"You want to show someone a video you came across, but you don't remem
 | Situation | "You need one fact that you saw in something you watched or read." |
 | Cue | "[The question, in your own words, about a fact the item states]." |
 | Completion rule | "Stop when you have an item open that states the answer, or when you give up." |
-| Writer records | The one target item that states the fact. |
+| Owner records | The one target item that states the fact. |
 
 Example: *"You need one fact that you saw in something you watched or read. How long can cooked rice safely be kept in the fridge? Stop when you have an item open that states the answer, or when you give up."*
 
@@ -53,23 +53,24 @@ Example: *"You need one fact that you saw in something you watched or read. How 
 | Situation | "You want to bring together what you have seen on one theme." |
 | Cue | "Find everything you watched or read about [the theme, in your own words, broader than any one title]." |
 | Completion rule | "Stop when you think you have found them all, or when you give up." |
-| Writer records | The relevant shared items the writer saw, at most 10. The set can be incomplete (BAC-65 R-6). |
+| Owner records | The relevant items the owner found while writing the task, at most 10. The set can be incomplete (BAC-65 R-6). |
 
 Example: *"You want to bring together what you have seen on one theme. Find everything you watched or read about keeping houseplants alive through the winter. Stop when you think you have found them all, or when you give up."*
 
-### 1.3 Writer's checklist
+### 1.3 Checklist for each task
 
-Before handing the tasks over (BAC-65 R-3), the writer checks every task against this list (R-3):
+Before hiding the target columns (BAC-65 R-3a), the owner checks every task against this list (R-3):
 
 - [ ] No distinctive word from the target's title. Common words ("video", "how", "the") are fine; the topic word of the title is not, so the text doesn't favour KEYWORD (BAC-65 R-6).
 - [ ] No site, channel, author or brand name.
 - [ ] No time cue ("last week", "recently", "a while ago"). Hot and cold is what we measure (§3), and a cue would tell the searcher which one it is.
-- [ ] The target is among the items the owner chose to share (BAC-65 R-3).
+- [ ] Write the cue from what you remember of the item, then check it against the title. Don't start from the title and reword it.
 - [ ] One task per target: no item is the target of two K or S tasks. An M task's targets may include an item that is also a K or S target.
-- [ ] S asks for a fact the item states, not an opinion or a conclusion the writer drew.
-- [ ] M names a theme that more than one shared item is about.
+- [ ] S asks for a fact the item states, not an opinion or a conclusion the owner drew.
+- [ ] M names a theme that more than one item in the archive is about.
 - [ ] Hot targets were captured 1 to 7 days before the writing day, cold targets earlier (BAC-65 R-6). Several captures of one page or video count as one target.
-- [ ] Nothing in the task reveals something the owner might not want written down. The owner can still remove any task without giving a reason (BAC-65 R-3).
+- [ ] The tasks and targets stay in the private sheet. Nothing from them goes into the repository, a pull request or chat (BAC-65 R-1, R-2).
+- [ ] Afterwards, hide the target columns and wait at least one full day before the first search (BAC-65 R-3a).
 
 ---
 
@@ -79,8 +80,8 @@ TopicTrail searches one person's own history. Whether it helps depends on the pe
 
 Two problems come with that design, and the BAC-65 rules answer them:
 
-- **Who writes the tasks.** A person who writes their own tasks searches for words they chose themselves. So we swap: each writes the other's tasks from the other's archive (BAC-65 R-6). The writer phrases the cue in their own words and follows the checklist in §1.3.
-- **Privacy.** Bendersky et al. note that personal test collections are limited by consent and privacy in ways shared benchmarks are not. Our archives hold real browsing, and the repository is public. So the writer sees the other's archive only on the owner's screen, the task files are handed over in person, the sheets stay local, the owner searches alone, and only counts and rates reach the repository (BAC-65 R-1 to R-4).
+- **Who writes the tasks.** Each of us writes the tasks for our own archive (BAC-65 R-3, Decision 5). The original plan swapped them, so that nobody would search for targets they had just picked. A swap needs both of us in one place to look at each other's archive, and sending tasks remotely would put archive content in chat or in the public repository, so it was dropped. The cost is a known bias: the searcher knows what they are looking for, so success, time and the first query are likely better than for a new user. Three things reduce it. At least one full day passes between writing and searching, the targets stay hidden during the session (BAC-65 R-3a), and the cue is written in the owner's own words without the title's words (§1.3). The bias affects all three modes alike: every task is written by the same rules, the searcher knows every target equally well, and the mode table spreads the modes evenly over each person's 12 tasks (§3). So the comparison between modes stays usable, and the absolute numbers are reported as an upper bound (BAC-65 R-16).
+- **Privacy.** Bendersky et al. note that personal test collections are limited by consent and privacy in ways shared benchmarks are not. Our archives hold real browsing, and the repository is public. So nobody sees the other person's archive, tasks or targets. Each person writes and searches alone, the sheets stay local, and only counts and rates reach the repository (BAC-65 R-1 to R-4).
 
 ## 3. Counterbalancing the search modes (R-7)
 

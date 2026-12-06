@@ -4,6 +4,20 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-06 — Own tasks (BAC-65 Decision 5) and every test on the test account
+
+**Who:** Habib.
+
+**Why:** BAC-65 changed the same day so that each person writes the tasks for their own archive (PR #139), with at least one full day before searching. The templates still described a writer swapping tasks with the owner. And running areas A to G on our own accounts before BAC-65's sessions would show us our own archives in that gap, and a capture or deletion could change a task's target.
+
+**What changed:**
+- Merged `habib/bac-65-own-tasks` into this branch. BAC-65 `plan.md` step 3 keeps the new own-tasks text plus the pointer to the templates; the BAC-65 changelog entry for the templates says they apply unchanged.
+- `evaluation-design.md`: "writer" becomes "owner" in the templates; §1.3 is the checklist for each task, applied before the targets are hidden, with two new items (cue from memory, not a reworded title; hide the targets and wait a day) in place of "shared items only" and "owner may remove a task". §2 argues the own-tasks design: why the swap was dropped, the bias (the searcher knows the targets), how it is reduced, and why the comparison between modes still holds.
+- `test-cases.md`: every case runs on the test account. New rules: fill the test account with about 15 public items first (topics need 10, BAC-57 R-6); run TC-G04 before adding the account to the summary allow-list; nothing deployed until both BAC-65 sessions are done. TC-E05 uses a second test account, or an own account after BAC-65; TC-F09 only after BAC-65. The run header has the new rows.
+- `requirement.md`: background, R-2, R-3, R-6, R-16, R-17 and Decisions 3 and 4. `plan.md`: step 4 and Risks. `validation.md`: V2, V3, V16.
+
+**Backup:** Git history.
+
 ## 2026-12-06 — Deliverables written (plan steps 1 to 3 and 5)
 
 **Who:** Habib.
