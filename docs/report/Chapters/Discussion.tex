@@ -35,7 +35,7 @@
 
 \paragraph{The browser extension's lifetime.} A Manifest~V3 service worker can be stopped at any time. One bug kept a captured video on the device: re-creating the sync alarm on every worker start kept postponing the upload. Timers and state in the extension had to be designed around the worker being stopped.
 
-\paragraph{Platform differences.} The migration runner checks a checksum of each applied migration file. Production had been migrated from Windows checkouts with Windows line endings, so a deploy from macOS or Linux would fail with ``applied migration has changed''. Small environment differences between two developers' machines turned into a deployment risk.
+\paragraph{Platform differences.} The migration runner checks a checksum of each applied migration file. Production had been migrated from Windows checkouts with Windows line endings, so a deploy from macOS on 3~December failed with ``applied migration has changed''. The runner now accepts either line ending, and the migration files are kept with Unix line endings in every checkout. Small environment differences between two developers' machines had turned into a failed deployment.
 
 \subsection{Software Engineering Practices: What Worked}
 
