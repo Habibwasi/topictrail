@@ -4,6 +4,26 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-07 — Review fixes (Samuel, PR #137)
+
+**Who:** Samuel.
+
+**Why:** Review of PR #137 against the code: some expected results could not happen as written.
+
+**What changed:**
+- `test-cases.md`:
+  - J note and TC-J02: signing in again after deletion gets a new Firebase UID and at once a new, empty account (BAC-42 R-11). The 24 h tombstone only refuses old sessions.
+  - TC-G04: the summary request is refused with `403 SUMMARIES_DISABLED`, so the panel says "Summaries are not switched on for this account." and has no Generate button.
+  - TC-D03: each seconds step sets a valid percentage, because a refused save keeps the draft and the percentage is checked first; 105 % added.
+  - TC-A01: tick the content types, then "Agree".
+  - TC-A03, TC-A05: name the test account.
+  - TC-E05: sign out offline, then sign in online.
+  - TC-E02, TC-E04 and the timing note: reopen the popup after reconnecting, because failed syncs back off.
+  - TC-G06: the rate limit is counted per instance (up to 2).
+- `requirement.md`: R-10 gives the ID format used; R-12 names the four refused values; R-16 matches BAC-42 R-11.
+
+**Backup:** Git history.
+
 ## 2026-12-06 — Own tasks (BAC-65 Decision 5) and every test on the test account
 
 **Who:** Habib.
@@ -27,7 +47,7 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 **What changed:**
 - New `docs/testing/evaluation-design.md`: §1 templates K, S, M with invented examples and the writer's checklist (R-1 to R-5); §2 own-collection design (R-6); §3 counterbalancing, worked out from BAC-65's mode table: positions 1 to 9 are a 3 × 3 Latin square, each person has 4 tasks per mode, 2 in each half and 2 hot and 2 cold per mode, and every type meets every mode at least twice across both of us (R-7); §4 hot and cold (R-8); §5 what was dropped and what a user study would need (R-9).
 - New `docs/testing/test-cases.md`: 65 cases in areas A to J, each area with positive, negative and destructive cases, boundary cases for every limit in R-12, a coverage table and an empty summary table (R-10 to R-16, R-18).
-- Found while writing: the identity tombstone after account deletion lasts 24 h (BAC-42 Decision 3), not forever, so the test account can be used again the next day. R-16 corrected.
+- Found while writing: the identity tombstone after account deletion lasts 24 h (BAC-42 Decision 3), not forever. R-16 corrected.
 - BAC-65 `plan.md` step 3 pointer, BAC-17 §8 tick, `OVERVIEW.md`, top-level `CHANGELOG.md` (R-19).
 
 Still open: step 4, the run on the deployed system (R-17, R-18).

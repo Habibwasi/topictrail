@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-18: test cases match the code (review of #137)
+
+**Who:** Samuel.
+
+**Why:** Review of PR #137: some expected results in `docs/testing/test-cases.md` could not happen with the current code.
+
+**What changed:** `docs/testing/test-cases.md`: TC-A01, A03, A05, D03, E02, E04, E05, G04, G06, J02 and the J and timing notes. In `docs/specs/BAC-18-test-plan/`: R-10, R-12 and R-16, plus the changelog. A missing entry in `docs/specs/BAC-17-summarization-design/CHANGELOG.md`. Details are in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-06 — BAC-18: own tasks and every test case on the test account
 
 **Who:** Habib.
