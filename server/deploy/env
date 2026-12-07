@@ -34,6 +34,7 @@ DB_NAME=topictrail
 DB_USER=topictrail_app
 DB_URL_SECRET_NAME=topictrail-database-url
 SIGNUP_SECRET_NAME=topictrail-signup-allowlist  # emails allowed to sign up (BAC-42 R-19); not in the repo
+PEPPER_SECRET_NAME=topictrail-identity-pepper  # key for deleted-identity tombstones (BAC-80); the owner creates it
 BACKUP_COUNT=7                     # daily backups kept; a deleted item lives on in them this long (BAC-43)
                                    # point-in-time recovery is off: no transaction logs kept beyond that
 
