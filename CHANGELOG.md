@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-69 read-through: the plain-text video ID in the Introduction
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Introduction.tex`: the encryption claim names the plain-text YouTube video ID as the exception, as the Abstract, Discussion and Conclusion do (BAC-88).
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-18: test cases match the code (review of #137)
 
 **Who:** Samuel.
