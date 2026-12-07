@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-69 read-through: Solution, Problem and Background match the code
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:**
+- `Solution.tex`: twelve tables (with `deleted_identities`); one topic per item; summaries use the composite owner key too; the URL hash uses its own HMAC key; the topic name is encrypted, and the video ID, email and excluded sites are not; e5-small was chosen over Qwen3; topics are compared by homogeneity, completeness and V-measure (no BCubed); the search form has no filters yet; a higher watch ratio gives a higher engagement score, not a higher rank; the export lists what it holds.
+- `Problem.tex` and `Project_Background.tex`: crypto-shredding covers the encrypted fields only; the never-captured paths are named; the content script matches every site, so the text no longer claims minimal host permissions.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-69 read-through: the plain-text video ID in the Introduction
 
 **Who:** Samuel.
