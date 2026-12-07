@@ -21,6 +21,7 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
   - TC-E02, TC-E04 and the timing note: reopen the popup after reconnecting, because failed syncs back off.
   - TC-G06: the rate limit is counted per instance (up to 2).
 - `requirement.md`: R-10 gives the ID format used; R-12 names the four refused values; R-16 matches BAC-42 R-11.
+- `validation.md` V16: a precondition may name the test account through "As TC-…" or "TC-… done".
 
 **Backup:** Git history.
 

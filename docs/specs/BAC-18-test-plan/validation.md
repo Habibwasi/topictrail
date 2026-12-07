@@ -21,7 +21,7 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
 | V13 | Five expected results picked at random match their quoted spec requirement word for word | R-13 |
 | V14 | No destructive case sends requests outside our own accounts or generates load | R-14 |
 | V15 | No test input or actual result names a personal archive's title, URL or query | R-15 |
-| V16 | Every case names the test account as precondition, except TC-A04 (an account not on the list), TC-E05 (second account) and TC-F09 (own account, only after BAC-65); the tombstone note and the filler-item note are there | R-16 |
+| V16 | Every case names the test account as precondition, directly or through "As TC-…" or "TC-… done", except TC-A04 (an account not on the list), TC-E05 (second account) and TC-F09 (own account, only after BAC-65); the tombstone note and the filler-item note are there | R-16 |
 
 ## 2. Checks on the run
 
