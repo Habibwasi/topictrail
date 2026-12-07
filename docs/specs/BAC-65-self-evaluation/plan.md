@@ -10,8 +10,8 @@ Due 2026-12-04; the report is due 2026-12-10. Steps 1 and 2 can start before the
 ### Step 2 – Sheets and forms (1 h)
 One private sheet per person (R-2) with these columns: task number, type, hot or cold, task text, target items, assigned mode, success, time, number of queries, first query, and the rank of each target in KEYWORD, SEMANTIC and HYBRID. Also a topic-rating tab (R-10), a summary-rating tab (R-11) and the SUS and privacy questions (R-12). A template with the headers only, and no content, goes into this folder as `sheet-template.md`.
 
-### Step 3 – Write and swap the tasks (1 h each)
-Each owner shows the period and items they chose to share on their own screen, in person (R-3). The writer drafts 12 tasks in a local file in the order K, S, M, K, S, M, … (K known-item, S single-fact, M multi-item); within each type the first and third are hot, the second and fourth cold (R-6). The writer hands the file over by AirDrop or USB and deletes their copy; the owner reads the task texts with the targets folded away and may remove any. The assigned mode for each position is fixed in advance, so nobody picks it (R-7):
+### Step 3 – Write your own tasks (1 h each)
+Each person, alone, writes 12 tasks from their own archive straight into their private sheet (R-3), in the order K, S, M, K, S, M, … (K known-item, S single-fact, M multi-item); within each type the first and third are hot, the second and fourth cold (R-6). Each task follows the template for its type and the checklist in `docs/testing/evaluation-design.md` §1 (BAC-18), which add wording rules only and change none of the numbers here. Then they hide the target columns and wait at least one full day before step 4 (R-3a). The assigned mode for each position is fixed in advance, so nobody picks it (R-7):
 
 | Position | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -39,5 +39,5 @@ Spreadsheet formulas in the private sheet compute Hit@1, Hit@10, MRR@10 and Reca
 | An archive has more than 2 000 items | KEYWORD and HYBRID answer `422` there (BAC-55 R-20, a measured memory bound that isn't raised for this). Before the tasks are written, each owner runs one Keyword search: the `422` message means the archive is over the cap; if it is over, that owner's replays count `422` as no result (R-9) and `results.md` says so. |
 | The mode-switch PR isn't reviewed or deployed in time | It is built and tested in its own PR; the sessions wait for its deploy rather than run with SEMANTIC only, since R-7 needs all three modes. |
 | A hot target hasn't been embedded | Hot items come from 1 to 7 days before the writing day (R-6); a target found by KEYWORD but never by SEMANTIC is listed as a limitation (R-16). |
-| An archive is too small for 2 hot and 2 cold tasks per type | The writer uses what exists and `results.md` reports the real split. |
-| A task reveals something private | The owner removes it before the session (R-3). |
+| An archive is too small for 2 hot and 2 cold tasks per type | The owner uses what exists and `results.md` reports the real split. |
+| Knowing the targets makes the results look better than for a new user | The one-day gap and hidden targets (R-3a); the modes are compared on the same tasks; `results.md` states it (R-16, Decision 5). |
