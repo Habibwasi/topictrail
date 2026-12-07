@@ -2,6 +2,16 @@
 
 Newest entries at the top.
 
+## 2026-12-06 — Handover to BAC-18 ticked
+
+**Who:** Habib.
+
+**Why:** BAC-18 (PR #137) records the summary evaluation's Track 2 as future work in `docs/testing/evaluation-design.md` §5.
+
+**What changed:** `validation.md`: the BAC-18 handover item is ticked, with a pointer to that section.
+
+**Backup:** Git history.
+
 ## 2026-11-27 — Review fixes by Habib (PR #80)
 
 **Who:** Habib.
