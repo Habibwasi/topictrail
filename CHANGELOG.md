@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-69 read-through: the line-ending problem is fixed
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Discussion.tex`: the migration line-ending problem made a deploy fail on 2026-12-03 and is fixed (`server/app/migrate.py`, `.gitattributes`, BAC-54).
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-18: test cases match the code (review of #137)
 
 **Who:** Samuel.
@@ -11,6 +21,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Review of PR #137: some expected results in `docs/testing/test-cases.md` could not happen with the current code.
 
 **What changed:** `docs/testing/test-cases.md`: TC-A01, A03, A05, D03, E02, E04, E05, G04, G06, J02 and the J and timing notes. In `docs/specs/BAC-18-test-plan/`: R-10, R-12 and R-16, plus the changelog. A missing entry in `docs/specs/BAC-17-summarization-design/CHANGELOG.md`. Details are in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Implementation.tex`: Hybrid is the API's default, but the dashboard searches semantically by default (`dashboard/src/search.ts`, BAC-65).
 
 **Backup:** Git history.
 
