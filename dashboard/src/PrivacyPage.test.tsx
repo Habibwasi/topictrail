@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi, type Mock, type MockInstance } from 'vitest'
-import { DELETE_UNCONFIRMED, DELETING_ACCOUNT, EXPORT_PREPARING, EXPORT_SAVED, ME_SESSION_ENDED, PrivacyPage, SESSION_ENDED, SIGN_OUT_FAILED } from './PrivacyPage'
+import { BACKUP_NOTE, DELETE_UNCONFIRMED, DELETING_ACCOUNT, EXPORT_PREPARING, EXPORT_SAVED, ME_SESSION_ENDED, PrivacyPage, SESSION_ENDED, SIGN_OUT_FAILED } from './PrivacyPage'
 import { dayRangeToInstants } from './privacy'
 import { signOut } from './firebase'
 
@@ -246,6 +246,7 @@ test('range delete explains the first-capture rule, sends the instants and repor
   fireEvent.click(screen.getByRole('button', { name: 'Delete range' }))
   expect(dialog().textContent).toMatch(/first captured/)
   expect(dialog().textContent).toMatch(/again in that range stay/)
+  expect(dialog().textContent).toContain(BACKUP_NOTE)
   confirmIn('Delete items')
   await waitFor(() => expect(callsTo('POST /v1/items/delete')).toHaveLength(1))
   expect(JSON.parse(callsTo('POST /v1/items/delete')[0].body!)).toEqual(dayRangeToInstants('2026-10-01', '2026-10-07'))
@@ -270,6 +271,7 @@ test('delete all needs DELETE typed exactly, then sends all: true and reports th
   const { onItemsChanged } = await renderPage()
   fireEvent.click(screen.getByRole('button', { name: 'Delete all data' }))
   expect(dialog().textContent).toMatch(/account, settings and consent history stay/)
+  expect(dialog().textContent).toContain(BACKUP_NOTE)
   const confirm = within(dialog()).getByRole('button', { name: 'Delete all data' }) as HTMLButtonElement
   const phrase = within(dialog()).getByLabelText('Type DELETE to confirm')
   expect(confirm.disabled).toBe(true)
