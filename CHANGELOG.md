@@ -4,6 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-06 — BAC-65: each person writes the tasks for their own archive
+
+**Who:** Habib.
+
+**Why:** Swapping tasks needed us to meet in person, and the evaluation was past its due date. A remote handover would put archive content in chat or in this public repository.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/`: R-3, R-3a, R-6 and R-16, new Decision 5, plan step 3 and Risks, validation and the sheet template. Each person writes 12 tasks from their own archive, waits at least a day, then searches with the targets hidden. The report states that the searcher knew the targets.
+
 ## 2026-12-02 — BAC-65: results file with empty tables
 
 **Who:** Samuel.
@@ -11,6 +19,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** The first part of BAC-65 plan step 6, so only the numbers are left after the sessions.
 
 **What changed:** New `docs/specs/BAC-65-self-evaluation/results.md` with empty tables and the limitations, marked as not run yet, and an entry in that folder's `CHANGELOG.md`.
+
 ## 2026-12-04 — BAC-85: spec for tidying project IAM
 
 **Who:** Samuel.
