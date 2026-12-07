@@ -42,6 +42,8 @@ export const EXPORT_PREPARING = 'Preparing your export…'
 export const EXPORT_SAVED = 'Your export was saved to your downloads. It contains your captured pages and videos unencrypted, so keep it somewhere safe.'
 export const ME_SESSION_ENDED = 'Your session has ended. Sign in again. If you deleted your account, signing in starts a new, empty one.'
 export const SESSION_ENDED = 'Your session has ended. Sign in again.'
+/** R-32: deleting items keeps the account's key, so copies stay in the backups until they expire. */
+export const BACKUP_NOTE = 'Copies stay in the database backups for up to 7 days, until those backups expire.'
 export const DELETE_UNCONFIRMED = 'We couldn\'t confirm whether your account was deleted. Try again.'
 export const DELETING_ACCOUNT = 'Deleting your account…'
 export const SIGN_OUT_FAILED = 'Your account was deleted, but signing out failed. Try again.'
@@ -272,6 +274,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         <>
           <p>Items first captured {words} are deleted, with their topics and summaries. This can't be undone.</p>
           <p>Only items first captured on those days are deleted. Older items you watched or read again in that range stay.</p>
+          <p>{BACKUP_NOTE}</p>
         </>
       ),
       confirmLabel: 'Delete items',
@@ -287,6 +290,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         <>
           <p>Every captured item, topic and summary is deleted. This can't be undone.</p>
           <p>Your account, settings and consent history stay.</p>
+          <p>{BACKUP_NOTE}</p>
         </>
       ),
       confirmLabel: 'Delete all data',

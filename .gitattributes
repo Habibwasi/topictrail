@@ -4,6 +4,9 @@
 *.sh text eol=lf
 server/deploy/env text eol=lf
 
+# Migrations keep LF everywhere, so every image holds the same bytes (BAC-54, 2026-12-03)
+server/migrations/*.sql text eol=lf
+
 # Office files, PDFs and images can't be merged line by line
 *.docx binary
 *.xlsx binary

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { BACKUP_NOTE } from './PrivacyPage'
 import { signOut } from './firebase'
 
 type TestUser = { uid?: string; email: string; getIdToken: () => Promise<string> }
@@ -173,6 +174,7 @@ test('row delete shows the title as text, sends DELETE /v1/items/<id> and reload
   const dialog = screen.getByRole('dialog')
   expect(dialog.textContent).toContain(unsafeTitle)
   expect(dialog.textContent).toMatch(/can't be undone/)
+  expect(dialog.textContent).toContain(BACKUP_NOTE)
   expect(container.querySelector('img')).toBeNull()
   expect(requests).toHaveLength(0)
 
