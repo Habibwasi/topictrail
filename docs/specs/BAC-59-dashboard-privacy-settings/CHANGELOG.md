@@ -1,5 +1,19 @@
 # BAC-59 – Dashboard privacy settings: change log
 
+## 2026-12-04 — BAC-59 R-32: delete confirmations mention the backups
+
+**Who:** Samuel.
+
+**Why:** Deleting items keeps the account's key, so the deleted rows stay in the daily Cloud SQL backups for up to 7 days. `OVERVIEW.md` and the BAC-43 spec ask that the privacy text say so; the dashboard's delete confirmations didn't.
+
+**What changed:**
+- BAC-59 R-32 (requirement, plan, validation): the row, range and delete-all confirmations say "Copies stay in the database backups for up to 7 days, until those backups expire."
+- `dashboard/src/PrivacyPage.tsx` (`BACKUP_NOTE`), `App.tsx`; tests in `PrivacyPage.test.tsx` and `App.test.tsx`.
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the same fact after the account-deletion sentence.
+- `OVERVIEW.md` is left alone here because PR #125 rewrites the same block; its to-do for the report and the privacy text is closed once this, #125 and #126 are merged.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Plan step 11: only a `401 ACCOUNT_DELETED` counts as deleted (code)
 - R-29 as amended in PR #99 (server side in PR #100). `privacy.ts` `deleteAccount`: a `401` counts as deleted only with code `ACCOUNT_DELETED`; any other `401` is rethrown. `PrivacyPage.tsx`: that `401` shows "Your session has ended. Sign in again." (`SESSION_ENDED`), the dialog stays open and `onAccountDeleted` isn't called.
 - Tests: `PrivacyPage.test.tsx` (`401 ACCOUNT_DELETED` reports the deletion; `401 UNAUTHENTICATED` and a non-problem `401` show the session message, checked to fail on the old code); `App.test.tsx` signs out on `401 ACCOUNT_DELETED`; `api.test.ts`: `ACCOUNT_DELETED` maps like `UNAUTHENTICATED`. `dashboard/README.md` account row updated.
