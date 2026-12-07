@@ -12,21 +12,29 @@ import {
 } from './firebase'
 import { ItemRow } from './ItemRow'
 import { loadItems, type CapturedItem } from './items'
-import { PrivacyPage } from './PrivacyPage'
+import { BACKUP_NOTE, PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
-import { searchItems, type SearchResult } from './search'
+import { DEFAULT_SEARCH_MODE, searchItems, type SearchMode, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
 import { TopicsPage } from './TopicsPage'
 
 type View = 'library' | 'privacy' | 'topics'
 
-interface ShownSearch {
+/** A search's text and mode; Load more and a re-run use the mode of the search they continue. */
+interface SearchQuery {
   text: string
+  mode: SearchMode
+}
+
+interface ShownSearch extends SearchQuery {
   items: SearchResult[]
   nextCursor: string | null
 }
 
 const UNAVAILABLE_MESSAGE = 'Search isn\'t available right now. Your items are still listed.'
+// The text is already 1 to 500 characters (R-2, maxLength), so a first-page 422 in these modes is
+// BAC-55 R-20's fixed answer above its candidate cap; the dashboard has no date range to narrow it.
+const CANDIDATE_CAP_MESSAGE = 'Too many items for Hybrid or Keyword search. Choose Semantic.'
 const SLOW_SEARCH_MS = 1000
 
 function App() {
@@ -43,14 +51,15 @@ function App() {
   const [notice, setNotice] = useState('')
   // BAC-60: the search text lives only in this state, never in the URL or storage (R-8).
   const [draft, setDraft] = useState('')
+  const [mode, setMode] = useState<SearchMode>(DEFAULT_SEARCH_MODE)
   const [search, setSearch] = useState<ShownSearch | null>(null)
   const [searching, setSearching] = useState(false)
   const [slowSearch, setSlowSearch] = useState(false)
   const [searchAlert, setSearchAlert] = useState('')
   const slowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // The search on screen and the first-page search in flight, read after an awaited delete (R-10).
-  const shownSearchText = useRef<string | null>(null)
-  const pendingSearchText = useRef<string | null>(null)
+  const shownQuery = useRef<SearchQuery | null>(null)
+  const pendingQuery = useRef<SearchQuery | null>(null)
   // Raised on every account change, every list request and every search request or end of
   // search; an answer for an older value is dropped (BAC-59 R-1, BAC-60 R-6).
   const generation = useRef(0)
@@ -69,8 +78,8 @@ function App() {
   // R-5, R-6: one way out of a search, so a superseded search never leaves the form busy.
   const endSearch = useCallback(() => {
     generation.current += 1
-    shownSearchText.current = null
-    pendingSearchText.current = null
+    shownQuery.current = null
+    pendingQuery.current = null
     setSearch(null)
     stopSearchBusy()
   }, [stopSearchBusy])
@@ -92,6 +101,7 @@ function App() {
       setRowStatus('')
       setRowAlert('')
       setDraft('')
+      setMode(DEFAULT_SEARCH_MODE)
       setSearchAlert('')
       listStale.current = false
       setLoading(Boolean(nextUser))
@@ -108,7 +118,7 @@ function App() {
     void forUser.getIdToken()
       .then((token) => {
         if (isCurrent()) {
-          pendingSearchText.current = null
+          pendingQuery.current = null
           stopSearchBusy()
         }
         return loadItems(token)
@@ -137,29 +147,29 @@ function App() {
   }
 
   // R-3 to R-6, R-9, R-11: a first page (no cursor) replaces the results, Load more appends.
-  async function runSearch(forUser: User, text: string, cursor?: string) {
+  async function runSearch(forUser: User, text: string, searchMode: SearchMode, cursor?: string) {
     const request = ++generation.current
     const isCurrent = () => generation.current === request
-    if (cursor === undefined) pendingSearchText.current = text
+    if (cursor === undefined) pendingQuery.current = { text, mode: searchMode }
     clearTimeout(slowTimer.current)
     setSearching(true)
     setSlowSearch(false)
     setSearchAlert('')
     slowTimer.current = setTimeout(() => { if (isCurrent()) setSlowSearch(true) }, SLOW_SEARCH_MS)
     try {
-      const page = await searchItems(await forUser.getIdToken(), text, cursor)
+      const page = await searchItems(await forUser.getIdToken(), text, cursor, searchMode)
       if (!isCurrent()) return
-      pendingSearchText.current = null
+      pendingQuery.current = null
       const nextCursor = page.nextCursor ?? null
-      shownSearchText.current = text
+      shownQuery.current = { text, mode: searchMode }
       setSearch((shown) => {
-        if (cursor === undefined || !shown) return { text, items: page.items, nextCursor }
+        if (cursor === undefined || !shown) return { text, mode: searchMode, items: page.items, nextCursor }
         const seen = new Set(shown.items.map((item) => item.id))
-        return { text, items: [...shown.items, ...page.items.filter((item) => !seen.has(item.id))], nextCursor }
+        return { text, mode: searchMode, items: [...shown.items, ...page.items.filter((item) => !seen.has(item.id))], nextCursor }
       })
     } catch (error) {
       if (!isCurrent()) return
-      pendingSearchText.current = null
+      pendingQuery.current = null
       // A 503 without a problem body (Google Front End, cold start) means the same (R-11).
       if (error instanceof ApiError && (error.code === 'UNAVAILABLE' || error.status === 503)) {
         setSearchAlert(UNAVAILABLE_MESSAGE)
@@ -171,11 +181,13 @@ function App() {
         setSearchAlert('Search again to see more results.')
         // The cursor won't be accepted again; hide Load more instead of repeating the 422 (R-9).
         setSearch((shown) => (shown ? { ...shown, nextCursor: null } : shown))
+      } else if (cursor === undefined && searchMode !== 'SEMANTIC' && error instanceof ApiError && error.status === 422) {
+        setSearchAlert(CANDIDATE_CAP_MESSAGE)
       } else {
         setSearchAlert(messageFor(error, { validation: 'Search text must be 1 to 500 characters.', badResponse: 'The server returned an unexpected result.' }))
       }
       // A list request this search superseded never applied its answer: reload it (R-6).
-      if (listStale.current && shownSearchText.current === null) reloadItems(forUser)
+      if (listStale.current && shownQuery.current === null) reloadItems(forUser)
     } finally {
       if (isCurrent()) stopSearchBusy()
     }
@@ -221,8 +233,8 @@ function App() {
     if (!isCurrent()) return
     setDeleting(false)
     setToDelete(null)
-    const searchText = pendingSearchText.current ?? shownSearchText.current
-    if (searchText === null) {
+    const query = pendingQuery.current ?? shownQuery.current
+    if (query === null) {
       reloadItems(user)
       return
     }
@@ -230,7 +242,7 @@ function App() {
     // search through Privacy doesn't show it again.
     const deletedId = toDelete.id
     setItems((current) => current.filter((item) => item.id !== deletedId))
-    void runSearch(user, searchText)
+    void runSearch(user, query.text, query.mode)
   }
 
   // R-29: account `uid` was deleted. If it is still signed in, sign it out first (a failed sign-out
@@ -295,7 +307,9 @@ function App() {
             <SearchForm
               draft={draft}
               onDraftChange={setDraft}
-              onSearch={(text) => void runSearch(user, text)}
+              mode={mode}
+              onModeChange={setMode}
+              onSearch={(text) => void runSearch(user, text, mode)}
               onClear={handleClear}
               searching={searching}
               showClear={search !== null}
@@ -323,14 +337,14 @@ function App() {
               ))}
             </ul>
             {search?.nextCursor && (
-              <button className="secondary" disabled={searching} onClick={() => void runSearch(user, search.text, search.nextCursor ?? undefined)}>Load more</button>
+              <button className="secondary" disabled={searching} onClick={() => void runSearch(user, search.text, search.mode, search.nextCursor ?? undefined)}>Load more</button>
             )}
           </>
         )}
       {toDelete && (
         <ConfirmDialog
           title="Delete this item?"
-          body={<p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p>}
+          body={<><p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p><p>{BACKUP_NOTE}</p></>}
           confirmLabel="Delete item"
           busy={deleting}
           onConfirm={() => void confirmDelete()}

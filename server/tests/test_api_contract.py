@@ -93,6 +93,16 @@ def test_export_operation_lists_its_responses_and_download_headers() -> None:
     assert {"Content-Disposition", "Cache-Control"} <= set(operation["responses"]["200"]["headers"])
 
 
+@pytest.mark.parametrize(
+    ("path", "method"), [("/v1/sync/items", "post"), ("/v1/items", "get"), ("/v1/export", "get")]
+)
+def test_rate_limited_routes_document_429_with_retry_after(path: str, method: str) -> None:
+    """BAC-81 R-4, R-7."""
+    response = API["paths"][path][method]["responses"]["429"]
+    assert response == {"$ref": "#/components/responses/RateLimited"}
+    assert "Retry-After" in API["components"]["responses"]["RateLimited"]["headers"]
+
+
 @pytest.mark.parametrize(("title", "ok"), [("   ", False), ("\t\n", False), (" Rust ", True)])
 def test_upload_title_needs_a_non_space_character(title: str, ok: bool) -> None:
     """PR #48 review: a blank title would make the embedding job fail on every attempt."""

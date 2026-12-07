@@ -8,6 +8,7 @@ REGION=europe-west1                # every regional resource (R-1)
 # Cloud Run
 SERVICE=topictrail-api             # also named in dashboard/firebase.json
 MIGRATE_JOB=topictrail-migrate
+RECONCILE_JOB=topictrail-reconcile   # BAC-42 R-8 deletion reconciler (R-12b)
 CPU=1                              # proposed (R-6)
 MEMORY=2Gi
 MIN_INSTANCES=0
@@ -32,6 +33,7 @@ DB_NAME=topictrail
 DB_USER=topictrail_app
 DB_URL_SECRET_NAME=topictrail-database-url
 SIGNUP_SECRET_NAME=topictrail-signup-allowlist  # emails allowed to sign up (BAC-42 R-19); not in the repo
+PEPPER_SECRET_NAME=topictrail-identity-pepper  # key for deleted-identity tombstones (BAC-80); the owner creates it
 BACKUP_COUNT=7                     # daily backups kept; a deleted item lives on in them this long (BAC-43)
                                    # point-in-time recovery is off: no transaction logs kept beyond that
 
@@ -46,6 +48,8 @@ MIN_BACKOFF=10s
 MAX_BACKOFF=300s
 SWEEP_JOB=topictrail-sweep
 SWEEP_SCHEDULE="0 * * * *"         # hourly; proposed
+RECONCILE_SCHEDULER_JOB=topictrail-reconcile
+RECONCILE_SCHEDULE="30 * * * *"   # hourly, half past, away from the sweep; proposed (R-12b)
 TIME_ZONE=Europe/Copenhagen
 
 # Spending (R-21): in the billing account's currency, which is DKK (186 DKK is about 25 EUR)

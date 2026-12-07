@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-12: the default Compute account, which Cloud Build runs as, holds the project-wide Editor role, and the three owners haven't been confirmed. The temporary Firebase Authentication Viewer grant from the BAC-47 live test is still on a person's account.
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
+
+## 2026-12-04 — BAC-59 R-32: delete confirmations mention the backups
+
+**Who:** Samuel.
+
+**Why:** Deleting items keeps the account's key, so the deleted rows stay in the daily Cloud SQL backups for up to 7 days. `OVERVIEW.md` and the BAC-43 spec ask that the privacy text say so; the dashboard's delete confirmations didn't.
+
+**What changed:**
+- BAC-59 R-32 (requirement, plan, validation): the row, range and delete-all confirmations say "Copies stay in the database backups for up to 7 days, until those backups expire."
+- `dashboard/src/PrivacyPage.tsx` (`BACKUP_NOTE`), `App.tsx`; tests in `PrivacyPage.test.tsx` and `App.test.tsx`.
+- `docs/proposals/bac30-privacy-notice/notice-draft.md`: the same fact after the account-deletion sentence.
+- `OVERVIEW.md` is left alone here because PR #125 rewrites the same block; its to-do for the report and the privacy text is closed once this, #125 and #126 are merged.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — BAC-63: spec brought up to date (review of PR #88)
 
 **Who:** Samuel.
@@ -11,6 +33,57 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Habib's review: BAC-81 (PR #112) and BAC-83 (PR #107) answered Decision 4 and open question 1, and the PRs the spec listed as open have merged.
 
 **What changed:** `docs/specs/BAC-63-security-review/requirement.md`, `plan.md`, `validation.md` and its `CHANGELOG.md`; `OVERVIEW.md` lists the spec folder.
+
+## 2026-12-03 — BAC-80: identity pepper from Secret Manager (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-3: production uses the development pepper for deleted-identity tombstones. Plan step 2 of `docs/specs/BAC-80-identity-pepper/`.
+
+**What changed:**
+- `server/deploy/env`: `PEPPER_SECRET_NAME=topictrail-identity-pepper`.
+- `deploy.sh`: before the service deploy it checks whether the secret has an enabled version and whether the deployed service already has `TOPICTRAIL_IDENTITY_PEPPER`. Usable: grant `topictrail-api` accessor and add one `pepper_secret` to both the service's and the reconciler job's `--set-secrets` (R-3). Not usable and no pepper in production: say so and deploy as before. Not usable but a pepper in production: stop (R-4). Only "Cannot find service" counts as no pepper in production, and only "not found" makes the secret not usable; any other failure of either lookup stops the deploy and shows gcloud's error.
+- `app/reconcile.py`: `ReconcileResult` carries the number of accounts still waiting for deletion and of tombstones from the last 24 h; each run logs them on one `reconcile gate:` line, numbers only (R-6, Decision 3). The docstring points manual runs at the job (R-3). `repo/users.count_marked` and `repo/deleted_identities.count_recent` give the counts.
+- `tests/test_account_pg.py`: the gate counts before and after a failed and a finished deletion, and the reconciler's own log lines hold no UID, user id or key name.
+- `server/README.md`: the reconciler section says manual runs go through the job; a new "Identity pepper (BAC-80)" section with the owner's steps.
+
+## 2026-12-03 — Deploy: migrations failed on line endings
+
+**Who:** Samuel.
+
+**Why:** Deploying main (fcc5320) on 2026-12-03 stopped at the migrations job with "Applied migration has changed: 001_initial"; the service kept its revision. The earlier images were built from a Windows checkout, where `text=auto` turns the SQL files into CRLF, so production's ledger holds checksums of CRLF files. A build from a macOS checkout has LF files, which hash differently although the SQL is the same.
+
+**What changed:**
+- `server/app/migrate.py`: an applied migration matches its ledger checksum as it is, or with LF or CRLF line endings; any other change is still rejected. New ledger rows are written as before.
+- `server/tests/test_migrations.py`: applying CRLF files and then checking LF files passes; a real edit still fails.
+- `.gitattributes`: `server/migrations/*.sql` keep LF in every checkout.
+- `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
+
+**Deployed meanwhile (2026-12-03, 22:00 UTC):** so BAC-65 could go ahead, main (fcc5320) was deployed from a checkout with `core.eol=crlf`, which gives the migration files the same bytes as the earlier images (checked file by file against the 745616e build source). The tag of the first, LF-built image was removed so `deploy.sh` built again. Migrations 001 to 007 matched, 008 was applied, and revision `topictrail-api-00007-d4f` serves all traffic. `/health` answers 200; the hosting headers and the API's 404 are as in `dashboard/README.md`; `/v1/items` without a token answers 401. The dashboard was published from the same commit. A manual run of `topictrail-reconcile` finished with 0 deletions and 0 failures (M19), and the sweep and reconciler schedules are enabled. Later the same evening the Secret Manager secret `topictrail-signup-allowlist` was created (BAC-42 R-19, BAC-82) with the four Google accounts that had already signed up, Samuel's two and Habib's two, as Samuel decided. `deploy.sh` ran again with the same image, and revision `topictrail-api-00008-vl9` reads the list; `/health` answers 200. The addresses are only in the secret, not in this repository. The database wasn't changed by hand. Once this PR is merged, a normal checkout deploys again.
+
+
+**Backup:** Git history.
+
+## 2026-12-03 — BAC-84: production requires TLS
+
+**Who:** Samuel.
+
+**Why:** BAC-84 plan step 2 (BAC-63 finding S-11).
+
+**What changed:** The Cloud SQL instance `topictrail-db` now has `sslMode` `ENCRYPTED_ONLY`; the migrate job still connects. Details in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
+
+**Backup:** Git history; `server/README.md` gives the undo.
+
+## 2026-12-03 — BAC-84: require TLS on new Cloud SQL instances, and warn on old ones
+
+**Who:** Samuel.
+
+**Why:** Plan step 1 of the BAC-84 spec (BAC-63 finding S-11).
+
+**What changed:**
+- `server/deploy/setup.sh`: `--ssl-mode=ENCRYPTED_ONLY` on create. A re-run warns about an existing instance that doesn't require TLS, and doesn't change it.
+- `server/README.md`: the "Cloud SQL TLS (BAC-84)" section, with the owner's patch, the check and the undo.
+- An entry in `docs/specs/BAC-84-cloud-sql-tls/CHANGELOG.md`.
 
 **Backup:** Git history.
 
@@ -26,6 +99,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-03 — BAC-80: spec for setting the identity pepper in production
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-3: production uses the development pepper, which is in the public source code, for the deleted-identity tombstones.
+
+**What changed:**
+- New `docs/specs/BAC-80-identity-pepper/` with the requirements, plan, validation and change log.
+- `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — BAC-65: sheet template for the evaluation
 
 **Who:** Samuel.
@@ -33,6 +118,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Plan step 2 of BAC-65: both people need the same sheet before the tasks are written.
 
 **What changed:** New `docs/specs/BAC-65-self-evaluation/sheet-template.md`, with headers and questions only, and an entry in that folder's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-02 — Search mode switch (BAC-65 Decision 2)
+
+**Who:** Samuel.
+
+**Why:** The BAC-65 evaluation compares KEYWORD, SEMANTIC and HYBRID from the dashboard, and the dashboard always sent SEMANTIC until the follow-up named in BAC-60 Decision 2 added a switch. The default stays SEMANTIC (Habib's review): KEYWORD and HYBRID answer `422` above BAC-55's candidate cap of 2 000 items.
+
+**What changed:**
+- `dashboard/src/search.ts`: `searchItems` takes the mode (default `SEMANTIC`) in place of the `SEARCH_MODE` constant.
+- `SearchForm.tsx`: a "Mode" choice (Semantic, Keyword, Hybrid). Changing it doesn't search; the next search uses it.
+- `App.tsx`: the shown and pending search keep their mode, so Load more and the re-run after a delete continue in the same mode.
+- A first-page `422` in Keyword or Hybrid says "Too many items for Hybrid or Keyword search. Choose Semantic." instead of the text-length message (BAC-55 R-20's candidate cap); an account change resets the mode to Semantic.
+- BAC-60 `requirement.md` R-3 and Decision 2, `plan.md`, `validation.md`, BAC-65 Decision 2, `plan.md`, `validation.md`, `dashboard/README.md`: describe the switch and the default.
+- Tests in `search.test.ts` and `App.test.tsx`; the existing ones still expect `SEMANTIC` by default.
 
 **Backup:** Git history.
 
@@ -48,6 +149,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
   - 12 swapped retrieval tasks per person, with a fixed mode table and the first query replayed in all three modes;
   - owner ratings of topics and summaries, a SUS and privacy-control self-report, and the limitations to state.
 - `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
+## 2026-12-02 — BAC-82: the extension says when sign-up is closed
+
+**Who:** Samuel.
+
+**Why:** With the sign-up allow-list (BAC-42 R-19), a Google account that isn't on the list gets `401 SIGNUP_CLOSED`. The extension treated every second `401` as an expired session, so that user was told "Your session has ended. Sign in again." and would loop through sign-in without learning why. The dashboard already shows its own message for this code.
+
+**What changed:**
+- BAC-42 `requirement.md` R-19, `plan.md` step 9, `validation.md` (extension tests); BAC-32 `requirement.md` R-10 and its `validation.md` row: the exception for `SIGNUP_CLOSED`.
+- `extension/lib/syncClient.ts`: a second `401` whose code is `SIGNUP_CLOSED` fails with that code instead of `SESSION_EXPIRED`.
+- `extension/lib/syncScheduler.ts`, `auth.ts`: it signs out like an expired session (no retry, the queue is kept) and leaves the notice `SIGNUP_CLOSED`.
+- `extension/entrypoints/popup/SignInScreen.tsx`, `MainScreen.tsx`: "This Google account isn't allowed to use TopicTrail yet."
+- `extension/lib/types.ts`, `apiTypes.ts`, `extensionStorage.ts`: the new code and the `SignInNotice` type.
 
 **Backup:** Git history.
 
@@ -68,6 +184,38 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-11-29 — BAC-79: run the deletion reconciler every hour (BAC-63 S-2)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-2: nothing ran `python -m app.reconcile` in production, so an account deletion whose Firebase, KMS or database step failed would stay half-done. BAC-42 left the schedule to BAC-54.
+
+**What changed:**
+- BAC-54 `requirement.md`: new R-12b. `plan.md` (deploy step) and `validation.md` (manual check M19, definition of done) match.
+- `server/deploy/deploy.sh`: after the service, creates or updates the Cloud Run job `topictrail-reconcile` (same image, `topictrail-api`, the service's Firebase and KMS settings, the database secret), grants `topictrail-tasks` `roles/run.invoker` on that job only, and creates or updates the Scheduler job `topictrail-reconcile` (hourly at half past) that starts it through the Cloud Run Admin API.
+- `server/deploy/env`: `RECONCILE_JOB`, `RECONCILE_SCHEDULER_JOB`, `RECONCILE_SCHEDULE`.
+- `server/README.md`: the reconciler in the resources table and the pause commands.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-81: per-user rate limits on upload, search and export (BAC-63 S-4, S-6)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 findings S-4 and S-6: one signed-in user could use up the server's CPU, memory and KMS calls with uploads, searches or exports. `openapi.yaml` promised `429` on upload and export, but nothing enforced it.
+
+**What changed:**
+- New `docs/specs/BAC-81-rate-limits/` (`requirement.md` R-1 to R-8, `plan.md`, `validation.md`, `CHANGELOG.md`).
+- `server/app/rate_limit.py`: an in-process sliding window per user (the same class as BAC-58's), `enforce()`, and limits of 60 uploads a minute, 30 searches a minute and 10 exports an hour. `ApiError` takes `headers` for `Retry-After`.
+- `api/routes.py`, `api/browse_routes.py`, `api/privacy_routes.py`: the checks. Listing without `q` is not limited.
+- After BAC-58 merged: its two summary windows live in `rate_limit.py` beside these (all five in `ALL`, so tests reset them together), and `api/summary_routes.py` uses `enforce()` instead of its own copy of the same check.
+- `openapi.yaml`: `429` on `searchItems`.
+- `tests/test_rate_limit.py`; `conftest.py` empties the windows before each test.
+- `OVERVIEW.md`: the specs list; `server/README.md`: the limits.
+- Review (Habib): Decision 3 says the dashboard searches only on submit (BAC-60 Decision 1), and Load more counts as a search.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-58 code: review fixes (PR #109)
 
 **Who:** Samuel.
@@ -81,6 +229,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `summary/limits.py`, `jobs/sweep.py`, `services/summary_service.py`: `REQUEST_TIMEOUT` is now `SUMMARY_REQUEST_TIMEOUT`.
 - `api/openapi.yaml`: the `202` description is quoted (the api-spec lint failed on the comma).
 - Tests: `test_an_account_marked_for_deletion_causes_no_call`, `test_a_failing_job_keeps_a_request_made_while_it_ran`, `test_the_read_waits_for_the_topic_lock`, `test_a_deletion_marked_during_the_job_stops_the_next_call` (`test_summarize_pg.py`); `test_a_topic_without_a_summary_gets_no_request_when_it_loses_a_member`, `test_nothing_is_queued_for_an_account_marked_for_deletion`, `test_a_delete_during_a_failing_job_keeps_its_rebuild` (`test_summary_lifecycle_pg.py`).
+
+**Backup:** Git history.
+
+## 2026-11-29 — Server dependencies installed from a lock file (BAC-63 S-7, BAC-83)
+
+**Who:** Samuel.
+
+**Why:** The image ran `pip install .` on version ranges with no lock file, so every build could resolve versions other than the audited ones (BAC-63 finding S-7). Open question 1 of BAC-63 asked whether to fix it now; this takes the fix the findings propose, and it can be dropped if Habib prefers to accept the risk.
+
+**What changed:**
+- `server/requirements.lock`: the 85 runtime packages (71 before BAC-57's topic packages from PR #102 were merged in) at exact versions with hashes, from `uv pip compile` for Linux x86-64 and Python 3.12. `pip-audit` finds no known vulnerability in them.
+- `server/Dockerfile`: installs the lock with `--require-hashes`, then the app with `--no-deps`. `requirements-nodeps.txt` (`bertopic`, BAC-57 R-9a) now carries its PyPI hashes and is installed with `--require-hashes` too. `.gcloudignore` comment updated.
+- CI (`server` job): installs the lock before the tests, checks that the regenerated lock equals the committed one, runs `pip-audit` on it.
+- BAC-54 `requirement.md` R-3a, a `validation.md` row; `server/README.md` says how to update the lock.
 
 **Backup:** Git history.
 
@@ -274,7 +436,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** BAC-61 (topics list, topic page, summary with sources, Expand and Generate/Refresh) is spec-first. BAC-57 has its spec merged; BAC-58 has no spec yet, so the spec states what it assumes from `openapi.yaml` and BAC-17 and keeps the dashboard tolerant of it.
 
-**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with eleven decisions to confirm and eight dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder. No code, contract or diagram change.
+**What changed:** new `docs/specs/BAC-61-topics-view/` (`requirement.md` R-1 to R-19 with eleven decisions to confirm and eight dependencies, `plan.md`, `validation.md`, `CHANGELOG.md`); `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6. No code, contract or diagram change.
 
 Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
 - Poller starts only if the panel's counter is unchanged after the `POST` resolves (R-11, plan step 4, new tests).
@@ -924,7 +1086,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 **Why:** PR #65 (BAC-46 check) found that Hugging Face endpoints on Google Cloud run only in `us-east4`, so "on Google Cloud" and "in the EU" can't both hold, and that a DPA needs an Enterprise Hub subscription. Running the model ourselves on a Cloud Run GPU was considered and not chosen: Habib and Samuel keep the managed endpoint (#38).
 
-**What changed:** New `docs/proposals/hf-endpoint-region/` with `README.md` (options, proposal: AWS `eu-west-1`, protected endpoint with scale to zero, no DPA for the prototype and self-testing only, the list of documents to update) and `REVIEW.md` (keeping Hugging Face agreed; the rest proposed). `OVERVIEW.md` lists the folder and its to-do replaces the old "create an endpoint on Google Cloud" line. No design document is changed until the region is agreed.
+**What changed:** New `docs/proposals/hf-endpoint-region/` with `README.md` (options, proposal: AWS `eu-west-1`, protected endpoint with scale to zero, no DPA for the prototype and self-testing only, the list of documents to update) and `REVIEW.md` (keeping Hugging Face agreed; the rest proposed). `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.and its to-do replaces the old "create an endpoint on Google Cloud" line. No design document is changed until the region is agreed.
 
 ---
 
@@ -1146,7 +1308,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 **Why:** BAC-45's encrypted chunk embeddings are in place, and FR-5 asks for keyword, semantic and combined search compared against each other. Keyword search (BAC-55) hasn't started, so the spec decides how semantic search ships alone. The spec comes before the code (AGENTS.md).
 
-**What changed:** New `docs/specs/BAC-56-semantic-hybrid-search/` with `requirement.md` (R-1 to R-23, 6 proposed decisions), `plan.md`, `validation.md` and `CHANGELOG.md`. Proposed: `mode=SEMANTIC` works, `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55, RRF fusion is built and tested now, the model may load on the first search (changes BAC-45 R-23 in the code PR). `OVERVIEW.md` lists the folder.
+**What changed:** New `docs/specs/BAC-56-semantic-hybrid-search/` with `requirement.md` (R-1 to R-23, 6 proposed decisions), `plan.md`, `validation.md` and `CHANGELOG.md`. Proposed: `mode=SEMANTIC` works, `KEYWORD`, `HYBRID` and a missing `mode` answer `422` until BAC-55, RRF fusion is built and tested now, the model may load on the first search (changes BAC-45 R-23 in the code PR). `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
 
 ---
 

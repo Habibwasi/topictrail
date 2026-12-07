@@ -9,7 +9,8 @@ Each step ends with `npm run lint && npm run compile && npm test` green in `dash
 ```
 dashboard/src/
   search.ts            new: searchItems(idToken, text, cursor?) → { items, nextCursor }; isSearchPage guard;
-                       SEARCH_MODE = 'SEMANTIC' (R-3, R-9, R-12)
+                       SEARCH_MODE = 'SEMANTIC' (R-3, R-9, R-12); since the BAC-65
+                       follow-up: SEARCH_MODES, default SEMANTIC, mode passed in
   search.test.ts       new
   SearchForm.tsx       new: field, Search, Clear (R-1, R-2)
   App.tsx              library view: search state, results list with snippet, Load more,

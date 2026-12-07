@@ -1,5 +1,49 @@
 # BAC-54 – Deploy to Google Cloud (EU): change log
 
+## 2026-12-03 — Deploy: migrations failed on line endings
+
+**Who:** Samuel.
+
+**Why:** Deploying main (fcc5320) on 2026-12-03 stopped at the migrations job with "Applied migration has changed: 001_initial"; the service kept its revision. The earlier images were built from a Windows checkout, where `text=auto` turns the SQL files into CRLF, so production's ledger holds checksums of CRLF files. A build from a macOS checkout has LF files, which hash differently although the SQL is the same.
+
+**What changed:**
+- `server/app/migrate.py`: an applied migration matches its ledger checksum as it is, or with LF or CRLF line endings; any other change is still rejected. New ledger rows are written as before.
+- `server/tests/test_migrations.py`: applying CRLF files and then checking LF files passes; a real edit still fails.
+- `.gitattributes`: `server/migrations/*.sql` keep LF in every checkout.
+- `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
+
+**Deployed meanwhile (2026-12-03, 22:00 UTC):** so BAC-65 could go ahead, main (fcc5320) was deployed from a checkout with `core.eol=crlf`, which gives the migration files the same bytes as the earlier images (checked file by file against the 745616e build source). The tag of the first, LF-built image was removed so `deploy.sh` built again. Migrations 001 to 007 matched, 008 was applied, and revision `topictrail-api-00007-d4f` serves all traffic. `/health` answers 200; the hosting headers and the API's 404 are as in `dashboard/README.md`; `/v1/items` without a token answers 401. The dashboard was published from the same commit. A manual run of `topictrail-reconcile` finished with 0 deletions and 0 failures (M19), and the sweep and reconciler schedules are enabled. Later the same evening the Secret Manager secret `topictrail-signup-allowlist` was created (BAC-42 R-19, BAC-82) with the four Google accounts that had already signed up, Samuel's two and Habib's two, as Samuel decided. `deploy.sh` ran again with the same image, and revision `topictrail-api-00008-vl9` reads the list; `/health` answers 200. The addresses are only in the secret, not in this repository. The database wasn't changed by hand. Once this PR is merged, a normal checkout deploys again.
+
+**Backup:** Git history.
+
+## 2026-11-29 — BAC-79: run the deletion reconciler every hour (BAC-63 S-2)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-2: nothing ran `python -m app.reconcile` in production, so an account deletion whose Firebase, KMS or database step failed would stay half-done. BAC-42 left the schedule to BAC-54.
+
+**What changed:**
+- BAC-54 `requirement.md`: new R-12b. `plan.md` (deploy step) and `validation.md` (manual check M19, definition of done) match.
+- `server/deploy/deploy.sh`: after the service, creates or updates the Cloud Run job `topictrail-reconcile` (same image, `topictrail-api`, the service's Firebase and KMS settings, the database secret), grants `topictrail-tasks` `roles/run.invoker` on that job only, and creates or updates the Scheduler job `topictrail-reconcile` (hourly at half past) that starts it through the Cloud Run Admin API.
+- `server/deploy/env`: `RECONCILE_JOB`, `RECONCILE_SCHEDULER_JOB`, `RECONCILE_SCHEDULE`.
+- `server/README.md`: the reconciler in the resources table and the pause commands.
+
+**Backup:** Git history.
+
+## 2026-11-29 — Server dependencies installed from a lock file (BAC-63 S-7, BAC-83)
+
+**Who:** Samuel.
+
+**Why:** The image ran `pip install .` on version ranges with no lock file, so every build could resolve versions other than the audited ones (BAC-63 finding S-7). Open question 1 of BAC-63 asked whether to fix it now; this takes the fix the findings propose, and it can be dropped if Habib prefers to accept the risk.
+
+**What changed:**
+- `server/requirements.lock`: the 85 runtime packages (71 before BAC-57's topic packages from PR #102 were merged in) at exact versions with hashes, from `uv pip compile` for Linux x86-64 and Python 3.12. `pip-audit` finds no known vulnerability in them.
+- `server/Dockerfile`: installs the lock with `--require-hashes`, then the app with `--no-deps`. `requirements-nodeps.txt` (`bertopic`, BAC-57 R-9a) now carries its PyPI hashes and is installed with `--require-hashes` too. `.gcloudignore` comment updated.
+- CI (`server` job): installs the lock before the tests, checks that the regenerated lock equals the committed one, runs `pip-audit` on it.
+- BAC-54 `requirement.md` R-3a, a `validation.md` row; `server/README.md` says how to update the lock.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
 
 **Who:** Samuel.

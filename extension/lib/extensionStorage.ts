@@ -8,6 +8,7 @@ import type {
   PendingSwitch,
   ReminderInterval,
   ReminderState,
+  SignInNotice,
   SiteChange,
   StoredConsent,
   SyncState,
@@ -62,7 +63,7 @@ const lastAccountItem = storage.defineItem<Account | null>('local:lastAccount', 
  */
 const pendingSwitchItem = storage.defineItem<PendingSwitch | null>('session:pendingSwitch', { fallback: null });
 /** Shown on the sign-in screen after the session ended by itself (R-10). */
-const signInNoticeItem = storage.defineItem<'SESSION_EXPIRED' | null>('local:signInNotice', { fallback: null });
+const signInNoticeItem = storage.defineItem<SignInNotice | null>('local:signInNotice', { fallback: null });
 
 type AccountKeyName = 'settings' | 'pendingItems' | 'consent' | 'failedItems' | 'syncState' | 'epoch' | 'reminder';
 const ACCOUNT_KEY_NAMES: readonly AccountKeyName[] = [
@@ -562,11 +563,11 @@ export const ExtensionStorage = {
     return pendingSwitchItem.setValue(value);
   },
 
-  getSignInNotice(): Promise<'SESSION_EXPIRED' | null> {
+  getSignInNotice(): Promise<SignInNotice | null> {
     return signInNoticeItem.getValue();
   },
 
-  setSignInNotice(notice: 'SESSION_EXPIRED' | null): Promise<void> {
+  setSignInNotice(notice: SignInNotice | null): Promise<void> {
     return signInNoticeItem.setValue(notice);
   },
 

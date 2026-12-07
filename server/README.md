@@ -27,8 +27,8 @@ Environment: `DATABASE_URL`, `FIREBASE_PROJECT_ID`, `TOPICTRAIL_IDENTITY_PEPPER`
 `GET /v1/me` and `DELETE /v1/account`, as in the contract. Spec: `docs/specs/BAC-42-account-endpoints/`.
 
 - **Deletion runs in steps, and each one is safe to repeat** (`app/services/privacy_service.py`). (1) Under the settings-row lock, mark `users.deletion_requested_at`; from then on every route except `DELETE /v1/account` answers 401 with code `ACCOUNT_DELETED` (as does any token whose Firebase account is gone; other 401s stay `UNAUTHENTICATED`, BAC-42 R-17), and every write path checks the mark again after taking the lock. (2) Delete the Firebase account, so every token stops working. (3) Destroy the user's key. (4) In one transaction, write a tombstone and delete the `users` row (the delete cascades). The marked row stays until step 4, so it records that the deletion isn't finished yet.
-- **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. Until BAC-54 schedules it, run it by hand.
-- **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h.
+- **A failed step still answers 202.** The account is already unusable, and the reconciler finishes the deletion: `python -m app.reconcile` (needs `DATABASE_URL`). It is safe to run repeatedly and in parallel (`FOR UPDATE SKIP LOCKED`) and exits with 1 if any deletion still failed. It also removes tombstones older than 24 h. In production it runs every hour as the Cloud Run job `topictrail-reconcile`; once the identity pepper is set (below), run it by hand only with `gcloud run jobs execute topictrail-reconcile --region=europe-west1 --project=topictrail`, never with only `DATABASE_URL`, which would write tombstones under the development pepper (BAC-80 R-3).
+- **Tombstones** (`deleted_identities`) hold an HMAC of the Firebase issuer and UID under `TOPICTRAIL_IDENTITY_PEPPER`, never the UID itself. They stop a request whose token was verified just before the deletion from recreating the account. Set the pepper in every deployment. Without it, a development pepper is used and a warning is logged. Losing or changing it only matters for deletions in the last 24 h. Production: see "Identity pepper (BAC-80)".
 - **Firebase calls** live only in `app/firebase_accounts.py`; tests replace it with a fake (`tests/conftest.py`).
 
 ## Browse endpoints (BAC-41)
@@ -217,6 +217,10 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/$PROJECT/locations/$REGION/keyRings/topict
 
 Prices read 2026-11-15: a software key version costs $0.06 a month while it is active. Disabled and scheduled-for-destruction versions also count as active; destroyed versions are free. Operations cost $0.03 per 10,000. With 25 test users and an estimated 1.5 k operations a day each, that is about $1.50 for keys and $3.40 for operations, about **$5 a month**. Each deleted account is billed for another 24 hours at most. Details and assumptions: `docs/specs/BAC-47-cloud-kms-backend/plan.md` §3.
 
+## Rate limits (BAC-81)
+
+Per user and per route, counted in each instance's memory (`app/rate_limit.py`): 60 uploads a minute, 30 searches (`GET /v1/items` with `q`) a minute, 10 exports an hour. Over a limit the API answers `429 RATE_LIMITED` with `Retry-After`. With `MAX_INSTANCES=2` a user can reach twice a limit. Tests start with empty counters (`conftest.py`).
+
 ## Commands
 
 Needs Python 3.12 or newer.
@@ -235,6 +239,16 @@ pytest                              # tests
 
 CI runs ruff and pytest on every pull request (Python 3.12).
 
+### Dependency lock
+
+The image installs the runtime dependencies from `requirements.lock`: exact versions with their hashes, resolved for the image (Linux x86-64, Python 3.12). After changing `dependencies` in `pyproject.toml`, regenerate it and commit both files:
+
+```sh
+uv pip compile pyproject.toml --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_28 --no-header -o requirements.lock
+```
+
+The command keeps the versions already in the lock where they still fit. To take newer versions, add `--upgrade` (or `--upgrade-package <name>`). CI fails if the lock doesn't match `pyproject.toml`, and runs `pip-audit` on it. `requirements-nodeps.txt` (`bertopic`) is pinned by hand: when its version changes, copy the new file hashes from the PyPI page.
+
 ## Local database development
 
 The Compose configuration at the repository root provides PostgreSQL 16 (the version Cloud SQL runs, BAC-54) and the API starter. If your local volume was created with PostgreSQL 14 (before 2026-11-17), PostgreSQL 16 refuses to start on it. Reset it once with `docker compose down --volumes`, which deletes the local synthetic data, then run the migrations again. Choose a development-only database password and set `POSTGRES_PASSWORD`. Set `DATABASE_URL` to a PostgreSQL connection URL for database `topictrail`, user `topictrail`, host `db`, port `5432`, using the same password. URL-encode special characters. Keep both values out of Git and shell history. The database uses a Docker-managed named volume and binds its host port to localhost.
@@ -245,7 +259,7 @@ docker compose run --rm api python -m app.migrate up
 curl http://localhost:8000/health
 ```
 
-The migration command uses SQL files in the checkout (or the Docker image); a standalone wheel does not yet include them. `up` is repeatable and verifies applied checksums. `down` reverses the most recent migration and **deletes its tables and their data**; use it only on a disposable database. Migrations and their ledger changes run in one transaction with an advisory lock.
+The migration command uses SQL files in the checkout (or the Docker image); a standalone wheel does not yet include them. `up` is repeatable and verifies applied checksums; a file that differs only in line endings (LF or CRLF) counts as unchanged. `down` reverses the most recent migration and **deletes its tables and their data**; use it only on a disposable database. Migrations and their ledger changes run in one transaction with an advisory lock.
 
 For real PostgreSQL integration tests, set `BAC28_TEST_DATABASE_URL` to a **dedicated disposable database whose name starts with `bac28_test`**, then run `pytest` from `server/`. Each test creates and removes a temporary schema. Without this variable the database tests are skipped. This includes `tests/test_sync_pg.py` (BAC-33), which runs the real app against such a schema with Firebase replaced by test tokens.
 
@@ -259,9 +273,9 @@ Everything runs in the Google Cloud project **`topictrail`** (the Firebase proje
 |---|---|
 | Dashboard and API for users | `https://topictrail.web.app` (Firebase Hosting sends `/v1/**` to Cloud Run) |
 | API directly | `https://topictrail-api-864664110012.europe-west1.run.app` (also what Cloud Tasks and Scheduler call) |
-| Cloud Run | service `topictrail-api`, migrate job `topictrail-migrate` |
+| Cloud Run | service `topictrail-api`, migrate job `topictrail-migrate`, deletion reconciler job `topictrail-reconcile` |
 | Database | Cloud SQL `topictrail-db`, PostgreSQL 16, `db-f1-micro`, 7 daily backups, no point-in-time recovery |
-| Jobs | Cloud Tasks queue `topictrail-jobs`; Scheduler job `topictrail-sweep` (hourly) |
+| Jobs | Cloud Tasks queue `topictrail-jobs`; Scheduler jobs `topictrail-sweep` (hourly) and `topictrail-reconcile` (hourly at half past; finishes half-done account deletions, BAC-42 R-8) |
 | Keys | KMS ring `topictrail-users` (one key per user); the database URL in Secret Manager `topictrail-database-url` |
 
 All names and sizes are in `deploy/env`. No password or key is in the repository: the database URL exists only in Secret Manager.
@@ -366,9 +380,10 @@ To pause between test rounds, run the commands below. Storage and backups are st
 ```sh
 gcloud sql instances patch topictrail-db --activation-policy=NEVER --project=topictrail   # stop the database
 gcloud scheduler jobs pause topictrail-sweep --location=europe-west1 --project=topictrail
+gcloud scheduler jobs pause topictrail-reconcile --location=europe-west1 --project=topictrail
 ```
 
-While paused, the API answers with errors. To resume, run the same two commands with `--activation-policy=ALWAYS` and `resume`.
+While paused, the API answers with errors. To resume, run the same commands with `--activation-policy=ALWAYS` and `resume`.
 
 ### Who can sign up
 
@@ -383,6 +398,27 @@ printf '%s' 'first@example.com,second@example.com' |
 ```
 
 The OAuth consent screen in Testing mode (BAC-54 R-19) is the first barrier; this list is the second.
+
+### Identity pepper (BAC-80)
+
+Deleted-identity tombstones are keyed with `TOPICTRAIL_IDENTITY_PEPPER`. In production it is the Secret Manager secret `topictrail-identity-pepper`, and `deploy.sh` passes the same secret to the service and the reconciler job. Until the secret exists, the deploy says so and the development pepper stays in use. Once the service has the pepper, a deploy that can't read the secret stops instead of switching back.
+
+The switch reopens the 24-hour race window once, so do it only when the reconciler reports no account waiting for deletion and no tombstone from the last 24 hours. The value is never printed:
+
+```sh
+# 0. Deploy once before the secret exists, so the reconciler job logs the counts.
+bash server/deploy/deploy.sh
+# 1. The gate: the run must log 0 waiting and 0 tombstones in the last 24 h.
+gcloud run jobs execute topictrail-reconcile --region=europe-west1 --project=topictrail --wait
+gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="topictrail-reconcile" AND textPayload:"reconcile gate:"' --project=topictrail --limit=1 --format='value(textPayload)'
+# 2. The secret.
+gcloud secrets create topictrail-identity-pepper --replication-policy=user-managed --locations=europe-west1 --project=topictrail
+openssl rand -base64 48 | tr -d '\n' | gcloud secrets versions add topictrail-identity-pepper --data-file=- --project=topictrail
+# 3. The deploy passes it to the service and the reconciler job.
+bash server/deploy/deploy.sh
+```
+
+Never change or remove the pepper afterwards without a new decision (BAC-80 R-7). After the switch, run the reconciler by hand only through the job.
 
 ### Database password
 
@@ -402,3 +438,14 @@ gcloud run services update topictrail-api --region=europe-west1 --project=topict
 ```
 
 Running instances keep the old URL until they are replaced, and the old password stops working at once. So expect database errors for the minute until the new revision serves. The migrate job reads the secret each time it runs, so it needs nothing. Afterwards, disable the old version with `gcloud secrets versions disable <n> --secret=topictrail-database-url --project=topictrail`.
+
+### Cloud SQL TLS (BAC-84)
+
+The service and the migrate job reach the database only through the Cloud SQL connector (`--set-cloudsql-instances`), which always encrypts. `setup.sh` creates the instance with `--ssl-mode=ENCRYPTED_ONLY`, so nothing can connect without TLS, and it warns when an existing instance still allows it. To change an existing instance (an Owner's step; it can be undone with `--ssl-mode=ALLOW_UNENCRYPTED_AND_ENCRYPTED`):
+
+```sh
+gcloud sql instances patch topictrail-db --ssl-mode=ENCRYPTED_ONLY --project=topictrail
+gcloud sql instances describe topictrail-db --project=topictrail --format='value(settings.ipConfiguration.sslMode)'
+```
+
+Then check that the database still connects: `gcloud run jobs execute topictrail-migrate --region=europe-west1 --project=topictrail --wait` succeeds (it applies nothing new), and the dashboard still lists your items. (`/health` doesn't use the database, so it proves nothing here.)

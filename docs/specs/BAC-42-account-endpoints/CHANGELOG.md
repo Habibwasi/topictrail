@@ -4,6 +4,31 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-03 — BAC-82: the allow-list in production
+
+**Who:** Samuel.
+
+**Why:** After the deploy of main, production let nobody new sign up, because the secret didn't exist (R-19). Samuel decided the list holds the four Google accounts that had already signed up, so either of us can delete an account and sign up again during testing.
+
+**What changed:** Secret Manager secret `topictrail-signup-allowlist` (EU, user-managed replication) with those four addresses, created with the commands in `server/README.md`, "Who can sign up". `deploy.sh` ran again; revision `topictrail-api-00008-vl9` reads it as `TOPICTRAIL_SIGNUP_ALLOWLIST`. No code change. The addresses stay out of this public repository.
+
+**Backup:** Git history.
+
+## 2026-12-02 — BAC-82: the extension says when sign-up is closed
+
+**Who:** Samuel.
+
+**Why:** With the sign-up allow-list (BAC-42 R-19), a Google account that isn't on the list gets `401 SIGNUP_CLOSED`. The extension treated every second `401` as an expired session, so that user was told "Your session has ended. Sign in again." and would loop through sign-in without learning why. The dashboard already shows its own message for this code.
+
+**What changed:**
+- BAC-42 `requirement.md` R-19, `plan.md` step 9, `validation.md` (extension tests); BAC-32 `requirement.md` R-10 and its `validation.md` row: the exception for `SIGNUP_CLOSED`.
+- `extension/lib/syncClient.ts`: a second `401` whose code is `SIGNUP_CLOSED` fails with that code instead of `SESSION_EXPIRED`.
+- `extension/lib/syncScheduler.ts`, `auth.ts`: it signs out like an expired session (no retry, the queue is kept) and leaves the notice `SIGNUP_CLOSED`.
+- `extension/entrypoints/popup/SignInScreen.tsx`, `MainScreen.tsx`: "This Google account isn't allowed to use TopicTrail yet."
+- `extension/lib/types.ts`, `apiTypes.ts`, `extensionStorage.ts`: the new code and the `SignInNotice` type.
+
+**Backup:** Git history.
+
 ## 2026-11-29 — BAC-82: only allowed emails can sign up (BAC-63 S-5)
 
 **Who:** Samuel.
