@@ -4,6 +4,30 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-06 — Task templates from BAC-18 (plan step 3)
+
+**Who:** Habib (agreed with Samuel).
+
+**Why:** BAC-18 wrote a task script template for each task type and a checklist, so both of us phrase tasks the same way and no task text favours KEYWORD or gives away hot or cold. Since Decision 5 each person writes their own tasks; the templates apply unchanged.
+
+**What changed:** `plan.md` step 3 says each task follows the template for its type and the checklist in `docs/testing/evaluation-design.md` §1. No number, rule or measure in this spec changes.
+
+**Backup:** Git history.
+
+## 2026-12-06 — Own tasks instead of swapped tasks (Decision 5)
+
+**Who:** Habib.
+
+**Why:** Swapping tasks needed us to meet in person to look at each other's archives (R-3), and the evaluation was already past its due date of 2026-12-04. Sending tasks remotely would put archive content in chat or in the public repository (R-1, R-2).
+
+**What changed:**
+- `requirement.md`: R-3 says each person writes the tasks for their own archive, alone, in their private sheet. R-3a adds at least one full day between writing and searching, with the target columns hidden. R-6 drops the shared part of the other's archive. R-16 lists the new limitation that the searcher knew the targets. New Decision 5.
+- `plan.md`: step 3 is "Write your own tasks". In Risks, the row about removing private tasks is replaced by one about knowing the targets.
+- `validation.md`: Samuel reviews the change; the "owner approved each task" check becomes "tasks written alone and ahead of the session".
+- `sheet-template.md`: no "Owner OK" column and no "removed task" rule; the session tab asks about the one-day gap instead of the writer's copy.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — Sheet template (plan step 2)
 
 **Who:** Samuel.
