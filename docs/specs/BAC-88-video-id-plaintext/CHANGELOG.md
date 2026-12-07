@@ -4,6 +4,16 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-07 — Step 2: unused logger removed
+
+**Who:** Samuel.
+
+**Why:** Habib's review of #135: `log` in `app/check_video_ids.py` was never used.
+
+**What changed:** `server/app/check_video_ids.py`: the unused `log` is gone; `logging.basicConfig` stays for the crypto modules' messages.
+
+**Backup:** Git history.
+
 ## 2026-12-05 — Plan step 3: statistics and rollback
 
 **Who:** Samuel.

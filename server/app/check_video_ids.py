@@ -19,8 +19,6 @@ from .crypto.errors import CryptoError, KeyServiceUnavailableError
 from .services.item_crypto import TABLE
 from .sync.urls import youtube_video_id
 
-log = logging.getLogger("topictrail.check_video_ids")
-
 
 @dataclass(frozen=True)
 class VideoIdCounts:
