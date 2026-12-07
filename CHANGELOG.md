@@ -24,6 +24,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Implementation.tex`: Hybrid is the API's default, but the dashboard searches semantically by default (`dashboard/src/search.ts`, BAC-65).
+
+**Backup:** Git history.
+
 ## 2026-12-06 — BAC-18: own tasks and every test case on the test account
 
 **Who:** Habib.

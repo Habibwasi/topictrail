@@ -91,7 +91,7 @@
   \end{tabular}
 \end{table}
 
-\noindent Semantic search is clearly best on this set. Hybrid search is worse than semantic search alone because reciprocal rank fusion gives the weaker keyword list equal weight. The set was written to test meaning (paraphrases, and Danish queries for English items and the reverse), which keyword search cannot match without shared words, so it favours semantic search; a set with exact names or rare terms would favour keyword search. Hybrid stays the default mode, as the API contract specifies, and a weighted fusion is left for future work.
+\noindent Semantic search is clearly best on this set. Hybrid search is worse than semantic search alone because reciprocal rank fusion gives the weaker keyword list equal weight. The set was written to test meaning (paraphrases, and Danish queries for English items and the reverse), which keyword search cannot match without shared words, so it favours semantic search; a set with exact names or rare terms would favour keyword search. Hybrid stays the API's default, as the contract specifies, but the dashboard searches semantically by default, because keyword and hybrid search refuse archives of more than 2\,000 candidate items. A weighted fusion is left for future work.
 
 \subsection{Two-Step Search: Recall and Latency}
 
