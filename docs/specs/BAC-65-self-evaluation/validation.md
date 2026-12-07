@@ -4,7 +4,7 @@ Companion files: `requirement.md`, `plan.md`.
 
 ## 1. Spec review
 
-Habib reads the three files before the sessions. In particular he checks the privacy rules (R-1 to R-5), the task mix (R-6), the mode table (`plan.md` step 3) and Decisions 1 to 4.
+Habib reads the three files before the sessions. In particular he checks the privacy rules (R-1 to R-5), the task mix (R-6), the mode table (`plan.md` step 3) and Decisions 1 to 4. Samuel reviews the change to own tasks (R-3, R-3a, R-16, Decision 5), which Habib proposed on 2026-12-06.
 
 ## 2. Automated tests (CI)
 
@@ -20,7 +20,7 @@ Habib reads the three files before the sessions. In particular he checks the pri
 | No archive content in the repository | Before the results PR, both read `results.md` and the diff for titles, URLs, queries, topic labels, item ids and summary text. The PR description says this was done. | R-1, R-13 |
 | No new data flow | The sheets are local files outside the repository folder; the summaries came from our own endpoint; nothing was put in a cloud document, chat or email | R-2, R-5 |
 | Sheets kept out of the repository | `git status` shows no sheet files; `sheet-template.md` holds headers only; no committed script reads a sheet | R-2 |
-| The owner approved each task | Each sheet has an "owner OK" mark per task before its session; the writer's copy is deleted after the handover | R-3 |
+| Tasks written alone and ahead of the session | Each sheet's session tab gives the day the tasks were written and confirms at least one full day before the first search with the target columns hidden; no task file was sent to the other person | R-3, R-3a |
 | The owner searched alone | Stated in `results.md` | R-3a |
 | The task mix | Each sheet has 4 tasks of each type, 2 hot and 2 cold per type, with hot items from 1 to 7 days before the writing date (or the real split is reported) | R-6 |
 | Mode assignment as planned | The sheet's assigned-mode column matches the table in `plan.md` step 3 | R-7 |

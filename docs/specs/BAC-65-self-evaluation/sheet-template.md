@@ -14,20 +14,19 @@ Headers and questions only. Each person copies these tables into a local spreads
 | Deploy in between: yes or no (R-14) | |
 | Searched alone: yes or no (R-3a) | |
 | Topics and summaries rated by the owner alone: yes or no (R-4) | |
-| Writer's copy deleted: yes or no (R-3) | |
+| At least one full day between writing the tasks and the first search, target columns hidden: yes or no (R-3a) | |
 
 ## Tab 2: Tasks
 
 One row per position, 1 to 12. Type and assigned mode come from the table in `plan.md` step 3.
 
-The writer fills in the first six columns, and the owner marks "Owner OK" with the target and number columns hidden. The owner fills in the rest: each task's targets and their number are opened only after that task is done (R-3a), and the replay columns are filled in after all 12 (R-9).
+The owner writes the first six columns for their own archive (R-3), then hides the target and number columns until the session. Each task's targets and their number are opened only after that task is done (R-3a), and the replay columns are filled in after all 12 (R-9).
 
-| No. | Type (K, S, M) | Hot or cold | Task text | Target items (hidden until done) | Number of targets (hidden until done) | Owner OK | Assigned mode | Success (K, S: 1 or 0; M: targets found) | Time in seconds (180 at the limit) | Queries typed | First query | Ranks KEYWORD | Ranks SEMANTIC | Ranks HYBRID | Kind of problem (R-15) | Problem details (stay here, R-15) |
+| No. | Type (K, S, M) | Hot or cold | Task text | Target items (hidden until done) | Number of targets (hidden until done) | Assigned mode | Success (K, S: 1 or 0; M: targets found) | Time in seconds (180 at the limit) | Queries typed | First query | Ranks KEYWORD | Ranks SEMANTIC | Ranks HYBRID | Kind of problem (R-15) | Problem details (stay here, R-15) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 How to fill in the cells:
 
-- **Removed task:** "Owner OK" is "no", and the rest of the row stays empty.
 - **Ranks:** one value per target, separated by semicolons (a comma can turn `1,10` into a number; format the three columns as plain text), in the order of the target column: 1 to 10, or `-` when the target isn't in the first 10 results. `422` when the mode answered with the candidate cap, and `none` when the task had no query (R-9).
 - **Several captures of the same page or video** count as one target; its best rank is recorded (R-6).
 - **Not done within 3 minutes:** success 0, also for M (R-8).
