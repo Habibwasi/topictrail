@@ -12,7 +12,7 @@ import {
 } from './firebase'
 import { ItemRow } from './ItemRow'
 import { loadItems, type CapturedItem } from './items'
-import { PrivacyPage } from './PrivacyPage'
+import { BACKUP_NOTE, PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
 import { DEFAULT_SEARCH_MODE, searchItems, type SearchMode, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
@@ -344,7 +344,7 @@ function App() {
       {toDelete && (
         <ConfirmDialog
           title="Delete this item?"
-          body={<p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p>}
+          body={<><p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p><p>{BACKUP_NOTE}</p></>}
           confirmLabel="Delete item"
           busy={deleting}
           onConfirm={() => void confirmDelete()}

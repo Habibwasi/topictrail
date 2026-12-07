@@ -46,6 +46,14 @@ def exists(conn: psycopg.Connection, digest: bytes) -> bool:
     return row is not None
 
 
+def count_recent(conn: psycopg.Connection) -> int:
+    """Tombstones written in the last `RETENTION` (BAC-80 R-6 gate)."""
+    row = conn.execute(
+        "SELECT count(*) FROM deleted_identities WHERE deleted_at >= now() - %s", (RETENTION,)
+    ).fetchone()
+    return row[0]
+
+
 def purge_expired(conn: psycopg.Connection) -> int:
     """Remove tombstones older than `RETENTION`; returns how many were removed."""
     cur = conn.execute("DELETE FROM deleted_identities WHERE deleted_at < now() - %s", (RETENTION,))
