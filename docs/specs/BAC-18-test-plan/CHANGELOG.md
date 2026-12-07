@@ -1,0 +1,72 @@
+# BAC-18 – Test plan: change log
+
+Changes to this feature's spec and deliverables. Newest first. Repo-wide changes go in the top-level `CHANGELOG.md`.
+
+---
+
+## 2026-12-07 — Review fixes (Samuel, PR #137)
+
+**Who:** Samuel.
+
+**Why:** Review of PR #137 against the code: some expected results could not happen as written.
+
+**What changed:**
+- `test-cases.md`:
+  - J note and TC-J02: signing in again after deletion gets a new Firebase UID and at once a new, empty account (BAC-42 R-11). The 24 h tombstone only refuses old sessions.
+  - TC-G04: the summary request is refused with `403 SUMMARIES_DISABLED`, so the panel says "Summaries are not switched on for this account." and has no Generate button.
+  - TC-D03: each seconds step sets a valid percentage, because a refused save keeps the draft and the percentage is checked first; 105 % added.
+  - TC-A01: tick the content types, then "Agree".
+  - TC-A03, TC-A05: name the test account.
+  - TC-E05: sign out offline, then sign in online.
+  - TC-E02, TC-E04 and the timing note: reopen the popup after reconnecting, because failed syncs back off.
+  - TC-G06: the rate limit is counted per instance (up to 2).
+- `requirement.md`: R-10 gives the ID format used; R-12 names the four refused values; R-16 matches BAC-42 R-11.
+- `validation.md` V16: a precondition may name the test account through "As TC-…" or "TC-… done".
+
+**Backup:** Git history.
+
+## 2026-12-06 — Own tasks (BAC-65 Decision 5) and every test on the test account
+
+**Who:** Habib.
+
+**Why:** BAC-65 changed the same day so that each person writes the tasks for their own archive (PR #139), with at least one full day before searching. The templates still described a writer swapping tasks with the owner. And running areas A to G on our own accounts before BAC-65's sessions would show us our own archives in that gap, and a capture or deletion could change a task's target.
+
+**What changed:**
+- Merged `habib/bac-65-own-tasks` into this branch. BAC-65 `plan.md` step 3 keeps the new own-tasks text plus the pointer to the templates; the BAC-65 changelog entry for the templates says they apply unchanged.
+- `evaluation-design.md`: "writer" becomes "owner" in the templates; §1.3 is the checklist for each task, applied before the targets are hidden, with two new items (cue from memory, not a reworded title; hide the targets and wait a day) in place of "shared items only" and "owner may remove a task". §2 argues the own-tasks design: why the swap was dropped, the bias (the searcher knows the targets), how it is reduced, and why the comparison between modes still holds.
+- `test-cases.md`: every case runs on the test account. New rules: fill the test account with about 15 public items first (topics need 10, BAC-57 R-6); run TC-G04 before adding the account to the summary allow-list; nothing deployed until both BAC-65 sessions are done. TC-E05 uses a second test account, or an own account after BAC-65; TC-F09 only after BAC-65. The run header has the new rows.
+- `requirement.md`: background, R-2, R-3, R-6, R-16, R-17 and Decisions 3 and 4. `plan.md`: step 4 and Risks. `validation.md`: V2, V3, V16.
+
+**Backup:** Git history.
+
+## 2026-12-06 — Deliverables written (plan steps 1 to 3 and 5)
+
+**Who:** Habib.
+
+**Why:** Decisions agreed; the report is due 2026-12-10.
+
+**What changed:**
+- New `docs/testing/evaluation-design.md`: §1 templates K, S, M with invented examples and the writer's checklist (R-1 to R-5); §2 own-collection design (R-6); §3 counterbalancing, worked out from BAC-65's mode table: positions 1 to 9 are a 3 × 3 Latin square, each person has 4 tasks per mode, 2 in each half and 2 hot and 2 cold per mode, and every type meets every mode at least twice across both of us (R-7); §4 hot and cold (R-8); §5 what was dropped and what a user study would need (R-9).
+- New `docs/testing/test-cases.md`: 65 cases in areas A to J, each area with positive, negative and destructive cases, boundary cases for every limit in R-12, a coverage table and an empty summary table (R-10 to R-16, R-18).
+- Found while writing: the identity tombstone after account deletion lasts 24 h (BAC-42 Decision 3), not forever. R-16 corrected.
+- BAC-65 `plan.md` step 3 pointer, BAC-17 §8 tick, `OVERVIEW.md`, top-level `CHANGELOG.md` (R-19).
+
+Still open: step 4, the run on the deployed system (R-17, R-18).
+
+**Backup:** Git history.
+
+## 2026-12-06 — Decisions agreed
+
+**Who:** Habib.
+
+**What changed:** Decision 1 changed from the proposal: the deliverables go to a new `docs/testing/` folder instead of this spec folder. Decisions 2 (run the test cases once and record results), 3 (deleting tests on a separate test account) and 4 (BAC-65 writers use the templates; the tasks haven't been written yet) as proposed. `requirement.md` §6 retitled "Decisions (agreed 2026-12-06)"; `plan.md` layout and `validation.md` V21 updated.
+
+## 2026-12-06 — Spec first written
+
+**Who:** Habib.
+
+**Why:** The report's method section needs the evaluation design argued, and the supervisor's Testing Guide (2026-11-25) makes written manual test cases with recorded results mandatory. BAC-65 (merged 2026-12-02) already fixes the task mix and the mode table, so BAC-18 is cut to what is still missing (option b, agreed with Samuel): task script templates and the design argument, plus eight-part manual test cases. The recruitment and consent outline was dropped on 2026-11-10.
+
+**What changed:** New `requirement.md` (R-1 to R-19, 4 decisions to confirm), `plan.md` (5 steps), `validation.md` (V1 to V21).
+
+**Backup:** Git history.
