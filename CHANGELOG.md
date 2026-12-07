@@ -4,6 +4,47 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-18: test cases match the code (review of #137)
+
+**Who:** Samuel.
+
+**Why:** Review of PR #137: some expected results in `docs/testing/test-cases.md` could not happen with the current code.
+
+**What changed:** `docs/testing/test-cases.md`: TC-A01, A03, A05, D03, E02, E04, E05, G04, G06, J02 and the J and timing notes. In `docs/specs/BAC-18-test-plan/`: R-10, R-12 and R-16, plus the changelog. A missing entry in `docs/specs/BAC-17-summarization-design/CHANGELOG.md`. Details are in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-06 — BAC-18: own tasks and every test case on the test account
+
+**Who:** Habib.
+
+**Why:** BAC-65 now has each person write the tasks for their own archive (PR #139). Running test cases on our own accounts before BAC-65's sessions would show us our archives between writing and searching the tasks.
+
+**What changed:** `docs/testing/evaluation-design.md` templates and checklist written for the owner, §2 argues the own-tasks design and its bias. `docs/testing/test-cases.md` runs every case on the test account, with filler items first, TC-G04 before the summary allow-list, and no deploy until BAC-65 is done. BAC-18 `requirement.md`, `plan.md` and `validation.md` to match. Details in `docs/specs/BAC-18-test-plan/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-06 — BAC-18: evaluation design, task scripts and manual test cases
+
+**Who:** Habib.
+
+**Why:** The report's method section needs the evaluation design argued, and the supervisor's Testing Guide (2026-11-25) makes written manual test cases with recorded results mandatory. BAC-65 already fixes the task mix and the mode table, so BAC-18 adds what was missing (agreed with Samuel). The recruitment and consent outline was dropped on 2026-11-10.
+
+**What changed:**
+- New `docs/specs/BAC-18-test-plan/` with `requirement.md` (R-1 to R-19, decisions agreed 2026-12-06), `plan.md`, `validation.md` and `CHANGELOG.md`.
+- New folder `docs/testing/`: `evaluation-design.md` (templates for known-item, single-fact and multi-item tasks with a writer's checklist; why own archives; the counterbalancing of the mode table with its counts; hot and cold; what a real user study would need) and `test-cases.md` (65 test cases in ten areas, positive, negative and destructive, with boundary cases; results to be filled in by the run).
+- `docs/specs/BAC-65-self-evaluation/plan.md` step 3 points to the templates; BAC-17 `validation.md` §8 handover ticked; `OVERVIEW.md` lists `docs/testing/` and the spec folder.
+
+**Backup:** Git history.
+
+## 2026-12-06 — BAC-65: each person writes the tasks for their own archive
+
+**Who:** Habib.
+
+**Why:** Swapping tasks needed us to meet in person, and the evaluation was past its due date. A remote handover would put archive content in chat or in this public repository.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/`: R-3, R-3a, R-6 and R-16, new Decision 5, plan step 3 and Risks, validation and the sheet template. Each person writes 12 tasks from their own archive, waits at least a day, then searches with the targets hidden. The report states that the searcher knew the targets.
+
 ## 2026-12-04 — BAC-69: stale statements in the report
 
 **Who:** Samuel.
@@ -13,6 +54,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `docs/report/Chapters/Solution.tex`: the page rule (30 s of active dwell, 25 % scroll depth, 30 s idle cutoff, depth per `<article>` in `web-dwell-scroll-v2`, proposed defaults), and one sentence after crypto-shredding. Single deleted items stay in the daily Cloud SQL backups for up to 7 days (7 daily backups, point-in-time recovery off, checked 2026-12-04). The OVERVIEW to-do for the privacy text stays.
 - `Solution.tex`, found in a later read-through: crypto-shredding now names the daily backups (point-in-time recovery is off, so there are no point-in-time backups); the YouTube video ID is named as stored in plain text (until BAC-88 removes it); and a delete now deletes the summaries of affected topics, as BAC-58 R-11 and the API description say, instead of keeping them marked stale with the deleted material in them.
+
 
 ## 2026-12-04 — BAC-85: spec for tidying project IAM
 
