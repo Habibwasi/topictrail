@@ -12,6 +12,15 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 **What changed:** `results.md` section 1 asks for the tasks written and the one-day gap with hidden targets instead of tasks removed by the owner. Section 8 states that the searcher knew the targets, so the absolute numbers are an upper bound, and why multi-item target sets may be incomplete.
 
+## 2026-12-06 — Task templates from BAC-18 (plan step 3)
+
+**Who:** Habib (agreed with Samuel).
+
+**Why:** BAC-18 wrote a task script template for each task type and a checklist, so both of us phrase tasks the same way and no task text favours KEYWORD or gives away hot or cold. Since Decision 5 each person writes their own tasks; the templates apply unchanged.
+
+**What changed:** `plan.md` step 3 says each task follows the template for its type and the checklist in `docs/testing/evaluation-design.md` §1. No number, rule or measure in this spec changes.
+
+
 **Backup:** Git history.
 
 ## 2026-12-06 — Own tasks instead of swapped tasks (Decision 5)

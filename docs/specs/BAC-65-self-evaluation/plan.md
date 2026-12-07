@@ -11,7 +11,7 @@ Due 2026-12-04; the report is due 2026-12-10. Steps 1 and 2 can start before the
 One private sheet per person (R-2) with these columns: task number, type, hot or cold, task text, target items, assigned mode, success, time, number of queries, first query, and the rank of each target in KEYWORD, SEMANTIC and HYBRID. Also a topic-rating tab (R-10), a summary-rating tab (R-11) and the SUS and privacy questions (R-12). A template with the headers only, and no content, goes into this folder as `sheet-template.md`.
 
 ### Step 3 – Write your own tasks (1 h each)
-Each person, alone, writes 12 tasks from their own archive straight into their private sheet (R-3), in the order K, S, M, K, S, M, … (K known-item, S single-fact, M multi-item); within each type the first and third are hot, the second and fourth cold (R-6). Then they hide the target columns and wait at least one full day before step 4 (R-3a). The assigned mode for each position is fixed in advance, so nobody picks it (R-7):
+Each person, alone, writes 12 tasks from their own archive straight into their private sheet (R-3), in the order K, S, M, K, S, M, … (K known-item, S single-fact, M multi-item); within each type the first and third are hot, the second and fourth cold (R-6). Each task follows the template for its type and the checklist in `docs/testing/evaluation-design.md` §1 (BAC-18), which add wording rules only and change none of the numbers here. Then they hide the target columns and wait at least one full day before step 4 (R-3a). The assigned mode for each position is fixed in advance, so nobody picks it (R-7):
 
 | Position | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
