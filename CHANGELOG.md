@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-69 read-through: security review status and counts
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `SE.tex`: S-3's code is merged (only the production secret waits), S-12's Editor removal is done in production (BAC-85); 35 spec folders and 207 change-log entries on `main` on 2026-12-07.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-18: test cases match the code (review of #137)
 
 **Who:** Samuel.
