@@ -101,6 +101,7 @@ and the same four in `extension/`.
 | "Privacy" switches to the privacy page and "Library" back; a sign-in as another account while on the privacy page returns to the library and shows none of the first account's settings | R-1 |
 | A settings response that arrives after an account switch is dropped | R-1 |
 | Each row has "Delete"; the dialog shows a title like `<img src=x onerror=alert(1)>` as text (no `img` element); confirm sends `DELETE /v1/items/<id>` and reloads the list | R-9, R-19 |
+| The row, range and delete-all confirmations contain `BACKUP_NOTE` | R-32 |
 | Row delete answered `404` → "This item was already deleted." and the list is reloaded | R-9 |
 | Row delete for account A; the reload's `GET /v1/items` is held; sign in as account B; release A's response → B's list is shown, none of A's titles | R-25 |
 
