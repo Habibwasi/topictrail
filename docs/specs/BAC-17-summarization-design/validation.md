@@ -103,4 +103,4 @@ Not measured here. Candan Şimşek et al. (2025) found no measurable learning ad
 
 - [ ] §1 ticked.
 - [ ] BAC-58's spec refers to this folder for prompt, output and evaluation, instead of restating them.
-- [ ] BAC-18 has the handover in §6.
+- [x] BAC-18 has the handover in §6. (2026-12-06: `docs/testing/evaluation-design.md` §5 records Track 2 as future work, as BAC-65 §2 does.)
