@@ -13,7 +13,7 @@ Companion files: `requirement.md`, `validation.md`.
     - **usable:** grant `topictrail-api` `secretAccessor` on the secret, and add `TOPICTRAIL_IDENTITY_PEPPER=$PEPPER_SECRET_NAME:latest` to one variable used by both the service's and the reconciler job's `--set-secrets` (R-3);
     - **not usable, no pepper in production:** print that the development pepper stays in use;
     - **not usable, pepper in production:** `die`.
-  - A failed secret lookup counts as not usable (explicitly, since the script runs with `set -e`). Only "not found" from `services describe` counts as no pepper in production; any other failure there stops the deploy. So a failed lookup can only stop the deploy, never undo the switch.
+  - Only "not found" from the secret lookup counts as not usable; any other lookup failure stops the deploy, so a transient error can't delay the switch past its gate (R-6). (Changed in the code review.) Only "not found" from `services describe` counts as no pepper in production; any other failure there stops the deploy. So a failed lookup can only stop the deploy, never undo the switch.
 - **`app/reconcile.py`:** each run logs one line starting `reconcile gate:` with the number of accounts waiting for deletion and of tombstones from the last 24 hours, numbers only (Decision 3), with a test. Its docstring points manual runs at the job (R-3).
 - **`server/README.md`:**
   - Line 30: after the switch, run the reconciler only through `gcloud run jobs execute topictrail-reconcile` (R-3).
