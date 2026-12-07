@@ -4,6 +4,16 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-07 — Plan step 3: rewrite outside a search session
+
+**Who:** Samuel.
+
+**Why:** Habib's review of #135: `VACUUM FULL content_items` locks the table while it rewrites it.
+
+**What changed:** `plan.md` step 10: the rewrite runs outside a BAC-65 search session.
+
+**Backup:** Git history.
+
 ## 2026-12-05 — Plan step 3: statistics and rollback
 
 **Who:** Samuel.
