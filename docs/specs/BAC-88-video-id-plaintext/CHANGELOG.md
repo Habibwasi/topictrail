@@ -4,6 +4,25 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-07 — Step 2: unused logger removed
+
+**Who:** Samuel.
+
+**Why:** Habib's review of #135: `log` in `app/check_video_ids.py` was never used.
+
+**What changed:** `server/app/check_video_ids.py`: the unused `log` is gone; `logging.basicConfig` stays for the crypto modules' messages.
+
+## 2026-12-07 — Plan step 3: rewrite outside a search session
+
+**Who:** Samuel.
+
+**Why:** Habib's review of #135: `VACUUM FULL content_items` locks the table while it rewrites it.
+
+**What changed:** `plan.md` step 10: the rewrite runs outside a BAC-65 search session.
+
+
+**Backup:** Git history.
+
 ## 2026-12-05 — Removal prepared (plan step 3, merged only after the owner's yes)
 
 **Who:** Samuel.
@@ -17,6 +36,7 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 - Tests: `test_migrations.py` covers 009 up (a stored value, then no column), down (the column back, every value `NULL`) and up again; in the production order (stored value, ANALYZE, 009 up, rewrite) the table gets a new file and keeps its rows; the rewrite refuses a transaction. That the `UPDATE` cleared the old bytes can't be read through SQL; the new file is the evidence. `test_browse_pg.py` checks that the column doesn't exist; `test_export_pg.py` no longer reads it.
 
 **Backup:** Git history. The removed values stay in the daily Cloud SQL backups for 7 days after the migration (R-6).
+
 
 ## 2026-12-05 — Plan step 3: statistics and rollback
 
