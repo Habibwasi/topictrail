@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-85: Editor removed from the Cloud Build account
+
+**Who:** Samuel.
+
+**Why:** BAC-85 plan step 2 (BAC-63 finding S-12).
+
+**What changed:** In production, the Compute account that Cloud Build runs as now has the Cloud Build builder role instead of project-wide Editor. A build of `main` succeeded afterwards. The leftover BAC-47 Firebase Authentication Viewer grant on a person's account is gone. `OVERVIEW.md`'s KMS to-do is updated. Details are in `docs/specs/BAC-85-project-iam/CHANGELOG.md`.
+
+**Backup:** Git history; README "Project IAM (BAC-85)" has the undo.
+
 ## 2026-12-06 — BAC-65: each person writes the tasks for their own archive
 
 **Who:** Habib.

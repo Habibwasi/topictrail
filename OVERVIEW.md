@@ -58,7 +58,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 ## Still to do
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
 - Hugging Face endpoint: create one test endpoint in AWS `eu-west-1` to measure cold start, latency and cost (BAC-46, `BAC-46-findings.md` §3).
-- Cloud KMS (BAC-47): the test ring is in Google Cloud project `nomadic-raceway-515009-n8`; the live test and manual checks M1–M9 passed (2026-11-17/18), M10 comes after a week of self-testing. The temporary Firebase Authentication Viewer grant on `topictrail` is removed in BAC-85 (R-6).
+- Cloud KMS (BAC-47): the test ring is in Google Cloud project `nomadic-raceway-515009-n8`; the live test and manual checks M1–M9 passed (2026-11-17/18), M10 comes after a week of self-testing. The temporary Firebase Authentication Viewer grant on `topictrail` was removed on 2026-12-07 (BAC-85 R-6).
 - When deploying (BAC-54): set the Cloud SQL backup retention, and say in the report and privacy text that deleted items stay in backups until those expire (found in the BAC-43 spec).
 - When deploying (BAC-54): check that the Firebase Hosting rewrite to Cloud Run passes a large streamed `GET /v1/export` response (size and time limits; found in the BAC-44 spec).
 - Decide whether pausing tracking should raise `archiveGeneration`, so items the extension captures before it sees a pause set in the dashboard (up to 5 minutes) are dropped instead of uploaded after resume (open question 1 in the BAC-59 spec).
