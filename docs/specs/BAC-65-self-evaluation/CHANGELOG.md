@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-07 — results.md follows Decision 5 (own tasks)
+
+**Who:** Samuel.
+
+**Why:** #139 replaced the task swap with each person writing tasks for their own archive (R-3, R-3a, R-16, Decision 5). `results.md` still described the swap.
+
+**What changed:** `results.md` section 1 asks for the tasks written and the one-day gap with hidden targets instead of tasks removed by the owner. Section 8 states that the searcher knew the targets, so the absolute numbers are an upper bound, and why multi-item target sets may be incomplete.
+
+**Backup:** Git history.
+
 ## 2026-12-06 — Own tasks instead of swapped tasks (Decision 5)
 
 **Who:** Habib.

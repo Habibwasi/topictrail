@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-65: results template follows own tasks
+
+**Who:** Samuel.
+
+**Why:** #139 replaced the task swap with each person writing tasks for their own archive.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: section 1 and the limitations in section 8 match R-3, R-3a, R-16 and Decision 5.
+
+**Backup:** Git history.
+
 ## 2026-12-06 — BAC-65: each person writes the tasks for their own archive
 
 **Who:** Habib.

@@ -16,7 +16,8 @@ Only counts, rates, means, medians, scores and the kind of a failure go in here:
 | Searched alone | | |
 | Own topics and summaries rated alone | | |
 | Archive over the 2 000-item cap (`422` for KEYWORD and HYBRID) | | |
-| Tasks written / removed by the owner | | |
+| Tasks written | | |
+| At least one full day between writing and searching, target columns hidden (R-3a) | | |
 | Tasks with no query | | |
 | Hot and cold tasks: K, S, M | | |
 
@@ -129,10 +130,10 @@ Per person; two answers are not averaged.
 ## 8. Limitations (R-16)
 
 - Two participants, who are also the developers, using their own system. This is a feasibility check, not a user study.
-- Each person wrote the other's tasks, and only from the items the owner chose to show.
+- Each person wrote the tasks for their own archive, so the searcher knew the targets beforehand (Decision 5). Success, time and first queries are likely better than a new user's, so the absolute numbers are an upper bound. Each person's modes were compared on the same tasks, so the bias applies to all three modes alike.
 - The numbers are small: at most 24 tasks in total and 8 per mode. There is no statistical test across modes.
-- The owners read their task texts before searching (R-3), so they could think about a query in advance.
+- The one-day gap and the hidden target columns (R-3a) reduce how fresh the tasks are, but the owners could still think about a query in advance.
 - The first query was written while looking at the assigned mode's results, so the replay in section 3 may favour that mode. Section 3 shows the replay split by assigned and not assigned mode; with this `n` it can't measure the size of the effect, and the comparison is not bias-free.
-- The target sets of multi-item tasks may be incomplete, because the writer saw only the shared items. Recall@10 is measured against that set.
+- The target sets of multi-item tasks may be incomplete, because the owner may not remember every matching item they saw. Recall@10 is measured against that set.
 - A hot target missing from SEMANTIC's top 10 may not have been embedded yet, or may only have ranked lower (count in section 3).
 - A real user study is future work.
