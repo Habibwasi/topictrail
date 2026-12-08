@@ -12,7 +12,7 @@ Only counts, rates, means, medians, scores and the kind of a failure go in here:
 | Date of the searches | 2026-12-08 | |
 | Date of the topic and summary ratings | topics 2026-12-08 12:55; summaries not run yet | |
 | Deployed revision | `topictrail-api-00008-vl9` (main at `fcc5320`, deployed 2026-12-03) | |
-| Deploy between the first session and the last rating | none from 2026-12-03 to 2026-12-08 (summaries still to come) | |
+| Deploy between the first session and the last rating | none from 2026-12-03 until after the topic ratings; 2026-12-08 14:40: `topictrail-api-00009-hzd`, the same image (`fcc5320`), made only so the API reads the sign-up allow-list again for the BAC-18 test account, no code change (summaries still to come) | |
 | Searched alone | yes | |
 | Own topics and summaries rated alone | yes for topics (2026-12-08 12:55); summaries not run yet | |
 | Archive over the 2 000-item cap (`422` for KEYWORD and HYBRID) | no | |
