@@ -12,6 +12,7 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 **What changed:**
 - `docs/testing/test-cases.md`: run header filled in (date, tester, deployed revision, dashboard deploy, extension build, summary endpoint off, BAC-65 status).
+- The test account was added to the sign-up allow-list (secret version 2). The running API kept the old list, so revision `topictrail-api-00009-hzd` was made from the same image (no code change) to read it again; the run header names it.
 - New `docs/testing/test-run-results.xlsx`: an Excel sheet for recording the run (first made as a Word file the same day, replaced so Status can colour itself). Tabs: Run (the header), one tab per area A to J (each case's ID, kind, title, precondition, test steps and expected result written as outcomes, an empty Actual result, and a Status drop-down with Pass green, Fail red, Blocker grey), Summary (counts per area by formula) and Failures. The results are copied into `test-cases.md` after the run.
 
 ---
