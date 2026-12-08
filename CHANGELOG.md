@@ -10,7 +10,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** Habib's search session and the replay of the first queries (BAC-65 plan step 4) are done; the report needs the numbers.
 
-**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: Habib's column in section 1, Habib's figures in sections 2, 3, 4 (topic ratings), 6 and 7 (counts over `n`; medians and rank means are recomputed when pooled), the deviation that each task's text was the only query, and two limitations. Details in the BAC-65 change log.
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: Habib's column in section 1, Habib's figures in sections 2, 3, 4 (topic ratings), 6 and 7 (counts over `n`; medians, MRR@10 and Recall@10 are recomputed when pooled), the deviation that each task's text was the only query, and two limitations. Details in the BAC-65 change log.
 
 **Backup:** Git history.
 
