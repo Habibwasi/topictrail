@@ -1,6 +1,6 @@
 # BAC-65 – Evaluation on our own archives: results
 
-**Status: Habib's searches and replay done (2026-12-08); Habib's ratings (step 5) and all of Samuel's sessions not run yet.** Sections 2 and 3 hold Habib's archive only (12 tasks) and are pooled with Samuel's once Samuel's session is in; every value is given as a count over `n` so the pooling needs no recount. An empty cell means not measured; it is never an estimate.
+**Status: Habib's searches, replay, SUS and privacy answers done (2026-12-08); Habib's topic and summary ratings and all of Samuel's sessions not run yet.** Sections 2 and 3 hold Habib's archive only (12 tasks) and are pooled with Samuel's once Samuel's session is in; every value is given as a count over `n` so the pooling needs no recount. An empty cell means not measured; it is never an estimate.
 
 Only counts, rates, means, medians, scores and the kind of a failure go in here: no titles, URLs, queries, topic labels, summary text, item ids or free-text answers (R-1, R-13). Every value gets its `n`.
 
@@ -13,7 +13,7 @@ Only counts, rates, means, medians, scores and the kind of a failure go in here:
 | Date of the topic and summary ratings | | |
 | Deployed revision | `topictrail-api-00008-vl9` (main at `fcc5320`, deployed 2026-12-03) | |
 | Deploy between the first session and the last rating | | |
-| Searched alone | | |
+| Searched alone | yes | |
 | Own topics and summaries rated alone | | |
 | Archive over the 2 000-item cap (`422` for KEYWORD and HYBRID) | no | |
 | Tasks written | 12 | |
@@ -99,10 +99,10 @@ Hot targets in KEYWORD's top 10 but not in SEMANTIC's top 10 in the replay: Habi
 
 | | Habib | Samuel |
 |---|---|---|
-| Topics rated (`n`) | | |
-| All topics with at least 5 items, or the 10 largest | | |
+| Topics rated (`n`) | 2 (of 2 topics) | |
+| All topics with at least 5 items, or the 10 largest | all with at least 5 items (53 and 6 items) | |
 | Mean coherence (1 to 5) | | |
-| Items looked at (`n`) | | |
+| Items looked at (`n`) | 16 (10 + 6) | |
 | Share of misplaced items | | |
 
 ## 5. Summaries (R-11)
@@ -122,10 +122,10 @@ Per person; two answers are not averaged.
 
 | | Habib | Samuel |
 |---|---|---|
-| SUS score (0 to 100) | | |
-| I knew when TopicTrail was capturing (1 to 5) | | |
-| Pausing and excluding sites worked as I expected (1 to 5) | | |
-| I trust that deleting removes my data (1 to 5) | | |
+| SUS score (0 to 100) | 65.0 | |
+| I knew when TopicTrail was capturing (1 to 5) | 5 | |
+| Pausing and excluding sites worked as I expected (1 to 5) | 5 | |
+| I trust that deleting removes my data (1 to 5) | 5 | |
 
 ## 7. Problems during the sessions (R-15)
 
