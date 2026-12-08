@@ -18,7 +18,7 @@ Rules for the run:
 |---|---|
 | Date of the run | started 2026-12-08 |
 | Tester | Habib |
-| Deployed API revision (Cloud Run) | `topictrail-api-00008-vl9` (main at `fcc5320`, deployed 2026-12-03) |
+| Deployed API revision (Cloud Run) | `topictrail-api-00009-hzd`, the same image as `00008-vl9` (main at `fcc5320`); made 2026-12-08 only so the API reads the sign-up allow-list again after the test account was added |
 | Dashboard deploy (Firebase Hosting) | live channel, deployed 2026-12-03 22:59 |
 | Extension version and build | 0.0.0, production build (`npm run build`) of main at `3570e37`, built 2026-12-08 |
 | Chrome version, operating system | |
