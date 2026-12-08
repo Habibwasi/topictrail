@@ -12,7 +12,7 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 **What changed:**
 - `docs/testing/test-cases.md`: run header filled in (date, tester, deployed revision, dashboard deploy, extension build, summary endpoint off, BAC-65 status).
-- New `docs/testing/test-run-results.docx`: a sheet for recording the run, with every case's ID, kind, title and expected result plus empty Actual result and Status columns. The results are copied into `test-cases.md` after the run.
+- New `docs/testing/test-run-results.docx`: a sheet for recording the run, with every case's ID, kind, title and expected result plus an empty Actual result column and a Pass, Fail or Blocker drop-down in each Status cell. The results are copied into `test-cases.md` after the run.
 
 ---
 
