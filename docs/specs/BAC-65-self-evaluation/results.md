@@ -1,6 +1,6 @@
 # BAC-65 – Evaluation on our own archives: results
 
-**Status: Habib's searches, replay, SUS and privacy answers done (2026-12-08); Habib's topics rated (2026-12-08); Habib's summaries and all of Samuel's sessions not run yet.** Sections 2 and 3 hold Habib's archive only (12 tasks) and are pooled with Samuel's once Samuel's session is in; every value is given as a count over `n` so the pooling needs no recount. An empty cell means not measured; it is never an estimate.
+**Status: Habib's searches, replay, SUS and privacy answers done (2026-12-08); Habib's topics rated (2026-12-08); Habib's summaries and all of Samuel's sessions not run yet.** Sections 2 and 3 hold Habib's archive only (12 tasks) and are pooled with Samuel's once Samuel's session is in; counts are given over `n` so they can be added to Samuel's; medians, MRR@10 and Recall@10 are recomputed from both private sheets when pooled. An empty cell means not measured; it is never an estimate.
 
 Only counts, rates, means, medians, scores and the kind of a failure go in here: no titles, URLs, queries, topic labels, summary text, item ids or free-text answers (R-1, R-13). Every value gets its `n`.
 
@@ -12,12 +12,12 @@ Only counts, rates, means, medians, scores and the kind of a failure go in here:
 | Date of the searches | 2026-12-08 | |
 | Date of the topic and summary ratings | topics 2026-12-08 12:55; summaries not run yet | |
 | Deployed revision | `topictrail-api-00008-vl9` (main at `fcc5320`, deployed 2026-12-03) | |
-| Deploy between the first session and the last rating | | |
+| Deploy between the first session and the last rating | none from 2026-12-03 to 2026-12-08 (summaries still to come) | |
 | Searched alone | yes | |
-| Own topics and summaries rated alone | topics rated by Habib (2026-12-08 12:55); summaries not run yet | |
+| Own topics and summaries rated alone | yes for topics (2026-12-08 12:55); summaries not run yet | |
 | Archive over the 2 000-item cap (`422` for KEYWORD and HYBRID) | no | |
 | Tasks written | 12 | |
-| At least one full day between writing and searching, target columns hidden (R-3a) | yes (2 days) | |
+| At least one full day between writing and searching, target columns hidden (R-3a) | yes (written 2026-12-06, searched 2026-12-08: one full day between) | |
 | Tasks with no query | 0 | |
 | Hot and cold tasks: K, S, M | 2 + 2 each | |
 | How the tasks were searched | task text pasted as the only query; stopped after the first result page (see below) | |
@@ -105,7 +105,7 @@ Hot targets in KEYWORD's top 10 but not in SEMANTIC's top 10 in the replay: Habi
 | Items looked at (`n`) | 16 (10 + 6) | |
 | Share of misplaced items | 7/16 = 0.44 (6/10 and 1/6) | |
 
-Habib's archive formed only two topics: one of 53 items that mixes unrelated subjects (coherence 1) and one of 6 Persian-language items (coherence 4).
+Habib's archive formed only two topics: one of 53 items that mixes unrelated subjects (coherence 1) and one of 6 items (coherence 4).
 
 ## 5. Summaries (R-11)
 
@@ -144,6 +144,6 @@ Per person; two answers are not averaged.
 - The first query was written while looking at the assigned mode's results, so the replay in section 3 may favour that mode. Section 3 shows the replay split by assigned and not assigned mode; with this `n` it can't measure the size of the effect, and the comparison is not bias-free.
 - The target sets of multi-item tasks may be incomplete, because the owner may not remember every matching item they saw. Recall@10 is measured against that set.
 - A hot target missing from SEMANTIC's top 10 may not have been embedded yet, or may only have ranked lower (count in section 3).
-- Habib pasted each task's text as the only query and stopped after the first result page (section 2). Habib's R-8 numbers measure one result page for the task wording, not a search a user refines, and Habib's times are the time to scan that page. The replay in section 3 therefore uses the task text as the first query, which is phrased by the task templates (BAC-18) to avoid title words; it is not a query the owner formulated while searching. For the same reason the bias toward the assigned mode described above does not apply to Habib's replay.
+- Habib pasted each task's text as the only query and stopped after the first result page (section 2). Habib's R-8 numbers measure one result page for the task wording, not a search a user refines, and Habib's times are the time to scan that page. The replay in section 3 therefore uses the task text as the first query, which is phrased by the task templates (BAC-18) to avoid title words; it is not a query the owner formulated while searching. Because the task text avoids distinctive title words (R-6), it is likely to favour SEMANTIC over KEYWORD and HYBRID, so Habib's comparison between modes in section 3 is biased against KEYWORD. For the same reason the bias toward the assigned mode described above does not apply to Habib's replay.
 - Habib's replay was run by a browser-automation script in the dashboard, with the same requests the dashboard sends; ranks are those of the API's first page.
 - A real user study is future work.

@@ -11,10 +11,10 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 **Why:** Plan step 4 is done for Habib's archive. Only counts, rates and medians leave Habib's private sheet (R-1, R-13).
 
 **What changed:** `results.md`:
-- Section 1: Habib's dates, deployed revision (`topictrail-api-00008-vl9`), no `422`, 12 tasks with a two-day gap, and how the tasks were searched.
+- Section 1: Habib's dates, deployed revision (`topictrail-api-00008-vl9`), no `422`, 12 tasks with one full day between writing and searching, and how the tasks were searched.
 - Section 2 (R-8): Habib's success, times and queries per mode and type. Deviation stated: Habib pasted each task's text as the only query and stopped after the first result page, so these numbers measure one result page. Multi-item counts are the targets on that page, confirmed by Habib after the session.
 - Section 3 (R-9): Habib's replay in all three modes, all splits, and the hot-target count (0 of 19). The replay ran as a script in the dashboard that recorded the API's first page; `429` answers from the rate limit were waited out and re-run.
-- Section 6 (R-12): Habib's SUS score (65.0) and the three privacy answers. Section 4 (R-10): Habib's archive has two topics, both rated: mean coherence 2.5 (1 and 4), 7 of 16 items looked at misplaced.
+- Section 6 (R-12): Habib's SUS score (65.0) and the three privacy answers. Section 4 (R-10): Habib's archive has two topics, both rated: mean coherence 2.5 (1 and 4), 7 of 16 items looked at misplaced. Summary line: counts are given over `n`; medians and rank means are recomputed when pooled. Section 8 adds that the task text (written to avoid title words) likely favours SEMANTIC in the replay.
 - Section 7: no failure during the session. Section 8: limitations for the pasted queries and the scripted replay.
 - Sections 2 and 3 hold Habib's archive only until Samuel's session is in. Sections 4 and 6 hold Habib's values and are still open for Samuel; section 5 (summaries) is still open for both.
 
