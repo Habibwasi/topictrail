@@ -52,7 +52,7 @@ Counts only (R-13), found / tasks for K and S and targets found / targets for M:
 
 Hit@1, Hit@10 and MRR@10 use the best rank of any target. A target outside the top 10 adds 0. A `422` counts as no result and is also counted in its own column. Tasks with no query have no replay.
 
-Habib's replay was run on 2026-12-08 by a script in the dashboard tab (Claude in Chrome) that set the mode, submitted the first query and recorded the API's first page; each rank was read twice. Searches answered `429` (BAC-81's 30 searches a minute) were waited out and re-run, never counted as misses.
+Habib's replay was run on 2026-12-08 by a browser-automation script in the dashboard tab that set the mode, submitted the first query and recorded the API's first page; each rank was read twice. Searches answered `429` (BAC-81's 30 searches a minute) were waited out and re-run, never counted as misses.
 
 | Mode | `n` | Hit@1 | Hit@10 | MRR@10 | `n` M | Recall@10, M | `422` |
 |---|---|---|---|---|---|---|---|
@@ -145,5 +145,5 @@ Per person; two answers are not averaged.
 - The target sets of multi-item tasks may be incomplete, because the owner may not remember every matching item they saw. Recall@10 is measured against that set.
 - A hot target missing from SEMANTIC's top 10 may not have been embedded yet, or may only have ranked lower (count in section 3).
 - Habib pasted each task's text as the only query and stopped after the first result page (section 2). Habib's R-8 numbers measure one result page for the task wording, not a search a user refines, and Habib's times are the time to scan that page. The replay in section 3 therefore uses the task text as the first query, which is phrased by the task templates (BAC-18) to avoid title words; it is not a query the owner formulated while searching. For the same reason the bias toward the assigned mode described above does not apply to Habib's replay.
-- Habib's replay was run by a script (Claude in Chrome) in the dashboard, with the same requests the dashboard sends; ranks are those of the API's first page.
+- Habib's replay was run by a browser-automation script in the dashboard, with the same requests the dashboard sends; ranks are those of the API's first page.
 - A real user study is future work.

@@ -16,7 +16,7 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 - Section 3 (R-9): Habib's replay in all three modes, all splits, and the hot-target count (0 of 19). The replay ran as a script in the dashboard that recorded the API's first page; `429` answers from the rate limit were waited out and re-run.
 - Section 6 (R-12): Habib's SUS score (65.0) and the three privacy answers. Section 4 (R-10): Habib's archive has two topics, both rated: mean coherence 2.5 (1 and 4), 7 of 16 items looked at misplaced.
 - Section 7: no failure during the session. Section 8: limitations for the pasted queries and the scripted replay.
-- Sections 2 and 3 hold Habib's archive only until Samuel's session is in; section 4 to 6 are still open for both.
+- Sections 2 and 3 hold Habib's archive only until Samuel's session is in. Sections 4 and 6 hold Habib's values and are still open for Samuel; section 5 (summaries) is still open for both.
 
 **Backup:** Git history.
 
