@@ -10,11 +10,11 @@ Only counts, rates, means, medians, scores and the kind of a failure go in here:
 |---|---|---|
 | Day the tasks were written | 2026-12-06 | |
 | Date of the searches | 2026-12-08 | |
-| Date of the topic and summary ratings | topics 2026-12-08; summaries not run yet | |
+| Date of the topic and summary ratings | topics 2026-12-08 12:55; summaries not run yet | |
 | Deployed revision | `topictrail-api-00008-vl9` (main at `fcc5320`, deployed 2026-12-03) | |
 | Deploy between the first session and the last rating | | |
 | Searched alone | yes | |
-| Own topics and summaries rated alone | | |
+| Own topics and summaries rated alone | topics rated by Habib (2026-12-08 12:55); summaries not run yet | |
 | Archive over the 2 000-item cap (`422` for KEYWORD and HYBRID) | no | |
 | Tasks written | 12 | |
 | At least one full day between writing and searching, target columns hidden (R-3a) | yes (2 days) | |
