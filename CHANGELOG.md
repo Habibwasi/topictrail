@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-08 — BAC-65: Habib's search and replay results
+
+**Who:** Habib.
+
+**Why:** Habib's search session and the replay of the first queries (BAC-65 plan step 4) are done; the report needs the numbers.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: Habib's column in section 1, Habib's figures in sections 2, 3 and 7 (as counts over `n`, to pool with Samuel's), the deviation that each task's text was the only query, and two limitations. Details in the BAC-65 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-65: results template follows own tasks
 
 **Who:** Samuel.
