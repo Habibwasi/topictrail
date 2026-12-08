@@ -16,16 +16,16 @@ Rules for the run:
 
 | Field | Value |
 |---|---|
-| Date of the run | |
-| Tester | |
-| Deployed API revision (Cloud Run) | |
-| Dashboard deploy (Firebase Hosting) | |
-| Extension version and build | |
+| Date of the run | started 2026-12-08 |
+| Tester | Habib |
+| Deployed API revision (Cloud Run) | `topictrail-api-00008-vl9` (main at `fcc5320`, deployed 2026-12-03) |
+| Dashboard deploy (Firebase Hosting) | live channel, deployed 2026-12-03 22:59 |
+| Extension version and build | 0.0.0, production build (`npm run build`) of main at `3570e37`, built 2026-12-08 |
 | Chrome version, operating system | |
-| Summary endpoint running: yes or no | |
+| Summary endpoint running: yes or no | no (summary cases TC-G02, G03, G06, G07 run later) |
 | Test account on the sign-up allow-list: yes or no | |
 | Test account added to the summary allow-list after TC-G04: time | |
-| Both BAC-65 sessions done before this run: yes or no (if no, TC-F09 is `Blocker`, and TC-E05 too unless a second test account is used) | |
+| Both BAC-65 sessions done before this run: yes or no (if no, TC-F09 is `Blocker`, and TC-E05 too unless a second test account is used) | no: Habib's done 2026-12-08, Samuel's not yet |
 
 ---
 

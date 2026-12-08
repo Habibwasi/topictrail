@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-08 — BAC-18: test run started
+
+**Who:** Habib.
+
+**Why:** BAC-18 plan step 4. All cases run on the test account, so the run can start before Samuel's BAC-65 session; summary cases run later.
+
+**What changed:** `docs/testing/test-cases.md` run header filled in; new `docs/testing/test-run-results.docx` to record the results during the run. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-18: test cases match the code (review of #137)
 
 **Who:** Samuel.

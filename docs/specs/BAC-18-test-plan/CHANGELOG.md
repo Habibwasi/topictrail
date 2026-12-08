@@ -4,6 +4,18 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-08 — Run started (Habib)
+
+**Who:** Habib.
+
+**Why:** Plan step 4: Habib's BAC-65 session is done, and every case runs on the test account, so the run can start before Samuel's session. Summary cases wait until the endpoint runs.
+
+**What changed:**
+- `docs/testing/test-cases.md`: run header filled in (date, tester, deployed revision, dashboard deploy, extension build, summary endpoint off, BAC-65 status).
+- New `docs/testing/test-run-results.docx`: a sheet for recording the run, with every case's ID, kind, title and expected result plus empty Actual result and Status columns. The results are copied into `test-cases.md` after the run.
+
+---
+
 ## 2026-12-07 — Review fixes (Samuel, PR #137)
 
 **Who:** Samuel.
