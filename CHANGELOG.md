@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-08 — BAC-65: revision 00009-hzd recorded
+
+**Who:** Habib.
+
+**Why:** R-14: every deploy between the first session and the last rating is recorded. `topictrail-api-00009-hzd` was made from the same image only to reload the sign-up allow-list for the BAC-18 test account.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md` section 1. Details in the BAC-65 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-08 — BAC-65: Habib's search and replay results
 
 **Who:** Habib.

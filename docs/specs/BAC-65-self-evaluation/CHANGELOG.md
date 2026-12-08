@@ -4,6 +4,16 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-08 — Revision 00009-hzd: same image, no code change
+
+**Who:** Habib.
+
+**Why:** The BAC-18 test account was added to the sign-up allow-list, and the running API only reads that list when it starts. A new revision from the same image made it read the list again. R-14 asks for every deploy between the first session and the last rating to be recorded.
+
+**What changed:** `results.md` section 1, Habib's "Deploy between the first session and the last rating": revision `topictrail-api-00009-hzd` at 2026-12-08 14:40, the same image as `00008-vl9` (`fcc5320`), after Habib's searches and topic ratings. Samuel's sessions run on the same code.
+
+**Backup:** Git history.
+
 ## 2026-12-08 — Habib's search session and replay
 
 **Who:** Habib.
