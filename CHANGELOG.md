@@ -69,6 +69,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `docs/specs/BAC-65-self-evaluation/`: R-3, R-3a, R-6 and R-16, new Decision 5, plan step 3 and Risks, validation and the sheet template. Each person writes 12 tasks from their own archive, waits at least a day, then searches with the targets hidden. The report states that the searcher knew the targets.
 
+## 2026-12-05 — BAC-69: the report no longer runs into the margin
 ## 2026-12-04 — BAC-55, BAC-56: FR-5 numbers for the deployed code; OVERVIEW to-dos
 ## 2026-12-05 — BAC-69: the topic grouping table fits the page
 
@@ -109,7 +110,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Who:** Samuel.
 
+**Why:** A TeX Live 2026 build of `docs/report/main.tex` showed 14 lines running up to 82 pt into the right margin, mostly long `\texttt` names that LaTeX can't hyphenate, and the API table in the Solution chapter 2.5 pt too wide.
+
+**What changed:**
+- `docs/report/main.tex`: `\emergencystretch` of 3em, so a paragraph with a long code name gets more space between words instead of running over.
+- `docs/report/Chapters/Solution.tex`: the API table's last column is 0.2 cm narrower, and `ConsentManager.revoke()` may break after the dot.
+- `.github/workflows/ci.yml`: a `report` job builds the report with TeX Live (image pinned by digest), fails on an undefined reference or citation or an overfull line, and attaches `main.pdf` to the run.
+
+
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
 **Why:** BAC-63 finding S-12: the default Compute account, which Cloud Build runs as, holds the project-wide Editor role, and the three owners haven't been confirmed. The temporary Firebase Authentication Viewer grant from the BAC-47 live test is still on a person's account.
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
 
 **What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
 
