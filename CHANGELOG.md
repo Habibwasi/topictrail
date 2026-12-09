@@ -14,6 +14,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `docs/specs/BAC-63-security-review/findings.md`: S-1 is closed, with the evidence (details in the BAC-63 change log).
 - `docs/report/Chapters/SE.tex`, `Discussion.tex` (SG-3), `Implementation.tex` (Deletion): the end-to-end deletion check passed on 9 December.
 - `Implementation.tex`, testing section: the manual test run, 57 Pass, 3 Fail, 5 Blocker, with what the failures and blocked cases are.
+- `Discussion.tex` (SG-3): the video ID is fixed by no longer storing it and reading it from the encrypted address (BAC-88, merged, deployed after the evaluation), instead of encrypting it, which BAC-88 Decision 1 rejected.
 
 **Backup:** Git history.
 
