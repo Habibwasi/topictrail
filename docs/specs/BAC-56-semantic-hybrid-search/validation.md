@@ -101,8 +101,10 @@ Measured 2026-11-23 by Samuel on a MacBook (Apple silicon) running the x86-64 Py
 | Mode | recall@10 | MRR | nDCG@10 | Date, model version |
 |---|---|---|---|---|
 | SEMANTIC | 0.939 | 0.961 | 0.882 | 2026-11-23, `614241f622f5\|centre-1\|chunker-2` |
-| KEYWORD | not available (BAC-55) | | | |
-| HYBRID | not available (BAC-55) | | | |
+| KEYWORD | 0.583 | 0.698 | 0.559 | 2026-12-04, same; `K` = 400 (BAC-55) |
+| HYBRID | 0.794 | 0.828 | 0.721 | 2026-12-04, same; `K` = 400 (BAC-55) |
+
+The KEYWORD and HYBRID rows were measured 2026-12-04 by Samuel on main `fcc5320`, in a `python:3.12-slim` Linux x86-64 container with the image's `requirements.lock`, PostgreSQL 16 in Docker. SEMANTIC gave the same three numbers in that run. BAC-55 `validation.md` has the first measurement and what the numbers say.
 
 ### Two-step recall and latency (`scripts/bench_search.py`)
 
