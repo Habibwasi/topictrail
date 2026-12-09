@@ -25,7 +25,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/docs/report:/r" -w /r \
             texlive/texlive@sha256:de796af2d5dd5327745f44e6bec0fed888aeddb0b4f855ca4fe1758f02284f75 \
-            sh -c 'tlmgr install cmbright hfbright cm-super subfigure nomencl lipsum moreverb soul chemfig chemformula pgfgantt siunitx titlesec tcolorbox appendix csquotes >/dev/null && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex'
+            sh -c 'tlmgr --repository https://mirror.ctan.org/systems/texlive/tlnet install cmbright hfbright cm-super subfigure nomencl lipsum moreverb soul chemfig chemformula pgfgantt siunitx titlesec tcolorbox appendix csquotes >/dev/null && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex'
       - name: No undefined references or overfull lines
         run: |
           if grep -E '^Overfull|^LaTeX Warning: (Reference|Citation) .* undefined' docs/report/main.log; then exit 1; fi
