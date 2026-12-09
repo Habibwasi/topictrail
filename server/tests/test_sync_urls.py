@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.sync.urls import is_excluded, normalize_host, normalize_url
+from app.sync.urls import is_excluded, normalize_host, normalize_url, youtube_video_id
 
 
 @pytest.mark.parametrize(
@@ -75,3 +75,17 @@ def test_normalize_host_rejects(entry: str) -> None:
 )
 def test_is_excluded(url: str, excluded: bool) -> None:
     assert is_excluded(url, ["mybank.com"]) is excluded
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"),
+        ("https://www.youtube.com/shorts/dQw4w9WgXcQ", None),
+        ("https://example.com/watch?v=dQw4w9WgXcQ", None),
+        ("https://www.youtube.com/watch?v=bad id", None),
+    ],
+)
+def test_youtube_video_id_from_a_normalised_address(url: str, expected: str | None) -> None:
+    """BAC-88 R-2: the ID is worked out from the stored address."""
+    assert youtube_video_id(url) == expected

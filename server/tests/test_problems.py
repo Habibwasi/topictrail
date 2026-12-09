@@ -131,6 +131,12 @@ def test_chunked_body_over_5_mb_is_refused(client) -> None:
         ({"items": [item(events=[event(videoDurationSeconds=None)])]}, "body.items[0].events[0]"),
         ({"items": [item(events=[event(observedValue=0.3)])]}, "body.items[0].events[0]"),
         ({"items": [item(sourceUrl="ftp://example.com/x")]}, "body.items[0].sourceUrl"),
+        # BAC-88 R-3: the ID must be the address's `v`
+        ({"items": [item(platformItemId="otherVideo1")]}, "body.items[0]"),
+        (
+            {"items": [item(sourceUrl="https://www.youtube.com/shorts/dQw4w9WgXcQ")]},
+            "body.items[0]",
+        ),
         ({"items": [item(unknown=1)]}, "body.items[0].unknown"),
         ({"items": [item(contentType="PODCAST")]}, "body.items[0].contentType"),
         ({"items": [item(capturedAt="2026-10-30T14:05:00")]}, "body.items[0].capturedAt"),
@@ -179,3 +185,16 @@ def test_invalid_settings_updates_are_422(client, body: dict) -> None:
 )
 def test_invalid_consent_is_422(client, body: dict) -> None:
     assert_problem(client.post("/v1/consent", json=body), 422, "VALIDATION_FAILED")
+
+
+def test_mismatched_video_id_names_no_value(client, caplog) -> None:
+    """BAC-88 R-3, R-7: refused, and neither ID appears in the answer or the log."""
+    caplog.set_level(logging.DEBUG)
+    bad = item(
+        platformItemId="secretVid12", sourceUrl="https://www.youtube.com/watch?v=otherVid345"
+    )
+    response = client.post("/v1/sync/items", json={"items": [bad]})
+    assert_problem(response, 422, "VALIDATION_FAILED")
+    for value in ("secretVid12", "otherVid345"):
+        assert value not in response.text
+        assert value not in caplog.text

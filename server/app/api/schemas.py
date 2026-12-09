@@ -19,7 +19,7 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
-from ..sync.urls import normalize_host, normalize_url
+from ..sync.urls import normalize_host, normalize_url, youtube_video_id
 
 ContentType = Literal["VIDEO", "ARTICLE"]
 Platform = Literal["YOUTUBE", "WEB"]
@@ -83,6 +83,13 @@ class UploadItem(_Model):
     def _youtube_id(self) -> "UploadItem":
         if self.platform == "YOUTUBE" and self.platform_item_id is None:
             raise ValueError("platformItemId is required when platform is YOUTUBE")
+        # The ID is worked out from the encrypted address on read, so the two must agree
+        # (BAC-88 R-3). The message names fields only, never values (R-7).
+        if (
+            self.platform == "YOUTUBE"
+            and youtube_video_id(self.source_url) != self.platform_item_id
+        ):
+            raise ValueError("sourceUrl must be the YouTube watch address of platformItemId")
         return self
 
 

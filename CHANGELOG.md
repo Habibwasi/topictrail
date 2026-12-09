@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-63: the budget alert is confirmed (S-13)
+
+**Who:** Habib, Samuel.
+
+**Why:** BAC-86: Habib read the budgets from the billing account that owns them.
+
+**What changed:** `docs/specs/BAC-63-security-review/findings.md`: S-13 confirmed, with its two limits. Details in the BAC-63 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — CI: the report build retries the TeX Live package install
 
 **Who:** Habib, Samuel.
@@ -33,6 +43,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `CHANGELOG.md`: each 2026-12-04 to 2026-12-07 entry has its own body again (text from `main`, nothing dropped except the duplicates), in date order, and every entry has a **Backup** line.
 - `docs/specs/BAC-63-security-review/`: R-6 storage wording, open question 2 answered (R-8 asks for at least 7 days of logs), and an entry in its `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-69: last check of the report against the repository
+
+**Who:** Samuel.
+
+**Why:** Final check before submission: some claims had gone out of date with the work merged on 2026-12-09, and a few never matched the code.
+
+**What changed:**
+- `Implementation.tex`, `Discussion.tex`: six CI jobs (the report build was added by #136). `Discussion.tex`: the count of 106 merged pull requests is dated 2026-12-04, as in `SE.tex` (recounted on GitHub).
+- `Implementation.tex`, `Abstract.tex`, `Conclusion.tex`, `Discussion.tex`: the self-evaluation is under way (one of two sessions run), not "still to come"; its results are not in the report.
+- `SE.tex`: S-1's role is granted in production, but the finding stays open until its end-to-end deletion check has run (`docs/specs/BAC-63-security-review/findings.md`); `Discussion.tex` SG-3 says the same; the budget alert (S-13) was confirmed on 2026-12-09 (BAC-86), with the note that it may not fire while trial credits last; 36 spec folders on 2026-12-09.
+- `Solution.tex`: deleting an item deletes the affected topics' summaries (`server/app/services/derived.py`); `deleted_identities` named as the twelfth table, without a user ID (`server/migrations/006_account_deletion.up.sql`); the engagement-event `CHECK` allows zero watched seconds (`001_initial.up.sql`); "every table includes `userId`" narrowed to tables that hold user data.
 
 **Backup:** Git history.
 
@@ -201,6 +225,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-05 — BAC-88 step 2: count-only check of the stored video IDs
+
+**Who:** Samuel.
+
+**Why:** The stored IDs are only removed once a check shows none differs from its encrypted address.
+
+**What changed:** New `server/app/check_video_ids.py` and the Cloud Run job `topictrail-check-video-ids` in `server/deploy/deploy.sh` (deployed, not scheduled). It prints four counts and nothing else. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-85: the Cloud Build account gets the builder role (plan step 1)
 
 **Who:** Samuel.
@@ -309,6 +343,24 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** `Discussion.tex` still held the template text.
 
 **What changed:** `docs/report/Chapters/Discussion.tex`: how far each sub-goal (SG-1 to SG-6) is met; the challenges recorded in the specs and this change log (encryption against search speed, the e5 vectors' shared direction and language signal, the Hugging Face region, deletion and consent defects found in review, the extension's service-worker lifetime, migration line endings); which practices worked; lessons for future projects. Every statement was checked against the change log, specs and code. Habib and Samuel add their own reflections before it is final.
+
+## 2026-12-04 — BAC-88: spec for removing the plain-text YouTube video ID
+
+**Who:** Samuel.
+
+**Why:** `content_items.platform_item_id` is the only captured value stored in plain text: for a YouTube item it is the video ID, so the database shows which videos each user captured. The encrypted address already holds the same ID.
+
+**What changed:** New `docs/specs/BAC-88-video-id-plaintext/`: the server stops storing the ID and works it out from the decrypted address, the API stays the same, a mismatching upload is refused, and the values are removed (and the table rewritten) only after a count-only check shows no difference and the owner agrees; backups keep them for up to 7 more days.
+
+## 2026-12-04 — BAC-88 step 1: the server stops storing the YouTube video ID
+
+**Who:** Samuel.
+
+**Why:** The video ID was the only captured value kept in plain text. It is already inside the encrypted address.
+
+**What changed:** Server only: uploads store `NULL` in `content_items.platform_item_id`, responses take `platformItemId` from the decrypted address, and a YouTube upload whose ID and address differ is refused. The API is unchanged. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
 
 ## 2026-12-03 — BAC-80: identity pepper from Secret Manager (code)
 

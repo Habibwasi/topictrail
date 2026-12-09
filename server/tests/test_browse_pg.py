@@ -388,3 +388,36 @@ def test_key_service_down_is_503(api, monkeypatch) -> None:
         response = api.get(path, headers=auth())
         assert response.status_code == 503
         assert response.json()["code"] == "UNAVAILABLE"
+
+
+# --- BAC-88: the video ID is not stored ---
+
+
+def test_video_id_is_not_stored_but_still_returned(api) -> None:
+    """BAC-88 R-1, R-2: the column stays NULL; the ID comes from the encrypted address."""
+    ready(api)
+    video_id, page_id = stored(
+        api, clip(7), web("https://www.youtube.com/watch?v=pageLooksLikeVideo")
+    )
+    with api.pg.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM content_items").fetchone()[0] == 2
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM content_items WHERE platform_item_id IS NOT NULL"
+            ).fetchone()[0]
+            == 0
+        )
+    by_id = {i["id"]: i for i in page(api)["items"]}
+    assert by_id[video_id]["platformItemId"] == "vid00000007"
+    assert by_id[page_id]["platformItemId"] is None  # a WEB item never has one
+    one = api.get(f"/v1/items/{video_id}", headers=auth()).json()
+    assert one["platformItemId"] == "vid00000007"
+
+
+def test_a_video_id_that_differs_from_the_address_stores_nothing(api) -> None:
+    """BAC-88 R-3: refused with 422 like the other upload checks, and nothing is stored."""
+    ready(api)
+    response = upload(api, clip(8, platformItemId="otherVideo1"))
+    assert response.status_code == 422, response.text
+    with api.pg.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM content_items").fetchone()[0] == 0

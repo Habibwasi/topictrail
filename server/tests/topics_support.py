@@ -43,6 +43,7 @@ def upload(api, name: str, titles: list[str], *, start: datetime | None = None) 
         ).is_success
     start = start or datetime(2026, 10, 1, tzinfo=UTC)
     tag = uuid.uuid4().hex[:8]
+    client_ids: dict[int, uuid.UUID] = {}
     ids = []
     for offset in range(0, len(titles), 100):
         batch = []
@@ -50,7 +51,7 @@ def upload(api, name: str, titles: list[str], *, start: datetime | None = None) 
             at = (start + timedelta(minutes=i)).isoformat().replace("+00:00", "Z")
             batch.append(
                 {
-                    "clientItemId": str(uuid.uuid4()),
+                    "clientItemId": str(client_ids.setdefault(i, uuid.uuid4())),
                     "archiveGeneration": _generation(api, name),
                     "platform": "YOUTUBE",
                     "platformItemId": f"{tag}{i:05d}",
@@ -77,11 +78,11 @@ def upload(api, name: str, titles: list[str], *, start: datetime | None = None) 
     with api.pg.connect() as conn:
         found = dict(
             conn.execute(
-                "SELECT platform_item_id, id FROM content_items WHERE user_id = %s", (owner,)
+                "SELECT client_item_id, id FROM content_items WHERE user_id = %s", (owner,)
             ).fetchall()
         )
     for i in range(len(titles)):
-        ids.append(found[f"{tag}{i:05d}"])
+        ids.append(found[client_ids[i]])
     return ids
 
 
