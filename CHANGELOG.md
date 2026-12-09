@@ -4,6 +4,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-69 read-through: the line-ending problem is fixed
 ## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
 ## 2026-12-07 — BAC-69 read-through: Solution, Problem and Background match the code
 
@@ -11,6 +12,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** Final read-through (BAC-69): the claims were checked against the repository.
 
+**What changed:** `Discussion.tex`: the migration line-ending problem made a deploy fail on 2026-12-03 and is fixed (`server/app/migrate.py`, `.gitattributes`, BAC-54).
 **What changed:** `Implementation.tex`: Hybrid is the API's default, but the dashboard searches semantically by default (`dashboard/src/search.ts`, BAC-65).
 **What changed:**
 - `Solution.tex`: twelve tables (with `deleted_identities`); one topic per item; summaries use the composite owner key too; the URL hash uses its own HMAC key; the topic name is encrypted, and the video ID, email and excluded sites are not; e5-small was chosen over Qwen3; topics are compared by homogeneity, completeness and V-measure (no BCubed); the search form has no filters yet; a higher watch ratio gives a higher engagement score, not a higher rank; the export lists what it holds.
@@ -35,6 +37,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Review of PR #137: some expected results in `docs/testing/test-cases.md` could not happen with the current code.
 
 **What changed:** `docs/testing/test-cases.md`: TC-A01, A03, A05, D03, E02, E04, E05, G04, G06, J02 and the J and timing notes. In `docs/specs/BAC-18-test-plan/`: R-10, R-12 and R-16, plus the changelog. A missing entry in `docs/specs/BAC-17-summarization-design/CHANGELOG.md`. Details are in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Implementation.tex`: Hybrid is the API's default, but the dashboard searches semantically by default (`dashboard/src/search.ts`, BAC-65).
 
 **Backup:** Git history.
 
@@ -78,6 +90,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
 
 **Backup:** Git history.
+
+## 2026-12-04 — BAC-69: first draft of the Discussion chapter
+
+**Who:** Samuel.
+
+**Why:** `Discussion.tex` still held the template text.
+
+**What changed:** `docs/report/Chapters/Discussion.tex`: how far each sub-goal (SG-1 to SG-6) is met; the challenges recorded in the specs and this change log (encryption against search speed, the e5 vectors' shared direction and language signal, the Hugging Face region, deletion and consent defects found in review, the extension's service-worker lifetime, migration line endings); which practices worked; lessons for future projects. Every statement was checked against the change log, specs and code. Habib and Samuel add their own reflections before it is final.
 
 ## 2026-12-04 — BAC-69: first draft of the Implementation chapter
 
@@ -1413,7 +1433,6 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 
 ---
 
-
 ## 2026-11-23 — BAC-41 code: `from`/`to` date bounds (PR #57 review)
 
 **Who:** Habib (with Claude Code), after Samuel's review of PR #57.
@@ -1695,6 +1714,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
 
 **What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
+
 ## 2026-11-16 — Merge main into the dashboard fix
 
 **Who:** Copilot, on the dashboard fix PR.
@@ -1736,6 +1756,7 @@ between implemented and planned behavior. `OVERVIEW.md` now lists the guide unde
 **Why:** Topics (BAC-57), semantic search (BAC-56) and, through them, summaries (BAC-58) all need chunks with embeddings. This is also the first background job, so it sets the queue pattern the other jobs follow. The spec comes before the code (AGENTS.md).
 
 **What changed:** New `docs/specs/BAC-45-chunking-and-embeddings/` with `requirement.md` (R-1 to R-26; decisions agreed: multilingual-e5-small on ONNX Runtime, a sweep that re-queues lost jobs, the worker in the API service, the Cloud Tasks adapter built now and tested with fakes; `textOrigin` on `ContentChunk` is proposed), `plan.md` (steps 0–9), `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the new spec folder. The class diagram and schema are updated in the code PR, once the migration exists.
+
 ## 2026-11-15 — BAC-43: NFR-8 date-range wording
 
 **Who:** Habib; Samuel reviews in pull request #50.
