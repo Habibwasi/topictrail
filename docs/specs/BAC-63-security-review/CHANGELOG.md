@@ -6,7 +6,7 @@
 
 **Why:** Most fixes merged after the 2026-12-03 status list, and the report summary still described the state of 2026-11-28.
 
-**What changed:** `findings.md`: section 8's status list is for 2026-12-09 and overrides the first outcomes; S-4 and S-7 say they were fixed; section 9 marks PRs #95 and #96 as merged and no longer lists S-4 and S-6 as accepted; section 10's summary (200 words) says what was fixed and what is still open. S-1 stays open until BAC-54 check M18 passes.
+**What changed:** `findings.md`: section 8's status list is for 2026-12-09 and overrides the first outcomes; S-4 and S-7 say they were fixed; section 9 marks PRs #95 and #96 as merged and no longer lists S-4 and S-6 as accepted; section 10's summary (204 words) says what was fixed and what is still open. S-1 stays open until BAC-54 check M18 passes.
 
 **Backup:** Git history.
 
