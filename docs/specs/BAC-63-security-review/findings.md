@@ -372,7 +372,7 @@ Plain unauthenticated requests: `curl -sI https://topictrail.web.app/`, and `GET
 ### 7.9 Other
 
 - **Storage buckets:** two, both Cloud Build source staging. One is in `EUROPE-WEST1`, one in `US`. Neither is public (no `allUsers` or `allAuthenticatedUsers` in its IAM policy). They hold the server's source code, not user data (S-18).
-- **Budget alert:** **not checked.** `gcloud billing budgets list` is refused for this account: the trial billing account belongs to a second Google account (BAC-54 requirement, "Google Cloud state"). Billing is linked to the project. BAC-54 M14 stays the check for the budget (S-13).
+- **Budget alert:** **not checked.** `gcloud billing budgets list` is refused for this account: the trial billing account belongs to a second Google account (BAC-54 requirement, "Google Cloud state"). Billing is linked to the project. BAC-54 M14 stays the check for the budget (S-13); it passed on 2026-12-09 (status list above).
 - **Not checked:** the image's layers (BAC-54 M15), the Python versions inside the deployed image, whether Firebase Hosting keeps its own request log, and the OAuth consent screen state (7.6).
 
 ## 8. Findings (R-9)
@@ -391,7 +391,7 @@ Only **S-1** meets the blocking test. Every query on user data is scoped to the 
 - **S-9:** fixed. PR #96 merged.
 - **S-11:** fixed. BAC-84: the production instance requires TLS since 2026-12-03; PRs #118 and #119 merged.
 - **S-12:** BAC-85: Editor removed from the Compute account on 2026-12-07 and a build succeeded; the three owners are listed for Habib to confirm.
-- **S-13:** BAC-86 still to do (budget alert, from the billing account's owner).
+- **S-13:** confirmed (BAC-86, BAC-54 M14). On 2026-12-09 the billing account's owner read the budgets (`gcloud billing budgets list`, nothing changed): budget `topictrail` exists, 186 DKK a month, project `topictrail` only, thresholds at 50, 90 and 100 % of actual spend, sent to the billing account's admins and users (the default recipients). A second budget, `TopicTrail`, covers the whole billing account with 1,500 DKK a month and the same thresholds. Two limits stay: both budgets count credits against spend, so while the trial credits last an alert may not fire; and the delivery of the alert email was not tested.
 - **S-17:** BAC-87 done: the requirements are in BAC-58.
 
 | ID | Area | Finding | Evidence | Severity | Outcome |
