@@ -4,12 +4,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
 ## 2026-12-07 — BAC-69 read-through: Solution, Problem and Background match the code
 
 **Who:** Samuel.
 
 **Why:** Final read-through (BAC-69): the claims were checked against the repository.
 
+**What changed:** `Implementation.tex`: Hybrid is the API's default, but the dashboard searches semantically by default (`dashboard/src/search.ts`, BAC-65).
 **What changed:**
 - `Solution.tex`: twelve tables (with `deleted_identities`); one topic per item; summaries use the composite owner key too; the URL hash uses its own HMAC key; the topic name is encrypted, and the video ID, email and excluded sites are not; e5-small was chosen over Qwen3; topics are compared by homogeneity, completeness and V-measure (no BCubed); the search form has no filters yet; a higher watch ratio gives a higher engagement score, not a higher rank; the export lists what it holds.
 - `Problem.tex` and `Project_Background.tex`: crypto-shredding covers the encrypted fields only; the never-captured paths are named; the content script matches every site, so the text no longer claims minimal host permissions.
@@ -66,6 +68,36 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Swapping tasks needed us to meet in person, and the evaluation was past its due date. A remote handover would put archive content in chat or in this public repository.
 
 **What changed:** `docs/specs/BAC-65-self-evaluation/`: R-3, R-3a, R-6 and R-16, new Decision 5, plan step 3 and Risks, validation and the sheet template. Each person writes 12 tasks from their own archive, waits at least a day, then searches with the targets hidden. The report states that the searcher knew the targets.
+
+## 2026-12-05 — BAC-69: the topic grouping table fits the page
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build showed Table `tab:topics` in the Implementation chapter 42 pt wider than the text, because the method names sat in one unbroken column.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
+
+**Backup:** Git history.
+
+## 2026-12-04 — BAC-69: first draft of the Implementation chapter
+
+**Who:** Samuel.
+
+**Why:** `Implementation.tex` still held the template text. The search section of `Solution.tex` still said the Hamming step keeps 50 candidates and binarises the raw vector, but production keeps 400 (BAC-56 Decision 4) and subtracts the model's centre vector first (BAC-45).
+
+**What changed:**
+- `docs/report/Chapters/Implementation.tex`: technologies and test counts per component; the extension, server (API, encryption, background jobs, search, deletion, summaries), dashboard, deployment, and testing and CI. Results: search quality per mode (BAC-55, BAC-56), the two-step search's recall and latency (BAC-56 §4), topic grouping (BAC-57 §4.2), plus what isn't measured yet.
+- `docs/report/Chapters/Solution.tex`: `K` = 400, the centre vector, and a pointer to the measurement instead of "must be measured".
+- Checked against the code and specs; the 4 December search numbers are the re-run in PR #125.
+
+
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-12: the default Compute account, which Cloud Build runs as, holds the project-wide Editor role, and the three owners haven't been confirmed. The temporary Firebase Authentication Viewer grant from the BAC-47 live test is still on a person's account.
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
 
 ## 2026-12-04 — BAC-69: stale statements in the report
 
