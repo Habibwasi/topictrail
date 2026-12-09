@@ -4,13 +4,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-12-07 — BAC-69 read-through: security review status and counts
+## 2026-12-07 — BAC-69 read-through: where the search time was measured
 
 **Who:** Samuel.
 
 **Why:** Final read-through (BAC-69): the claims were checked against the repository.
 
-**What changed:** `SE.tex`: S-3's code is merged (only the production secret waits), S-12's Editor removal is done in production (BAC-85); 35 spec folders and 207 change-log entries on `main` on 2026-12-07.
+**What changed:** `Abstract.tex`: the 0.67 s search time was measured on a laptop, as the Conclusion says.
 
 **Backup:** Git history.
 
@@ -21,6 +21,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Review of PR #137: some expected results in `docs/testing/test-cases.md` could not happen with the current code.
 
 **What changed:** `docs/testing/test-cases.md`: TC-A01, A03, A05, D03, E02, E04, E05, G04, G06, J02 and the J and timing notes. In `docs/specs/BAC-18-test-plan/`: R-10, R-12 and R-16, plus the changelog. A missing entry in `docs/specs/BAC-17-summarization-design/CHANGELOG.md`. Details are in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-07 — BAC-69 read-through: security review status and counts
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `SE.tex`: S-3's code is merged (only the production secret waits), S-12's Editor removal is done in production (BAC-85); 35 spec folders and 207 change-log entries on `main` on 2026-12-07.
 
 **Backup:** Git history.
 
@@ -84,6 +94,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
 
 **Backup:** Git history.
+
+## 2026-12-04 — BAC-69: the Abstract states the results
+
+**Who:** Samuel.
+
+**Why:** The Abstract described the design but gave no results, and said topics are "summarised", while summaries are switched off in production until the endpoint runs.
+
+**What changed:** `docs/report/Chapters/Abstract.tex`: summaries are described as built and tested but switched off; a closing paragraph gives the results from the Implementation and Conclusion chapters (94 % of the targets in the top ten, V-measure 0.533 against 0.003 for k-means, 0.67 s at 25 000 chunks against the 500 ms target) and the open points (the plain-text video ID, the evaluation on our own archives). Habib's text is otherwise unchanged.
 
 ## 2026-12-04 — BAC-69: first draft of the Software Engineering Practices chapter
 
