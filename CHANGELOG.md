@@ -4,6 +4,15 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-07 — BAC-85: Editor removed from the Cloud Build account
+
+**Who:** Samuel.
+
+**Why:** BAC-85 plan step 2 (BAC-63 finding S-12).
+
+**What changed:** In production, the Compute account that Cloud Build runs as now has the Cloud Build builder role instead of project-wide Editor. A build of `main` succeeded afterwards. The leftover BAC-47 Firebase Authentication Viewer grant on a person's account is gone. `OVERVIEW.md`'s KMS to-do is updated. Details are in `docs/specs/BAC-85-project-iam/CHANGELOG.md`.
+
+**Backup:** Git history; README "Project IAM (BAC-85)" has the undo.
 ## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
 ## 2026-12-07 — BAC-69 read-through: Solution, Problem and Background match the code
 
@@ -61,6 +70,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+
 ## 2026-12-06 — BAC-65: each person writes the tasks for their own archive
 
 **Who:** Habib.
@@ -68,6 +78,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Swapping tasks needed us to meet in person, and the evaluation was past its due date. A remote handover would put archive content in chat or in this public repository.
 
 **What changed:** `docs/specs/BAC-65-self-evaluation/`: R-3, R-3a, R-6 and R-16, new Decision 5, plan step 3 and Risks, validation and the sheet template. Each person writes 12 tasks from their own archive, waits at least a day, then searches with the targets hidden. The report states that the searcher knew the targets.
+
+## 2026-12-04 — BAC-85: the Cloud Build account gets the builder role (plan step 1)
+
+**Who:** Samuel.
+
+**Why:** BAC-85 plan step 1 (BAC-63 finding S-12): Cloud Build runs as the Compute account, which holds the project-wide Editor role.
+
+**What changed:**
+- `server/deploy/setup.sh` grants `roles/cloudbuild.builds.builder` to the Compute account and warns while it still holds `roles/editor`; it doesn't remove Editor (R-2).
+- `server/README.md` gains "Project IAM (BAC-85)" with the removal, the check and the undo (R-3), and "Access you need" points to it.
+
+**Backup:** Git history.
 
 ## 2026-12-05 — BAC-69: the report no longer runs into the margin
 ## 2026-12-04 — BAC-55, BAC-56: FR-5 numbers for the deployed code; OVERVIEW to-dos
