@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-18: review fixes for the test run
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #147.
+
+**What changed:** `docs/testing/test-cases.md` and `test-run-results.xlsx`: the second test account for TC-E05 and TC-J03 is named in the run header, TC-C04's idle time is 2 minutes, and TC-F07's expected result counts the search rate-limit message as no error. BAC-18 `validation.md` §4 ticks. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-18: test run results
 
 **Who:** Habib.

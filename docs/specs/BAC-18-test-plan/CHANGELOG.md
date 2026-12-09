@@ -4,6 +4,23 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-09 — Review of PR #147 (Habib)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #147 asked four questions.
+
+**What changed:**
+- `test-cases.md` and `test-run-results.xlsx`:
+  - The run header says TC-E05 and TC-J03 used a second test account, not an own account (R-16).
+  - TC-C04's Actual result says the idle time was 2 minutes, as the steps ask.
+  - TC-F07's expected result now says the search rate-limit message (BAC-81 R-2) counts as the limit working, not an error. This was added after the run, on review; the run itself ended on that message.
+- `validation.md` §4: the run, V21 and the CI/Linear items are ticked. V1 to V16 stay open until both of us have checked them (V4 needs both).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-09 — Run done (Habib)
 
 **Who:** Habib.
@@ -28,7 +45,7 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 **What changed:**
 - `docs/testing/test-cases.md`: run header filled in (date, tester, deployed revision, dashboard deploy, extension build, summary endpoint off, BAC-65 status).
-- The test account was added to the sign-up allow-list (secret version 2). The running API kept the old list, so revision `topictrail-api-00009-hzd` was made from the same image (no code change) to read it again; the run header names it.
+- The test account was added to the sign-up allow-list (secret version 2). The running API kept the old list, so revision `topictrail-api-00009-hzd` was made from the same image (no code change) to read it again; the run header names it. TC-E05 and TC-J03 used a second test account, not an own account (R-16).
 - New `docs/testing/test-run-results.xlsx`: an Excel sheet for recording the run (first made as a Word file the same day, replaced so Status can colour itself). Tabs: Run (the header), one tab per area A to J (each case's ID, kind, title, precondition, test steps and expected result written as outcomes, an empty Actual result, and a Status drop-down with Pass green, Fail red, Blocker grey), Summary (counts per area by formula) and Failures. The results are copied into `test-cases.md` after the run.
 
 **Backup:** Git history.

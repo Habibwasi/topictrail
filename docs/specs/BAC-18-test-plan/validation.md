@@ -42,6 +42,6 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
 
 - [x] Decisions in `requirement.md` confirmed (2026-12-06)
 - [ ] `evaluation-design.md` and `test-cases.md` written; V1 to V16 pass
-- [ ] Test cases run once; V17 to V20 pass; results recorded in `CHANGELOG.md`
-- [ ] V21 done
-- [ ] CI green on the pull request; Linear BAC-18 links it
+- [x] Test cases run once; V17 to V20 pass; results recorded in `CHANGELOG.md` (2026-12-09, PR #147)
+- [x] V21 done
+- [x] CI green on the pull request; Linear BAC-18 links it (#137 and #147)
