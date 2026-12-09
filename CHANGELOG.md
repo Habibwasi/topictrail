@@ -197,6 +197,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-05 — BAC-88 step 2: count-only check of the stored video IDs
+
+**Who:** Samuel.
+
+**Why:** The stored IDs are only removed once a check shows none differs from its encrypted address.
+
+**What changed:** New `server/app/check_video_ids.py` and the Cloud Run job `topictrail-check-video-ids` in `server/deploy/deploy.sh` (deployed, not scheduled). It prints four counts and nothing else. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-85: the Cloud Build account gets the builder role (plan step 1)
 
 **Who:** Samuel.
@@ -313,6 +323,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** `content_items.platform_item_id` is the only captured value stored in plain text: for a YouTube item it is the video ID, so the database shows which videos each user captured. The encrypted address already holds the same ID.
 
 **What changed:** New `docs/specs/BAC-88-video-id-plaintext/`: the server stops storing the ID and works it out from the decrypted address, the API stays the same, a mismatching upload is refused, and the values are removed (and the table rewritten) only after a count-only check shows no difference and the owner agrees; backups keep them for up to 7 more days.
+
+## 2026-12-04 — BAC-88 step 1: the server stops storing the YouTube video ID
+
+**Who:** Samuel.
+
+**Why:** The video ID was the only captured value kept in plain text. It is already inside the encrypted address.
+
+**What changed:** Server only: uploads store `NULL` in `content_items.platform_item_id`, responses take `platformItemId` from the decrypted address, and a YouTube upload whose ID and address differ is refused. The API is unchanged. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
 
 ## 2026-12-03 — BAC-80: identity pepper from Secret Manager (code)
 

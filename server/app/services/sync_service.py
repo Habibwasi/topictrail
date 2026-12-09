@@ -105,7 +105,6 @@ def _store(
                 id=item_id,
                 client_item_id=item.client_item_id,
                 platform=item.platform,
-                platform_item_id=item.platform_item_id,
                 url_hash=url_hash,
                 source_url=seal(item.source_url, "source_url"),  # type: ignore[arg-type]
                 title=seal(item.title, "title"),  # type: ignore[arg-type]
