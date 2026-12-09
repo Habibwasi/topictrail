@@ -4,6 +4,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-63: findings status brought up to date
+
+**Who:** Habib, on Samuel's PR #97.
+
+**Why:** Review of PR #97: most fixes merged after the findings' 2026-12-03 status list, and the summary for the report still described 2026-11-28.
+
+**What changed:** `docs/specs/BAC-63-security-review/findings.md`: a 2026-12-09 status list, S-4 and S-7 marked as fixed, PR states in section 9, and a new report summary. Entry in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-63 spec review; changelog entries put back under their headings
+
+**Who:** Habib, on Samuel's PR #88.
+
+**Why:** Merging `main` into PR #88 showed that earlier "keep both" merges had scrambled this file around 2026-12-04 to 2026-12-07: four copies of the BAC-85 spec heading, two headings with no text, and bodies under the wrong headings. Finding S-14 also asked for R-6's wording to be corrected.
+
+**What changed:**
+- `CHANGELOG.md`: each 2026-12-04 to 2026-12-07 entry has its own body again (text from `main`, nothing dropped except the duplicates), in date order, and every entry has a **Backup** line.
+- `docs/specs/BAC-63-security-review/`: R-6 storage wording, open question 2 answered (R-8 asks for at least 7 days of logs), and an entry in its `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-69 read-through: where the search time was measured
 
 **Who:** Samuel.
@@ -54,6 +76,38 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-07 — BAC-85: Editor removed from the Cloud Build account
+
+**Who:** Samuel.
+
+**Why:** BAC-85 plan step 2 (BAC-63 finding S-12).
+
+**What changed:** In production, the Compute account that Cloud Build runs as now has the Cloud Build builder role instead of project-wide Editor. A build of `main` succeeded afterwards. The leftover BAC-47 Firebase Authentication Viewer grant on a person's account is gone. `OVERVIEW.md`'s KMS to-do is updated. Details are in `docs/specs/BAC-85-project-iam/CHANGELOG.md`.
+
+**Backup:** Git history; README "Project IAM (BAC-85)" has the undo.
+
+## 2026-12-07 — BAC-69 read-through: Solution, Problem and Background match the code
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:**
+- `Solution.tex`: twelve tables (with `deleted_identities`); one topic per item; summaries use the composite owner key too; the URL hash uses its own HMAC key; the topic name is encrypted, and the video ID, email and excluded sites are not; e5-small was chosen over Qwen3; topics are compared by homogeneity, completeness and V-measure (no BCubed); the search form has no filters yet; a higher watch ratio gives a higher engagement score, not a higher rank; the export lists what it holds.
+- `Problem.tex` and `Project_Background.tex`: crypto-shredding covers the encrypted fields only; the never-captured paths are named; the content script matches every site, so the text no longer claims minimal host permissions.
+
+**Backup:** Git history.
+
+## 2026-12-07 — BAC-69 read-through: the plain-text video ID in the Introduction
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Introduction.tex`: the encryption claim names the plain-text YouTube video ID as the exception, as the Abstract, Discussion and Conclusion do (BAC-88).
+
+**Backup:** Git history.
+
 ## 2026-12-06 — BAC-18: own tasks and every test case on the test account
 
 **Who:** Habib.
@@ -92,6 +146,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** A TeX Live 2026 build showed Table `tab:topics` in the Implementation chapter 42 pt wider than the text, because the method names sat in one unbroken column.
 
 **What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
+
+**Backup:** Git history.
+
+## 2026-12-05 — BAC-69: the report no longer runs into the margin
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build of `docs/report/main.tex` showed 14 lines running up to 82 pt into the right margin, mostly long `\texttt` names that LaTeX can't hyphenate, and the API table in the Solution chapter 2.5 pt too wide.
+
+**What changed:**
+- `docs/report/main.tex`: `\emergencystretch` of 3em, so a paragraph with a long code name gets more space between words instead of running over.
+- `docs/report/Chapters/Solution.tex`: the API table's last column is 0.2 cm narrower, and `ConsentManager.revoke()` may break after the dot.
+- `.github/workflows/ci.yml`: a `report` job builds the report with TeX Live (image pinned by digest), fails on an undefined reference or citation or an overfull line, and attaches `main.pdf` to the run.
 
 **Backup:** Git history.
 
@@ -160,6 +227,44 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `dashboard/src/PrivacyPage.tsx` (`BACKUP_NOTE`), `App.tsx`; tests in `PrivacyPage.test.tsx` and `App.test.tsx`.
 - `docs/proposals/bac30-privacy-notice/notice-draft.md`: the same fact after the account-deletion sentence.
 - `OVERVIEW.md` is left alone here because PR #125 rewrites the same block; its to-do for the report and the privacy text is closed once this, #125 and #126 are merged.
+
+**Backup:** Git history.
+
+## 2026-12-04 — BAC-85: the Cloud Build account gets the builder role (plan step 1)
+
+**Who:** Samuel.
+
+**Why:** BAC-85 plan step 1 (BAC-63 finding S-12): Cloud Build runs as the Compute account, which holds the project-wide Editor role.
+
+**What changed:**
+- `server/deploy/setup.sh` grants `roles/cloudbuild.builds.builder` to the Compute account and warns while it still holds `roles/editor`; it doesn't remove Editor (R-2).
+- `server/README.md` gains "Project IAM (BAC-85)" with the removal, the check and the undo (R-3), and "Access you need" points to it.
+
+**Backup:** Git history.
+
+## 2026-12-04 — BAC-55, BAC-56: FR-5 numbers for the deployed code; OVERVIEW to-dos
+
+**Who:** Samuel.
+
+**Why:** BAC-56 `validation.md` section 4 still listed KEYWORD and HYBRID as "not available", although BAC-55 is merged and deployed. `OVERVIEW.md` still listed BAC-55, the redeploy from `main` and BAC-41 as to-dos.
+
+**What changed:**
+- `scripts/eval_search.py` ran on main `fcc5320` with the real model, in the same Linux x86-64 setup as the image. Recall@10 and the SEMANTIC numbers match the earlier runs; KEYWORD's and HYBRID's MRR and nDCG@10 are slightly lower than BAC-55's first run.
+- BAC-56 `validation.md`: the KEYWORD and HYBRID rows now hold the numbers.
+- BAC-55 `validation.md`: the re-run and the difference.
+- `OVERVIEW.md`: removed the done BAC-55 block and the BAC-41 line; the BAC-54 block says production runs `main` and gives the backup retention, which replaces the "set the backup retention" to-do.
+
+**Backup:** Git history.
+
+## 2026-12-04 — BAC-69: stale statements in the report
+
+**Who:** Samuel.
+
+**Why:** Read-through for BAC-69. `Solution.tex` still said the qualifying rule for web pages was not fixed, although BAC-7, BAC-49 and BAC-78 fixed it. The report also didn't say that deleted items stay in the database backups until they expire, which `OVERVIEW.md` and the BAC-43 spec ask for.
+
+**What changed:**
+- `docs/report/Chapters/Solution.tex`: the page rule (30 s of active dwell, 25 % scroll depth, 30 s idle cutoff, depth per `<article>` in `web-dwell-scroll-v2`, proposed defaults), and one sentence after crypto-shredding. Single deleted items stay in the daily Cloud SQL backups for up to 7 days (7 daily backups, point-in-time recovery off, checked 2026-12-04). The OVERVIEW to-do for the privacy text stays.
+- `Solution.tex`, found in a later read-through: crypto-shredding now names the daily backups (point-in-time recovery is off, so there are no point-in-time backups); the YouTube video ID is named as stored in plain text (until BAC-88 removes it); and a delete now deletes the summaries of affected topics, as BAC-58 R-11 and the API description say, instead of keeping them marked stale with the deleted material in them.
 
 **Backup:** Git history.
 
@@ -237,6 +342,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - New `docs/specs/BAC-80-identity-pepper/` with the requirements, plan, validation and change log.
 - `OVERVIEW.md`: the spec list.
+
+**Backup:** Git history.
+
+## 2026-12-03 — BAC-63: spec brought up to date (review of PR #88)
+
+**Who:** Samuel.
+
+**Why:** Habib's review: BAC-81 (PR #112) and BAC-83 (PR #107) answered Decision 4 and open question 1, and the PRs the spec listed as open have merged.
+
+**What changed:** `docs/specs/BAC-63-security-review/requirement.md`, `plan.md`, `validation.md` and its `CHANGELOG.md`; `OVERVIEW.md` lists the spec folder.
 
 **Backup:** Git history.
 
@@ -740,6 +855,16 @@ Review fixes on PR #98 (same day), all in `docs/specs/BAC-61-topics-view/`:
 
 ---
 
+## 2026-11-28 — BAC-63: security review carried out, findings written up
+
+**Who:** Samuel.
+
+**Why:** The deployed system will hold our own real browsing history from the evaluation (BAC-65) on, and the report makes privacy claims about it. `docs/specs/BAC-63-security-review/` (spec in PR #88) set the scope and the "blocking" test.
+
+**What changed:** New `docs/specs/BAC-63-security-review/findings.md`: STRIDE tables for nine trust boundaries, the dependency audit of the extension, dashboard and server, the endpoint table, the extension and dashboard checks, a read-only check of the deployed Google Cloud and Firebase settings, 19 findings with outcomes, and the summary for the report. One finding is blocking: the API's service account cannot delete Firebase users, so account deletion would stop at its first step in production (fix in PR #95; the owner still has to run `setup.sh` once). The development-only npm findings are fixed in PR #96. The rest are accepted with reasons or tracked as Linear issues BAC-79 to BAC-87. No deployed configuration was changed. `OVERVIEW.md` already lists the spec folder.
+
+**Backup:** Git history.
+
 ## 2026-11-27 — BAC-50: current PDF exports of the PRD and ToS Feasibility
 
 **Who:** Samuel.
@@ -891,6 +1016,18 @@ This records the agreement only; the documents in `README.md` §4 still say "on 
 **Backup:** Git history.
 
 ---
+
+## 2026-11-26 — BAC-63: spec for the security review before the evaluation
+
+**Who:** Samuel.
+
+**Why:** From the evaluation (BAC-65) on, the deployed system holds our own real browsing history, and the report makes privacy claims about it. The review's scope and its "blocking" test are agreed before it is carried out.
+
+**What changed:**
+- New `docs/specs/BAC-63-security-review/`: `requirement.md` (R-1 to R-12, 6 decisions and 2 open questions), `plan.md`, `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md` lists the folder.
+
+**Backup:** Git history.
 
 ## 2026-11-25 — BAC-78: review changes (article mode only after a URL rewrite; navigation by history entry key)
 
