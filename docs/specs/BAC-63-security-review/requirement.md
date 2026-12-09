@@ -103,7 +103,7 @@ Must never happen:
   - **No remote code:** no `eval`, `new Function` or remotely loaded scripts in the build.
   - **CSP:** the default MV3 CSP is not loosened.
   - **Messages:** the background accepts capture messages only from the extension's own content scripts and rejects other senders and incognito.
-  - **Storage:** captured items and tokens stay in `chrome.storage.local`, per account.
+  - **Storage:** captured items stay in `chrome.storage.local`, per account. The Firebase session is kept by the Firebase SDK in the extension origin's IndexedDB, which only the extension can read (finding S-14 corrected the first wording, which put tokens in `chrome.storage.local` too).
 - **R-7** The dashboard is checked for:
   - **Headers:** the Hosting headers (CSP, `nosniff`, referrer and permissions policy) are served as configured.
   - **Injection:** no `dangerouslySetInnerHTML` or other HTML injection.
@@ -125,7 +125,7 @@ Must never happen:
   - **Secret Manager:** who can read the database URL.
   - **Firebase Authentication:** authorised domains.
   - **Budget:** the budget alert exists.
-  - **Logs:** a sample of the last 7 days of Cloud Run logs holds no captured content.
+  - **Logs:** the Cloud Run logs of at least the last 7 days hold no captured content (open question 2: the review read 30 days, about the whole life of the deployment).
 
   Commands and their outcomes are recorded. Output that contains secrets or personal data is left out.
 
@@ -155,4 +155,4 @@ Must never happen:
 ## 7. Open questions
 
 1. ~~Should the missing Python lock file be fixed now, or recorded as accepted risk for the prototype?~~ Answered: fixed now, by BAC-83 (PR #107), a `uv` lock with hashes used in the Dockerfile and in CI.
-2. Is a 7-day sample of Cloud Run logs enough for R-8, or should the check search the whole log retention period?
+2. ~~Is a 7-day sample of Cloud Run logs enough for R-8, or should the check search the whole log retention period?~~ Answered: the review read both 7 and 30 days (about the whole life of the deployment), counting matches only; R-8 asks for at least 7 days.

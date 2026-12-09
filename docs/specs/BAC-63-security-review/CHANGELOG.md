@@ -1,5 +1,25 @@
 # BAC-63 – Security review: change log
 
+## 2026-12-09 — Status brought up to date (review of PR #97)
+
+**Who:** Habib, on Samuel's PR #97.
+
+**Why:** Most fixes merged after the 2026-12-03 status list, and the report summary still described the state of 2026-11-28.
+
+**What changed:** `findings.md`: section 8's status list is for 2026-12-09 and overrides the first outcomes; S-4 and S-7 say they were fixed; section 9 marks PRs #95 and #96 as merged and no longer lists S-4 and S-6 as accepted; section 10's summary (200 words) says what was fixed and what is still open. S-1 stays open until BAC-54 check M18 passes.
+
+**Backup:** Git history.
+
+## 2026-12-09 — R-6 wording and open question 2 (review of PR #88)
+
+**Who:** Habib, on Samuel's PR #88.
+
+**Why:** Finding S-14 showed that R-6 put the Firebase tokens in `chrome.storage.local`, where they are not. Open question 2 was still open, although the review had already read 7 and 30 days of logs.
+
+**What changed:** `requirement.md`: R-6's storage check names the SDK's IndexedDB for the session; R-8 asks for at least 7 days of logs; open question 2 is answered. `validation.md`: the spec-agreed box is ticked.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — Status of the fixes
 
 **Who:** Samuel.
@@ -31,7 +51,7 @@
 - **One blocking finding (S-1):** the API's service account holds Firebase Authentication Viewer, which cannot delete Firebase users, so `DELETE /v1/account` would stop at its first step in production. Fix in PR #95 (custom role with only `firebaseauth.users.delete`); the owner still has to run `setup.sh` once and BAC-54's new check M18. No account has been deleted in production yet.
 - **Fixed:** the development-only npm findings, in PR #96 (lock files only).
 - **Accepted** (reasons in the file): the four high `@grpc/grpc-js` findings, which are not in either build (decision 3); no per-user rate limit while only two people use the system (decision 4); and several low items.
-- **To open as Linear issues:** schedule the deletion reconciler, set the identity pepper in production, a per-user limit and a sign-up restriction before anyone else gets access, pin the Python dependencies (open question 1), require TLS on Cloud SQL, tidy project IAM, confirm the budget alert, and the extra requirements for BAC-58.
+- **Linear issues opened (BAC-79 to BAC-87):** schedule the deletion reconciler, set the identity pepper in production, a per-user limit and a sign-up restriction before anyone else gets access, pin the Python dependencies (open question 1), require TLS on Cloud SQL, tidy project IAM, confirm the budget alert, and the extra requirements for BAC-58.
 - **Not checked:** the budget alert (the billing account belongs to a second account), the OAuth consent screen's status, and the contents of the deployed image.
 - Open question 2 (the log sample): the review read 7 and 30 days, counting matches only; none held captured content.
 
