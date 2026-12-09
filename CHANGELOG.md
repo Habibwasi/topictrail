@@ -4,13 +4,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-12-07 — BAC-69 read-through: the line-ending problem is fixed
+## 2026-12-07 — BAC-69 read-through: security review status and counts
 
 **Who:** Samuel.
 
 **Why:** Final read-through (BAC-69): the claims were checked against the repository.
 
-**What changed:** `Discussion.tex`: the migration line-ending problem made a deploy fail on 2026-12-03 and is fixed (`server/app/migrate.py`, `.gitattributes`, BAC-54).
+**What changed:** `SE.tex`: S-3's code is merged (only the production secret waits), S-12's Editor removal is done in production (BAC-85); 35 spec folders and 207 change-log entries on `main` on 2026-12-07.
 
 **Backup:** Git history.
 
@@ -21,6 +21,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** Review of PR #137: some expected results in `docs/testing/test-cases.md` could not happen with the current code.
 
 **What changed:** `docs/testing/test-cases.md`: TC-A01, A03, A05, D03, E02, E04, E05, G04, G06, J02 and the J and timing notes. In `docs/specs/BAC-18-test-plan/`: R-10, R-12 and R-16, plus the changelog. A missing entry in `docs/specs/BAC-17-summarization-design/CHANGELOG.md`. Details are in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-07 — BAC-69 read-through: the line-ending problem is fixed
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Discussion.tex`: the migration line-ending problem made a deploy fail on 2026-12-03 and is fixed (`server/app/migrate.py`, `.gitattributes`, BAC-54).
 
 **Backup:** Git history.
 
@@ -74,6 +84,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
 
 **Backup:** Git history.
+
+## 2026-12-04 — BAC-69: first draft of the Software Engineering Practices chapter
+
+**Who:** Samuel.
+
+**Why:** `SE.tex` still held the template text.
+
+**What changed:**
+- `docs/report/Chapters/SE.tex`: how we planned (two-week cycles in Linear, biweekly reports), the spec-first workflow with a traceability example (BAC-42 R-8 from requirement to tests and code), branches, pull requests and review (counts from GitHub on 2026-12-04), code quality checks, the three levels of tests, the server's layers, migrations and scripted deploys, privacy as a design constraint, and the security and dependency practices. It points to the Implementation chapter for tools and test counts and to the Discussion for what worked. Checked against the code, specs, CI file and GitHub; rules that had exceptions (review before merge, spec before code) are stated as rules with their exceptions.
+- `Implementation.tex`, `Discussion.tex`: the review rule says that a few early pull requests were merged without it.
 
 ## 2026-12-04 — BAC-69: first draft of the Conclusion chapter
 

@@ -41,7 +41,7 @@
 
 \noindent \textbf{Specification before code.} Every feature got a folder with numbered requirements, a plan and a validation document that names the test proving each requirement. Reviewing the specification first caught several design problems before code existed, such as the consent withdrawal above. It also made reviews of the code faster, because the reviewer could check the code against agreed requirements instead of guessing intent.
 
-\noindent \textbf{Review of every change.} Apart from the first commits that set up the repository, changes reached the main branch through pull requests reviewed by the other person; 106 pull requests were merged. Dozens of change-log entries record fixes made after review, and one pull request (data export) needed four reviews. This was slower than merging directly, but most of the defects listed above were found in review, not in testing.
+\noindent \textbf{Review of every change.} Apart from the first commits that set up the repository, changes reached the main branch through pull requests, almost all reviewed by the other person; 106 pull requests were merged. Dozens of change-log entries record fixes made after review, and one pull request (data export) needed four reviews. This was slower than merging directly, but most of the defects listed above were found in review, not in testing.
 
 \noindent \textbf{Automation.} Five CI jobs run on every pull request, including a full \texttt{docker compose} start with migrations. The server's dependencies are pinned by hash and audited. These caught breaking changes early, but not the line-ending problem, which depends on the database that was migrated from another machine.
 
