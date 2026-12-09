@@ -4,17 +4,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-12-09 — BAC-69: last check of the report against the repository
+## 2026-12-09 — CI: the report build retries the TeX Live package install
 
-**Who:** Samuel.
+**Who:** Habib, Samuel.
 
-**Why:** Final check before submission: some claims had gone out of date with the work merged on 2026-12-09, and a few never matched the code.
+**Why:** The report job on `main` (after #143) failed because `tlmgr` could not fetch `texlive.tlpdb` from the CTAN mirror it was sent to. The report itself was fine.
 
-**What changed:**
-- `Implementation.tex`, `Discussion.tex`: six CI jobs (the report build was added by #136). `Discussion.tex`: the count of 106 merged pull requests is dated 2026-12-04, as in `SE.tex` (recounted on GitHub).
-- `Implementation.tex`, `Abstract.tex`, `Conclusion.tex`, `Discussion.tex`: the self-evaluation is under way (one of two sessions run), not "still to come"; its results are not in the report.
-- `SE.tex`: S-1's role is granted in production, but the finding stays open until its end-to-end deletion check has run (`docs/specs/BAC-63-security-review/findings.md`); `Discussion.tex` SG-3 says the same; 36 spec folders on 2026-12-09.
-- `Solution.tex`: deleting an item deletes the affected topics' summaries (`server/app/services/derived.py`); `deleted_identities` named as the twelfth table, without a user ID (`server/migrations/006_account_deletion.up.sql`); the engagement-event `CHECK` allows zero watched seconds (`001_initial.up.sql`); "every table includes `userId`" narrowed to tables that hold user data.
+**What changed:** `.github/workflows/ci.yml`, job `report`: `tlmgr` names the `mirror.ctan.org` redirector (the image's default too), and the install is tried up to three times, 20 s apart, so a mirror that is down for one request doesn't fail the build.
 
 **Backup:** Git history.
 
@@ -37,6 +33,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `CHANGELOG.md`: each 2026-12-04 to 2026-12-07 entry has its own body again (text from `main`, nothing dropped except the duplicates), in date order, and every entry has a **Backup** line.
 - `docs/specs/BAC-63-security-review/`: R-6 storage wording, open question 2 answered (R-8 asks for at least 7 days of logs), and an entry in its `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-69: last check of the report against the repository
+
+**Who:** Samuel.
+
+**Why:** Final check before submission: some claims had gone out of date with the work merged on 2026-12-09, and a few never matched the code.
+
+**What changed:**
+- `Implementation.tex`, `Discussion.tex`: six CI jobs (the report build was added by #136). `Discussion.tex`: the count of 106 merged pull requests is dated 2026-12-04, as in `SE.tex` (recounted on GitHub).
+- `Implementation.tex`, `Abstract.tex`, `Conclusion.tex`, `Discussion.tex`: the self-evaluation is under way (one of two sessions run), not "still to come"; its results are not in the report.
+- `SE.tex`: S-1's role is granted in production, but the finding stays open until its end-to-end deletion check has run (`docs/specs/BAC-63-security-review/findings.md`); `Discussion.tex` SG-3 says the same; 36 spec folders on 2026-12-09.
+- `Solution.tex`: deleting an item deletes the affected topics' summaries (`server/app/services/derived.py`); `deleted_identities` named as the twelfth table, without a user ID (`server/migrations/006_account_deletion.up.sql`); the engagement-event `CHECK` allows zero watched seconds (`001_initial.up.sql`); "every table includes `userId`" narrowed to tables that hold user data.
 
 **Backup:** Git history.
 
