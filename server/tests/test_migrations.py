@@ -1,7 +1,7 @@
 """PostgreSQL integration checks. Run only against a dedicated synthetic test database."""
 
 import os
-import re
+import subprocess
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -639,15 +639,41 @@ def test_vacuum_reports_no_when_pg_statistic_is_locked():
     assert vacuum(_CatalogLocked()) is False
 
 
-def test_deploy_refuses_009_until_the_check_line_is_recorded():
-    """BAC-88 plan steps 9 and 10: deploy.sh only runs migration 009 after the check."""
+def _deploy_guard(tmp_path: Path, *, with_009: bool, log_line: str, commit_log: bool = True):
+    """Runs deploy.sh's BAC-88 guard against a throwaway repository; returns the exit code."""
     deploy = (Path(__file__).resolve().parents[1] / "deploy" / "deploy.sh").read_text()
-    pattern = re.search(r'BAC88_CHECKED="([^"]+)"', deploy).group(1)
-    assert re.search(pattern, "`youtube=12 differ=0 web=3 failed=0`")
-    assert not re.search(pattern, "youtube=12 differ=1 web=3 failed=0")
-    assert not re.search(pattern, "youtube=12 differ=0 web=3 failed=2")
-    assert "009_drop_platform_item_id.up.sql" in deploy
-    assert "die " in deploy.split("BAC88_CHECKED=", 1)[1].split("fi\n", 1)[0]
+    guard = deploy.split("# (guard start)\n", 1)[1].split("# (guard end)", 1)[0]
+    repo = tmp_path / "repo"
+    (repo / "server" / "migrations").mkdir(parents=True)
+    log = repo / "docs" / "specs" / "BAC-88-video-id-plaintext" / "CHANGELOG.md"
+    log.parent.mkdir(parents=True)
+    log.write_text("# change log\n" + (log_line if commit_log else "") + "\n")
+    if with_009:
+        (repo / "server" / "migrations" / "009_drop_platform_item_id.up.sql").write_text("--\n")
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run([*git[:3], "init", "-q"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "t"], check=True)
+    if not commit_log:
+        log.write_text("# change log\n" + log_line + "\n")  # only in the working tree
+    preamble = 'die() { echo "$*" >&2; exit 1; }\n'
+    script = f"{preamble}REPO_ROOT={repo}\nSERVER_DIR={repo}/server\n{guard}"
+    return subprocess.run(["bash", "-c", script], capture_output=True).returncode
+
+
+PASSED = "`youtube=12 differ=0 web=3 failed=0`"
+DIFFER = "youtube=12 differ=1 web=3 failed=0"
+FAILED = "youtube=12 differ=0 web=3 failed=2"
+
+
+def test_deploy_refuses_009_until_the_check_line_is_committed(tmp_path):
+    """BAC-88 plan steps 9 and 10: deploy.sh only runs migration 009 after the recorded check."""
+    assert _deploy_guard(tmp_path / "a", with_009=True, log_line="") == 1
+    assert _deploy_guard(tmp_path / "b", with_009=True, log_line=DIFFER) == 1
+    assert _deploy_guard(tmp_path / "c", with_009=True, log_line=FAILED) == 1
+    assert _deploy_guard(tmp_path / "d", with_009=True, log_line=PASSED, commit_log=False) == 1
+    assert _deploy_guard(tmp_path / "e", with_009=True, log_line=PASSED) == 0
+    assert _deploy_guard(tmp_path / "f", with_009=False, log_line="") == 0
 
 
 def test_vacuum_refuses_a_transaction(db):

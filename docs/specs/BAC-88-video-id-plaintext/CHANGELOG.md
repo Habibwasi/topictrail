@@ -11,7 +11,7 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 **Why:** Review of the stack before the owner's yes is used: the drop's order (deploy step 2, run the check, then 009) was only written in `plan.md`, so merging the stack and deploying once would drop the column under the old revision without a check.
 
 **What changed:**
-- `server/deploy/deploy.sh`: refuses to deploy while migration 009 is in the tree and this change log records no check line with `differ=0` and `failed=0`.
+- `server/deploy/deploy.sh`: refuses to deploy while migration 009 is in the tree and the committed version of this change log (`git grep` on `HEAD`, so an uncommitted edit doesn't count) records no check line with `differ=0` and `failed=0`. A test runs the guard against a throwaway repository in six cases.
 - `server/app/vacuum_items.py`: a lock timeout on `pg_statistic` is reported as "no" instead of failing the job after `content_items` was already rewritten.
 - `plan.md` step 10: says so, and the rollback before step 1 first points the migrate job back at this image (with `--region` and `--project`). `validation.md` R-5 names the two new tests in `server/tests/test_migrations.py`.
 
