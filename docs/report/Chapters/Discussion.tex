@@ -4,27 +4,55 @@
 % -------------------------------------------------------------
 
 \section{Discussion}
+\label{sec:discussion}
 
-\noindent This is a discussion and a reflection in the journey you took to implement solutions. It may include a discussion of the effectiveness of your solution, and the technologies used.
+\noindent This chapter looks back on how well TopicTrail answers the problem, what was harder than planned, and which working methods we would keep.
 
-\subsection{What should go into this chapter?}
+\subsection{How Well the Solution Addresses the Problem}
+
+\noindent The problem statement asks for a system that detects meaningful engagement, turns it into a searchable, organised and summarised archive, and keeps that archive private. Measured against the sub-goals:
 
 \begin{itemize}
-
-    \item [-] Discussion:
-
-    \begin{itemize}
-        \item Reflect on how effectively the solution addressed the problem you sought to investigate.
-        \item Discuss challenges, and key takeaways.
-        \item Identify lessons learned about the solution. Possible improvement and reflection of SE best practices adopted in your project.
-    \end{itemize}
-
-    \item [-] Lessons for Future Projects:
-
-    \begin{itemize}
-        \item Discuss what strategies or methods the team would retain, improve, or discard.
-        \item Reflect on how these experiences align with professional software engineering practices.
-    \end{itemize}
-
-
+    \item \textbf{SG-1 (engagement criteria)} is met in the sense that the criteria are defined, measurable and implemented for videos and web pages. Whether the thresholds are \emph{right} is still open: they are proposed defaults, and the self-evaluation on our own archives is meant to test them.
+    \item \textbf{SG-2 (privacy-first extension)} is met. The extension captures nothing without opt-in consent, on excluded sites or in incognito windows, stores titles and descriptions but never page text, and queues items until they are uploaded.
+    \item \textbf{SG-3 (encrypted storage)} is largely met. Titles, addresses, descriptions, chunk text and embeddings are encrypted with a key per user, and deleting an account schedules that key's destruction, which completes within 24 hours. Two limits remain. The YouTube video ID is stored in plain text, so the database still shows which videos a user captured; encrypting it or replacing it with a keyed hash, as is done for addresses, would close this. And, as users must be told, deleting single items keeps the key, so those items stay in the daily database backups for up to seven days.
+    \item \textbf{SG-4 (organisation and retrieval)} is largely met. Semantic search finds 94\,\% of the target items in the top ten on our labelled set (Table~\ref{tab:search_quality}), including Danish queries for English items. The set was written by us to test meaning, so it favours semantic search; real queries with exact names may favour keyword search. Topic grouping with BERTopic clearly beats the $k$-means baseline on a labelled set (V-measure 0.533 against 0.003, Table~\ref{tab:topics}), but close topics in two languages are still split by language rather than by subject.
+    \item \textbf{SG-5 (summaries)} is implemented and tested against a mock model, but not deployed: summaries are switched off in production until the endpoint runs.
+    \item \textbf{SG-6 (dashboard and evaluation)} is partly met. The dashboard separates items, topics and privacy controls; the retrieval and clustering evaluations are done, while the summary evaluation and the self-evaluation on real archives are not.
 \end{itemize}
+
+\noindent So the system already answers ``where did I see something about X'', and groups the archive into topics, but cannot yet summarise ``what have I been reading about lately''.
+
+\subsection{Challenges}
+
+\paragraph{Encryption against search speed.} Because embeddings are encrypted, the database cannot index them, and every search decrypts data row by row. Measurements showed that almost all of the search time is this per-row decryption (about 25\,\textmu s per chunk), not the ranking. The two-step search keeps a 25\,000-chunk archive at about 0.67\,s instead of 1.16\,s, but still misses the 500\,ms target, and keyword search had to be capped at 2\,000 candidate items for the same reason. Two fixes are on the table: a short per-user cache of the decrypted bits, or keeping all of a user's binary vectors in one encrypted block, which changes the schema. Both were left for later. In hindsight, a measurement of decryption cost should have come before the schema was fixed.
+
+\paragraph{Model behaviour we did not expect.} The first measurement of binary search with \texttt{multilingual-e5-small} gave weak results because the model's vectors all point in roughly the same direction, so most bits were equal for every text. Subtracting a fixed centre vector before binarising raised the share of the exact top-10 found among the first 50 candidates from 0.69 to 0.82, and raising the candidate count to 400 closed most of the rest. Topic grouping showed a related surprise: for short titles, the strongest signal in the vectors is the language, so English and Danish items on the same subject tend to land in different topics. The lesson was to measure a model's actual output before relying on a property that is true for other models.
+
+\paragraph{Where the language model can run.} The design said the summary model would run on a managed Hugging Face endpoint on Google Cloud in the EU. A check of Hugging Face's documentation showed that its Google Cloud endpoints run only in the United States, and that a data processing agreement needs a paid enterprise plan. We moved the endpoint to AWS in Ireland and limited summaries to the team's own testing. A design decision based on a provider's general description, rather than its current region list and terms, had to be reopened late.
+
+\paragraph{Correctness of deletion and consent.} The hardest defects were not in single functions but in the interaction of parts. Reviews found that a request arriving just after an account deletion could recreate the account; that key destruction could report success while a key version was still enabled; that account deletion and the embedding job took their locks in opposite order and could deadlock; and that a consent withdrawn in the dashboard would be silently re-sent by the extension, reversing the withdrawal. Each was fixed with a requirement and a test before merging, and an hourly reconciler finishes any deletion that is interrupted. These are the paths a privacy promise depends on. Three of them only fail under particular timing, which ordinary use would rarely show.
+
+\paragraph{The browser extension's lifetime.} A Manifest~V3 service worker can be stopped at any time. One bug kept a captured video on the device: re-creating the sync alarm on every worker start kept postponing the upload. Timers and state in the extension had to be designed around the worker being stopped.
+
+\paragraph{Platform differences.} The migration runner checks a checksum of each applied migration file. Production had been migrated from Windows checkouts with Windows line endings, so a deploy from macOS on 3~December failed with ``applied migration has changed''. The runner now accepts either line ending, and the migration files are kept with Unix line endings in every checkout. Small environment differences between two developers' machines had turned into a failed deployment.
+
+\subsection{Software Engineering Practices: What Worked}
+
+\noindent \textbf{Specification before code.} Every feature got a folder with numbered requirements, a plan and a validation document that names the test proving each requirement. Reviewing the specification first caught several design problems before code existed, such as the consent withdrawal above. It also made reviews of the code faster, because the reviewer could check the code against agreed requirements instead of guessing intent.
+
+\noindent \textbf{Review of every change.} Apart from the first commits that set up the repository, changes reached the main branch through pull requests, almost all reviewed by the other person; 106 pull requests were merged. Dozens of change-log entries record fixes made after review, and one pull request (data export) needed four reviews. This was slower than merging directly, but most of the defects listed above were found in review, not in testing.
+
+\noindent \textbf{Automation.} Five CI jobs run on every pull request, including a full \texttt{docker compose} start with migrations. The server's dependencies are pinned by hash and audited. These caught breaking changes early, but not the line-ending problem, which depends on the database that was migrated from another machine.
+
+\noindent \textbf{Measuring instead of guessing.} Parameters such as the number of search candidates ($K = 400$) and the keyword cap were set from measurements recorded in the specifications, not chosen up front.
+
+\subsection{Lessons for Future Projects}
+
+\begin{itemize}
+    \item \textbf{Keep:} specifications with numbered requirements and a validation table; one review per change; a change log with the reason for every change; measurements recorded next to the decision they support.
+    \item \textbf{Change:} measure the cost of the hard constraint (here, per-user encryption) on the main use case before fixing the schema; check a provider's current regions and terms before choosing it; make the development environment identical across machines (line endings, Python version) from the first day.
+    \item \textbf{Drop or reduce:} long review rounds on small wording issues; a reviewer can fix those directly instead of requesting changes.
+\end{itemize}
+
+\noindent These practices match how professional teams work on systems that handle personal data: changes are traceable to a requirement, reviewed by someone else, tested automatically, and deployed by a script. The main difference from a professional setting is scale: with two developers, every review depended on one person's availability, which at times held finished work back.
