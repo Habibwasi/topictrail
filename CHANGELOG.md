@@ -13,6 +13,29 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** In production, the Compute account that Cloud Build runs as now has the Cloud Build builder role instead of project-wide Editor. A build of `main` succeeded afterwards. The leftover BAC-47 Firebase Authentication Viewer grant on a person's account is gone. `OVERVIEW.md`'s KMS to-do is updated. Details are in `docs/specs/BAC-85-project-iam/CHANGELOG.md`.
 
 **Backup:** Git history; README "Project IAM (BAC-85)" has the undo.
+## 2026-12-07 — BAC-69 read-through: the dashboard's default search mode
+## 2026-12-07 — BAC-69 read-through: Solution, Problem and Background match the code
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Implementation.tex`: Hybrid is the API's default, but the dashboard searches semantically by default (`dashboard/src/search.ts`, BAC-65).
+**What changed:**
+- `Solution.tex`: twelve tables (with `deleted_identities`); one topic per item; summaries use the composite owner key too; the URL hash uses its own HMAC key; the topic name is encrypted, and the video ID, email and excluded sites are not; e5-small was chosen over Qwen3; topics are compared by homogeneity, completeness and V-measure (no BCubed); the search form has no filters yet; a higher watch ratio gives a higher engagement score, not a higher rank; the export lists what it holds.
+- `Problem.tex` and `Project_Background.tex`: crypto-shredding covers the encrypted fields only; the never-captured paths are named; the content script matches every site, so the text no longer claims minimal host permissions.
+
+**Backup:** Git history.
+
+## 2026-12-07 — BAC-69 read-through: the plain-text video ID in the Introduction
+
+**Who:** Samuel.
+
+**Why:** Final read-through (BAC-69): the claims were checked against the repository.
+
+**What changed:** `Introduction.tex`: the encryption claim names the plain-text YouTube video ID as the exception, as the Abstract, Discussion and Conclusion do (BAC-88).
+
+**Backup:** Git history.
 
 ## 2026-12-07 — BAC-18: test cases match the code (review of #137)
 
@@ -68,6 +91,54 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-05 — BAC-69: the report no longer runs into the margin
+## 2026-12-04 — BAC-55, BAC-56: FR-5 numbers for the deployed code; OVERVIEW to-dos
+## 2026-12-05 — BAC-69: the topic grouping table fits the page
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build showed Table `tab:topics` in the Implementation chapter 42 pt wider than the text, because the method names sat in one unbroken column.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the method column wraps at 3.8 cm. The build reports no overfull line in the chapter.
+
+**Backup:** Git history.
+
+## 2026-12-04 — BAC-69: first draft of the Implementation chapter
+
+**Who:** Samuel.
+
+**Why:** `Implementation.tex` still held the template text. The search section of `Solution.tex` still said the Hamming step keeps 50 candidates and binarises the raw vector, but production keeps 400 (BAC-56 Decision 4) and subtracts the model's centre vector first (BAC-45).
+
+**What changed:**
+- `docs/report/Chapters/Implementation.tex`: technologies and test counts per component; the extension, server (API, encryption, background jobs, search, deletion, summaries), dashboard, deployment, and testing and CI. Results: search quality per mode (BAC-55, BAC-56), the two-step search's recall and latency (BAC-56 §4), topic grouping (BAC-57 §4.2), plus what isn't measured yet.
+- `docs/report/Chapters/Solution.tex`: `K` = 400, the centre vector, and a pointer to the measurement instead of "must be measured".
+- Checked against the code and specs; the 4 December search numbers are the re-run in PR #125.
+
+
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
+**Why:** BAC-56 `validation.md` section 4 still listed KEYWORD and HYBRID as "not available", although BAC-55 is merged and deployed. `OVERVIEW.md` still listed BAC-55, the redeploy from `main` and BAC-41 as to-dos.
+
+**What changed:**
+- `scripts/eval_search.py` ran on main `fcc5320` with the real model, in the same Linux x86-64 setup as the image. Recall@10 and the SEMANTIC numbers match the earlier runs; KEYWORD's and HYBRID's MRR and nDCG@10 are slightly lower than BAC-55's first run.
+- BAC-56 `validation.md`: the KEYWORD and HYBRID rows now hold the numbers.
+- BAC-55 `validation.md`: the re-run and the difference.
+- `OVERVIEW.md`: removed the done BAC-55 block and the BAC-41 line; the BAC-54 block says production runs `main` and gives the backup retention, which replaces the "set the backup retention" to-do.
+
+
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
+**Why:** A TeX Live 2026 build of `docs/report/main.tex` showed 14 lines running up to 82 pt into the right margin, mostly long `\texttt` names that LaTeX can't hyphenate, and the API table in the Solution chapter 2.5 pt too wide.
+
+**What changed:**
+- `docs/report/main.tex`: `\emergencystretch` of 3em, so a paragraph with a long code name gets more space between words instead of running over.
+- `docs/report/Chapters/Solution.tex`: the API table's last column is 0.2 cm narrower, and `ConsentManager.revoke()` may break after the dot.
+- `.github/workflows/ci.yml`: a `report` job builds the report with TeX Live (image pinned by digest), fails on an undefined reference or citation or an overfull line, and attaches `main.pdf` to the run.
+
 
 ## 2026-12-04 — BAC-85: spec for tidying project IAM
 
@@ -76,18 +147,30 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-63 finding S-12: the default Compute account, which Cloud Build runs as, holds the project-wide Editor role, and the three owners haven't been confirmed. The temporary Firebase Authentication Viewer grant from the BAC-47 live test is still on a person's account.
 
 **What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
-## 2026-12-03 — BAC-80: identity pepper from Secret Manager (code)
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
+
+## 2026-12-04 — BAC-69: stale statements in the report
 
 **Who:** Samuel.
 
-**Why:** BAC-63 finding S-3: production uses the development pepper for deleted-identity tombstones. Plan step 2 of `docs/specs/BAC-80-identity-pepper/`.
+**Why:** Read-through for BAC-69. `Solution.tex` still said the qualifying rule for web pages was not fixed, although BAC-7, BAC-49 and BAC-78 fixed it. The report also didn't say that deleted items stay in the database backups until they expire, which `OVERVIEW.md` and the BAC-43 spec ask for.
 
 **What changed:**
-- `server/deploy/env`: `PEPPER_SECRET_NAME=topictrail-identity-pepper`.
-- `deploy.sh`: before the service deploy it checks whether the secret has an enabled version and whether the deployed service already has `TOPICTRAIL_IDENTITY_PEPPER`. Usable: grant `topictrail-api` accessor and add one `pepper_secret` to both the service's and the reconciler job's `--set-secrets` (R-3). Not usable and no pepper in production: say so and deploy as before. Not usable but a pepper in production: stop (R-4). Only "Cannot find service" counts as no pepper in production, and only "not found" makes the secret not usable; any other failure of either lookup stops the deploy and shows gcloud's error.
-- `app/reconcile.py`: `ReconcileResult` carries the number of accounts still waiting for deletion and of tombstones from the last 24 h; each run logs them on one `reconcile gate:` line, numbers only (R-6, Decision 3). The docstring points manual runs at the job (R-3). `repo/users.count_marked` and `repo/deleted_identities.count_recent` give the counts.
-- `tests/test_account_pg.py`: the gate counts before and after a failed and a finished deletion, and the reconciler's own log lines hold no UID, user id or key name.
-- `server/README.md`: the reconciler section says manual runs go through the job; a new "Identity pepper (BAC-80)" section with the owner's steps.
+- `docs/report/Chapters/Solution.tex`: the page rule (30 s of active dwell, 25 % scroll depth, 30 s idle cutoff, depth per `<article>` in `web-dwell-scroll-v2`, proposed defaults), and one sentence after crypto-shredding. Single deleted items stay in the daily Cloud SQL backups for up to 7 days (7 daily backups, point-in-time recovery off, checked 2026-12-04). The OVERVIEW to-do for the privacy text stays.
+- `Solution.tex`, found in a later read-through: crypto-shredding now names the daily backups (point-in-time recovery is off, so there are no point-in-time backups); the YouTube video ID is named as stored in plain text (until BAC-88 removes it); and a delete now deletes the summaries of affected topics, as BAC-58 R-11 and the API description say, instead of keeping them marked stale with the deleted material in them.
+
+
+## 2026-12-04 — BAC-85: spec for tidying project IAM
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-12: the default Compute account, which Cloud Build runs as, holds the project-wide Editor role, and the three owners haven't been confirmed. The temporary Firebase Authentication Viewer grant from the BAC-47 live test is still on a person's account.
+
+**What changed:** New `docs/specs/BAC-85-project-iam/` with `requirement.md`, `plan.md`, `validation.md` and `CHANGELOG.md`. `OVERVIEW.md` lists the folder and points the BAC-47 to-do to R-6.
+
 ## 2026-12-04 — BAC-59 R-32: delete confirmations mention the backups
 
 **Who:** Samuel.
@@ -102,6 +185,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-03 — BAC-80: identity pepper from Secret Manager (code)
+
+**Who:** Samuel.
+
+**Why:** BAC-63 finding S-3: production uses the development pepper for deleted-identity tombstones. Plan step 2 of `docs/specs/BAC-80-identity-pepper/`.
+
+**What changed:**
+- `server/deploy/env`: `PEPPER_SECRET_NAME=topictrail-identity-pepper`.
+- `deploy.sh`: before the service deploy it checks whether the secret has an enabled version and whether the deployed service already has `TOPICTRAIL_IDENTITY_PEPPER`. Usable: grant `topictrail-api` accessor and add one `pepper_secret` to both the service's and the reconciler job's `--set-secrets` (R-3). Not usable and no pepper in production: say so and deploy as before. Not usable but a pepper in production: stop (R-4). Only "Cannot find service" counts as no pepper in production, and only "not found" makes the secret not usable; any other failure of either lookup stops the deploy and shows gcloud's error.
+- `app/reconcile.py`: `ReconcileResult` carries the number of accounts still waiting for deletion and of tombstones from the last 24 h; each run logs them on one `reconcile gate:` line, numbers only (R-6, Decision 3). The docstring points manual runs at the job (R-3). `repo/users.count_marked` and `repo/deleted_identities.count_recent` give the counts.
+- `tests/test_account_pg.py`: the gate counts before and after a failed and a finished deletion, and the reconciler's own log lines hold no UID, user id or key name.
+- `server/README.md`: the reconciler section says manual runs go through the job; a new "Identity pepper (BAC-80)" section with the owner's steps.
+
 ## 2026-12-03 — Deploy: migrations failed on line endings
 
 **Who:** Samuel.
@@ -115,6 +211,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `server/README.md` and BAC-28 `validation.md` say the same. The OVERVIEW to-do that named this problem is removed.
 
 **Deployed meanwhile (2026-12-03, 22:00 UTC):** so BAC-65 could go ahead, main (fcc5320) was deployed from a checkout with `core.eol=crlf`, which gives the migration files the same bytes as the earlier images (checked file by file against the 745616e build source). The tag of the first, LF-built image was removed so `deploy.sh` built again. Migrations 001 to 007 matched, 008 was applied, and revision `topictrail-api-00007-d4f` serves all traffic. `/health` answers 200; the hosting headers and the API's 404 are as in `dashboard/README.md`; `/v1/items` without a token answers 401. The dashboard was published from the same commit. A manual run of `topictrail-reconcile` finished with 0 deletions and 0 failures (M19), and the sweep and reconciler schedules are enabled. Later the same evening the Secret Manager secret `topictrail-signup-allowlist` was created (BAC-42 R-19, BAC-82) with the four Google accounts that had already signed up, Samuel's two and Habib's two, as Samuel decided. `deploy.sh` ran again with the same image, and revision `topictrail-api-00008-vl9` reads the list; `/health` answers 200. The addresses are only in the secret, not in this repository. The database wasn't changed by hand. Once this PR is merged, a normal checkout deploys again.
+
 
 **Backup:** Git history.
 

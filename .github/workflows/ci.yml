@@ -1,4 +1,4 @@
-# Lint the API spec, and lint, type-check, test and build each project on every pull request and on pushes to main.
+# Lint the API spec, lint, type-check, test and build each project, and build the report, on every pull request and on pushes to main.
 name: CI
 
 on:
@@ -15,6 +15,24 @@ jobs:
         with:
           node-version: 24
       - run: npx --yes @redocly/cli@2.72.1 lint docs/design/api/openapi.yaml
+
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # BAC-69: the report must build, with no undefined reference or citation and no line in the margin.
+      - name: Build docs/report/main.tex
+        run: |
+          docker run --rm -v "$PWD/docs/report:/r" -w /r \
+            texlive/texlive@sha256:de796af2d5dd5327745f44e6bec0fed888aeddb0b4f855ca4fe1758f02284f75 \
+            sh -c 'tlmgr install cmbright hfbright cm-super subfigure nomencl lipsum moreverb soul chemfig chemformula pgfgantt siunitx titlesec tcolorbox appendix csquotes >/dev/null && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex'
+      - name: No undefined references or overfull lines
+        run: |
+          if grep -E '^Overfull|^LaTeX Warning: (Reference|Citation) .* undefined' docs/report/main.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: docs/report/main.pdf
 
   extension:
     runs-on: ubuntu-latest

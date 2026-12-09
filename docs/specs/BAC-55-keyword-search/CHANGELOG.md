@@ -1,5 +1,19 @@
 # BAC-55 – Keyword search baseline: change log
 
+## 2026-12-04 — BAC-55, BAC-56: FR-5 numbers for the deployed code; OVERVIEW to-dos
+
+**Who:** Samuel.
+
+**Why:** BAC-56 `validation.md` section 4 still listed KEYWORD and HYBRID as "not available", although BAC-55 is merged and deployed. `OVERVIEW.md` still listed BAC-55, the redeploy from `main` and BAC-41 as to-dos.
+
+**What changed:**
+- `scripts/eval_search.py` ran on main `fcc5320` with the real model, in the same Linux x86-64 setup as the image. Recall@10 and the SEMANTIC numbers match the earlier runs; KEYWORD's and HYBRID's MRR and nDCG@10 are slightly lower than BAC-55's first run.
+- BAC-56 `validation.md`: the KEYWORD and HYBRID rows now hold the numbers.
+- BAC-55 `validation.md`: the re-run and the difference.
+- `OVERVIEW.md`: removed the done BAC-55 block and the BAC-41 line; the BAC-54 block says production runs `main` and gives the backup retention, which replaces the "set the backup retention" to-do.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Review fixes (PR #105)
 
 **Who:** Habib; review fixes by Samuel.
