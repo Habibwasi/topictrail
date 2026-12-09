@@ -91,6 +91,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-04 — BAC-69: first draft of the Conclusion chapter
+
+**Who:** Samuel.
+
+**Why:** `Conclusion.tex` still held the template text.
+
+**What changed:** `docs/report/Chapters/Conclusion.tex`: half a page answering the problem statement (what the system does and where it runs), the main results (search quality, topic grouping, the cost of per-user encryption on search speed, what is not yet measured) and the key takeaways from the Discussion. Every figure is taken from the Implementation and Discussion chapters.
+
 ## 2026-12-04 — BAC-69: first draft of the Discussion chapter
 
 **Who:** Samuel.
