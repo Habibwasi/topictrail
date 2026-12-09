@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-63: findings status brought up to date
+
+**Who:** Habib, on Samuel's PR #97.
+
+**Why:** Review of PR #97: most fixes merged after the findings' 2026-12-03 status list, and the summary for the report still described 2026-11-28.
+
+**What changed:** `docs/specs/BAC-63-security-review/findings.md`: a 2026-12-09 status list, S-4 and S-7 marked as fixed, PR states in section 9, and a new report summary. Entry in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-63 spec review; changelog entries put back under their headings
 
 **Who:** Habib, on Samuel's PR #88.
@@ -485,6 +495,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `items.filter_clauses` takes `topic_id`; `list_page`, `count_for_search`, `texts_for_search` and `chunks.bins_for_search` pass it, and `keyword_rank` hands it on.
 - `requirement.md` R-23 covers every search mode; a `validation.md` row and `test_keyword_and_hybrid_search_inside_a_topic_rank_only_its_members`.
+
+## 2026-11-28 — BAC-63: security review carried out, findings written up
+
+**Who:** Samuel.
+
+**Why:** The deployed system will hold our own real browsing history from the evaluation (BAC-65) on, and the report makes privacy claims about it. `docs/specs/BAC-63-security-review/` (spec in PR #88) set the scope and the "blocking" test.
+
+**What changed:** New `docs/specs/BAC-63-security-review/findings.md`: STRIDE tables for nine trust boundaries, the dependency audit of the extension, dashboard and server, the endpoint table, the extension and dashboard checks, a read-only check of the deployed Google Cloud and Firebase settings, 19 findings with outcomes, and the summary for the report. One finding is blocking: the API's service account cannot delete Firebase users, so account deletion would stop at its first step in production (fix in PR #95; the owner still has to run `setup.sh` once). The development-only npm findings are fixed in PR #96. The rest are accepted with reasons or tracked as Linear issues BAC-79 to BAC-87. No deployed configuration was changed. `OVERVIEW.md` already lists the spec folder.
+
+**Backup:** Git history.
 
 ## 2026-11-28 — The API service account can delete Firebase users (BAC-63 S-1)
 
