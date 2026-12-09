@@ -31,6 +31,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-18 plan step 4. All cases run on the test account, so the run can start before Samuel's BAC-65 session; summary cases run later.
 
 **What changed:** `docs/testing/test-cases.md` run header filled in; new `docs/testing/test-run-results.xlsx` to record the results during the run. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-63: the budget alert is confirmed (S-13)
 
 **Who:** Habib, Samuel.

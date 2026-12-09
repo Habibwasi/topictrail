@@ -14,7 +14,7 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 - `test-cases.md` and `test-run-results.xlsx`:
   - The run header says TC-E05 and TC-J03 used a second test account, not an own account (R-16).
   - TC-C04's Actual result says the idle time was 2 minutes, as the steps ask.
-  - TC-F07's expected result now says the search rate-limit message (BAC-81 R-2) counts as the limit working, not an error. This was added after the run, on review; the run itself ended on that message.
+  - TC-F07's expected result now says the search rate-limit message (BAC-81 R-2) counts as the limit working, not an error. This was added after the run, on review; the run itself ended on that message. The row's Actual result has a dated note saying so, and its Checks column names BAC-81 R-2 (Samuel).
 - `validation.md` §4: the run, V21 and the CI/Linear items are ticked. V1 to V16 stay open until both of us have checked them (V4 needs both).
 
 **Backup:** Git history.
