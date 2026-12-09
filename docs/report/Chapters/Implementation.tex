@@ -64,7 +64,7 @@
 
 \subsection{Testing and Continuous Integration}
 
-\noindent Every pull request runs five CI jobs: the OpenAPI lint; lint, type check, tests and build for the extension and for the dashboard; and for the server the lock-file check, \texttt{pip-audit}, \texttt{ruff}, \texttt{pytest} against a real PostgreSQL database, and \texttt{shellcheck} on the deploy scripts. A fifth job starts the whole stack with \texttt{docker compose}, applies the migrations twice to show they are idempotent, and checks the health endpoint and the migrated tables. The main branch requires one approving review from the other team member and passing checks before a pull request can be merged; a few early pull requests were merged before this rule.
+\noindent Every pull request runs six CI jobs: the OpenAPI lint; a build of this report, which fails on undefined references or text running into the margin; lint, type check, tests and build for the extension and for the dashboard; and for the server the lock-file check, \texttt{pip-audit}, \texttt{ruff}, \texttt{pytest} against a real PostgreSQL database, and \texttt{shellcheck} on the deploy scripts. A sixth job starts the whole stack with \texttt{docker compose}, applies the migrations twice to show they are idempotent, and checks the health endpoint and the migrated tables. The main branch requires one approving review from the other team member and passing checks before a pull request can be merged; a few early pull requests were merged before this rule.
 
 \noindent Each feature was specified before it was coded: its \texttt{validation.md} lists the automated test that proves each requirement and the manual checks that need a real browser or the cloud. Manual checks were recorded in the feature's change log when they were run.
 
@@ -139,4 +139,4 @@
 
 \subsection{Not Yet Measured}
 
-\noindent The quality of the summaries and the self-evaluation on our own browsing archives are not yet in this draft.
+\noindent The self-evaluation on our own browsing archives was under way at the time of writing: one of the two sessions had been run, and its results are not included in this report. The quality of the summaries has not been measured.

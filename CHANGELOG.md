@@ -46,6 +46,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-09 — BAC-69: last check of the report against the repository
+
+**Who:** Samuel.
+
+**Why:** Final check before submission: some claims had gone out of date with the work merged on 2026-12-09, and a few never matched the code.
+
+**What changed:**
+- `Implementation.tex`, `Discussion.tex`: six CI jobs (the report build was added by #136). `Discussion.tex`: the count of 106 merged pull requests is dated 2026-12-04, as in `SE.tex` (recounted on GitHub).
+- `Implementation.tex`, `Abstract.tex`, `Conclusion.tex`, `Discussion.tex`: the self-evaluation is under way (one of two sessions run), not "still to come"; its results are not in the report.
+- `SE.tex`: S-1's role is granted in production, but the finding stays open until its end-to-end deletion check has run (`docs/specs/BAC-63-security-review/findings.md`); `Discussion.tex` SG-3 says the same; the budget alert (S-13) was confirmed on 2026-12-09 (BAC-86), with the note that it may not fire while trial credits last; 36 spec folders on 2026-12-09.
+- `Solution.tex`: deleting an item deletes the affected topics' summaries (`server/app/services/derived.py`); `deleted_identities` named as the twelfth table, without a user ID (`server/migrations/006_account_deletion.up.sql`); the engagement-event `CHECK` allows zero watched seconds (`001_initial.up.sql`); "every table includes `userId`" narrowed to tables that hold user data.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-85: Editor removed from the Cloud Build account
 
 **Who:** Samuel.
