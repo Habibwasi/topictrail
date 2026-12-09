@@ -4,6 +4,27 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-09 — V1 to V16 checked (Samuel)
+
+**Who:** Samuel.
+
+**Why:** In PR #147, Habib asked for V1 to V16 to be checked. They weren't recorded in #137.
+
+**What changed:**
+- `validation.md` §1 has the results.
+  - Pass: V1 to V3, V5 to V12, V14 and V15.
+  - V16 passes once TC-J03 and TC-F02 are in its exception list.
+  - V13 is not met: TC-E01 and TC-E02 quote popup text that no requirement states.
+  - V4 needs both of us.
+- `test-cases.md`: TC-J01's Checks column names BAC-59 R-29, which is where its message comes from.
+- `evaluation-design.md` §1.1: tasks are written for one's own archive, not "for the other" (BAC-65 R-3, Decision 5).
+
+The definition-of-done line for V1 to V16 stays unticked.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-09 — Review of PR #147 (Habib)
 
 **Who:** Habib.

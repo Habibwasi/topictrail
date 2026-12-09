@@ -18,7 +18,7 @@ Elsweiler and Ruthven (`elsweiler2007towards`) sort re-finding tasks into three 
 | Lookup | Single-fact | S | One fact they came across; any item stating it would do, but the owner had one in mind | 1 |
 | Multi-item | Multi-item | M | Everything they saw on a theme | The relevant items the owner found while writing the task, at most 10 |
 
-Each person writes 12 tasks for the other: 4 of each type, 2 hot and 2 cold per type, in the order K, S, M, K, S, M, … (BAC-65 R-6 and `plan.md` step 3). The searcher has 3 minutes per task (R-8).
+Each person writes 12 tasks for their own archive (BAC-65 R-3, Decision 5): 4 of each type, 2 hot and 2 cold per type, in the order K, S, M, K, S, M, … (BAC-65 R-6 and `plan.md` step 3). The searcher has 3 minutes per task (R-8).
 
 ### 1.2 Templates
 
