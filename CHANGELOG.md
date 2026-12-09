@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-88: the video ID drop waits for the recorded check
+
+**Who:** Samuel.
+
+**Why:** Migration 009 removes the stored YouTube video IDs for good. Its order (deploy step 2, run the check, then drop) was only in the plan.
+
+**What changed:** `server/deploy/deploy.sh` refuses to deploy 009 until the BAC-88 change log records the check with `differ=0` and `failed=0`; `server/app/vacuum_items.py` reports a locked `pg_statistic` as "no"; the plan's rollback works as written. Details in the BAC-88 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-63: findings status brought up to date
 
 **Who:** Habib, on Samuel's PR #97.

@@ -22,6 +22,15 @@ SHA="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
 IMAGE="$IMAGE_BASE:$SHA"
 info "commit $SHA on $(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
 
+# BAC-88 plan steps 9 and 10: migration 009 removes the stored video IDs for good, so it only
+# goes out once the check job's line with differ=0 and failed=0 is recorded in the change log.
+BAC88_LOG="$REPO_ROOT/docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md"
+BAC88_CHECKED="youtube=[0-9]+ differ=0 web=[0-9]+ failed=0"
+if [ -f "$SERVER_DIR/migrations/009_drop_platform_item_id.up.sql" ] &&
+  ! grep -Eq "$BAC88_CHECKED" "$BAC88_LOG"; then
+  die "migration 009 drops the video IDs, but $BAC88_LOG records no check line with differ=0 and failed=0 (BAC-88 plan steps 9 and 10)"
+fi
+
 # --- 2. Image (Cloud Build in the region; the model is fetched during the build) ---------
 step "Image $IMAGE"
 if exists g artifacts docker images describe "$IMAGE"; then

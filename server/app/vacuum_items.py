@@ -13,7 +13,8 @@ rewritten too. That needs more rights than a table owner may have, so the job tr
 says whether it worked. It prints table names and yes/no only, never a value.
 
 Each statement waits at most 5 s for its lock, so it can't hold up the API behind a long
-transaction; if one times out, run the job again.
+transaction. If `content_items` times out, run the job again; if only `pg_statistic` does,
+the job reports "no" like a missing right.
 """
 
 import os
@@ -41,7 +42,8 @@ def vacuum(conn: psycopg.Connection) -> bool:
     try:
         # Without the right, PostgreSQL skips it with a warning instead of an error.
         conn.execute("VACUUM FULL pg_catalog.pg_statistic")
-    except psycopg.errors.InsufficientPrivilege:
+    except (psycopg.errors.InsufficientPrivilege, psycopg.errors.LockNotAvailable):
+        # content_items is already rewritten; only the catalog is left as it was.
         return False
     return _filenode(conn, "pg_catalog.pg_statistic") != before
 

@@ -1,10 +1,12 @@
 """PostgreSQL integration checks. Run only against a dedicated synthetic test database."""
 
 import os
+import re
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -617,6 +619,35 @@ def test_vacuum_rewrites_content_items_after_the_drop(db):
     assert after != before
     assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
     assert not _has_video_id_column(db)
+
+
+class _CatalogLocked:
+    """Stands in for a connection whose `pg_statistic` lock is held by someone else."""
+
+    autocommit = True
+
+    def execute(self, sql, params=None):
+        if sql.startswith("VACUUM FULL pg_catalog"):
+            raise psycopg.errors.LockNotAvailable()
+        return self
+
+    def fetchone(self):
+        return (1,)
+
+
+def test_vacuum_reports_no_when_pg_statistic_is_locked():
+    assert vacuum(_CatalogLocked()) is False
+
+
+def test_deploy_refuses_009_until_the_check_line_is_recorded():
+    """BAC-88 plan steps 9 and 10: deploy.sh only runs migration 009 after the check."""
+    deploy = (Path(__file__).resolve().parents[1] / "deploy" / "deploy.sh").read_text()
+    pattern = re.search(r'BAC88_CHECKED="([^"]+)"', deploy).group(1)
+    assert re.search(pattern, "`youtube=12 differ=0 web=3 failed=0`")
+    assert not re.search(pattern, "youtube=12 differ=1 web=3 failed=0")
+    assert not re.search(pattern, "youtube=12 differ=0 web=3 failed=2")
+    assert "009_drop_platform_item_id.up.sql" in deploy
+    assert "die " in deploy.split("BAC88_CHECKED=", 1)[1].split("fi\n", 1)[0]
 
 
 def test_vacuum_refuses_a_transaction(db):
