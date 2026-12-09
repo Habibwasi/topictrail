@@ -31,6 +31,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-18 plan step 4. All cases run on the test account, so the run can start before Samuel's BAC-65 session; summary cases run later.
 
 **What changed:** `docs/testing/test-cases.md` run header filled in; new `docs/testing/test-run-results.xlsx` to record the results during the run. Details in the BAC-18 change log.
+## 2026-12-09 — BAC-63: the budget alert is confirmed (S-13)
+
+**Who:** Habib, Samuel.
+
+**Why:** BAC-86: Habib read the budgets from the billing account that owns them.
+
+**What changed:** `docs/specs/BAC-63-security-review/findings.md`: S-13 confirmed, with its two limits. Details in the BAC-63 change log.
 
 **Backup:** Git history.
 
@@ -63,6 +70,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - `CHANGELOG.md`: each 2026-12-04 to 2026-12-07 entry has its own body again (text from `main`, nothing dropped except the duplicates), in date order, and every entry has a **Backup** line.
 - `docs/specs/BAC-63-security-review/`: R-6 storage wording, open question 2 answered (R-8 asks for at least 7 days of logs), and an entry in its `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-69: last check of the report against the repository
+
+**Who:** Samuel.
+
+**Why:** Final check before submission: some claims had gone out of date with the work merged on 2026-12-09, and a few never matched the code.
+
+**What changed:**
+- `Implementation.tex`, `Discussion.tex`: six CI jobs (the report build was added by #136). `Discussion.tex`: the count of 106 merged pull requests is dated 2026-12-04, as in `SE.tex` (recounted on GitHub).
+- `Implementation.tex`, `Abstract.tex`, `Conclusion.tex`, `Discussion.tex`: the self-evaluation is under way (one of two sessions run), not "still to come"; its results are not in the report.
+- `SE.tex`: S-1's role is granted in production, but the finding stays open until its end-to-end deletion check has run (`docs/specs/BAC-63-security-review/findings.md`); `Discussion.tex` SG-3 says the same; the budget alert (S-13) was confirmed on 2026-12-09 (BAC-86), with the note that it may not fire while trial credits last; 36 spec folders on 2026-12-09.
+- `Solution.tex`: deleting an item deletes the affected topics' summaries (`server/app/services/derived.py`); `deleted_identities` named as the twelfth table, without a user ID (`server/migrations/006_account_deletion.up.sql`); the engagement-event `CHECK` allows zero watched seconds (`001_initial.up.sql`); "every table includes `userId`" narrowed to tables that hold user data.
 
 **Backup:** Git history.
 
