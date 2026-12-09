@@ -1,5 +1,15 @@
 # BAC-63 – Security review: change log
 
+## 2026-12-09 — S-13 confirmed
+
+**Who:** Habib, Samuel.
+
+**Why:** BAC-86: the budget can only be read from the billing account's owner. Habib checked it and asked for it to be recorded here.
+
+**What changed:** `findings.md`: S-13 in the status list is confirmed (budget `topictrail`, 186 DKK a month, project only, 50, 90 and 100 %), with the two limits (credits count against spend; the alert email's delivery was not tested). The first check's "not checked" line points to it.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — Status brought up to date (review of PR #97)
 
 **Who:** Habib, on Samuel's PR #97.

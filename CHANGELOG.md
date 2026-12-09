@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-63: the budget alert is confirmed (S-13)
+
+**Who:** Habib, Samuel.
+
+**Why:** BAC-86: Habib read the budgets from the billing account that owns them.
+
+**What changed:** `docs/specs/BAC-63-security-review/findings.md`: S-13 confirmed, with its two limits. Details in the BAC-63 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — CI: the report build retries the TeX Live package install
 
 **Who:** Habib, Samuel.
