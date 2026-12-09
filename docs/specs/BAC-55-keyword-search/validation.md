@@ -102,6 +102,16 @@ Measured 2026-11-28 by Habib on a Windows 11 laptop (Intel Core i7-10850H, 6 cor
 
 What the numbers say: on this set, semantic search wins and equal-weight RRF pulls `HYBRID` below `SEMANTIC`. The set was written for BAC-56 to test meaning (paraphrases, Danish queries for English items and the reverse), which keyword search can't match without shared words, so it favours semantic by design; it says little about known-item queries with exact title words (FR-6 known item), where keyword is strong (§2). FR-5 asks for the comparison, not a winner; the default stays `HYBRID` as the contract says, and a weighted fusion or a keyword-heavy query set is follow-up material for the report.
 
+Re-run 2026-12-04 by Samuel on main `fcc5320`, in a `python:3.12-slim` Linux x86-64 container with the image's `requirements.lock`, PostgreSQL 16 in Docker, model version `614241f622f5|centre-1|chunker-2`, `K` = 400:
+
+| Mode | recall@10 | MRR | nDCG@10 |
+|---|---|---|---|
+| KEYWORD | 0.583 | 0.698 | 0.559 |
+| SEMANTIC | 0.939 | 0.961 | 0.882 |
+| HYBRID | 0.794 | 0.828 | 0.721 |
+
+Recall@10 and every SEMANTIC number are the same. KEYWORD's and HYBRID's MRR and nDCG@10 are slightly lower (MRR 0.005 and 0.016), so some target items moved down a rank or two while staying in the top 10. The run differs from the first in the code (the review fixes merged after it, such as cb349d8) and in the platform (Linux and Python 3.12 instead of Windows and Python 3.14). The cause wasn't traced. The conclusion above holds either way. These are the numbers for the code that is deployed.
+
 ### Latency (`scripts/bench_search.py --mode …`)
 
 Synthetic items with descriptions (seeded lengths, median 600, max 5 000 characters), the 30 eval queries, limit 25, medians. Total is `SearchService.search`, including the page's `_hits` decryption, without HTTP and JSON. For `HYBRID` the extra columns are the embed, Hamming and cosine steps (as in BAC-56 §4); `n/a` for `KEYWORD`.

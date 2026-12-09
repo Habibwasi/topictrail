@@ -26,7 +26,7 @@ How we show the review in `requirement.md` was done. This task produces a docume
 
 ## 3. Definition of done
 
-- [ ] Spec agreed in review (decisions 1–6, open questions answered)
+- [x] Spec agreed in review (decisions 1–6, open questions answered)
 - [ ] `findings.md` passes every check in section 1
 - [ ] Blocking findings fixed and merged
 - [ ] Linear issues opened for findings that are not fixed and not accepted

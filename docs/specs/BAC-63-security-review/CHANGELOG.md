@@ -1,5 +1,15 @@
 # BAC-63 – Security review: change log
 
+## 2026-12-09 — R-6 wording and open question 2 (review of PR #88)
+
+**Who:** Habib, on Samuel's PR #88.
+
+**Why:** Finding S-14 showed that R-6 put the Firebase tokens in `chrome.storage.local`, where they are not. Open question 2 was still open, although the review had already read 7 and 30 days of logs.
+
+**What changed:** `requirement.md`: R-6's storage check names the SDK's IndexedDB for the session; R-8 asks for at least 7 days of logs; open question 2 is answered. `validation.md`: the spec-agreed box is ticked.
+
+**Backup:** Git history.
+
 ## 2026-12-03 — Spec brought up to date (review of PR #88)
 
 **Who:** Samuel.
