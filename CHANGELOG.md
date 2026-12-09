@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — CI: the report build retries the TeX Live package install
+
+**Who:** Habib, Samuel.
+
+**Why:** The report job on `main` (after #143) failed because `tlmgr` could not fetch `texlive.tlpdb` from the CTAN mirror it was sent to. The report itself was fine.
+
+**What changed:** `.github/workflows/ci.yml`, job `report`: `tlmgr` names the `mirror.ctan.org` redirector (the image's default too), and the install is tried up to three times, 20 s apart, so a mirror that is down for one request doesn't fail the build.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-63: findings status brought up to date
 
 **Who:** Habib, on Samuel's PR #97.
