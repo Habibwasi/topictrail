@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-18: test run results
+
+**Who:** Habib.
+
+**Why:** BAC-18 plan step 4: the manual test cases were run on the test account.
+
+**What changed:** `docs/testing/test-cases.md` and `docs/testing/test-run-results.xlsx`: results for all 65 cases (57 Pass, 3 Fail, 5 Blocker), with Linear issues BAC-89, BAC-90 and BAC-91 for the failures. Summary cases G02, G03, G06 and G07 wait for the summary endpoint. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-08 — BAC-18: test run started
 
 **Who:** Habib.

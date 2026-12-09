@@ -4,6 +4,20 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-09 — Run done (Habib)
+
+**Who:** Habib.
+
+**Why:** Plan step 4: the cases were run on the test account on 2026-12-08 and 2026-12-09.
+
+**What changed:**
+- `docs/testing/test-cases.md`: Actual result and Status for all 65 cases, the run header and the summary. 57 Pass, 3 Fail, 5 Blocker.
+- Fail: TC-C04, where the expected result contradicts BAC-7 R-6 (a test case error, not a defect; BAC-91). TC-E05, where a kept item for another account is not uploaded when that account signs in again (BAC-89). TC-H05, where the deployed dashboard is older than main, so the backup note is missing (BAC-90).
+- Blocker: TC-F09 (no account over 2 000 items), and TC-G02, G03, G06 and G07 (no summary endpoint yet; they run later).
+- `docs/testing/test-run-results.xlsx` holds the same results. The free-text notes are written as behaviour only, with no URLs or emails.
+
+---
+
 ## 2026-12-08 — Run started (Habib)
 
 **Who:** Habib.
