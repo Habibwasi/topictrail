@@ -123,6 +123,26 @@ Details in the BAC-18 change log.
 
 **Backup:** Git history.
 
+## 2026-12-08 — BAC-65: revision 00009-hzd recorded
+
+**Who:** Habib.
+
+**Why:** R-14: every deploy between the first session and the last rating is recorded. `topictrail-api-00009-hzd` was made from the same image only to reload the sign-up allow-list for the BAC-18 test account.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md` section 1. Details in the BAC-65 change log.
+
+**Backup:** Git history.
+
+## 2026-12-08 — BAC-65: Habib's search and replay results
+
+**Who:** Habib.
+
+**Why:** Habib's search session and the replay of the first queries (BAC-65 plan step 4) are done; the report needs the numbers.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: Habib's column in section 1, Habib's figures in sections 2, 3, 4 (topic ratings), 6 and 7 (counts over `n`; medians, MRR@10 and Recall@10 are recomputed when pooled), the deviation that each task's text was the only query, and two limitations. Details in the BAC-65 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — BAC-85: Editor removed from the Cloud Build account
 
 **Who:** Samuel.
@@ -204,6 +224,14 @@ Details in the BAC-18 change log.
 **What changed:** `Discussion.tex`: the migration line-ending problem made a deploy fail on 2026-12-03 and is fixed (`server/app/migrate.py`, `.gitattributes`, BAC-54).
 
 **Backup:** Git history.
+
+## 2026-12-07 — BAC-65: results template follows own tasks
+
+**Who:** Samuel.
+
+**Why:** #139 replaced the task swap with each person writing tasks for their own archive.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: section 1 and the limitations in section 8 match R-3, R-3a, R-16 and Decision 5.
 
 ## 2026-12-06 — BAC-18: own tasks and every test case on the test account
 
@@ -540,6 +568,14 @@ Details in the BAC-18 change log.
 - `extension/lib/types.ts`, `apiTypes.ts`, `extensionStorage.ts`: the new code and the `SignInNotice` type.
 
 **Backup:** Git history.
+
+## 2026-12-02 — BAC-65: results file with empty tables
+
+**Who:** Samuel.
+
+**Why:** The first part of BAC-65 plan step 6, so only the numbers are left after the sessions.
+
+**What changed:** New `docs/specs/BAC-65-self-evaluation/results.md` with empty tables and the limitations, marked as not run yet, and an entry in that folder's `CHANGELOG.md`.
 
 ## 2026-11-29 — BAC-82: only allowed emails can sign up (BAC-63 S-5)
 
