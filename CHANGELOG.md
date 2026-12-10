@@ -15,6 +15,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `docs/report/Chapters/SE.tex`, `Discussion.tex` (SG-3), `Implementation.tex` (Deletion): the end-to-end deletion check passed on 9 December.
 - `Implementation.tex`, testing section: the manual test run, 57 Pass, 3 Fail, 5 Blocker, with what the failures and blocked cases are.
 - `Discussion.tex` (SG-3): the video ID is fixed by no longer storing it and reading it from the encrypted address (BAC-88, merged, deployed after the evaluation), instead of encrypting it, which BAC-88 Decision 1 rejected.
+## 2026-12-09 — OVERVIEW lists every spec folder
+
+**Who:** Samuel.
+
+**Why:** The `docs/specs/` row in `OVERVIEW.md` named 26 of the 37 spec folders on `main`. The other 11, among them BAC-42, BAC-54 and BAC-88, were added without updating it.
+
+**What changed:** `OVERVIEW.md`: the `docs/specs/` row lists all 37 folders in issue order.
 
 **Backup:** Git history.
 
