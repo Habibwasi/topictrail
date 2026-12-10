@@ -4,6 +4,17 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-63: S-1 closed; the report states it and the test run
+
+**Who:** Samuel.
+
+**Why:** Habib's test run (BAC-18, PR #147) deleted two test accounts in production, which is BAC-54 check M18, the last condition for closing S-1. The report still said the check had not been run, and it did not mention the test run.
+
+**What changed:**
+- `docs/specs/BAC-63-security-review/findings.md`: S-1 is closed, with the evidence (details in the BAC-63 change log).
+- `docs/report/Chapters/SE.tex`, `Discussion.tex` (SG-3), `Implementation.tex` (Deletion): the end-to-end deletion check passed on 9 December.
+- `Implementation.tex`, testing section: the manual test run, 57 Pass, 3 Fail, 5 Blocker, with what the failures and blocked cases are.
+- `Discussion.tex` (SG-3): the video ID is fixed by no longer storing it and reading it from the encrypted address (BAC-88, merged, deployed after the evaluation), instead of encrypting it, which BAC-88 Decision 1 rejected.
 ## 2026-12-09 — OVERVIEW lists every spec folder
 
 **Who:** Samuel.
