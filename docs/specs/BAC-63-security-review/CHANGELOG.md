@@ -1,5 +1,15 @@
 # BAC-63 – Security review: change log
 
+## 2026-12-09 — S-1 closed
+
+**Who:** Samuel.
+
+**Why:** S-1 stayed open until BAC-54 check M18 (an account deleted end to end in production) passed. BAC-18 test cases TC-J01 to J03 ran it on 2026-12-09 (PR #147).
+
+**What changed:** `findings.md`: S-1 in the status list is closed, with the evidence: two `202` responses logged as `account deleted` with no failed step, both KMS key versions `DESTROY_SCHEDULED`, and a new Firebase UID on signing in again. The pull-request table says M18 passed.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — S-13 confirmed
 
 **Who:** Habib, Samuel.

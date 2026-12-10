@@ -382,7 +382,7 @@ Severity: **blocking** means it could expose one user's captured content or keys
 Only **S-1** meets the blocking test. Every query on user data is scoped to the token's user, content is encrypted per user and per field, and errors and logs carry no captured content. S-5 and S-4 depend on each other: S-4 is accepted only while S-5's restriction holds.
 
 **Status on 2026-12-09** (the table below keeps the outcomes as first written; this list overrides them). Production runs `main` `fcc5320` (deployed 2026-12-03; revision `topictrail-api-00009-hzd` since, same image):
-- **S-1 (blocking):** PR #95 merged. `setup.sh` ran against `topictrail` on 2026-12-03: the custom role `topictrailAuthDelete` exists and `topictrail-api` holds it. **Still open** until check M18 (delete a throwaway account end to end) passes; BAC-18 test case TC-J01 runs it on the test account, last in the test run.
+- **S-1 (blocking):** PR #95 merged. `setup.sh` ran against `topictrail` on 2026-12-03: the custom role `topictrailAuthDelete` exists and `topictrail-api` holds it. **Closed on 2026-12-09:** check M18 passed. BAC-18 test cases TC-J01 to J03 (PR #147) deleted two test accounts in production (08:51 and 08:54 UTC). Both `DELETE /v1/account` calls returned `202` and logged `account deleted`, with no failed step. Both users' KMS key versions are `DESTROY_SCHEDULED` for 2026-12-10 (`gcloud kms keys versions list`). Signing in again gave a new Firebase UID and an empty account (TC-J02), so the Firebase user was gone. `account deleted` is logged only after the user row is deleted (`privacy_service.py`).
 - **S-2:** fixed. BAC-79, PR #110 merged and deployed: the reconciler job runs hourly; a manual run finished with 0 deletions and 0 failures (BAC-54 M19).
 - **S-3:** code merged (BAC-80, PRs #120, #121). It is not in the deployed image, and production keeps the development pepper until the secret exists and the next deploy (BAC-80 plan step 3).
 - **S-4, S-6:** fixed. BAC-81, PR #112 merged and deployed: per-user limits on upload, search and export. This replaces the accepted risk.
@@ -422,7 +422,7 @@ Only **S-1** meets the blocking test. Every query on user data is scoped to the 
 
 | Finding | Pull request | State |
 |---|---|---|
-| S-1 (blocking) | PR #95, `samuel/bac-63-fix-firebase-delete-role` | Merged; `setup.sh` ran on 2026-12-03. BAC-54 check M18 is still to run. |
+| S-1 (blocking) | PR #95, `samuel/bac-63-fix-firebase-delete-role` | Merged; `setup.sh` ran on 2026-12-03. BAC-54 check M18 passed on 2026-12-09 (status list above). |
 | S-9 | PR #96, `samuel/bac-63-fix-npm-dev-audit` | Merged |
 
 **Linear issues opened** (2026-11-28, assigned to Samuel; each description says it is part of BAC-63). Each line is the issue, its title, then its description.

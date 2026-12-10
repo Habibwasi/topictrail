@@ -4,6 +4,79 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-18: V1 to V16 checked
+
+**Who:** Samuel.
+
+**Why:** In PR #147, Habib asked for BAC-18's review checks V1 to V16 to be checked.
+
+**What changed:**
+- `docs/specs/BAC-18-test-plan/validation.md` has the results, and V16's exception list is complete. V13 and V4 stay open.
+- `docs/testing/test-cases.md`: TC-J01 also cites BAC-59 R-29.
+- `docs/testing/evaluation-design.md`: each person writes tasks for their own archive.
+
+Details in the BAC-18 change log.
+## 2026-12-09 — BAC-63: S-1 closed; the report states it and the test run
+
+**Who:** Samuel.
+
+**Why:** Habib's test run (BAC-18, PR #147) deleted two test accounts in production, which is BAC-54 check M18, the last condition for closing S-1. The report still said the check had not been run, and it did not mention the test run.
+
+**What changed:**
+- `docs/specs/BAC-63-security-review/findings.md`: S-1 is closed, with the evidence (details in the BAC-63 change log).
+- `docs/report/Chapters/SE.tex`, `Discussion.tex` (SG-3), `Implementation.tex` (Deletion): the end-to-end deletion check passed on 9 December.
+- `Implementation.tex`, testing section: the manual test run, 57 Pass, 3 Fail, 5 Blocker, with what the failures and blocked cases are.
+- `Discussion.tex` (SG-3): the video ID is fixed by no longer storing it and reading it from the encrypted address (BAC-88, merged, deployed after the evaluation), instead of encrypting it, which BAC-88 Decision 1 rejected.
+## 2026-12-09 — OVERVIEW lists every spec folder
+
+**Who:** Samuel.
+
+**Why:** The `docs/specs/` row in `OVERVIEW.md` named 26 of the 37 spec folders on `main`. The other 11, among them BAC-42, BAC-54 and BAC-88, were added without updating it.
+
+**What changed:** `OVERVIEW.md`: the `docs/specs/` row lists all 37 folders in issue order.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-18: review fixes for the test run
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #147.
+
+**What changed:** `docs/testing/test-cases.md` and `test-run-results.xlsx`: the second test account for TC-E05 and TC-J03 is named in the run header, TC-C04's idle time is 2 minutes, and TC-F07's expected result counts the search rate-limit message as no error. BAC-18 `validation.md` §4 ticks. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-18: test run results
+
+**Who:** Habib.
+
+**Why:** BAC-18 plan step 4: the manual test cases were run on the test account.
+
+**What changed:** `docs/testing/test-cases.md` and `docs/testing/test-run-results.xlsx`: results for all 65 cases (57 Pass, 3 Fail, 5 Blocker), with Linear issues BAC-89, BAC-90 and BAC-91 for the failures. Summary cases G02, G03, G06 and G07 wait for the summary endpoint. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-88: the video ID drop waits for the recorded check
+
+**Who:** Samuel.
+
+**Why:** Migration 009 removes the stored YouTube video IDs for good. Its order (deploy step 2, run the check, then drop) was only in the plan.
+
+**What changed:** `server/deploy/deploy.sh` refuses to deploy 009 until the BAC-88 change log records the check with `differ=0` and `failed=0`; `server/app/vacuum_items.py` reports a locked `pg_statistic` as "no"; the plan's rollback works as written. Details in the BAC-88 change log.
+
+**Backup:** Git history.
+
+## 2026-12-08 — BAC-18: test run started
+
+**Who:** Habib.
+
+**Why:** BAC-18 plan step 4. All cases run on the test account, so the run can start before Samuel's BAC-65 session; summary cases run later.
+
+**What changed:** `docs/testing/test-cases.md` run header filled in; new `docs/testing/test-run-results.xlsx` to record the results during the run. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-63: the budget alert is confirmed (S-13)
 
 **Who:** Habib, Samuel.
@@ -60,13 +133,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
-## 2026-12-09 — BAC-88: the video ID drop waits for the recorded check
+## 2026-12-08 — BAC-65: revision 00009-hzd recorded
 
-**Who:** Samuel.
+**Who:** Habib.
 
-**Why:** Migration 009 removes the stored YouTube video IDs for good. Its order (deploy step 2, run the check, then drop) was only in the plan.
+**Why:** R-14: every deploy between the first session and the last rating is recorded. `topictrail-api-00009-hzd` was made from the same image only to reload the sign-up allow-list for the BAC-18 test account.
 
-**What changed:** `server/deploy/deploy.sh` refuses to deploy 009 until the BAC-88 change log records the check with `differ=0` and `failed=0`; `server/app/vacuum_items.py` reports a locked `pg_statistic` as "no"; the plan's rollback works as written. Details in the BAC-88 change log.
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md` section 1. Details in the BAC-65 change log.
+
+**Backup:** Git history.
+
+## 2026-12-08 — BAC-65: Habib's search and replay results
+
+**Who:** Habib.
+
+**Why:** Habib's search session and the replay of the first queries (BAC-65 plan step 4) are done; the report needs the numbers.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: Habib's column in section 1, Habib's figures in sections 2, 3, 4 (topic ratings), 6 and 7 (counts over `n`; medians, MRR@10 and Recall@10 are recomputed when pooled), the deviation that each task's text was the only query, and two limitations. Details in the BAC-65 change log.
 
 **Backup:** Git history.
 
@@ -151,6 +234,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** `Discussion.tex`: the migration line-ending problem made a deploy fail on 2026-12-03 and is fixed (`server/app/migrate.py`, `.gitattributes`, BAC-54).
 
 **Backup:** Git history.
+
+## 2026-12-07 — BAC-65: results template follows own tasks
+
+**Who:** Samuel.
+
+**Why:** #139 replaced the task swap with each person writing tasks for their own archive.
+
+**What changed:** `docs/specs/BAC-65-self-evaluation/results.md`: section 1 and the limitations in section 8 match R-3, R-3a, R-16 and Decision 5.
 
 ## 2026-12-06 — BAC-18: own tasks and every test case on the test account
 
@@ -497,6 +588,14 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `extension/lib/types.ts`, `apiTypes.ts`, `extensionStorage.ts`: the new code and the `SignInNotice` type.
 
 **Backup:** Git history.
+
+## 2026-12-02 — BAC-65: results file with empty tables
+
+**Who:** Samuel.
+
+**Why:** The first part of BAC-65 plan step 6, so only the numbers are left after the sessions.
+
+**What changed:** New `docs/specs/BAC-65-self-evaluation/results.md` with empty tables and the limitations, marked as not run yet, and an entry in that folder's `CHANGELOG.md`.
 
 ## 2026-11-29 — BAC-82: only allowed emails can sign up (BAC-63 S-5)
 

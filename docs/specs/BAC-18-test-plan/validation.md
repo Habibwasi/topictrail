@@ -21,7 +21,15 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
 | V13 | Five expected results picked at random match their quoted spec requirement word for word | R-13 |
 | V14 | No destructive case sends requests outside our own accounts or generates load | R-14 |
 | V15 | No test input or actual result names a personal archive's title, URL or query | R-15 |
-| V16 | Every case names the test account as precondition, directly or through "As TC-…" or "TC-… done", except TC-A04 (an account not on the list), TC-E05 (second account) and TC-F09 (own account, only after BAC-65); the tombstone note and the filler-item note are there | R-16 |
+| V16 | Every case names the test account as precondition, directly or through "As TC-…" or "TC-… done", except TC-A04 (an account not on the list), TC-E05 and TC-J03 (second account), TC-F02 (names TC-C01's article, which is on the test account) and TC-F09 (own account, only after BAC-65); the tombstone note and the filler-item note are there | R-16 |
+
+**Results (2026-12-09, Samuel, on `main` at `f1515ab`):**
+- **Pass:** V1 to V3, V5 to V12, V14 and V15.
+  - V7 was recounted by hand from BAC-65 `plan.md` step 3.
+  - V10: all 65 rows have every part.
+- **V16:** passes once TC-J03 and TC-F02 are in its exception list (added above). Both name their account: TC-J03 a second test account, TC-F02 TC-C01's article.
+- **V13:** not met. Five cases were picked at random. TC-G05 and TC-G06 match their requirement word for word. TC-J01 cited BAC-42 R-2 and R-5, which have no message text; its message is BAC-59 R-29, now added to its Checks column. TC-E01 ("Nothing is waiting to be uploaded.") and TC-E02 ("Cannot reach TopicTrail. Will try again.") quote popup text that no requirement states. The text is only in `extension/entrypoints/popup/MainScreen.tsx`.
+- **V4:** open, because both of us have to read our archives.
 
 ## 2. Checks on the run
 
@@ -42,6 +50,6 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
 
 - [x] Decisions in `requirement.md` confirmed (2026-12-06)
 - [ ] `evaluation-design.md` and `test-cases.md` written; V1 to V16 pass
-- [ ] Test cases run once; V17 to V20 pass; results recorded in `CHANGELOG.md`
-- [ ] V21 done
-- [ ] CI green on the pull request; Linear BAC-18 links it
+- [x] Test cases run once; V17 to V20 pass; results recorded in `CHANGELOG.md` (2026-12-09, PR #147)
+- [x] V21 done
+- [x] CI green on the pull request; Linear BAC-18 links it (#137 and #147)

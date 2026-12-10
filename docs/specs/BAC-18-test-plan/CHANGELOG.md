@@ -4,6 +4,75 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-09 — V1 to V16 checked (Samuel)
+
+**Who:** Samuel.
+
+**Why:** In PR #147, Habib asked for V1 to V16 to be checked. They weren't recorded in #137.
+
+**What changed:**
+- `validation.md` §1 has the results.
+  - Pass: V1 to V3, V5 to V12, V14 and V15.
+  - V16 passes once TC-J03 and TC-F02 are in its exception list.
+  - V13 is not met: TC-E01 and TC-E02 quote popup text that no requirement states.
+  - V4 needs both of us.
+- `test-cases.md`: TC-J01's Checks column names BAC-59 R-29, which is where its message comes from.
+- `evaluation-design.md` §1.1: tasks are written for one's own archive, not "for the other" (BAC-65 R-3, Decision 5).
+
+The definition-of-done line for V1 to V16 stays unticked.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-09 — Review of PR #147 (Habib)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #147 asked four questions.
+
+**What changed:**
+- `test-cases.md` and `test-run-results.xlsx`:
+  - The run header says TC-E05 and TC-J03 used a second test account, not an own account (R-16).
+  - TC-C04's Actual result says the idle time was 2 minutes, as the steps ask.
+  - TC-F07's expected result now says the search rate-limit message (BAC-81 R-2) counts as the limit working, not an error. This was added after the run, on review; the run itself ended on that message. The row's Actual result has a dated note saying so, and its Checks column names BAC-81 R-2 (Samuel).
+- `validation.md` §4: the run, V21 and the CI/Linear items are ticked. V1 to V16 stay open until both of us have checked them (V4 needs both).
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-09 — Run done (Habib)
+
+**Who:** Habib.
+
+**Why:** Plan step 4: the cases were run on the test account on 2026-12-08 and 2026-12-09.
+
+**What changed:**
+- `docs/testing/test-cases.md`: Actual result and Status for all 65 cases, the run header and the summary. 57 Pass, 3 Fail, 5 Blocker.
+- Fail: TC-C04, where the expected result contradicts BAC-7 R-6 (a test case error, not a defect; BAC-91). TC-E05, where a kept item for another account is not uploaded when that account signs in again (BAC-89). TC-H05, where the deployed dashboard is older than main, so the backup note is missing (BAC-90).
+- Blocker: TC-F09 (no account over 2 000 items), and TC-G02, G03, G06 and G07 (no summary endpoint yet; they run later).
+- `docs/testing/test-run-results.xlsx` holds the same results. The free-text notes are written as behaviour only, with no URLs or emails.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-08 — Run started (Habib)
+
+**Who:** Habib.
+
+**Why:** Plan step 4: Habib's BAC-65 session is done, and every case runs on the test account, so the run can start before Samuel's session. Summary cases wait until the endpoint runs.
+
+**What changed:**
+- `docs/testing/test-cases.md`: run header filled in (date, tester, deployed revision, dashboard deploy, extension build, summary endpoint off, BAC-65 status).
+- The test account was added to the sign-up allow-list (secret version 2). The running API kept the old list, so revision `topictrail-api-00009-hzd` was made from the same image (no code change) to read it again; the run header names it. TC-E05 and TC-J03 used a second test account, not an own account (R-16).
+- New `docs/testing/test-run-results.xlsx`: an Excel sheet for recording the run (first made as a Word file the same day, replaced so Status can colour itself). Tabs: Run (the header), one tab per area A to J (each case's ID, kind, title, precondition, test steps and expected result written as outcomes, an empty Actual result, and a Status drop-down with Pass green, Fail red, Blocker grey), Summary (counts per area by formula) and Failures. The results are copied into `test-cases.md` after the run.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-07 — Review fixes (Samuel, PR #137)
 
 **Who:** Samuel.
