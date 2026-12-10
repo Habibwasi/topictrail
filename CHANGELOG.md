@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — BAC-18: V1 to V16 checked
+
+**Who:** Samuel.
+
+**Why:** In PR #147, Habib asked for BAC-18's review checks V1 to V16 to be checked.
+
+**What changed:**
+- `docs/specs/BAC-18-test-plan/validation.md` has the results, and V16's exception list is complete. V13 and V4 stay open.
+- `docs/testing/test-cases.md`: TC-J01 also cites BAC-59 R-29.
+- `docs/testing/evaluation-design.md`: each person writes tasks for their own archive.
+
+Details in the BAC-18 change log.
 ## 2026-12-09 — BAC-63: S-1 closed; the report states it and the test run
 
 **Who:** Samuel.
