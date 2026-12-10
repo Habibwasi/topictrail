@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-09 — OVERVIEW lists every spec folder
+
+**Who:** Samuel.
+
+**Why:** The `docs/specs/` row in `OVERVIEW.md` named 26 of the 37 spec folders on `main`. The other 11, among them BAC-42, BAC-54 and BAC-88, were added without updating it.
+
+**What changed:** `OVERVIEW.md`: the `docs/specs/` row lists all 37 folders in issue order.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-18: review fixes for the test run
 
 **Who:** Habib.
