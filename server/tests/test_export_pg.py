@@ -184,14 +184,13 @@ def test_items_are_decrypted_and_equal_the_stored_rows(api) -> None:
     assert by_title[ARTICLE_TITLE]["sourceUrl"] == "https://example.org/ranking"
     with api.pg.connect() as conn:
         rows = conn.execute(
-            "SELECT id, platform::text, platform_item_id, content_type::text, captured_at, "
+            "SELECT id, platform::text, content_type::text, captured_at, "
             "last_captured_at, engagement_score FROM content_items"
         ).fetchall()
-    for item_id, platform, platform_item_id, content_type, first, last, score in rows:
+    for item_id, platform, content_type, first, last, score in rows:
         (item,) = [i for i in body["items"] if i["id"] == str(item_id)]
         assert item["platform"] == platform
-        # Not stored; taken from the address (BAC-88 R-1, R-2).
-        assert platform_item_id is None
+        # Not stored; taken from the address (BAC-88 R-1, R-2, R-5).
         expected = item["sourceUrl"].split("v=")[1] if platform == "YOUTUBE" else None
         assert item["platformItemId"] == expected
         assert item["contentType"] == content_type

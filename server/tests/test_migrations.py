@@ -1,16 +1,19 @@
 """PostgreSQL integration checks. Run only against a dedicated synthetic test database."""
 
 import os
+import subprocess
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from pathlib import Path
 
 import psycopg
 import pytest
 from psycopg import sql
 
 from app.migrate import MIGRATIONS, migrate
+from app.vacuum_items import vacuum
 
 MIGRATION_COUNT = len(list(MIGRATIONS.glob("*.up.sql")))
 
@@ -565,3 +568,119 @@ def test_summaries_downgrade(db):
     assert db.execute("SELECT to_regclass('topics')").fetchone()[0] is not None
     migrate(db, "up")
     assert db.execute("SELECT to_regclass('summaries')").fetchone()[0] is not None
+
+
+def _has_video_id_column(db) -> bool:
+    return bool(
+        db.execute(
+            "SELECT 1 FROM information_schema.columns WHERE table_name = 'content_items' "
+            "AND column_name = 'platform_item_id' AND table_schema = current_schema()"
+        ).fetchone()
+    )
+
+
+def test_video_id_column_is_cleared_and_dropped(db):
+    """BAC-88 R-5: 009 clears and drops the column; down adds it back, empty."""
+    migrate(db, "up")
+    down_through(db, "009_drop_platform_item_id")
+    alice = uuid.uuid4()
+    user(db, alice)
+    item(db, uuid.uuid4(), alice)
+    db.execute("UPDATE content_items SET platform_item_id = 'storedVideo'")
+    migrate(db, "up")
+    assert not _has_video_id_column(db)
+    assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
+    migrate(db, "down")
+    assert _has_video_id_column(db)
+    assert db.execute(
+        "SELECT count(*) FROM content_items WHERE platform_item_id IS NOT NULL"
+    ).fetchone() == (0,)
+    migrate(db, "up")
+    assert not _has_video_id_column(db)
+
+
+def test_vacuum_rewrites_content_items_after_the_drop(db):
+    """BAC-88 R-5, in the production order: a stored value, 009 up, then the rewrite.
+
+    Whether the old bytes are gone can't be read through SQL; a new file for the table is
+    what shows the rewrite happened. `pg_statistic` is only rewritten with enough rights,
+    so the test accepts either answer."""
+    migrate(db, "up")
+    down_through(db, "009_drop_platform_item_id")
+    alice = uuid.uuid4()
+    user(db, alice)
+    item(db, uuid.uuid4(), alice)
+    db.execute("UPDATE content_items SET platform_item_id = 'storedVideo'")
+    db.execute("ANALYZE content_items")
+    migrate(db, "up")
+    before = db.execute("SELECT pg_relation_filenode('content_items')").fetchone()[0]
+    assert vacuum(db) in (True, False)
+    after = db.execute("SELECT pg_relation_filenode('content_items')").fetchone()[0]
+    assert after != before
+    assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
+    assert not _has_video_id_column(db)
+
+
+class _CatalogLocked:
+    """Stands in for a connection whose `pg_statistic` lock is held by someone else."""
+
+    autocommit = True
+
+    def execute(self, sql, params=None):
+        if sql.startswith("VACUUM FULL pg_catalog"):
+            raise psycopg.errors.LockNotAvailable()
+        return self
+
+    def fetchone(self):
+        return (1,)
+
+
+def test_vacuum_reports_no_when_pg_statistic_is_locked():
+    assert vacuum(_CatalogLocked()) is False
+
+
+def _deploy_guard(tmp_path: Path, *, with_009: bool, log_line: str, commit_log: bool = True):
+    """Runs deploy.sh's BAC-88 guard against a throwaway repository; returns the exit code."""
+    deploy = (Path(__file__).resolve().parents[1] / "deploy" / "deploy.sh").read_text()
+    guard = deploy.split("# (guard start)\n", 1)[1].split("# (guard end)", 1)[0]
+    repo = tmp_path / "repo"
+    (repo / "server" / "migrations").mkdir(parents=True)
+    log = repo / "docs" / "specs" / "BAC-88-video-id-plaintext" / "CHANGELOG.md"
+    log.parent.mkdir(parents=True)
+    log.write_text("# change log\n" + (log_line if commit_log else "") + "\n")
+    if with_009:
+        (repo / "server" / "migrations" / "009_drop_platform_item_id.up.sql").write_text("--\n")
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run([*git[:3], "init", "-q"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "t"], check=True)
+    if not commit_log:
+        log.write_text("# change log\n" + log_line + "\n")  # only in the working tree
+    preamble = 'die() { echo "$*" >&2; exit 1; }\n'
+    script = f"{preamble}REPO_ROOT={repo}\nSERVER_DIR={repo}/server\n{guard}"
+    return subprocess.run(["bash", "-c", script], capture_output=True).returncode
+
+
+PASSED = "`youtube=12 differ=0 web=3 failed=0`"
+DIFFER = "youtube=12 differ=1 web=3 failed=0"
+FAILED = "youtube=12 differ=0 web=3 failed=2"
+
+
+def test_deploy_refuses_009_until_the_check_line_is_committed(tmp_path):
+    """BAC-88 plan steps 9 and 10: deploy.sh only runs migration 009 after the recorded check."""
+    assert _deploy_guard(tmp_path / "a", with_009=True, log_line="") == 1
+    assert _deploy_guard(tmp_path / "b", with_009=True, log_line=DIFFER) == 1
+    assert _deploy_guard(tmp_path / "c", with_009=True, log_line=FAILED) == 1
+    assert _deploy_guard(tmp_path / "d", with_009=True, log_line=PASSED, commit_log=False) == 1
+    assert _deploy_guard(tmp_path / "e", with_009=True, log_line=PASSED) == 0
+    assert _deploy_guard(tmp_path / "f", with_009=False, log_line="") == 0
+
+
+def test_vacuum_refuses_a_transaction(db):
+    db.autocommit = False
+    try:
+        with pytest.raises(ValueError):
+            vacuum(db)
+    finally:
+        db.rollback()
+        db.autocommit = True

@@ -4,6 +4,19 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-09 — Step 3: the order is enforced; two smaller fixes
+
+**Who:** Samuel.
+
+**Why:** Review of the stack before the owner's yes is used: the drop's order (deploy step 2, run the check, then 009) was only written in `plan.md`, so merging the stack and deploying once would drop the column under the old revision without a check.
+
+**What changed:**
+- `server/deploy/deploy.sh`: refuses to deploy while migration 009 is in the tree and the committed version of this change log (`git grep` on `HEAD`, so an uncommitted edit doesn't count) records no check line with `differ=0` and `failed=0`. A test runs the guard against a throwaway repository in six cases.
+- `server/app/vacuum_items.py`: a lock timeout on `pg_statistic` is reported as "no" instead of failing the job after `content_items` was already rewritten.
+- `plan.md` step 10: says so, and the rollback before step 1 first points the migrate job back at this image (with `--region` and `--project`). `validation.md` R-5 names the two new tests in `server/tests/test_migrations.py`.
+
+**Backup:** Git history.
+
 ## 2026-12-07 — Step 2: unused logger removed
 
 **Who:** Samuel.
@@ -22,6 +35,21 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 
 **Backup:** Git history.
+
+## 2026-12-05 — Removal prepared (plan step 3, merged only after the owner's yes)
+
+**Who:** Samuel.
+
+**Why:** Plan step 10: with the check's counts and the owner's yes, the stored IDs are removed. Prepared as a draft so it is ready.
+
+**What changed:**
+- `server/migrations/009_drop_platform_item_id.{up,down}.sql`: up takes the table lock first (at most 5 s), clears every stored value and drops the column; down adds it back as `text`, empty (R-5).
+- `server/app/vacuum_items.py` (`python -m app.vacuum_items`): `VACUUM FULL content_items` and `ANALYZE` on an autocommit connection, each waiting at most 5 s for its lock, run once after the deploy with `gcloud run jobs execute topictrail-migrate --args=-m,app.vacuum_items --wait`. It then tries `VACUUM FULL pg_statistic`, where earlier ANALYZE runs left the column's common values, and prints whether that worked; it needs more rights than a table owner may have, and the result is recorded here.
+- The check job is retired with the column: `server/app/check_video_ids.py`, its test, its step in `server/deploy/deploy.sh` and its line in `server/deploy/env` are removed. The Cloud Run job itself is deleted after the run (`gcloud run jobs delete topictrail-check-video-ids`).
+- Tests: `test_migrations.py` covers 009 up (a stored value, then no column), down (the column back, every value `NULL`) and up again; in the production order (stored value, ANALYZE, 009 up, rewrite) the table gets a new file and keeps its rows; the rewrite refuses a transaction. That the `UPDATE` cleared the old bytes can't be read through SQL; the new file is the evidence. `test_browse_pg.py` checks that the column doesn't exist; `test_export_pg.py` no longer reads it.
+
+**Backup:** Git history. The removed values stay in the daily Cloud SQL backups for 7 days after the migration (R-6).
+
 
 ## 2026-12-05 — Plan step 3: statistics and rollback
 

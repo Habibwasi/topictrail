@@ -120,8 +120,8 @@ def find_by_url_hash(conn: psycopg.Connection, user_id: UUID, url_hash: bytes) -
 
 
 def insert_item(conn: psycopg.Connection, user_id: UUID, item: NewItem) -> None:
-    # `platform_item_id` stays NULL: the video ID is only kept inside the encrypted
-    # address (BAC-88 R-1).
+    # There is no video ID column: the ID is only kept inside the encrypted address
+    # (BAC-88 R-1, R-5).
     conn.execute(
         "INSERT INTO content_items (id, user_id, client_item_id, platform, "
         "url_hash, source_url, title, description, content_type, engagement_score, "
