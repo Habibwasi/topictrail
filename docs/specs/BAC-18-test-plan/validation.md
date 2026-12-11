@@ -28,7 +28,7 @@ How each requirement in `requirement.md` is shown to be met. BAC-18 adds no code
   - V7 was recounted by hand from BAC-65 `plan.md` step 3.
   - V10: all 65 rows have every part.
 - **V16:** passes once TC-J03 and TC-F02 are in its exception list (added above). Both name their account: TC-J03 a second test account, TC-F02 TC-C01's article.
-- **V13:** not met. Five cases were picked at random. TC-G05 and TC-G06 match their requirement word for word. TC-J01 cited BAC-42 R-2 and R-5, which have no message text; its message is BAC-59 R-29, now added to its Checks column. TC-E01 ("Nothing is waiting to be uploaded.") and TC-E02 ("Cannot reach TopicTrail. Will try again.") quote popup text that no requirement states. The text is only in `extension/entrypoints/popup/MainScreen.tsx`.
+- **V13:** not met. Five cases were picked at random. TC-G05 and TC-G06 match their requirement word for word. TC-J01 cited BAC-42 R-2 and R-5, which have no message text; its message is BAC-59 R-29, now added to its Checks column. TC-E01 ("Nothing is waiting to be uploaded.") and TC-E02 ("Cannot reach TopicTrail. Will try again.") quote popup text that no requirement states. The text is only in `extension/entrypoints/popup/MainScreen.tsx`. Since 2026-12-10 both cases cite that file in their Checks column, so the quoted text can be traced. V13 stays not met: the text is still unspecified by any requirement.
 - **V4:** open, because both of us have to read our archives.
 
 ## 2. Checks on the run

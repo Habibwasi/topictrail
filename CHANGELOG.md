@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-10 — BAC-18: TC-E01 and TC-E02 cite the popup code
+
+**Who:** Samuel.
+
+**Why:** V13 found that their quoted popup text is not stated by any requirement, only by the extension code.
+
+**What changed:** `docs/testing/test-cases.md`: both cases' Checks column also cites `extension/entrypoints/popup/MainScreen.tsx`. `docs/specs/BAC-18-test-plan/validation.md` notes it; V13 stays not met. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-18: V1 to V16 checked
 
 **Who:** Samuel.
