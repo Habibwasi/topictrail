@@ -27,7 +27,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 | `docs/testing/` | Test documents the report cites: `evaluation-design.md` (task script templates and the argument for the BAC-65 evaluation design), `test-cases.md` (manual system test cases in the supervisor's eight-part format, with the results of their run) and `test-run-results.xlsx` (the sheet the results are recorded in during the run). Written in BAC-18. |
 | `docs/proposals/` | Suggestions that are **not** the current design. Each has a `REVIEW.md`. |
 | `docs/agile-reports/` | Formal Agile biweekly reports (cycle 3 PDF, cycles 4 to 6 .docx + PDF). |
-| `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema and CRC cards; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
+| `docs/report/` | LaTeX template for the bachelor project report (`main.tex`, `Chapters/`, `References.bib`). `Images/` holds PDF exports of the class diagram v3, data schema, CRC cards and the activity and sequence diagrams; when one of those `.drawio` files changes, re-export it, e.g. `draw.io --export --format pdf --crop --output docs/report/Images/data-schema.pdf docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`. |
 | `docs/archive/electron-design/` | The old Electron + local-storage design. History only. |
 | `docs/archive/earlier-drafts/` | Backup copies of current documents and diagrams from before earlier edits. |
 | `extension/`, `dashboard/`, `server/` | Code: starter projects so far. Each README lists its stack and the commands to run, lint and test it. |
@@ -39,6 +39,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`: **the current class diagram.**
 - `diagrams/TopicTrail_ClassDiagram_WebApp_v2.drawio`: the detailed web-app diagram. It also contains a note listing what was removed or replaced from the Electron version.
 - `diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: CRC cards for every class in the v3 diagram.
+- `diagrams/TopicTrail_Activity_Sequence_WebApp.drawio`: activity diagram (capture and sync, BAC-35) and sequence diagram (capture to dashboard, BAC-36), two pages; adopted from `docs/proposals/bac35-36-diagrams/` on 2026-12-13 (BAC-68).
 - `diagrams/TopicTrail_Data_Schema_WebApp.drawio`: the PostgreSQL data schema for the server design. It replaces `archive/electron-design/diagrams/TopicTrail_Data_Schema_BAC-14.png` (Electron design).
 - `api/openapi.yaml`: **the API contract** (OpenAPI 3.1) between the extension, the dashboard and the server: every endpoint, request and response, the upload and deletion rules, and the error codes. Each endpoint names the class-diagram method it implements. CI lints it (`redocly.yaml` at the top level holds the lint rules).
 - `TopicTrail Class Diagram explainer.html`: a plain-language walkthrough of the v3 class diagram.
@@ -46,7 +47,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 
 ### `docs/proposals/`
 - `hf-endpoint-region/`: where the Hugging Face endpoint runs (AWS Ireland, since Google Cloud endpoints are US-only) and how the missing DPA is handled for the prototype. Keeping Hugging Face, AWS Ireland and no DPA for the prototype are agreed and now in the design documents; `BAC-46-findings.md` answers the BAC-46 spike questions. Its `REVIEW.md` has the status.
-- `bac35-36-diagrams/`: draft activity (BAC-35) and sequence (BAC-36) diagrams for the capture-to-dashboard flow, under review in PR #30; its `REVIEW.md` has the status.
+- `bac35-36-diagrams/`: review history of the activity (BAC-35) and sequence (BAC-36) diagrams; adopted into `docs/design/diagrams/` on 2026-12-13 (BAC-68), see its `REVIEW.md`.
 - `bac30-privacy-notice/`: draft consent screen and privacy notice (BAC-30), under review in PR #29; not for use with participants yet. Its `REVIEW.md` has the status.
 - `bac14-v2-samuel-2026-10-29/`: Samuel's Supabase-based schema revision; its `REVIEW.md` lists which ideas were adopted into the current design and which weren't.
 

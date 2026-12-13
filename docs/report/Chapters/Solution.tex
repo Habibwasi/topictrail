@@ -137,6 +137,24 @@ We therefore redesigned the system as a web application with a cloud server, kee
 
 \noindent We keep a fixed rule between the class diagram and the data schema. The class diagram defines which domain concepts exist (\texttt{User}, \texttt{UserSettings}, \texttt{ConsentRecord}, \texttt{ContentItem}, \texttt{ContentChunk}, \texttt{Topic}, \texttt{Summary}, and \texttt{SourceLink}), whereas storage-specific mechanisms required only for database indexing, deduplication, encryption, or cache invalidation (\texttt{urlHash}, \texttt{clientItemId}, \texttt{wrappedDataKey}, \texttt{kmsKeyName}, \texttt{embeddingBin}, and \texttt{isStale}) appear only in the PostgreSQL data schema.
 
+\subsection{Capture, Sync and Re-Finding Behaviour}
+
+\noindent Figures~\ref{fig:activity_capture_sync} and~\ref{fig:sequence_capture_dashboard} show Steps~1 to~4 and Step~6 as behaviour. The activity diagram follows one capture from sign-in and consent to the upload, with a swimlane each for the extension, the API and the dashboard. It shows where an item can stop: no consent, a paused or excluded site, an engagement rule that is not met, or an upload the server refuses. The sequence diagram shows the same flow as messages between the user, the extension, the dashboard, Firebase Authentication, the API and PostgreSQL, ending with the dashboard listing the decrypted items. Both were checked against the code on the main branch: an upload the server answers with \texttt{409}, \texttt{403}, \texttt{429} or a server error stays in the extension's queue for the next attempt, while an item the server rejects (for example \texttt{STALE\_GENERATION}) is removed for good. Step~5, the background work after the commit, is described in Section~\ref{sec:implementation}.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Images/activity-capture-sync.pdf}
+  \caption[Activity diagram: capture and sync]{Activity diagram of capture and sync (BAC-35), exported from page~1 of \nolinkurl{docs/design/diagrams/TopicTrail_Activity_Sequence_WebApp.drawio}. Swimlanes: browser extension, API, dashboard.}
+  \label{fig:activity_capture_sync}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Images/sequence-capture-dashboard.pdf}
+  \caption[Sequence diagram: capture to dashboard]{Sequence diagram from capture to the dashboard (BAC-36), exported from page~2 of \nolinkurl{docs/design/diagrams/TopicTrail_Activity_Sequence_WebApp.drawio}. Solid arrows are calls, dashed arrows replies.}
+  \label{fig:sequence_capture_dashboard}
+\end{figure}
+
 \section[Technology Stack Selection]{Technology Stack Selection and Justification}
 \label{sec:tech_stack}
 

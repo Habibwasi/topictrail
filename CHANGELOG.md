@@ -4,6 +4,32 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-13 — BAC-68: activity and sequence diagrams adopted and in the report; design documents checked against the code
+
+**Who:** Habib.
+
+**Why:** BAC-68: examiners compare the diagrams with the code. The BAC-35 activity and BAC-36 sequence diagrams were still review drafts in `docs/proposals/` and described planned behaviour from 10 November.
+
+**What changed:**
+- `docs/proposals/bac35-36-diagrams/TopicTrail_Activity_Sequence_Drafts.drawio` moved to `docs/design/diagrams/TopicTrail_Activity_Sequence_WebApp.drawio` and checked against `main`:
+  - "review draft" and "planned" removed;
+  - sign-in with Google;
+  - the engagement decision names the video and page rules;
+  - uploads start on the sync alarm, at most 100 items a request;
+  - the upload rate limit (`429`) and the embedding task queued after the commit;
+  - `archiveGeneration` in the answer;
+  - `429` keeps the queue;
+  - `413`/`422` split the batch;
+  - a `403` re-checks consent.
+- `docs/proposals/bac35-36-diagrams/REVIEW.md` records the adoption and closes both open points. `OVERVIEW.md` lists the new file.
+- Report: `docs/report/Images/activity-capture-sync.pdf` and `sequence-capture-dashboard.pdf` exported (draw.io, `--crop`, one page each). `Solution.tex` has a new subsection, "Capture, Sync and Re-Finding Behaviour", with both figures (4.3, 4.4). The Introduction's chapter overview mentions them.
+- Checked, no change needed:
+  - the data schema drawio against the eight migrations, both directions: every column is in the drawio and every drawio field is in the database;
+  - the class diagram's classes and the API table against `openapi.yaml` and the FastAPI routes (16 operations);
+  - the class diagram, data schema and CRC exports, which are current after BAC-92 (#153).
+
+**Backup:** Git history.
+
 ## 2026-12-13 — BAC-92: final check of the report (facts, wording, citations)
 
 **Who:** Habib.
