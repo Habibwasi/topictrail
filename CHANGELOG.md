@@ -23,6 +23,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
   - a `403` re-checks consent.
 - `docs/proposals/bac35-36-diagrams/REVIEW.md` records the adoption and closes both open points. `OVERVIEW.md` lists the new file.
 - Report: `docs/report/Images/activity-capture-sync.pdf` and `sequence-capture-dashboard.pdf` exported (draw.io, `--crop`, one page each). `Solution.tex` has a new subsection, "Capture, Sync and Re-Finding Behaviour", with both figures (4.3, 4.4). The Introduction's chapter overview mentions them.
+- `docs/specs/BAC-56-semantic-hybrid-search/validation.md` §4: the summary under the table quoted the `K` = 200 row (656 ms, 40 ms); it now gives the agreed `K` = 400 values (665 ms, 48 ms), which the report already used. Details in the BAC-56 change log.
 - Checked, no change needed:
   - the data schema drawio against the eight migrations, both directions: every column is in the drawio and every drawio field is in the database;
   - the class diagram's classes and the API table against `openapi.yaml` and the FastAPI routes (16 operations);
