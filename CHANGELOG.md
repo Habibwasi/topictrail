@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-13 — BAC-93: spec for the dashboard redesign
+
+**Who:** Samuel.
+
+**Why:** BAC-93: the dashboard is hard to scan and breaks on a phone (three items on a desktop screen, sideways scroll at 390px, a library that stops at 50 items). The redesign changes presentation only, so the spec first fixes which privacy rules must not change and what size, speed and accessibility it has to meet.
+
+**What changed:**
+- New `docs/specs/BAC-93-dashboard-redesign/` with `requirement.md` (R-1 to R-50), `plan.md` (16 steps, one branch and one pull request at the end), `validation.md` and its own `CHANGELOG.md`.
+- Seven decisions in `requirement.md` section 6 are proposed and wait for Samuel's answer. Three of them change rules of earlier specs once confirmed: the view name in the address bar's hash (BAC-61 Decision 4), the search mode switch shown only during a search (BAC-65 Decision 2) and a quiet delete control on each library row (BAC-59 R-9). Those specs get dated notes in the code pull request.
+- `OVERVIEW.md`: the `docs/specs/` row lists the new folder, and "Still to do" has the BAC-93 steps.
+- No code, API, schema or class-diagram change.
+
+**Backup:** Git history.
+
 ## 2026-12-13 — BAC-68: activity and sequence diagrams adopted and in the report; design documents checked against the code
 
 **Who:** Habib.
