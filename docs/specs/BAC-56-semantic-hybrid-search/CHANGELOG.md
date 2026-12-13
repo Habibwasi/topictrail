@@ -1,5 +1,15 @@
 # BAC-56 – Semantic and hybrid search: change log
 
+## 2026-12-13 — validation.md §4: summary quotes the K = 400 row
+
+**Who:** Habib.
+
+**Why:** BAC-68 check. The first point under the §4 table gave 656 ms and 40 ms, which are the `K` = 200 row (655.8 and 40.0 ms); the agreed `K` = 400 (Decision 4) measured 664.7 ms at 25 000 chunks and 48.2 ms at 1 000, as the report states. PR #70's description repeats the 656 ms.
+
+**What changed:** `validation.md` §4, first point: 665 ms and 48 ms, with `K` = 400 named. The table is unchanged.
+
+**Backup:** Git history.
+
 ## 2026-12-04 — BAC-55, BAC-56: FR-5 numbers for the deployed code; OVERVIEW to-dos
 
 **Who:** Samuel.

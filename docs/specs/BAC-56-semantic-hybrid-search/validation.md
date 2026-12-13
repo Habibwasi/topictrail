@@ -129,7 +129,7 @@ One-chunk synthetic items built from the labelled set's vocabulary (shuffled tit
 | 25 000 | all floats, no Hamming | 1.00 | 1.00 | all (= chunks) | – | 990.5 | 1155.4 |
 
 What the numbers say (Decision 4, agreed by Habib 2026-11-24: `K` = 400):
-- **Keep the Hamming step.** At 25 000 chunks the two-step search takes 656 ms against 1 155 ms for decrypting every float embedding; at 1 000 chunks the two are close (40 vs 52 ms).
+- **Keep the Hamming step.** At 25 000 chunks the two-step search with `K` = 400 takes 665 ms against 1 155 ms for decrypting every float embedding; at 1 000 chunks the two are close (48 vs 52 ms).
 - **The Hamming step is almost all of the time** (about 25 µs per chunk: fetching and decrypting each 48-byte copy), and it doesn't depend on `K`. Raising `K` from 200 to 400 costs about 8 ms and lifts recall at 25 000 chunks from 0.92 to 0.96. So `K` = 400 is the default (`TOPICTRAIL_SEARCH_CANDIDATES`).
 - **The 500 ms target (plan, risks) is missed at 25 000 chunks** on this machine. Per-row decryption is the cost, as `requirement.md` §2 point 4 expected. BAC-76 weighs a short per-user cache of decrypted bits against one encrypted blob of bits per user (a schema change).
 - The worst-query shares are low because the synthetic corpus is made of shuffled near-duplicates, so many chunks tie near the 10th place; the means are the useful figure. A self-test on our own captures (plan risks) should confirm them.
