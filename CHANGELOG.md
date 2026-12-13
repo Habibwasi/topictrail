@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-13 — BAC-92: final check of the report (facts, wording, citations)
+
+**Who:** Habib.
+
+**Why:** BAC-92 asks for a last end-to-end check of the report: every statement still true, no passage that reads as machine-written, and every source correctly cited.
+
+**What changed:**
+- Facts (`docs/report/Chapters/`):
+  - BAC-65 is closed with only Habib's session run. Implementation replaces "Not Yet Measured" with the results of that one archive from `docs/specs/BAC-65-self-evaluation/results.md` (replay Hit@10 11/12 semantic, 7/12 hybrid, 5/12 keyword; two topics, one mixed; SUS 65), with its biases. Abstract, Discussion (SG-1, SG-4, SG-6) and Conclusion say the same.
+  - Video ID: the fix is merged but not deployed (production still runs `topictrail-api-00009-hzd`), and PR #135 drops the column after that deploy.
+  - The 7-day backup retention of deleted items and its reason are stated in the GDPR assessment and in Solution (BAC-74; the extension's privacy notice still lacks it).
+  - SE: 37 spec folders on 9 December (was 36), issues BAC-1 to BAC-92. Implementation: the manual test run came after Habib's self-evaluation session (it said before), and the server has a third command-line job on main (BAC-88 check). Discussion: "four review rounds".
+- Wording: AI-sounding phrases, "not X but Y" contrasts, dashes and one-line morals rewritten in all chapters, without changing claims.
+- Citations: Shilton et al.'s principles named as in the paper; Leopold, Kolovson, Gonzalez, Lin, Dumais and Lush described as the sources state; Introduction and Problem sentences no longer claim more than Nguyen, Park, Alruwaili, Chaudhry, Nissenbaum and Bemmann show; the binary scan is called our own design; one close paraphrase of Chaudhry reworded; two claims that could not be verified (Nguyen, Yan) removed. New references for the GDPR, the Chrome Web Store policies, the YouTube Terms of Service and the Hugging Face Inference Endpoints FAQ. Unused bib entries removed and the Serim title completed. `docs/report/Images/puppy.jpg` (unused template file) deleted.
+
+**Backup:** Git history.
+
 ## 2026-12-10 — BAC-18: TC-E01 and TC-E02 cite the popup code
 
 **Who:** Samuel.
