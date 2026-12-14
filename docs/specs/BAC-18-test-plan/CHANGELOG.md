@@ -4,6 +4,22 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-10 — V13: TC-E01 and TC-E02 cite the popup code (Samuel)
+
+**Who:** Samuel.
+
+**Why:** V13 found that TC-E01 and TC-E02 quote popup text that no requirement states (PR #150). Their Checks column named only BAC-32 requirements, so the quoted text could not be traced.
+
+**What changed:**
+- `test-cases.md`: TC-E01 and TC-E02 also cite `extension/entrypoints/popup/MainScreen.tsx`, where the text is defined.
+- `validation.md` §1: notes the citation. V13 stays not met, since no requirement states the text.
+
+The expected results and verdicts of the run are unchanged.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-09 — V1 to V16 checked (Samuel)
 
 **Who:** Samuel.

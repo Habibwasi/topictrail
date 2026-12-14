@@ -4,6 +4,64 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-13 — BAC-68: activity and sequence diagrams adopted and in the report; design documents checked against the code
+
+**Who:** Habib.
+
+**Why:** BAC-68: examiners compare the diagrams with the code. The BAC-35 activity and BAC-36 sequence diagrams were still review drafts in `docs/proposals/` and described planned behaviour from 10 November.
+
+**What changed:**
+- `docs/proposals/bac35-36-diagrams/TopicTrail_Activity_Sequence_Drafts.drawio` moved to `docs/design/diagrams/TopicTrail_Activity_Sequence_WebApp.drawio` and checked against `main`:
+  - "review draft" and "planned" removed;
+  - sign-in with Google;
+  - the engagement decision names the video and page rules;
+  - uploads start on the sync alarm, at most 100 items a request;
+  - the upload rate limit (`429`) and the embedding task queued after the commit;
+  - `archiveGeneration` in the answer;
+  - `429` keeps the queue;
+  - `413`/`422` split the batch;
+  - a `403` re-checks consent.
+- `docs/proposals/bac35-36-diagrams/REVIEW.md` records the adoption and closes both open points. `OVERVIEW.md` lists the new file.
+- Report: `docs/report/Images/activity-capture-sync.pdf` and `sequence-capture-dashboard.pdf` exported (draw.io, `--crop`, one page each). `Solution.tex` has a new subsection, "Capture, Sync and Re-Finding Behaviour", with both figures (4.3, 4.4). The Introduction's chapter overview mentions them.
+- `docs/specs/BAC-56-semantic-hybrid-search/validation.md` §4: the summary under the table quoted the `K` = 200 row (656 ms, 40 ms); it now gives the agreed `K` = 400 values (665 ms, 48 ms), which the report already used. Details in the BAC-56 change log.
+- Checked, no change needed:
+  - the data schema drawio against the eight migrations, both directions: every column is in the drawio and every drawio field is in the database;
+  - the class diagram's classes and the API table against `openapi.yaml` and the FastAPI routes (16 operations);
+  - the class diagram, data schema and CRC exports, which are current after BAC-92 (#153).
+
+**Backup:** Git history.
+
+## 2026-12-13 — BAC-92: final check of the report (facts, wording, citations)
+
+**Who:** Habib.
+
+**Why:** BAC-92 asks for a last end-to-end check of the report: every statement still true, no passage that reads as machine-written, and every source correctly cited.
+
+**What changed:**
+- Facts (`docs/report/Chapters/`):
+  - BAC-65 is closed with only Habib's session run. Implementation replaces "Not Yet Measured" with the results of that one archive from `docs/specs/BAC-65-self-evaluation/results.md` (replay Hit@10 11/12 semantic, 7/12 hybrid, 5/12 keyword; two topics, one mixed; SUS 65), with its biases. Abstract, Discussion (SG-1, SG-4, SG-6) and Conclusion say the same.
+  - Video ID: the fix is merged but not deployed (production still runs `topictrail-api-00009-hzd`), and PR #135 drops the column after that deploy.
+  - The 7-day backup retention of deleted items and its reason are stated in the GDPR assessment and in Solution (BAC-74; the extension's privacy notice still lacks it).
+  - SE: 37 spec folders on 9 December (was 36), issues BAC-1 to BAC-92. Implementation: the manual test run came after Habib's self-evaluation session (it said before), and the server has a third command-line job on main (BAC-88 check). Discussion: "four review rounds".
+- Two follow-up wording fixes from Samuel's review: Project Background no longer says "support this distinction" (the distinction it pointed to was removed with the unverified Nguyen clause; it now says the studies "point the same way"), and Discussion SG-3 says production runs "the same image" used for the self-evaluation, since the session ran on `topictrail-api-00008-vl9` and production now runs `00009-hzd`, which runs the same image (`results.md`).
+- Wording: AI-sounding phrases, "not X but Y" contrasts, dashes and one-line morals rewritten in all chapters, without changing claims.
+- Citations: Shilton et al.'s principles named as in the paper; Leopold, Kolovson, Gonzalez, Lin, Dumais and Lush described as the sources state; Introduction and Problem sentences no longer claim more than Nguyen, Park, Alruwaili, Chaudhry, Nissenbaum and Bemmann show; the binary scan is called our own design; one close paraphrase of Chaudhry reworded; two claims that could not be verified (Nguyen, Yan) removed. New references for the GDPR, the Chrome Web Store policies, the YouTube Terms of Service and the Hugging Face Inference Endpoints FAQ. Unused bib entries removed and the Serim title completed. `docs/report/Images/puppy.jpg` (unused template file) deleted.
+- Diagrams: `docs/report/Images/class-diagram-v3.pdf` and `data-schema.pdf` re-exported from the current `.drawio` files (draw.io Desktop 32.6.10, `--export --format pdf --crop`); both were older than their last drawio change (2026-11-29). Before the export, the search note in `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio` was corrected: the Hamming step keeps the top 400 (K = 400), not 50, and the claim that the full scan takes a few ms is removed (measured about 0.67 s at 25 000 chunks). `crc-cards.pdf` was already current.
+- Outside facts now cited, each checked against its source on 2026-12-13: Supabase `pgsodium` pending deprecation (Supabase docs); the CLOUD Act (H.R. 4943); Firebase Authentication runs only from US data centres (Firebase privacy page), so the Background footnote no longer says "may involve" and Solution says "processes"; Plasmo's last release was in May 2025 (its GitHub releases), replacing "development has slowed"; the GPU price now gives both the GEX44's EUR 184 from our October comparison and the current GEX45's EUR 214 (the GEX44 is no longer sold); the model papers for multilingual-e5, Qwen3-Embedding, gpt-oss and Qwen3. The "about ten times slower" figure is marked as our own measurement.
+- Design and requirement documents (same K = 400 fix as the schema drawio): `docs/requirements/Functional_requirements_TopicTrail.docx` (FR-5 note) and `Product Requirements Document (PRD).docx` (two paragraphs) said the Hamming step keeps the top 50 chunks; they now say 400, the value agreed as BAC-56 Decision 4 in PR #70 (2026-11-24) from the recall and latency measurements. `docs/design/TopicTrail Tech Stack Options.docx`: Layer 5 says top 400; the claim that a scan of 25,000 binary copies takes a few ms now gives the measured 0.67 s (mostly row-by-row decryption); the risk note says the cut-off was set to 400 from measurements (BAC-56 Decision 4, PR #70). `Product Requirements Document (PRD).pdf` and `TopicTrail Tech Stack.pdf` re-exported from Word. The FR/NFR spreadsheet had no such wording.
+
+**Backup:** Git history.
+
+## 2026-12-10 — BAC-18: TC-E01 and TC-E02 cite the popup code
+
+**Who:** Samuel.
+
+**Why:** V13 found that their quoted popup text is not stated by any requirement, only by the extension code.
+
+**What changed:** `docs/testing/test-cases.md`: both cases' Checks column also cites `extension/entrypoints/popup/MainScreen.tsx`. `docs/specs/BAC-18-test-plan/validation.md` notes it; V13 stays not met. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — BAC-18: V1 to V16 checked
 
 **Who:** Samuel.
