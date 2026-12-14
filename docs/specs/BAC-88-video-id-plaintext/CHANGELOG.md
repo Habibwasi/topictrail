@@ -4,6 +4,22 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-14 — Step 3 deployed: the column is gone; diagram and report updated (plan steps 10 and 11)
+
+**Who:** Habib.
+
+**Why:** Plan step 10 (removal, after the check and the owner's yes) and step 11 (documents).
+
+**What changed:**
+- Deployed `main` at `287fa89959df` (#135): the migrate job applied 009, which cleared and dropped `content_items.platform_item_id`; revision `topictrail-api-00011-96f` serves all traffic and `/health` answers.
+- Ran the rewrite once (`topictrail-migrate` execution `topictrail-migrate-n97mf`). Its line: `content_items rewritten; pg_statistic rewritten: yes`, so the old values are out of the table's live files and of the column statistics.
+- Deleted the Cloud Run job `topictrail-check-video-ids`.
+- R-6: removal date 2026-12-14. The newest backup holding the values is the automated one of 2026-12-14 02:00 UTC; with 7 daily backups kept it is gone after the backup of 2026-12-21, so the values are gone everywhere on 2026-12-21 (`gcloud sql backups list --instance=topictrail-db`).
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: `platformItemId` removed from `content_items`; `docs/report/Images/data-schema.pdf` re-exported.
+- Report: Abstract, Introduction, Project Background, Solution, Implementation, SE, Discussion and Conclusion no longer say the ID is stored in plain text; they say it was until 2026-12-14, is read from the encrypted address, and leaves the backups within seven days. Solution and Project Background no longer list it among the unencrypted fields; Implementation no longer mentions the check job.
+
+**Backup:** Git history.
+
 ## 2026-12-14 — Step 2 deployed; the check found no difference (plan steps 8 and 9)
 
 **Who:** Habib.
