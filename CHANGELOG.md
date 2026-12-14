@@ -4,6 +4,21 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-14 — Report: appendix with all test cases and results
+
+**Who:** Habib.
+
+**Why:** For the hand-in, the examiners should be able to see the tests themselves, not only the summary in the Implementation chapter. The material was in the repository (`docs/testing/`, `docs/specs/BAC-65-self-evaluation/`) but not in the report.
+
+**What changed:**
+- New `docs/report/Chapters/Appendix_Tests.tex`, Appendix B "Test Cases and Results", converted from `docs/testing/test-cases.md` and `docs/specs/BAC-65-self-evaluation/results.md`:
+  - B.1 Manual test run (BAC-18): the run details, the rules, all 65 cases in the Testing Guide's eight parts with the actual result, status and what each case checks, then the coverage, the summary (57 Pass, 3 Fail, 5 Blocker) and the failures with their Linear issues.
+  - B.2 Self-evaluation (BAC-65): the result tables of Habib's session. Samuel's empty columns are left out, and the summaries section says it was not run. The private task sheets are not included (BAC-65 R-1, R-2).
+- `docs/report/main.tex`: the appendix after Appendix A.
+- `docs/report/Chapters/Implementation.tex`: the testing and self-evaluation paragraphs point to B.1 and B.2.
+
+**Backup:** Git history.
+
 ## 2026-12-14 — BAC-88: step 2 deployed and the video ID check recorded
 
 **Who:** Habib.
