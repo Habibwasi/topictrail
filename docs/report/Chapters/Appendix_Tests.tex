@@ -1189,7 +1189,7 @@ TC-H05 & Deployed dashboard is older than main: the backup note in delete confir
 
 \noindent Only one of the two planned sessions was run (Habib's, on 8~December~2026); Samuel's columns in the source file are empty and are left out here. Summaries were not rated.
 
-\noindent Sections 2 and 3 hold Habib's archive only (12 tasks) and are pooled with Samuel's once Samuel's session is in; counts are given over \texttt{n} so they can be added to Samuel's; medians, MRR@10 and Recall@10 are recomputed from both private sheets when pooled. An empty cell means not measured; it is never an estimate.
+\noindent Sections~\ref{app:se_search} and~\ref{app:se_replay} hold Habib's archive only (12 tasks) and are pooled with Samuel's once Samuel's session is in; counts are given over \texttt{n} so they can be added to Samuel's; medians, MRR@10 and Recall@10 are recomputed from both private sheets when pooled. An empty cell means not measured; it is never an estimate.
 
 \noindent Only counts, rates, means, medians, scores and the kind of a failure go in here: no titles, URLs, queries, topic labels, summary text, item ids or free-text answers (R-1, R-13). Every value gets its \texttt{n}.
 
@@ -1219,7 +1219,7 @@ How the tasks were searched & task text pasted as the only query; stopped after 
 \end{tabular}
 \end{center}
 
-\subsection{Searching in the assigned mode (R-8)}
+\subsection{Searching in the assigned mode (R-8)}\label{app:se_search}
 
 \noindent \textbf{Deviation (Habib):} each task's text was pasted into the search box as the first and only query, and the task ended with that first result page. So success here means ``the target is on the first result page for the task text, in the assigned mode, and was noticed'', and time is the time to scan one page, not a search that could be refined. Multi-item counts are the targets on that first page, confirmed by the owner after the session. The 3-minute limit was never reached.
 
@@ -1269,7 +1269,7 @@ Multi-item & 0/3 & 8/8 & 5/12 & 13/15 & 0/8 \\
 \end{tabular}
 \end{center}
 
-\subsection{The first query replayed in all three modes (R-9)}
+\subsection{The first query replayed in all three modes (R-9)}\label{app:se_replay}
 
 \noindent Hit@1, Hit@10 and MRR@10 use the best rank of any target. A target outside the top 10 adds 0. A \texttt{422} counts as no result and is also counted in its own column. Tasks with no query have no replay.
 
@@ -1424,10 +1424,10 @@ None during Habib's search session & 0 &  \\
     \item Each person wrote the tasks for their own archive, so the searcher knew the targets beforehand (Decision 5). Success, time and first queries are likely better than a new user's, so the absolute numbers are an upper bound. Each person's modes were compared on the same tasks, so the bias applies to all three modes alike.
     \item The numbers are small: at most 24 tasks in total and 8 per mode. There is no statistical test across modes.
     \item The one-day gap and the hidden target columns (R-3a) reduce how fresh the tasks are, but the owners could still think about a query in advance.
-    \item The first query was written while looking at the assigned mode's results, so the replay in section 3 may favour that mode. Section 3 shows the replay split by assigned and not assigned mode; with this \texttt{n} it can't measure the size of the effect, and the comparison is not bias-free.
+    \item The first query was written while looking at the assigned mode's results, so the replay in Section~\ref{app:se_replay} may favour that mode. Section~\ref{app:se_replay} shows the replay split by assigned and not assigned mode; with this \texttt{n} it can't measure the size of the effect, and the comparison is not bias-free.
     \item The target sets of multi-item tasks may be incomplete, because the owner may not remember every matching item they saw. Recall@10 is measured against that set.
-    \item A hot target missing from SEMANTIC's top 10 may not have been embedded yet, or may only have ranked lower (count in section 3).
-    \item Habib pasted each task's text as the only query and stopped after the first result page (section 2). Habib's R-8 numbers measure one result page for the task wording, not a search a user refines, and Habib's times are the time to scan that page. The replay in section 3 therefore uses the task text as the first query, which is phrased by the task templates (BAC-18) to avoid title words; it is not a query the owner formulated while searching. For the same reason the bias toward the assigned mode described above does not apply to Habib's replay. Because the task text avoids distinctive title words (R-6), it likely favours SEMANTIC over KEYWORD and HYBRID, so Habib's comparison between modes in section 3 is biased against KEYWORD and HYBRID.
+    \item A hot target missing from SEMANTIC's top 10 may not have been embedded yet, or may only have ranked lower (count in Section~\ref{app:se_replay}).
+    \item Habib pasted each task's text as the only query and stopped after the first result page (Section~\ref{app:se_search}). Habib's R-8 numbers measure one result page for the task wording, not a search a user refines, and Habib's times are the time to scan that page. The replay in Section~\ref{app:se_replay} therefore uses the task text as the first query, which is phrased by the task templates (BAC-18) to avoid title words; it is not a query the owner formulated while searching. For the same reason the bias toward the assigned mode described above does not apply to Habib's replay. Because the task text avoids distinctive title words (R-6), it likely favours SEMANTIC over KEYWORD and HYBRID, so Habib's comparison between modes in Section~\ref{app:se_replay} is biased against KEYWORD and HYBRID.
     \item Habib's replay was run by a browser-automation script in the dashboard, with the same requests the dashboard sends; ranks are those of the API's first page.
     \item A real user study is future work.
 \end{itemize}
