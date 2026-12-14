@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-14 — BAC-88: step 2 deployed and the video ID check recorded
+
+**Who:** Habib.
+
+**Why:** BAC-88 plan steps 8 and 9: the plain-text video IDs are only removed (#135) once the check shows they all match the encrypted addresses.
+
+**What changed:** `main` at `af8bb5068793` deployed (revision `topictrail-api-00010-hf8`), and the check job's line `youtube=72 differ=0 web=0 failed=0` recorded in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`, where `deploy.sh` looks for it before it deploys migration 009.
+
+**Backup:** Git history.
+
 ## 2026-12-13 — BAC-68: activity and sequence diagrams adopted and in the report; design documents checked against the code
 
 **Who:** Habib.

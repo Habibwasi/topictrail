@@ -4,6 +4,22 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-14 — Step 2 deployed; the check found no difference (plan steps 8 and 9)
+
+**Who:** Habib.
+
+**Why:** Plan step 9: migration 009 removes the stored IDs for good, so the check's line is recorded here before it is merged. `deploy.sh` refuses to deploy 009 without it.
+
+**What changed:**
+- Deployed `main` at `af8bb5068793` (with step 1 and 2, #132): revision `topictrail-api-00010-hf8` serves all traffic, and the job `topictrail-check-video-ids` was created.
+- Ran the check job once (execution `topictrail-check-video-ids-c9wwn`). Its line:
+
+  `youtube=72 differ=0 web=0 failed=0`
+
+  Every stored ID matches the one in its encrypted address, no web page has a stored value, and every address could be decrypted. The owner's yes (Decision 3) was already given, so the removal (#135) can be merged.
+
+**Backup:** Git history.
+
 ## 2026-12-09 — Step 3: the order is enforced; two smaller fixes
 
 **Who:** Samuel.
