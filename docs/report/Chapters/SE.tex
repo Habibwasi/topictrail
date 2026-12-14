@@ -56,7 +56,7 @@
 
 \noindent Database changes are numbered migrations with an \texttt{up} and a \texttt{down} script. The migration runner stores a checksum of each applied migration and stops if an applied file has changed or the applied sequence differs from the repository's, so a changed or out-of-sequence migration is caught before a new revision is deployed. Deploys are scripted (\texttt{server/deploy/deploy.sh}) in a fixed order: migrations first, then the new service revision, so a failed migration leaves the running service untouched.
 
-\noindent Privacy shaped the design from the start. Captured content is encrypted per user before it is stored (except the YouTube video ID, which is still stored in plain text; Section~\ref{sec:discussion}), it is never sent in task payloads, and logs and error messages leave it out: the access log, for example, drops query strings because search text travels in them.
+\noindent Privacy shaped the design from the start. Captured content is encrypted per user before it is stored (until 14~December~2026 the YouTube video ID was the exception; Section~\ref{sec:discussion}), it is never sent in task payloads, and logs and error messages leave it out: the access log, for example, drops query strings because search text travels in them.
 
 \subsection{Security and Dependency Practices}
 
