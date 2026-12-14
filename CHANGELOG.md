@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-14 — BAC-88: plain-text video ID removed from production; schema diagram and report updated
+
+**Who:** Habib.
+
+**Why:** BAC-88 plan steps 10 and 11: after the check (`differ=0 failed=0`) and the owner's yes, #135 drops `content_items.platform_item_id`; the documents still described the column.
+
+**What changed:**
+- Production: `main` at `287fa89959df` deployed (revision `topictrail-api-00011-96f`), migration 009 applied, `content_items` and `pg_statistic` rewritten, check job deleted. The old values stay in the daily backups until 2026-12-21. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+- `docs/design/diagrams/TopicTrail_Data_Schema_WebApp.drawio`: `platformItemId` removed from `content_items`; `docs/report/Images/data-schema.pdf` re-exported. The class diagram never had it (storage only).
+- Report (eight chapters): the YouTube video ID is no longer described as stored in plain text, and no longer listed among the unencrypted fields.
+
+**Backup:** Git history.
+
 ## 2026-12-14 — BAC-88: step 2 deployed and the video ID check recorded
 
 **Who:** Habib.

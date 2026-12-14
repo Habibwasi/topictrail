@@ -38,7 +38,7 @@
 
 \subsection{Server}
 
-\noindent The server is one Python package (\texttt{server/app}) used in three ways: as the HTTP API, as the target of background tasks, and as command-line jobs: the migration runner and the deletion reconciler, plus, on the main branch, a read-only count of stored video IDs (BAC-88) that is run by hand.
+\noindent The server is one Python package (\texttt{server/app}) used in three ways: as the HTTP API, as the target of background tasks, and as command-line jobs: the migration runner and the deletion reconciler.
 
 \paragraph{API.} FastAPI routes in \texttt{app/api/} implement the endpoints of Table~\ref{tab:api_endpoints}. Every request is authenticated by verifying the Firebase ID token; the user's row is looked up from the token, and every database query is filtered by that user's ID. Errors are returned as problem JSON (RFC~9457) with a fixed \texttt{code} per case, which the extension and dashboard map to their own messages. Upload, search and export have per-user rate limits (a sliding window kept in process memory), and sign-up is limited to an allow-list of e-mail addresses while the prototype is tested by the team.
 
