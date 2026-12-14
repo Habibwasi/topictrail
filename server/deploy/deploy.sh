@@ -5,9 +5,8 @@
 #
 #   bash server/deploy/deploy.sh
 #
-# Order (R-9): build -> migrate job -> service -> sweep and reconciler schedules -> the
-# BAC-88 check job (not scheduled). If the migrations fail, the service keeps its current
-# revision.
+# Order (R-9): build -> migrate job -> service -> sweep and reconciler schedules. If the
+# migrations fail, the service keeps its current revision.
 
 # shellcheck source=lib.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
@@ -22,6 +21,17 @@ fi
 SHA="$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)"
 IMAGE="$IMAGE_BASE:$SHA"
 info "commit $SHA on $(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
+
+# BAC-88 plan steps 9 and 10: migration 009 removes the stored video IDs for good, so it only
+# goes out once the check job's line with differ=0 and failed=0 is in the committed change log.
+# (guard start)
+BAC88_LOG="docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md"
+BAC88_CHECKED="youtube=[0-9]+ differ=0 web=[0-9]+ failed=0"
+if [ -f "$SERVER_DIR/migrations/009_drop_platform_item_id.up.sql" ] &&
+  ! git -C "$REPO_ROOT" grep -Eq "$BAC88_CHECKED" HEAD -- "$BAC88_LOG"; then
+  die "migration 009 drops the video IDs, but the committed $BAC88_LOG records no check line with differ=0 and failed=0 (BAC-88 plan steps 9 and 10)"
+fi
+# (guard end)
 
 # --- 2. Image (Cloud Build in the region; the model is fetched during the build) ---------
 step "Image $IMAGE"
@@ -154,17 +164,6 @@ else
   g scheduler jobs create http "$RECONCILE_SCHEDULER_JOB" "${reconcile_args[@]}" >/dev/null
   info "schedule created"
 fi
-
-# BAC-88 R-4: the read-only count of stored video IDs. Same identity and key settings as
-# the reconciler; deployed only, run by hand:
-#   gcloud run jobs execute "$CHECK_VIDEO_IDS_JOB" --region="$REGION" --wait
-step "Check job $CHECK_VIDEO_IDS_JOB"
-g run jobs deploy "$CHECK_VIDEO_IDS_JOB" --image="$IMAGE" --region="$REGION" \
-  --service-account="$API_SA" --set-cloudsql-instances="$SQL_CONNECTION" \
-  --set-env-vars="^|^$key_env" \
-  --set-secrets="DATABASE_URL=$DB_URL_SECRET_NAME:latest" \
-  --command=python --args=-m,app.check_video_ids --max-retries=0 --task-timeout=600s >/dev/null
-info "deployed; not scheduled"
 
 # --- 7. Smoke check ----------------------------------------------------------------------
 step "Health"

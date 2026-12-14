@@ -9,7 +9,6 @@ REGION=europe-west1                # every regional resource (R-1)
 SERVICE=topictrail-api             # also named in dashboard/firebase.json
 MIGRATE_JOB=topictrail-migrate
 RECONCILE_JOB=topictrail-reconcile   # BAC-42 R-8 deletion reconciler (R-12b)
-CHECK_VIDEO_IDS_JOB=topictrail-check-video-ids   # BAC-88 R-4, run by hand, never scheduled
 CPU=1                              # proposed (R-6)
 MEMORY=2Gi
 MIN_INSTANCES=0

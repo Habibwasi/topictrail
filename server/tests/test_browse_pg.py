@@ -394,19 +394,19 @@ def test_key_service_down_is_503(api, monkeypatch) -> None:
 
 
 def test_video_id_is_not_stored_but_still_returned(api) -> None:
-    """BAC-88 R-1, R-2: the column stays NULL; the ID comes from the encrypted address."""
+    """BAC-88 R-1, R-2, R-5: there is no column for it; the ID comes from the encrypted
+    address."""
     ready(api)
     video_id, page_id = stored(
         api, clip(7), web("https://www.youtube.com/watch?v=pageLooksLikeVideo")
     )
     with api.pg.connect() as conn:
         assert conn.execute("SELECT count(*) FROM content_items").fetchone()[0] == 2
-        assert (
-            conn.execute(
-                "SELECT count(*) FROM content_items WHERE platform_item_id IS NOT NULL"
-            ).fetchone()[0]
-            == 0
-        )
+        columns = conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'content_items' AND table_schema = current_schema()"
+        ).fetchall()
+        assert ("platform_item_id",) not in columns
     by_id = {i["id"]: i for i in page(api)["items"]}
     assert by_id[video_id]["platformItemId"] == "vid00000007"
     assert by_id[page_id]["platformItemId"] is None  # a WEB item never has one

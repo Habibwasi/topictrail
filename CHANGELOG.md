@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-14 — BAC-88: step 2 deployed and the video ID check recorded
+
+**Who:** Habib.
+
+**Why:** BAC-88 plan steps 8 and 9: the plain-text video IDs are only removed (#135) once the check shows they all match the encrypted addresses.
+
+**What changed:** `main` at `af8bb5068793` deployed (revision `topictrail-api-00010-hf8`), and the check job's line `youtube=72 differ=0 web=0 failed=0` recorded in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`, where `deploy.sh` looks for it before it deploys migration 009.
+
+**Backup:** Git history.
+
 ## 2026-12-13 — BAC-68: activity and sequence diagrams adopted and in the report; design documents checked against the code
 
 **Who:** Habib.
@@ -112,6 +122,16 @@ Details in the BAC-18 change log.
 **Why:** BAC-18 plan step 4: the manual test cases were run on the test account.
 
 **What changed:** `docs/testing/test-cases.md` and `docs/testing/test-run-results.xlsx`: results for all 65 cases (57 Pass, 3 Fail, 5 Blocker), with Linear issues BAC-89, BAC-90 and BAC-91 for the failures. Summary cases G02, G03, G06 and G07 wait for the summary endpoint. Details in the BAC-18 change log.
+
+**Backup:** Git history.
+
+## 2026-12-09 — BAC-88: the video ID drop waits for the recorded check
+
+**Who:** Samuel.
+
+**Why:** Migration 009 removes the stored YouTube video IDs for good. Its order (deploy step 2, run the check, then drop) was only in the plan.
+
+**What changed:** `server/deploy/deploy.sh` refuses to deploy 009 until the BAC-88 change log records the check with `differ=0` and `failed=0`; `server/app/vacuum_items.py` reports a locked `pg_statistic` as "no"; the plan's rollback works as written. Details in the BAC-88 change log.
 
 **Backup:** Git history.
 
@@ -353,6 +373,16 @@ Details in the BAC-18 change log.
 **Why:** The stored IDs are only removed once a check shows none differs from its encrypted address.
 
 **What changed:** New `server/app/check_video_ids.py` and the Cloud Run job `topictrail-check-video-ids` in `server/deploy/deploy.sh` (deployed, not scheduled). It prints four counts and nothing else. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-05 — BAC-88 step 3 prepared: drop the plain-text video ID column
+
+**Who:** Samuel.
+
+**Why:** Ready for when the check shows nothing would be lost and the owner says yes; removing production data can't be undone, so it isn't merged before that.
+
+**What changed:** Migration `009_drop_platform_item_id`, `server/app/vacuum_items.py` for the table rewrite, the check job removed from the code and `deploy.sh`, tests. Details in `docs/specs/BAC-88-video-id-plaintext/CHANGELOG.md`.
 
 **Backup:** Git history.
 
