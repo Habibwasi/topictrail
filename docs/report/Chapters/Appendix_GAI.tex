@@ -1,0 +1,74 @@
+% -------------------------------------------------------------
+% APPENDIX: DECLARATION OF THE USE OF GENERATIVE AI
+% Follows the Faculty of Science form "Declaration of the Use of
+% Generative Artificial Intelligence (GAI)", version from 1 April 2026.
+% -------------------------------------------------------------
+\label{app:gai}
+
+\noindent This appendix is our declaration of the use of generative artificial intelligence (GAI), following the Faculty of Science declaration form (version from 1 April 2026). It covers the whole project: the code, the project documents and this report. It covers both authors, who used the same tools in the same ways.
+
+\section{Declaration}
+
+\begin{itemize}
+    \item[$\square$] We have \textbf{not} used generative AI in the preparation of this assignment.
+    \item[$\boxtimes$] We \textbf{have} used generative AI in the preparation of this assignment. The tools were:
+    \begin{itemize}
+        \item \textbf{Claude Code} (Anthropic), a command-line coding assistant, version 2.1.347 at hand-in, with the language models \textbf{Claude Opus 5.5} (most of the work) and \textbf{Claude Sonnet 5.5}. It was used from 29 October to 15 December 2026. It works inside our repository: it reads files, runs commands such as tests and builds, and proposes changes that we commit. About a third of the commits in the repository (275 of 861) name it as co-author.
+        \item \textbf{Devin} (Cognition), a coding agent, used on 23 November 2026 only, to merge the main branch into two feature branches and keep both sets of change-log entries (two commits).
+    \end{itemize}
+\end{itemize}
+
+\section{How We Used Generative AI}
+
+\noindent Table~\ref{tab:gai_uses} goes through the form's list of uses. The rows that are not ticked were not used.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}p{0.6cm}p{9.5cm}}
+  \caption[Uses of generative AI]{Uses of generative AI, by the categories of the Faculty of Science declaration form.}
+  \label{tab:gai_uses} \\
+  \toprule
+  \textbf{Use} & & \textbf{How we used it and how the output was used} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Use} & & \textbf{How we used it and how the output was used} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Programming & $\boxtimes$ & Claude Code wrote, tested and debugged code for the extension, dashboard and server, as well as deployment scripts and database migrations. The input was always a specification we had written and agreed first (\texttt{requirement.md}, \texttt{plan.md}, \texttt{validation.md}, Section~\ref{sec:se_practices}) together with the existing code. Its changes went into a branch and a pull request, which the other author reviewed before merging. \\
+  \addlinespace
+  Text generation and paraphrasing & $\boxtimes$ & The report chapters are written by us. Claude Code produced three parts of the report from our own material: Appendix~B, converted to LaTeX from our test-case and result files; the list of abbreviations and the glossary footnotes, which explain terms we had already used; and a first version of the Contributions table, drawn from the task assignments and the merged pull requests. We checked each of these against its source and rewrote it where needed. No AI-generated text is quoted in the report, and no claim in it rests on an AI tool as its source. \\
+  \addlinespace
+  Structure & $\boxtimes$ & Claude Code helped organise the report. It proposed where sections should go, and it moved text between chapters once we had agreed on the order. \\
+  \addlinespace
+  Summarising large amounts of information & $\square$ & \\
+  \addlinespace
+  Analysis or interpretation of data, literature or theories & $\square$ & The evaluation results in Chapter~\ref{chap:implementation} and Appendix~B were measured and interpreted by us. \\
+  \addlinespace
+  Brainstorming and idea generation & $\boxtimes$ & We used Claude Code to list options and their trade-offs, for example for the technology stack, for hosting the summary model and for its region. Each decision was made by the two of us and recorded with its reasons in the design documents. \\
+  \addlinespace
+  Source and literature search & $\boxtimes$ & Claude Code suggested sources and helped us look up papers and documentation. Every source in the bibliography was opened and checked by us (see Section~\ref{app:gai_assessment}). \\
+  \addlinespace
+  Language proofreading and linguistic feedback & $\boxtimes$ & Claude Code proofread the report and the project documents (grammar, spelling, phrasing and consistent terms) and fixed LaTeX layout problems. \\
+  \addlinespace
+  Generating images, maps, tables, audio or video & $\boxtimes$ & Our design diagrams are stored as draw.io files, which are XML. We designed the diagrams. Claude Code edited their XML to add or update the elements we asked for, and to keep the diagrams in line with the built system. We checked every diagram visually after the change. \\
+  \addlinespace
+  Other use & $\boxtimes$ & Claude Code drafted project documents for us to finish: specifications, change-log entries, pull request descriptions and updates to the design documents when a decision changed. These went through the same pull request review as code. \\
+\end{longtable}
+
+\section[Critical Assessment]{How We Assessed the Output Critically}
+\label{app:gai_assessment}
+
+\noindent We treated every AI output as a proposal from a team member that still needed review. Five practices made sure of this.
+
+\begin{enumerate}
+    \item \textbf{Specification first.} The AI worked from requirements we had written and agreed. Each requirement has a validation step that proves it, so we could test whether the output did what we asked, not only whether it looked right.
+    \item \textbf{Review by the other author.} Nothing reached the main branch without a pull request read by the other author. These reviews found real defects in AI-written code. In the account endpoints, a first request could race a finished account deletion and recreate the account, and an external call in the deletion had no time limit. In the key-management backend, destroying a user's key could report success while one of the key's versions was still enabled. That would have left data readable after a deletion that claimed to be complete. In keyword search, a cache grew for as long as the server ran, and the tests did not cover the boundary of the item limit. Each was fixed before merging.
+    \item \textbf{Automated tests and CI.} Lint, unit tests and builds ran on every pull request for the extension, dashboard and server. AI-written code that failed them was fixed or rewritten before review.
+    \item \textbf{Sources checked by us.} We checked every entry in the bibliography against Crossref and the papers themselves. This found errors in the metadata: wrong DOIs for three sources, a wrong author list and venue for one, wrong first names for four authors, a wrong year and wrong page numbers. All were corrected. In a second pass we checked that each of the 107 citations of our 40 sources supports the sentence that cites it, using the papers' abstracts.
+    \item \textbf{We kept the decisions and the tool's permissions.} Design decisions were ours, including where to host the summary model and in which region, and not encrypting the YouTube video ID but removing it. When the tool went wrong, we tightened its rules. While merging a pull request, Claude Code once deleted the branch that another open pull request was based on. GitHub then closed that pull request and its linked task. We restored the branch, reopened the pull request and added a standing instruction for the tool: check for dependent pull requests before deleting a branch, and never delete or close one that others depend on.
+\end{enumerate}
+
+\section{Personal and Confidential Data}
+
+\noindent Claude Code had access to our repository and, through our own accounts, to our test deployment. The only personal data it could see was our own: our test accounts and the activity we captured while testing the system on ourselves. It had no data about other people. The evaluation's own rules kept the private self-evaluation sheets (tasks, queries and items from a personal archive) outside the repository folder and out of any chat, so the tool never received them. Only counts and rates left those sheets (Appendix~B). This is separate from the system itself: TopicTrail never sends captured content to a third-party AI service. Its own summary model runs on an endpoint under our own account (Chapter~\ref{chap:Solution}).

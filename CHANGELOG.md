@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Report: Appendix C, declaration of the use of generative AI
+
+**Who:** Habib.
+
+**Why:** SDU's rules treat undeclared use of generative AI as plagiarism. The Faculty of Science declaration form (version from 1 April 2026) asks which tools were used and how, how the output was used, and how it was assessed critically. The report had no declaration.
+
+**What changed:**
+- New `docs/report/Chapters/Appendix_GAI.tex`, included in `main.tex` as Appendix C, structured like the form:
+  - The tools: Claude Code 2.1.347 with Claude Opus 5.5 and Sonnet 5.5, co-author of 275 of 861 commits; Devin for two merge commits on 2026-11-23.
+  - The form's uses, ticked or not.
+  - Five practices that checked the output, with real cases: defects found in review of AI-written account, key-management and keyword-search code; the Crossref check of the bibliography; and the deleted stacked-PR base branch.
+  - The personal data the tool could see.
+- The report chapters are declared as our own text. Claude Code produced only Appendix B (a conversion), the abbreviation list and glossary footnotes, and a first version of the Contributions table.
+- `Contributions.tex`: one sentence pointing to Appendix C.
+- `docs/report/main.pdf` rebuilt: 110 pages, no undefined references and no overfull lines.
+
 ## 2026-12-15 — Report: Contributions chapter
 
 **Who:** Habib.
