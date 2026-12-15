@@ -6,7 +6,7 @@
 
 **Why:** Plan step "PR 1" (R-1 to R-6).
 
-**What changed:** Code as in `dashboard/CHANGELOG.md`. Decision 4 names one more deliberate test change (the topic-row label list, scoped to `ul.topics`). Screenshots at 1280 and 390 px in `screenshots/`, rendered with sample data. M1: `dist/assets` grew from 357,173 to 591,501 bytes on disk; a browser fetches only the five `.woff2` files (about 98 KB), so Inter 500 stays.
+**What changed:** Code as in `dashboard/CHANGELOG.md`. Decision 4 names one more deliberate test change (the topic-row label list, scoped to `ul.topics`). Screenshots in `screenshots/`, rendered with sample data: the library at 1280 and 390 px, search results, the account menu (1280 and 390 px), the Topics list and the Privacy page. M1: `dist/assets` grew from 357,173 to 591,501 bytes on disk; a browser fetches only the five `.woff2` files (about 98 KB), so Inter 500 stays.
 
 **Backup:** Git history.
 
