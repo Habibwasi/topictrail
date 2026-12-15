@@ -155,7 +155,7 @@ test('Privacy switches views; an account switch returns to the library and drops
   })
 
   expect(await screen.findByText('Second account video')).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Captured items' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Your library' })).toBeTruthy()
   expect(screen.queryByText('First account video')).toBeNull()
   expect(screen.queryByText(/first-account-site\.test/)).toBeNull()
 
@@ -325,6 +325,15 @@ const queryOf = (request: Pending) => new URL(request.url, 'https://dashboard.te
 const answer = (request: Pending, response: Response) => act(async () => request.resolve(response))
 
 /** Types the text and presses Enter (a form submit). */
+/** BAC-93 R-6: the mode is a group of radios named "Search mode". */
+function chooseMode(label: 'Semantic' | 'Keyword' | 'Hybrid') {
+  fireEvent.click(within(screen.getByRole('group', { name: 'Search mode' })).getByRole('radio', { name: label }))
+}
+
+function modeChecked(label: 'Semantic' | 'Keyword' | 'Hybrid'): boolean {
+  return (within(screen.getByRole('group', { name: 'Search mode' })).getByRole('radio', { name: label }) as HTMLInputElement).checked
+}
+
 function submitSearch(text: string) {
   fireEvent.change(field(), { target: { value: text } })
   fireEvent.submit(field().closest('form')!)
@@ -591,16 +600,15 @@ test('BAC-65 Decision 2: the chosen mode is sent, Load more keeps the first page
   render(<App />)
   await signedIn('me@example.test', [])
 
-  const mode = screen.getByLabelText('Mode') as HTMLSelectElement
-  expect(mode.value).toBe('SEMANTIC')
-  fireEvent.change(mode, { target: { value: 'KEYWORD' } })
+  expect(modeChecked('Semantic')).toBe(true)
+  chooseMode('Keyword')
   submitSearch('climate')
   const first = await nextRequest(requests, 1)
   expect(first.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25')
   await answer(first, page([row('a', 'Item A')], 'cursor-2'))
   await screen.findByText('Item A')
 
-  fireEvent.change(mode, { target: { value: 'HYBRID' } })
+  chooseMode('Hybrid')
   fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
   const second = await nextRequest(requests, 2)
   expect(second.url).toBe('/v1/items?q=climate&mode=KEYWORD&limit=25&cursor=cursor-2')
@@ -617,17 +625,17 @@ test('BAC-65 Decision 2: a delete re-runs the search in its own mode; an account
   render(<App />)
   await signedIn('me@example.test', [])
 
-  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'HYBRID' } })
+  chooseMode('Hybrid')
   submitSearch('climate')
   await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
-  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
+  chooseMode('Keyword')
   fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
   expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
 
   await signedIn('second@example.test', [])
-  expect((screen.getByLabelText('Mode') as HTMLSelectElement).value).toBe('SEMANTIC')
+  expect(modeChecked('Semantic')).toBe(true)
 })
 
 test('BAC-65 Decision 2: a 422 says "too many items" only in KEYWORD and HYBRID; in SEMANTIC it is the text-length message', async () => {
@@ -635,12 +643,12 @@ test('BAC-65 Decision 2: a 422 says "too many items" only in KEYWORD and HYBRID;
   render(<App />)
   await signedIn('me@example.test', [])
 
-  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'KEYWORD' } })
+  chooseMode('Keyword')
   submitSearch('climate')
   await answer(await nextRequest(requests, 1), problemResponse(422, 'VALIDATION_FAILED'))
   expect((await screen.findByRole('alert')).textContent).toBe('Too many items for Hybrid or Keyword search. Choose Semantic.')
 
-  fireEvent.change(screen.getByLabelText('Mode'), { target: { value: 'SEMANTIC' } })
+  chooseMode('Semantic')
   submitSearch('climate')
   await answer(await nextRequest(requests, 2), problemResponse(422, 'VALIDATION_FAILED'))
   await screen.findByText('Search text must be 1 to 500 characters.')
@@ -914,13 +922,13 @@ test('R-1: the Topics button opens the view and asks for /v1/topics each time; L
   await screen.findByText('Search result')
 
   fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
-  expect(screen.getByRole('heading', { level: 1, name: 'Topics' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Your topics' })).toBeTruthy()
   expect(await screen.findByRole('button', { name: 'Open topic Rust' })).toBeTruthy()
   expect(fetchCalls(fetchMock).filter((call) => call.url === '/v1/topics')).toHaveLength(1)
   expect(screen.queryByText('Search result')).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Library' }))
-  expect(screen.getByRole('heading', { level: 1, name: 'Captured items' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Your library' })).toBeTruthy()
   expect(screen.getByText('Listed video')).toBeTruthy()
   expect(screen.queryByText('Search result')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
@@ -944,7 +952,7 @@ test('R-4, R-15, R-16: an account switch on a topic page returns to the library 
   await screen.findByText('Overview FIRST-SUMMARY')
 
   await signedIn('second@example.test', [])
-  expect(screen.getByRole('heading', { level: 1, name: 'Captured items' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Your library' })).toBeTruthy()
   expect(document.body.textContent).not.toContain('FIRST-')
 })
 
@@ -1054,7 +1062,9 @@ test('R-17: row buttons read "Open topic <name>"; the lists and the summary regi
   expect(document.querySelector('ul.topics')?.getAttribute('aria-busy')).toBe('true')
   await topics.release(Response.json({ topics: [topicRow('Rust'), topicRow(null, { id: 't2' })] }))
   expect(document.querySelector('ul.topics')?.hasAttribute('aria-busy')).toBe(false)
-  expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')).filter(Boolean)).toEqual(['Open topic Rust', 'Open topic Updating…'])
+  // BAC-93: scoped to the topic list, since the app bar's Account button also has a label.
+  const topicList = document.querySelector<HTMLElement>('ul.topics')!
+  expect(within(topicList).getAllByRole('button').map((button) => button.getAttribute('aria-label')).filter(Boolean)).toEqual(['Open topic Rust', 'Open topic Updating…'])
 
   fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
   const itemsList = () => document.querySelector('.topic-page ul.items')
@@ -1065,4 +1075,82 @@ test('R-17: row buttons read "Open topic <name>"; the lists and the summary regi
   await summary.release(Response.json(summaryBody('A')))
   expect(itemsList()?.hasAttribute('aria-busy')).toBe(false)
   expect(summaryRegion().hasAttribute('aria-busy')).toBe(false)
+})
+
+test('BAC-93 R-3: Library, Topics and Privacy are always shown; the current view has aria-current', async () => {
+  stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
+  const current = () => ['Library', 'Topics', 'Privacy'].filter((name) => screen.getByRole('button', { name }).getAttribute('aria-current') === 'page')
+
+  expect(current()).toEqual(['Library'])
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(current()).toEqual(['Topics'])
+  fireEvent.click(screen.getByRole('button', { name: 'Privacy' }))
+  expect(current()).toEqual(['Privacy'])
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy settings' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(current()).toEqual(['Library'])
+  expect(screen.getByRole('heading', { level: 1, name: 'Your library' })).toBeTruthy()
+})
+
+test('BAC-93 R-3: choosing the current view does nothing', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
+  submitSearch('kept')
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Kept result')]))
+  await screen.findByText('Kept result')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.getByText('Kept result')).toBeTruthy()
+  expect(requests).toHaveLength(1)
+})
+
+test('BAC-93 R-4: the account menu shows the email and signs out', async () => {
+  stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }])
+  expect(screen.queryByText('me@example.test')).toBeNull()
+
+  const avatar = screen.getByRole('button', { name: 'Account' })
+  expect(avatar.textContent).toBe('M')
+  fireEvent.click(avatar)
+  expect(screen.getByText('me@example.test')).toBeTruthy()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+  expect(signOut).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test.each([
+  [1, '1 link saved'],
+  [3, '3 links saved'],
+  [50, 'Your latest 50 links'],
+])('BAC-93 R-5: %i loaded items read "%s"', async (count, text) => {
+  stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', Array.from({ length: count }, (_, index) => ({ id: `i${index}`, title: `Item ${index}` })))
+  expect(screen.getByText(text)).toBeTruthy()
+})
+
+test('BAC-93 R-5: no count while the list is empty', async () => {
+  stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+  expect(screen.queryByText(/links? saved|Your latest/)).toBeNull()
+})
+
+test('BAC-93 R-6: the mode radios sit in a "Search mode" group; choosing one does not search', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+  const group = screen.getByRole('group', { name: 'Search mode' })
+  expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual(['SEMANTIC', 'KEYWORD', 'HYBRID'])
+
+  chooseMode('Hybrid')
+  expect(modeChecked('Hybrid')).toBe(true)
+  expect(modeChecked('Semantic')).toBe(false)
+  expect(requests).toHaveLength(0)
+  expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
+  expect(screen.getByLabelText('Search your library')).toBeTruthy()
 })

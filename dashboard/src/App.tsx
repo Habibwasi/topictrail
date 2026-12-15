@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, messageFor } from './api'
+import { AppBar, type View } from './AppBar'
 import { ConfirmDialog } from './ConfirmDialog'
 import {
   auth,
@@ -11,14 +12,12 @@ import {
   type User,
 } from './firebase'
 import { ItemRow } from './ItemRow'
-import { loadItems, type CapturedItem } from './items'
+import { LIBRARY_PAGE_SIZE, loadItems, type CapturedItem } from './items'
 import { BACKUP_NOTE, PrivacyPage } from './PrivacyPage'
 import { deleteItem } from './privacy'
 import { DEFAULT_SEARCH_MODE, searchItems, type SearchMode, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
 import { TopicsPage } from './TopicsPage'
-
-type View = 'library' | 'privacy' | 'topics'
 
 /** A search's text and mode; Load more and a re-run use the mode of the search they continue. */
 interface SearchQuery {
@@ -203,6 +202,11 @@ function App() {
   }
 
   // Leaving the library for Privacy or Topics ends a shown search and reloads a list a search had superseded.
+  function navigate(next: View) {
+    if (next === 'library') setView('library')
+    else leaveLibrary(next)
+  }
+
   function leaveLibrary(next: View) {
     setSearchAlert('')
     if (search || searching) endSearch()
@@ -279,80 +283,77 @@ function App() {
   const ItemTitle = search ? 'h3' : 'h2'
 
   return (
-    <main className="shell">
-      <header className="library-header">
-        <div>
-          <p className="eyebrow">YOUR PERSONAL LIBRARY</p>
-          <h1>{privacy ? 'Privacy settings' : topics ? 'Topics' : 'Captured items'}</h1>
-          <p>Signed in as {user.email ?? 'your account'}</p>
+    <>
+      <AppBar view={view} onNavigate={navigate} email={user.email} onSignOut={() => void signOut(auth)} />
+      <main className="shell">
+        <div className="title-row">
+          <div>
+            <h1>{privacy ? 'Privacy settings' : topics ? 'Your topics' : 'Your library'}</h1>
+            {view === 'library' && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
+          </div>
         </div>
-        <nav className="header-actions">
-          {view === 'library'
-            ? (
-              <>
-                <button className="secondary" onClick={() => leaveLibrary('topics')}>Topics</button>
-                <button className="secondary" onClick={() => leaveLibrary('privacy')}>Privacy</button>
-              </>
-            )
-            : <button className="secondary" onClick={() => setView('library')}>Library</button>}
-          <button className="secondary" onClick={() => void signOut(auth)}>Sign out</button>
-        </nav>
-      </header>
-      {privacy
-        ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
-        : topics
-        ? <TopicsPage key={user.uid} user={user} />
-        : (
-          <>
-            <SearchForm
-              draft={draft}
-              onDraftChange={setDraft}
-              mode={mode}
-              onModeChange={setMode}
-              onSearch={(text) => void runSearch(user, text, mode)}
-              onClear={handleClear}
-              searching={searching}
-              showClear={search !== null}
-            />
-            {/* One status region, so a row status and the search status are announced together. */}
-            {(listLoading || rowStatus || searching || search) && (
-              <p role="status">
-                {listLoading
-                  ? 'Loading your items…'
-                  : <>
-                    {rowStatus && <span>{rowStatus}</span>}
-                    {rowStatus && (searching || search) && ' '}
-                    {(searching || search) && <span>{searchStatus(searching, slowSearch, search)}</span>}
-                  </>}
-              </p>
-            )}
-            {!search && message && <p role="alert">{message}</p>}
-            {searchAlert && <p role="alert">{searchAlert}</p>}
-            {rowAlert && <p role="alert">{rowAlert}</p>}
-            {search && <h2 className="results-heading">Results for “{search.text}”</h2>}
-            {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
-            <ul className="items" aria-busy={searching || undefined}>
-              {(search ? search.items : items).map((item: SearchResult) => (
-                <ItemRow key={item.id} item={item} titleLevel={ItemTitle} onDelete={askDelete} deleteDisabled={deleting} />
-              ))}
-            </ul>
-            {search?.nextCursor && (
-              <button className="secondary" disabled={searching} onClick={() => void runSearch(user, search.text, search.mode, search.nextCursor ?? undefined)}>Load more</button>
-            )}
-          </>
+        {privacy
+          ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
+          : topics
+          ? <TopicsPage key={user.uid} user={user} />
+          : (
+            <>
+              <SearchForm
+                draft={draft}
+                onDraftChange={setDraft}
+                mode={mode}
+                onModeChange={setMode}
+                onSearch={(text) => void runSearch(user, text, mode)}
+                onClear={handleClear}
+                searching={searching}
+                showClear={search !== null}
+              />
+              {/* One status region, so a row status and the search status are announced together. */}
+              {(listLoading || rowStatus || searching || search) && (
+                <p role="status">
+                  {listLoading
+                    ? 'Loading your items…'
+                    : <>
+                      {rowStatus && <span>{rowStatus}</span>}
+                      {rowStatus && (searching || search) && ' '}
+                      {(searching || search) && <span>{searchStatus(searching, slowSearch, search)}</span>}
+                    </>}
+                </p>
+              )}
+              {!search && message && <p role="alert">{message}</p>}
+              {searchAlert && <p role="alert">{searchAlert}</p>}
+              {rowAlert && <p role="alert">{rowAlert}</p>}
+              {search && <h2 className="results-heading">Results for “{search.text}”</h2>}
+              {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
+              <ul className="items" aria-busy={searching || undefined}>
+                {(search ? search.items : items).map((item: SearchResult) => (
+                  <ItemRow key={item.id} item={item} titleLevel={ItemTitle} onDelete={askDelete} deleteDisabled={deleting} />
+                ))}
+              </ul>
+              {search?.nextCursor && (
+                <button className="secondary" disabled={searching} onClick={() => void runSearch(user, search.text, search.mode, search.nextCursor ?? undefined)}>Load more</button>
+              )}
+            </>
+          )}
+        {toDelete && (
+          <ConfirmDialog
+            title="Delete this item?"
+            body={<><p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p><p>{BACKUP_NOTE}</p></>}
+            confirmLabel="Delete item"
+            busy={deleting}
+            onConfirm={() => void confirmDelete()}
+            onCancel={() => setToDelete(null)}
+          />
         )}
-      {toDelete && (
-        <ConfirmDialog
-          title="Delete this item?"
-          body={<><p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p><p>{BACKUP_NOTE}</p></>}
-          confirmLabel="Delete item"
-          busy={deleting}
-          onConfirm={() => void confirmDelete()}
-          onCancel={() => setToDelete(null)}
-        />
-      )}
-    </main>
+      </main>
+    </>
   )
+}
+
+/** BAC-93 R-5: a full page may mean more items than the library loads. */
+function libraryCount(count: number): string {
+  if (count >= LIBRARY_PAGE_SIZE) return `Your latest ${LIBRARY_PAGE_SIZE} links`
+  return count === 1 ? '1 link saved' : `${count} links saved`
 }
 
 /** R-5, R-7: one polite status line for the search, so the end of a search is announced too. */

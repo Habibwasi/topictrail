@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Dashboard redesign PR 1: tokens, fonts, app bar, search form (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the first of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: design tokens and self-hosted fonts, a new app bar with an account menu, and the restyled search form (details in `dashboard/CHANGELOG.md`). The spec's Decision 4 names one more deliberate test change. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Library and Topics redesign: proposal and spec (BAC-93)
 
 **Who:** Habib.

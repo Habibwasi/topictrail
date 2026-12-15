@@ -8,9 +8,12 @@ export interface CapturedItem {
   capturedAt: string
 }
 
+/** The library shows only the latest page; a full page means there may be more (BAC-93 R-5). */
+export const LIBRARY_PAGE_SIZE = 50
+
 export async function loadItems(idToken: string): Promise<CapturedItem[]> {
   try {
-    const page = await apiRequest(idToken, '/items?limit=50', { guard: isItemPage })
+    const page = await apiRequest(idToken, `/items?limit=${LIBRARY_PAGE_SIZE}`, { guard: isItemPage })
     return page.items
   } catch (error) {
     // R-20: the messages loadItems had before BAC-59, unchanged.

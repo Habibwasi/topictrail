@@ -98,7 +98,7 @@ Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option
 1. **Privacy stays a nav button** (What the handoff missed 3). It matches image C, keeps the test, and leaves the account menu for account things.
 2. **Four PRs, not one** (What the handoff missed 7). Each is small enough to review and passes CI alone: (1) tokens, fonts, app bar, search form; (2) previews, cards, grid, day groups, chips, More menu; (3) list rows and view toggle; (4) shelves, tiles and the topic page. If Samuel prefers one PR in review, the steps stay the same.
 3. **Generated previews only** in v1. Real thumbnails would break the CSP or need a server feature (handoff §8, Option P).
-4. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 4. Every other existing test passes unchanged.
+4. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 4, plus one found in PR 1: an `App.test.tsx` test (R-17 of BAC-61) lists every labelled button on the Topics view and expects only the topic rows; the app bar's Account button is labelled too, so the list is scoped to `ul.topics`. Every other existing test passes unchanged.
 
 ## 7. Open questions
 

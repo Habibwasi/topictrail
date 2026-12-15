@@ -1,5 +1,21 @@
 # Dashboard – Change log
 
+## 2026-12-15 — Redesign foundation: tokens, fonts, app bar, search form (BAC-93, PR 1 of 4)
+
+**Who:** Habib.
+
+**Why:** BAC-93: the first of four PRs that rebuild the library and Topics page to the approved design (spec `docs/specs/BAC-93-library-redesign/`, R-1 to R-6).
+
+**What changed:**
+- `index.css`: the design tokens on `:root`, a focus ring on every control, 44 px targets, no motion under `prefers-reduced-motion`, and the existing pages restyled to the tokens. Item rows and topic rows keep their markup until PR 2 and PR 4.
+- Inter and Space Grotesk bundled from `@fontsource` (Latin, five weights) and imported in `main.tsx`; the CSP is unchanged.
+- New `AppBar.tsx`: logo, Library / Topics / Privacy (`aria-current` on the current one, always shown) and an Account menu with the email and Sign out. New `Menu.tsx`: one menu-button component (arrows, Home/End, Escape, Tab, outside click), reused by the More menu in PR 2. New `icons.tsx`.
+- `App.tsx`: the app bar replaces the header; `h1` "Your library" / "Your topics"; a count under the library title ("Your latest 50 links" when the page is full). State logic unchanged. `items.ts` exports `LIBRARY_PAGE_SIZE`.
+- `SearchForm.tsx`: one field with an icon submit (`Search`), the label kept for screen readers, Mode as radios in a "Search mode" group, Clear as a text button.
+- Tests: new `Menu.test.tsx` and app-bar, count and mode tests (249 tests). Changed on purpose: four `h1` names, the six Mode lines, and one topic-row label list scoped to the topic list.
+
+**Backup:** Git history.
+
 ## 2026-11-28 — Development-only dependency updates (BAC-63)
 
 **Who:** Samuel.
