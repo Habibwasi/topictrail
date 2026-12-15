@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Dashboard redesign PR 4: topic shelves, tiles and the topic page (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the last of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: the Topics list as shelves with 4 tiles each, the topic page with cards, `ItemRow.tsx` replaced, `isWebUrl` moved to `urls.ts`, README updated (details in `dashboard/CHANGELOG.md`). Spec R-18, R-19, R-21, Decision 4 and the plan updated. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Dashboard redesign PR 3: list view and view toggle (BAC-93)
 
 **Who:** Habib.

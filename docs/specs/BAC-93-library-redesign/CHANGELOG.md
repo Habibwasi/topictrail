@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-15 — PR 4: topic shelves, tiles and the topic page
+
+**Who:** Habib.
+
+**Why:** Plan step "PR 4" (R-17 to R-21), the last of the four.
+
+**What changed:** Code as in `dashboard/CHANGELOG.md`. R-18 names Try again (`Try again: <name>`) and says opening a topic stops the shelves; R-19 says the tile is named with `aria-label`; R-21 adds sideways-scrolling shelves on phones (four stacked tall tiles made a very long page); Decision 4 names the PR 4 test changes; the plan's file list has `urls.ts` instead of `ItemRow.tsx`. The screenshots found two bugs jsdom can't see: tile titles in link green (an old `.items a` rule) and a shelf widening the page at 390 px (`minmax(0, 1fr)`, as in PR 3). Screenshots `pr4-*` in `screenshots/`, with sample data.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — PR 3: list view and view toggle
 
 **Who:** Habib.

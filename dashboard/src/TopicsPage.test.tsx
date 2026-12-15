@@ -7,10 +7,14 @@ type Pending = { url: string; method: string; init: RequestInit; resolve: (respo
 
 // Summary requests are answered at once (404: no summary) and are not queued, so the numbered
 // requests below are only the topic list and the items; SummaryPanel.test.tsx covers the summary.
+// BAC-93: shelf requests (limit=4) are answered at once with no items and not queued either;
+// the shelf tests at the end use `stubShelves`, which queues them.
 function stubFetch() {
   const requests: Pending[] = []
   vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) => url.includes('/summary')
     ? Promise.resolve(problem(404, 'NOT_FOUND'))
+    : url.includes('limit=4')
+    ? Promise.resolve(Response.json({ items: [] }))
     : new Promise<Response>((resolve) => requests.push({ url, method: init.method ?? 'GET', init, resolve }))))
   return requests
 }
@@ -232,4 +236,122 @@ test('R-4: Back to topics hides the old rows while the list reloads, so only the
   await answer(requests, 2, Response.json({ topics: [topic('new', { name: 'Fresh row' })] }))
   expect(screen.getByRole('button', { name: 'Open topic Fresh row' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Open topic Old row' })).toBeNull()
+})
+
+// BAC-93 PR 4: shelves. Here shelf requests are queued too, so a test decides when each is answered.
+function stubShelves() {
+  const requests: Pending[] = []
+  vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) => url.includes('/summary')
+    ? Promise.resolve(problem(404, 'NOT_FOUND'))
+    : new Promise<Response>((resolve) => requests.push({ url, method: init.method ?? 'GET', init, resolve }))))
+  return requests
+}
+
+const shelfRequests = (requests: Pending[]) => requests.filter((request) => request.url.includes('limit=4'))
+const openShelfRequests = (requests: Pending[]) => shelfRequests(requests).filter((request) => !answered.has(request))
+const answered = new Set<Pending>()
+
+async function answerShelf(request: Pending, response: Response) {
+  answered.add(request)
+  await act(async () => request.resolve(response))
+}
+
+async function showShelves(topics: object[]) {
+  const requests = stubShelves()
+  render(<TopicsPage user={user()} />)
+  await answer(requests, 0, Response.json({ topics }))
+  return requests
+}
+
+test('BAC-93 R-17: the list says how many links in how many topics; one labelled section per topic in server order', async () => {
+  await showShelves([topic('a', { name: 'Rust', itemCount: 9 }), topic('b', { name: null, itemCount: 4 })])
+  expect(screen.getByText('13 links in 2 topics, grouped automatically.')).toBeTruthy()
+  const headings = screen.getAllByRole('heading', { level: 2 })
+  expect(headings.map((heading) => heading.textContent)).toEqual(['Rust', 'Updating…'])
+  expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby'))).toEqual(headings.map((heading) => heading.id))
+  expect(screen.getByRole('button', { name: 'Open topic Updating…' })).toBeTruthy()
+})
+
+test('BAC-93 R-18: shelves ask for 4 items, uncached, and no more than 3 at a time', async () => {
+  const requests = await showShelves(['a', 'b', 'c', 'd', 'e'].map((id) => topic(id)))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(3))
+  expect(shelfRequests(requests).map((request) => request.url)).toEqual([
+    '/v1/items?topicId=a&limit=4', '/v1/items?topicId=b&limit=4', '/v1/items?topicId=c&limit=4',
+  ])
+  expect(shelfRequests(requests)[0].init.cache).toBe('no-store')
+
+  await answerShelf(shelfRequests(requests)[1], Response.json({ items: [] }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(4))
+  expect(openShelfRequests(requests)).toHaveLength(3)
+  for (const request of openShelfRequests(requests)) await answerShelf(request, Response.json({ items: [] }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(5))
+})
+
+test('BAC-93 R-18, R-19: a shelf shows hidden skeletons, then up to 4 tiles that link to the source by title', async () => {
+  const requests = await showShelves([topic('a')])
+  const shelf = screen.getByRole('region', { name: 'Topic a' })
+  expect(shelf.querySelector('[aria-hidden="true"].tile-row')).not.toBeNull()
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(1))
+
+  await answerShelf(shelfRequests(requests)[0], Response.json({ items: [
+    item('i1', { title: 'First tile' }), item('i2', { title: 'Bad link', sourceUrl: 'javascript:alert(1)' }),
+    item('i3'), item('i4'), item('i5', { title: 'Fifth is cut' }),
+  ] }))
+  const link = screen.getByRole('link', { name: 'First tile' })
+  expect(link.getAttribute('href')).toBe('https://example.test/i1')
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(screen.getByText('Bad link').closest('a')).toBeNull()
+  expect(screen.queryByText('Fifth is cut')).toBeNull()
+  expect(screen.getAllByRole('link')).toHaveLength(3)
+  expect(screen.queryByRole('button', { name: /^Delete|^More actions/ })).toBeNull()
+})
+
+test('BAC-93 R-18: a failed shelf says so with Try again; the others still load; the retried answer wins', async () => {
+  const requests = await showShelves([topic('a', { name: 'Broken' }), topic('b', { name: 'Fine' })])
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(2))
+  const [first, second] = shelfRequests(requests)
+  await answerShelf(first, problem(503, 'UNAVAILABLE'))
+  await answerShelf(second, Response.json({ items: [item('b1', { title: 'Fine tile' })] }))
+
+  expect(screen.getByRole('region', { name: 'Broken' }).textContent).toContain('Couldn\'t load these items.')
+  expect(screen.getByRole('link', { name: 'Fine tile' })).toBeTruthy()
+  expect(screen.queryByText(/MARKER/)).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Try again: Broken' }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(3))
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Fine' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await waitFor(() => expect(requests.filter((request) => request.url === '/v1/topics')).toHaveLength(2))
+  const relist = requests.filter((request) => request.url === '/v1/topics')[1]
+  await act(async () => relist.resolve(Response.json({ topics: [topic('a', { name: 'Broken' })] })))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(4))
+
+  // The retry from before leaving answers late: dropped. The new list's request answers: shown.
+  await answerShelf(shelfRequests(requests)[2], Response.json({ items: [item('late', { title: 'Late answer' })] }))
+  await answerShelf(shelfRequests(requests)[3], Response.json({ items: [item('a1', { title: 'Fresh answer' })] }))
+  expect(screen.queryByText('Late answer')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Fresh answer' })).toBeTruthy()
+})
+
+test('BAC-93 R-18: shelf answers after unmount are dropped without errors', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const requests = stubShelves()
+  const view = render(<TopicsPage user={user()} />)
+  await answer(requests, 0, Response.json({ topics: [topic('a')] }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(1))
+  view.unmount()
+  await answerShelf(shelfRequests(requests)[0], Response.json({ items: [item('x', { title: 'After leaving' })] }))
+  expect(screen.queryByText('After leaving')).toBeNull()
+  expect(errors).not.toHaveBeenCalled()
+})
+
+test('BAC-93 R-20: the topic page shows the items as cards with h4 titles, Open only, and a Back text button', async () => {
+  const requests = await showTopics([topic('abc', { name: 'Rust' })])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Rust' }))
+  await answer(requests, 1, Response.json({ items: [item('i1', { title: 'Card one' })] }))
+  expect(screen.getByRole('heading', { level: 4, name: 'Card one' }).closest('.card')).not.toBeNull()
+  expect(screen.getByRole('link', { name: 'Open source' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^More actions/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Back to topics' }).className).toContain('text-button')
 })

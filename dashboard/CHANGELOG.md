@@ -1,5 +1,20 @@
 # Dashboard – Change log
 
+## 2026-12-15 — Redesign: topic shelves, tiles and the topic page (BAC-93, PR 4 of 4)
+
+**Who:** Habib.
+
+**Why:** BAC-93 PR 4 (spec R-17 to R-21): the Topics list shows each topic's first items, and the topic page uses the same cards as the library.
+
+**What changed:**
+- New `TopicShelf.tsx` (a section per topic: colour dot, `h2` name, count, badges, Open topic, and 4 tiles; skeleton tiles while loading; "Couldn't load these items." with Try again) and `TopicTile.tsx` (one link per tile, named by the title).
+- `TopicsPage.tsx`: shelves load with `GET /v1/items?topicId=…&limit=4`, at most 3 at a time; an answer after a reload, Try again, opening a topic or unmount is dropped. The list says "N links in M topics, grouped automatically." The topic page: a Back text button with an arrow, the name in Space Grotesk 32, and the items as cards with `h4` titles and Open only. `topics.ts`: `loadTopicItems` takes an optional `limit` (default 25).
+- `ItemRow.tsx` removed: cards, rows and tiles replace it. `isWebUrl` moves to `urls.ts`.
+- `index.css`: shelves, tiles, the topic page; on phones a shelf scrolls sideways. `README.md`: a "Library layout (BAC-93)" section, and the Topics section updated.
+- Tests: six shelf and topic-page tests in `TopicsPage.test.tsx`; `urls.test.ts` (305 tests). Changed on purpose: the `TopicsPage.test.tsx` stub answers shelf requests at once; `ItemRow.test.tsx` removed with the component.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Redesign: list view and the view toggle (BAC-93, PR 3 of 4)
 
 **Who:** Habib.

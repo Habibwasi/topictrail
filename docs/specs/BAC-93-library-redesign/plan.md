@@ -20,7 +20,7 @@ dashboard/src/
   FilterChips.tsx                   new: chips (R-15)
   Skeleton.tsx                      new: skeleton cards and tiles (R-16, R-18)
   TopicShelf.tsx / TopicTile.tsx    new: shelves and tiles (R-17 to R-19)
-  ItemRow.tsx                       keeps isWebUrl (exported); the row itself is replaced by ItemCard/ItemListRow
+  urls.ts / urls.test.ts            isWebUrl, moved from ItemRow.tsx; ItemRow.tsx and its test are removed in PR 4
   SearchForm.tsx                    segmented mode, icon submit (R-6)
   App.tsx                           markup only: app bar, title row, chips, grid/list, groups; state logic unchanged
   TopicsPage.tsx                    shelves; topic page restyle (R-17, R-20)

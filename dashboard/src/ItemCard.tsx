@@ -1,6 +1,6 @@
 import { ExternalLinkIcon, MoreIcon } from './icons'
 import { ItemPreview, SiteIcon } from './ItemPreview'
-import { isWebUrl } from './ItemRow'
+import { isWebUrl } from './urls'
 import { Menu, type MenuEntry } from './Menu'
 import type { Preview } from './preview'
 import type { SearchResult } from './search'

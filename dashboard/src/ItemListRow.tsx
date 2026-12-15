@@ -1,7 +1,7 @@
 import { copyLink } from './ItemCard'
 import { CopyIcon, ExternalLinkIcon, TrashIcon } from './icons'
 import { ItemPreview, SiteIcon } from './ItemPreview'
-import { isWebUrl } from './ItemRow'
+import { isWebUrl } from './urls'
 import type { Preview } from './preview'
 import type { SearchResult } from './search'
 
