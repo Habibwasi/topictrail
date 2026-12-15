@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Report: Appendix C without commit counts, dates or the images row
+
+**Who:** Habib.
+
+**Why:** The report has no reference for the repository's commit history, so Appendix C should not quote figures from it. The form's version date is not needed in the text.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex`:
+  - Removed the form's version date from the opening sentence.
+  - Removed the period of use, the commit counts (275 of 861), and Devin's date and commit count.
+  - Removed the "Generating images, maps, tables, audio or video" row. The editing of the draw.io diagram files is now one sentence under "Other use".
+- `docs/report/main.pdf` rebuilt.
+
 ## 2026-12-15 — Report: Appendix C, declaration of the use of generative AI
 
 **Who:** Habib.
