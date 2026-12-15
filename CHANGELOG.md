@@ -42,6 +42,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:**
 - New `docs/report/Chapters/Contributions.tex`, included in `main.tex` as an unnumbered chapter after the Conclusion and before the appendices, and listed in the table of contents. A short introduction says every change was reviewed by the other person, followed by a table of 11 areas (research themes, requirements and feasibility, design, repository and process, extension, server and data, search/topics/summaries, dashboard, deployment and security, testing and evaluation, report) with what each of us led and what the other added. The split follows the Linear assignees and the merged pull requests, but the chapter gives no issue or pull request numbers or counts, because the report cannot cite Linear or GitHub as sources.
 - `docs/report/main.pdf` rebuilt: 106 pages, no undefined references and no overfull lines.
+- After Samuel's review of PR #159: the budget alert moved from Samuel's security column to Habib's deployment entry (it came from the BAC-54 spec); Samuel's column now also names the migration line-ending fix, creating the sign-up allow-list secret in production and redeploying, the security findings document and the Firebase user-deletion role; Habib's column now also names the high-level architecture guide, the concurrent first sign-in fix and the clock tolerance for sign-in tokens. Themes 2, 4 and 6 (written by Samuel, committed by Habib) and Agile reports for cycles 4 to 6 confirmed by Habib and kept.
 
 ## 2026-12-15 — Report: list of abbreviations, glossary, footnotes for hard terms, and abbreviations written out at first use
 
@@ -70,6 +71,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Two lines were too wide in the new font, so they were fixed: `Chapters/Implementation.tex` lets `TOPICTRAIL_SUMMARIES_ENABLED` break at its underscores, and in `Chapters/Appendix_Tests.tex` the first B.2 results table now has a wider "Recall@10, M" column and a narrower `n` column.
 - `docs/report/main.pdf` rebuilt: 96 pages, no undefined references and no overfull lines.
 - `.gitignore`: LaTeX build files in `docs/report/` (`*.aux`, `*.log`, `*.toc` and the rest) are ignored, so a local build leaves nothing to commit except `main.pdf`.
+- `.github/workflows/ci.yml`: the report job installs `xcharter` and the packages it needs (`xkeyval`, `xstring`, `mweights`, `fontaxes`, `carlisle`) in place of `cmbright` and `hfbright`; without them the CI build stopped at `XCharter.sty` not found.
 
 ## 2026-12-14 — Report: appendix with all test cases and results
 

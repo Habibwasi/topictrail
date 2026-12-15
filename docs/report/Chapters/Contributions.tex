@@ -23,19 +23,19 @@
   \addlinespace
   Requirements and feasibility & Led the engagement thresholds, the API design and non-functional requirements and the open API defaults. & Led the ToS and legal feasibility analysis and the privacy notice text. \\
   \addlinespace
-  Design & Led the CRC cards, class diagram, package diagram and flowchart, and the final pass that made the diagrams match the built system. & Led the data schema, the tech stack decision, the summarisation design and the first activity and sequence diagrams. \\
+  Design & Led the CRC cards, class diagram, package diagram and flowchart, the high-level architecture guide, and the final pass that made the diagrams match the built system. & Led the data schema, the tech stack decision, the summarisation design and the first activity and sequence diagrams. \\
   \addlinespace
   Repository and process & Set up the repository, CI and branch rules; wrote the biweekly Agile reports for cycles 4 to 6. & Reviewed and merged the early setup changes. \\
   \addlinespace
   Chrome extension & Led the extension skeleton, sign-in and upload, YouTube capture and per-article scroll depth on infinite-scroll pages. & Led the webpage engagement proof of concept and article capture and the extension privacy page and tracking reminders; fixed privacy and sync defects in sign-in and upload. \\
   \addlinespace
-  Server and data & Led the encryption module and the Cloud KMS backend, the upload, settings and consent endpoints, the browse, delete and account endpoints and chunking and embeddings. & Led the backend skeleton and database migrations, Firebase token verification, data export and removing the plain-text YouTube video ID; fixed key provisioning and concurrency defects in the encryption module. \\
+  Server and data & Led the encryption module and the Cloud KMS backend, the upload, settings and consent endpoints, the browse, delete and account endpoints and chunking and embeddings; fixed the concurrent first sign-in race and added clock tolerance to sign-in token checks. & Led the backend skeleton and database migrations, Firebase token verification, data export and removing the plain-text YouTube video ID; fixed key provisioning and concurrency defects in the encryption module. \\
   \addlinespace
   Search, topics and summaries & Led keyword search, topic grouping with $k$-means and BERTopic and the summariser job and endpoints. & Led semantic and hybrid search and the Hugging Face endpoint spike. \\
   \addlinespace
   Dashboard & Fixed the deleted-account handling on the privacy page. & Led the dashboard skeleton, search, topics view and topic summary and the privacy settings page with export and account deletion. \\
   \addlinespace
-  Deployment and security & Led the deployment to Google Cloud in the EU and the proposal to run the model endpoint on AWS in Ireland. & Led the security review and its follow-up issues: deletion reconciler, identity pepper, rate limits, sign-up allow-list, pinned dependencies, TLS for Cloud SQL, IAM and budget alert. \\
+  Deployment and security & Led the deployment to Google Cloud in the EU, including the budget alert, and the proposal to run the model endpoint on AWS in Ireland. & Led the security review, its findings document and its follow-up issues: deletion reconciler, identity pepper, rate limits, sign-up allow-list, pinned dependencies, TLS for Cloud SQL, IAM and the Firebase user-deletion role. Fixed the migration line-ending failure that blocked the deploy; created the sign-up allow-list secret in production and redeployed. \\
   \addlinespace
   Testing and evaluation & Led the evaluation design, task scripts and manual test cases, and ran the test run; ran the self-evaluation session on Habib's own archive. & Led the evaluation on our own archives, including the search mode switch and result sheets; checked that the test cases met their validation criteria. \\
   \addlinespace
