@@ -1,5 +1,15 @@
 # BAC-94 – Extension redesign: change log
 
+## 2026-12-15 — PR 3: privacy settings page
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 3 (R-16 to R-19).
+
+**What changed:** `entrypoints/privacy/PrivacyPage.tsx` (app bar, section nav, one card per section; logic unchanged), new `privacy.css`, fonts and tokens in the privacy `main.tsx`. "Signed in as" and the email moved to the app bar; every other sentence is unchanged. One deliberate test change: the "no dashboard address" test now looks for no *dashboard* link, since the section nav always has in-page links; `requirement.md` Decision 3 lists it. Screenshots in `screenshots/pr3-*.png`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — PR 2: sign-in, consent, switch-account and withdraw screens
 
 **Who:** Habib.

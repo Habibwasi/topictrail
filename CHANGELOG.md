@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Extension redesign PR 3: privacy settings page (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 3: the extension's privacy settings page in the approved design.
+
+**What changed:** `extension/entrypoints/privacy/`: app bar, section nav and one card per section; "Signed in as" moved to the app bar. Behaviour and the other sentences unchanged. `docs/specs/BAC-94-extension-redesign/requirement.md` Decision 3 names one more deliberate test change. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Extension redesign PR 2: sign-in, consent and warning screens (BAC-94)
 
 **Who:** Habib.
