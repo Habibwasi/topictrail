@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popup – signed out</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#17694F}a:hover{color:#0F4D3A}
+</style>
+</helmet>
+<div style="width:360px;height:460px;box-sizing:border-box;background:#F6F7F5;font-family:Inter, system-ui, sans-serif;color:#14201B;display:flex;flex-direction:column;position:relative">
+  <header style="display:flex;align-items:center;gap:10px;padding:14px 16px;background:#FFFFFF;border-bottom:1px solid #E2E6E3">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <span style="font-family:'Space Grotesk', sans-serif;font-size:17px;font-weight:700;flex:1">TopicTrail</span>
+    
+  </header>
+  <div style="padding:24px 20px;display:flex;flex-direction:column;gap:16px;flex:1">
+    <h1 style="margin:0;font-family:'Space Grotesk', sans-serif;font-size:24px;font-weight:700;line-height:1.2">Your trail of videos and pages, sorted by topic.</h1>
+    <p aria-live="polite" style="margin:0;font-size:13px;color:#5B6B63">You are signed out.</p>
+    <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:13px;color:#2E3B35">
+      <li style="display:flex;gap:10px"><span style="width:22px;height:22px;flex:none;border-radius:50%;background:#E3F0EA;color:#0F4D3A;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">1</span>Sign in with Google</li>
+      <li style="display:flex;gap:10px"><span style="width:22px;height:22px;flex:none;border-radius:50%;background:#E3F0EA;color:#0F4D3A;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">2</span>Choose what may be captured</li>
+      <li style="display:flex;gap:10px"><span style="width:22px;height:22px;flex:none;border-radius:50%;background:#E3F0EA;color:#0F4D3A;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">3</span>Turn tracking on when you're ready</li>
+    </ul>
+    <p style="margin:0;font-size:12px;color:#5B6B63">TopicTrail captures nothing until all three are done.</p>
+    <button style="height:44px;border:0;border-radius:10px;background:#17694F;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:auto;display:flex;align-items:center;justify-content:center;gap:10px"><span style="width:20px;height:20px;border-radius:50%;background:#FFFFFF;color:#17694F;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">G</span>Sign in with Google</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":460}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

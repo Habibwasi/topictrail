@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Extension redesign: proposal and spec (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94: the extension's popup and privacy page use browser-default styles, and the toolbar shows the WXT placeholder icon. Option A of the extension redesign, which matches the dashboard redesign (BAC-93), was approved on 2026-12-15. As AGENTS.md says, the spec comes before the code.
+
+**What changed:**
+- New `docs/proposals/extension-redesign/`: the design handoff (`README.md`), mockup images (`images/`), mockup markup (`mockups/`), the toolbar icon files (`icons/`) and `REVIEW.md`. The signed-in email address is covered in the four images that showed it and replaced by `alex@example.com` in the markup.
+- New `docs/specs/BAC-94-extension-redesign/`: `requirement.md` (R-1 to R-23), `plan.md` (four code PRs), `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md`: the proposal and a to-do for the open questions.
+
+**Backup:** Git history.
+
 ## 2026-12-14 — BAC-88: plain-text video ID removed from production; schema diagram and report updated
 
 **Who:** Habib.

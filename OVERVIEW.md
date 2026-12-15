@@ -46,6 +46,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `TopicTrail Tech Stack Options.docx` (+ `TopicTrail Tech Stack.pdf` export): the tech stack comparison and, at the end, **the decision: stack B, Google Cloud serverless + Python** (2026-10-29; model hosting changed to a managed Hugging Face inference endpoint on 2026-11-10, run on AWS in Ireland since 2026-11-24), with reasons, rejected options (incl. Rust, C#, C and Supabase) and accepted drawbacks.
 
 ### `docs/proposals/`
+- `extension-redesign/`: the design handoff for the extension's popup, privacy page and toolbar icon (option A), approved by Habib on 2026-12-15 and turned into the spec `docs/specs/BAC-94-extension-redesign/`. Its `REVIEW.md` has the status.
 - `hf-endpoint-region/`: where the Hugging Face endpoint runs (AWS Ireland, since Google Cloud endpoints are US-only) and how the missing DPA is handled for the prototype. Keeping Hugging Face, AWS Ireland and no DPA for the prototype are agreed and now in the design documents; `BAC-46-findings.md` answers the BAC-46 spike questions. Its `REVIEW.md` has the status.
 - `bac35-36-diagrams/`: review history of the activity (BAC-35) and sequence (BAC-36) diagrams; adopted into `docs/design/diagrams/` on 2026-12-13 (BAC-68), see its `REVIEW.md`.
 - `bac30-privacy-notice/`: draft consent screen and privacy notice (BAC-30), under review in PR #29; not for use with participants yet. Its `REVIEW.md` has the status.
@@ -58,6 +59,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `earlier-drafts/documents/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
 
 ## Still to do
+- BAC-94 (extension redesign): agree the spec and its two open questions (four stacked code PRs, the new signed-out copy; `docs/specs/BAC-94-extension-redesign/requirement.md` §7).
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
 - Hugging Face endpoint: create one test endpoint in AWS `eu-west-1` to measure cold start, latency and cost (BAC-46, `BAC-46-findings.md` §3).
 - Cloud KMS (BAC-47): the test ring is in Google Cloud project `nomadic-raceway-515009-n8`; the live test and manual checks M1–M9 passed (2026-11-17/18), M10 comes after a week of self-testing. The temporary Firebase Authentication Viewer grant on `topictrail` was removed on 2026-12-07 (BAC-85 R-6).
