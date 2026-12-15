@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Library and Topics redesign: proposal and spec (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93: the dashboard worked but looked plain, and with our supervisor we agreed to improve it. The design for the library (card grid and list view) and the Topics page (shelves) was approved on 2026-12-15. BAC-93 asks for a spec before any code.
+
+**What changed:**
+- New `docs/proposals/library-redesign/`: the design handoff (`README.md`), mockup images A, B and C and screenshots of today's library and Topics page (`images/`), the mockup markup (`mockups/`) and `REVIEW.md`. The signed-in email address is covered in the three images that showed it and replaced by `you@example.com` in the list mockup's markup.
+- New `docs/specs/BAC-93-library-redesign/`: `requirement.md` (R-1 to R-21), `plan.md` (four PRs), `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md`: the proposal and a to-do for the open questions.
+
+**Backup:** Git history.
+
 ## 2026-12-14 — BAC-88: plain-text video ID removed from production; schema diagram and report updated
 
 **Who:** Habib.
