@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Report: Contributions chapter
+
+**Who:** Habib.
+
+**Why:** The report needs a section that states who did what in the project.
+
+**What changed:**
+- New `docs/report/Chapters/Contributions.tex`, included in `main.tex` as an unnumbered chapter after the Conclusion and before the appendices, and listed in the table of contents. A short introduction says every change was reviewed by the other person, followed by a table of 11 areas (research themes, requirements and feasibility, design, repository and process, extension, server and data, search/topics/summaries, dashboard, deployment and security, testing and evaluation, report) with what each of us led and what the other added. The split follows the Linear assignees and the merged pull requests, but the chapter gives no issue or pull request numbers or counts, because the report cannot cite Linear or GitHub as sources.
+- `docs/report/main.pdf` rebuilt: 106 pages, no undefined references and no overfull lines.
+
 ## 2026-12-15 — Report: list of abbreviations, glossary, footnotes for hard terms, and abbreviations written out at first use
 
 **Who:** Habib.
