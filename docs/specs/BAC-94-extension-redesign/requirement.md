@@ -93,7 +93,7 @@ A dark theme. An orange "!" badge for sign-in or upload problems (the canvas's "
 
 1. **Four code PRs, stacked on this spec** (handoff §9): (1) tokens, fonts, header, account menu, main screen, paused and problem states, could-not-upload; (2) sign-in, consent, switch-account and withdraw screens; (3) the privacy page; (4) the toolbar icon.
 2. **New copy on the signed-out screen.** The `h1` and the three steps are new words, as the handoff allows. The old sentence ("Sign in to start. TopicTrail captures nothing until…") is replaced by the list and "TopicTrail captures nothing until all three are done." No test queries it.
-3. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 5: open "Account menu" before Withdraw consent (5 lines), before reading the email (2) and before Sign out on the consent screen (1); add `setIcon` mocks to the badge tests. Every other existing test passes unchanged.
+3. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 5: open "Account menu" before Withdraw consent (5 lines), before reading the email (2) and before Sign out on the consent screen (1); on the main screen, close the menu again (Escape) after reading the email, so the test still clicks the footer's Sign out; add `setIcon` mocks to the badge tests. Every other existing test passes unchanged.
 4. **The withdraw warning stays in the popup's menu and on the privacy page only.** It deletes data, so it doesn't sit next to everyday buttons (handoff §4.2).
 
 ## 7. Open questions

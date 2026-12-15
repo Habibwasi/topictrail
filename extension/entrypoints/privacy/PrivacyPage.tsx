@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import WithdrawWarning from '../../components/WithdrawWarning';
-import { DASHBOARD_EXPORT_AVAILABLE } from '../../lib/config';
+import { DASHBOARD_EXPORT_AVAILABLE, dashboardUrl } from '../../lib/config';
 import { isActive } from '../../lib/consentManager';
 import {
   DEFAULT_REMINDER,
@@ -96,18 +96,6 @@ const DASHBOARD_NOTE = 'Items already in your account stay there. Delete them in
 const SWITCHED = 'You switched accounts. Nothing was changed.';
 const THRESHOLD_ERROR = 'Choose 10 to 100 %, in steps of 5.';
 const SECONDS_ERROR = 'Choose 5 to 120 seconds.';
-
-/** A web address from the build, only if it is a valid http(s) URL (R-28). */
-function dashboardUrl(): string | null {
-  const raw = import.meta.env.WXT_DASHBOARD_URL?.trim();
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 async function requestSync() {
   try {

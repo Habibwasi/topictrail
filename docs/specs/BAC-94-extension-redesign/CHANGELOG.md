@@ -1,5 +1,15 @@
 # BAC-94 – Extension redesign: change log
 
+## 2026-12-15 — PR 1: tokens, fonts, header, account menu and main screen
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 1 (R-1 to R-12, R-22).
+
+**What changed:** New `extension/lib/ui/` (tokens, icons, monogram). The popup has the new header, the account menu (replaces `AccountBar.tsx`), the status card with the switch, upload row, problem box and could-not-upload list, the "This site" card and the footer with Open my library. `dashboardUrl()` moved from `PrivacyPage.tsx` to `lib/config.ts`. Fonts bundled from `@fontsource` (Latin only). Deliberate test changes (Decision 3): eight `App.test.tsx` lines open the account menu first, and one closes it again before the footer's Sign out. Screenshots in `screenshots/pr1-*.png`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Spec drafted from the design handoff
 
 **Who:** Habib.

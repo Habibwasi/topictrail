@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Extension redesign PR 1: popup main screen (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 1: the popup's main screen in the approved design.
+
+**What changed:** `extension/`: design tokens, bundled fonts, header, account menu, status card, "This site" card and footer; `dashboardUrl()` moved to `lib/config.ts`. No change to what is captured, stored or sent, and no new permissions. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Extension redesign: proposal and spec (BAC-94)
 
 **Who:** Habib.
