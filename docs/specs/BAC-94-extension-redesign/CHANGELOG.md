@@ -1,5 +1,15 @@
 # BAC-94 – Extension redesign: change log
 
+## 2026-12-15 — PR 2: sign-in, consent, switch-account and withdraw screens
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 2 (R-13 to R-15).
+
+**What changed:** `SignInScreen.tsx` (new title and three steps, Decision 2), `ConsentScreen.tsx` (choice cards; the descriptions are linked with `aria-describedby`, so the checkbox names stay), `AccountSwitchWarning.tsx` and `components/WithdrawWarning.tsx` (tile, title, stacked buttons; same props, texts and focus). No existing test changed. Screenshots in `screenshots/pr2-*.png`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — PR 1: tokens, fonts, header, account menu and main screen
 
 **Who:** Habib.

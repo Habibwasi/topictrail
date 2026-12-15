@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Extension redesign PR 2: sign-in, consent and warning screens (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 2: the popup's other screens in the approved design.
+
+**What changed:** `extension/`: the signed-out screen (new title and steps), the consent screen (choice cards), and the switch-account and withdraw warnings. Texts, names and behaviour otherwise unchanged. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Extension redesign PR 1: popup main screen (BAC-94)
 
 **Who:** Habib.
