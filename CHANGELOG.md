@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Report: list of abbreviations, glossary, footnotes for hard terms, and abbreviations written out at first use
+
+**Who:** Habib.
+
+**Why:** A check of the report found about 45 abbreviations that were never written out (for example URL, AWS, LLM, UMAP, HDBSCAN, BM25) and a few written out only after their first use (GDPR, HCI, MRR, FR/NFR). Many technical terms were also used without explanation.
+
+**What changed:**
+- New `docs/report/Chapters/Abbreviations.tex`, included in `main.tex` after the list of tables: a "List of Abbreviations" (76 entries) and a "Glossary" of 50 technical terms grouped by subject (engagement, search and topics, summaries, privacy and encryption, software and operations, Danish names). Both appear in the table of contents. `main.tex` loads `longtable` so the list can break across pages.
+- Each glossary term is explained in a footnote where it is first used in the chapters (44 footnotes, from the Introduction on; the abstract has none). In the Introduction's solution overview, terms in the same sentence share one footnote, and the watch ratio and hybrid retrieval have none because the sentence already explains them, so that page has 6 footnotes instead of 13. Three terms first appear in a table, where footnotes do not work, so their footnote is at the next use outside it (envelope encryption, crypto-shredding, scale to zero).
+- Abbreviations written out at their first use in the abstract and in each chapter (`Abstract`, `Introduction`, `Project_Background`, `Problem`, `Solution`, `Implementation`, `SE`, `Appendix_Tests`). A few hard terms get a short explanation where they are used (V-measure in the abstract, Row-Level Security, the US CLOUD Act).
+- Consistency: "MV3" in the architecture figure is now "Manifest V3" like the rest of the report; "Data Processing Agreement(s)" lowercased like elsewhere; "e-mail" changed to "email"; "randomized" changed to "randomised"; nDCG described as normalised discounted cumulative gain.
+- Chapter order: Problem Statement now comes before Project Background (Introduction, Problem Statement, Project Background, Proposed Solution, …). The problem and its goals are stated first; the background (literature, requirements, feasibility and project scope) then leads into the solution built on it. The Introduction's report-structure list follows the new order. Because the Problem chapter is now read first: it writes out FR, NFR and UI and points to the requirements table in Chapter 3, and the footnotes for content script, envelope encryption and contextual integrity moved there from the Background chapter.
+- Problem statement (Section 2.2): the grey box is removed; the statement is now an indented italic quote.
+- Page headers: where a section starts on a page, the header showed its full title, which overlapped the chapter name (seen on the page with the problem statement). `main.tex` has a new `\sectionshort{full title}{header title}` command that puts only the short title in the header and keeps the full title in the text and the table of contents. Used for the five sections that had `\section{...}\sectionmark{...}`.
+- `docs/report/main.pdf` rebuilt: 104 pages, no undefined references and no overfull lines.
+
 ## 2026-12-15 — Report: body font changed from CM Bright to Charter
 
 **Who:** Habib.

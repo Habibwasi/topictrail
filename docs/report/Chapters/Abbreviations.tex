@@ -1,0 +1,181 @@
+% -------------------------------------------------------------
+% List of abbreviations and glossary (front matter)
+% Abbreviations are written out at their first use in the text; each glossary
+% term is also explained in a footnote where it is first used.
+% -------------------------------------------------------------
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\markboth{List of Abbreviations}{List of Abbreviations}
+
+\noindent Each abbreviation is also written out where it is first used in the report. Product and library names (such as BERTopic, FastAPI or WXT) are not abbreviations and are explained in the text.
+
+{\small
+\begin{longtable}{@{}p{2.6cm}p{11.4cm}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+AEAD & Authenticated Encryption with Associated Data \\
+AES-GCM & Advanced Encryption Standard in Galois/Counter Mode \\
+AI & Artificial Intelligence \\
+API & Application Programming Interface \\
+Art. & Article (of the GDPR) \\
+AWS & Amazon Web Services \\
+BAC & Issue key of the team's Linear project (\emph{Bachelor Project}), as in BAC-42 \\
+BM25 & Best Matching 25, a keyword ranking function \\
+c-TF-IDF & class-based Term Frequency--Inverse Document Frequency \\
+CI & Continuous Integration \\
+CPU & Central Processing Unit \\
+CRC & Class--Responsibility--Collaborator (cards) \\
+CSV & Comma-Separated Values \\
+D2Q & Duration-Deconfounded Quantile-based (prediction) \\
+DEK & Data Encryption Key \\
+DOM & Document Object Model \\
+DPA & Data Processing Agreement \\
+ECR & Engagement Continuation Rate \\
+EEG & Electroencephalography \\
+EU & European Union \\
+EUR & Euro \\
+FR & Functional Requirement \\
+GDPR & General Data Protection Regulation \\
+GiB & Gibibyte ($2^{30}$ bytes) \\
+GPU & Graphics Processing Unit \\
+GVAM & Gaussian Viewport Attention Model \\
+HCI & Human--Computer Interaction \\
+HDBSCAN & Hierarchical Density-Based Spatial Clustering of Applications with Noise \\
+HMAC & Hash-based Message Authentication Code \\
+HNSW & Hierarchical Navigable Small World (a vector index) \\
+HTML & HyperText Markup Language \\
+HTTP & HyperText Transfer Protocol \\
+HTTPS & HyperText Transfer Protocol Secure (encrypted HTTP) \\
+ID & Identifier \\
+IR & Information Retrieval \\
+JSON & JavaScript Object Notation \\
+KB & Kilobyte \\
+KMS & Key Management Service \\
+LLM & Large Language Model \\
+ML & Machine Learning \\
+MRR & Mean Reciprocal Rank \\
+MVP & Minimum Viable Product \\
+NAWP & Normalised Average Watch Percentage \\
+nDCG & normalised Discounted Cumulative Gain \\
+NFR & Non-Functional Requirement \\
+OAuth & Open Authorization \\
+ONNX & Open Neural Network Exchange \\
+OS & Operating System \\
+PaaS & Platform as a Service \\
+PDF & Portable Document Format \\
+PIM & Personal Information Management \\
+RAG & Retrieval-Augmented Generation \\
+RAGAS & Retrieval-Augmented Generation Assessment \\
+RAM & Random-Access Memory \\
+REST & Representational State Transfer \\
+RFC & Request for Comments (an Internet standard document) \\
+RRF & Reciprocal Rank Fusion \\
+SDK & Software Development Kit \\
+SEO & Search Engine Optimisation \\
+SG & Sub-Goal \\
+SHA-256 & Secure Hash Algorithm with a 256-bit output \\
+SPA & Single-Page Application \\
+SQL & Structured Query Language \\
+SSR & Server-Side Rendering \\
+SUS & System Usability Scale \\
+TC & Test Case (Appendix~\ref{app:manual_tests}) \\
+TLS & Transport Layer Security \\
+UI & User Interface \\
+UID & User Identifier (Firebase) \\
+UMAP & Uniform Manifold Approximation and Projection \\
+URL & Uniform Resource Locator (a web address) \\
+US & User Story (in US-001 to US-004); United States elsewhere \\
+UUID & Universally Unique Identifier \\
+UX & User Experience \\
+XOR & Exclusive OR (a bitwise operation) \\
+XSS & Cross-Site Scripting \\
+\end{longtable}
+}
+
+\chapter*{Glossary}
+\addcontentsline{toc}{chapter}{Glossary}
+\markboth{Glossary}{Glossary}
+
+\noindent Short explanations of technical terms used in the report, grouped by subject. Each term is also explained in a footnote where it is first used.
+
+\subsection*{Capturing engagement}
+\begin{description}
+    \item[Content script] Code the extension runs inside a web page, where it can read the page and the video player.
+    \item[Continuation checkpoint] The minimum number of seconds a video must be watched (default 5\,s) before it can be kept.
+    \item[Dwell time] How long a page is open, visible and in active use.
+    \item[Implicit interaction] Behaviour the system reacts to although the user did not do it to give the system a command, such as reading a page for a long time.
+    \item[Scroll depth] How far down a page the user has scrolled, as a share of the page.
+    \item[Service worker] The background part of a Manifest~V3 extension; the browser can stop it at any time.
+    \item[Telemetry] Measurements collected automatically while the software is used.
+    \item[Viewport] The part of a web page that is visible on the screen.
+    \item[Watch ratio] Watched seconds divided by the video's length, capped at 1.
+\end{description}
+
+\subsection*{Search and topics}
+\begin{description}
+    \item[Binary quantisation] Turning each number of an embedding into a single bit (1 if above the centre, otherwise 0), which makes the vector 32 times smaller.
+    \item[Clustering] Grouping items automatically so that similar items end up in the same group (here: a topic).
+    \item[Cosine similarity] A score for how closely two vectors point in the same direction; 1 means the same direction.
+    \item[Embedding] A list of numbers (a vector) that represents the meaning of a text, so that texts with similar meaning get similar vectors.
+    \item[Hamming distance] The number of bits that differ between two binary vectors.
+    \item[Homogeneity, completeness, V-measure] Scores from 0 to 1 for topic grouping: homogeneity is high when each topic holds only one true subject, completeness when each subject stays in one topic, and V-measure is their combination.
+    \item[Hybrid search] Combining the ranked results of keyword search and semantic search into one list.
+    \item[Known-item, single-fact and multi-item tasks] Looking for one specific remembered item, looking up one fact, and collecting several items on a subject.
+    \item[$k$-means] A simple clustering method that splits items into a chosen number $k$ of groups.
+    \item[Outlier] An item that does not fit any topic and is left unassigned.
+    \item[Recall@$k$, Hit@$k$] The share of the wanted items found in the top $k$ results, and whether at least one was found.
+    \item[Re-ranking] Ordering a short list of candidates again with a more exact but slower score.
+    \item[Semantic search] Search by meaning (comparing embeddings) rather than by matching the same words.
+    \item[Silhouette score] A measure of how well separated clusters are, used here to choose $k$ for $k$-means.
+\end{description}
+
+\subsection*{Summaries and language models}
+\begin{description}
+    \item[Abstractive summary] A summary written in new words, not copied sentences.
+    \item[Hallucination] A statement in generated text that is not supported by the source.
+    \item[Inference endpoint] A hosted service that runs a trained model and returns its output.
+    \item[Open-weight model] A language model whose trained parameters are published, so anyone can run it on their own servers.
+\end{description}
+
+\subsection*{Privacy and encryption}
+\begin{description}
+    \item[Contextual integrity] The view that privacy is kept when information flows the way the context it came from leads people to expect.
+    \item[Crypto-shredding] Making encrypted data permanently unreadable by destroying its key, also in backups.
+    \item[Data controller, data processor] Under the GDPR, the party that decides why and how personal data is processed, and a party that processes it on the controller's behalf.
+    \item[Envelope encryption] Encrypting data with a data key, and encrypting (``wrapping'') that data key with a second key kept in a key service.
+    \item[Keyed hash] A fingerprint of a value computed with a secret key, so equal values can be found without storing the value itself.
+    \item[Nonce] A random value used once per encryption, so the same text encrypts differently each time.
+    \item[Pepper] A secret value added before hashing, kept outside the database.
+    \item[Special-category data] Sensitive personal data under GDPR Art.~9, such as health, religion or political opinions.
+\end{description}
+
+\subsection*{Software and operations}
+\begin{description}
+    \item[Cascade delete] Deleting a row also deletes the rows that depend on it.
+    \item[Cold instance] A server instance that has just started and has not yet loaded what it needs.
+    \item[Deadlock] Two operations each waiting for a lock the other holds, so neither can continue.
+    \item[Foreign key] A database column that must refer to an existing row in another table.
+    \item[Idempotent] Safe to repeat: doing it twice has the same effect as doing it once.
+    \item[Linting] Automatic checks of code style and common mistakes.
+    \item[Lock file] A file that fixes the exact version of every dependency.
+    \item[Migration] A numbered script that changes the database schema.
+    \item[Race condition] A defect that appears only when two actions happen in a particular order or at the same moment.
+    \item[Reconciler] A scheduled job that finishes work left half done, here interrupted account deletions.
+    \item[Scale to zero] The service stops all running instances when there are no requests, so it costs nothing while idle.
+    \item[Stale] Out of date because the items it was made from have changed.
+\end{description}
+
+\subsection*{Names}
+\begin{description}
+    \item[Kuaishou] A Chinese short-video platform.
+    \item[MitID] The Danish national digital identity used to log in to banks and public services.
+    \item[\texttt{borger.dk}, \texttt{sundhed.dk}] The Danish public-services portal and the Danish public health portal.
+\end{description}
