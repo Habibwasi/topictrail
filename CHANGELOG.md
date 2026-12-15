@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Report: body font changed from CM Bright to Charter
+
+**Who:** Habib.
+
+**Why:** Habib asked for Charter, a serif font, in place of the template's CM Bright sans-serif.
+
+**What changed:**
+- `docs/report/main.tex`: `\usepackage{cmbright}` replaced by `\usepackage{XCharter}`. Maths stays in Computer Modern.
+- Two lines were too wide in the new font, so they were fixed: `Chapters/Implementation.tex` lets `TOPICTRAIL_SUMMARIES_ENABLED` break at its underscores, and in `Chapters/Appendix_Tests.tex` the first B.2 results table now has a wider "Recall@10, M" column and a narrower `n` column.
+- `docs/report/main.pdf` rebuilt: 96 pages, no undefined references and no overfull lines.
+- `.gitignore`: LaTeX build files in `docs/report/` (`*.aux`, `*.log`, `*.toc` and the rest) are ignored, so a local build leaves nothing to commit except `main.pdf`.
+
 ## 2026-12-14 — Report: appendix with all test cases and results
 
 **Who:** Habib.

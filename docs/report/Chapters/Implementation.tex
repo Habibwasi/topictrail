@@ -50,7 +50,7 @@
 
 \paragraph{Deletion.} Deleting an account deletes the Firebase user, schedules the destruction of the user's KMS key and then deletes the user's rows. A crash between these steps could leave a deletion half done, so a reconciler job (\texttt{app.reconcile}) finishes interrupted deletions; it runs every hour as a Cloud Run job. Deleting single items or a date range keeps the key, so those rows stay in the daily database backups until the backups expire (Section~\ref{sec:data_model_encryption}). Account deletion was checked end to end in production on 9~December~2026: the Firebase user was gone and the key was scheduled for destruction.
 
-\paragraph{Summaries.} The summary code is complete and tested against a mock model, but summaries are switched off in production: they run only when \texttt{TOPICTRAIL\_SUMMARIES\_ENABLED} is set and only for users on a separate allow-list, and the Hugging Face endpoint in \texttt{eu-west-1} has not been deployed.
+\paragraph{Summaries.} The summary code is complete and tested against a mock model, but summaries are switched off in production: they run only when \texttt{TOPICTRAIL\_\allowbreak SUMMARIES\_\allowbreak ENABLED} is set and only for users on a separate allow-list, and the Hugging Face endpoint in \texttt{eu-west-1} has not been deployed.
 
 \subsection{Dashboard}
 
