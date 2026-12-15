@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-15 — Issue reassigned and rewritten
+
+**Who:** Habib.
+
+**Why:** Habib took over BAC-93 from Samuel, and the issue text still described a whole-dashboard redesign in one PR.
+
+**What changed:** BAC-93 in Linear: retitled "Dashboard: Library and Topics redesign", description rewritten to this spec's scope and four PRs. `requirement.md`: the header names Habib as assignee; "What the handoff missed" 7 and 8, Decision 2 and the open questions follow the new issue text (the "who builds" question is gone). `REVIEW.md` and `OVERVIEW.md` likewise.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Spec drafted from the design handoff
 
 **Who:** Habib.

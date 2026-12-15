@@ -11,4 +11,4 @@ Status: design approved by Habib on 2026-12-15. Turned into the spec `docs/specs
 | §6 Topics | Adopted (R-17 to R-20). |
 | §7 Responsive and accessibility | Adopted (R-2, R-21). |
 | §8 Options P, T, B and library paging | Not in v1. Each needs its own spec; P and T need a proposal or a schema change first. |
-| §10 Four PRs | Proposed (spec Decision 2). BAC-93 says one PR; to agree with Samuel. |
+| §10 Four PRs | Adopted (spec Decision 2); BAC-93 updated to four PRs on 2026-12-15. Samuel can still ask for one in review. |

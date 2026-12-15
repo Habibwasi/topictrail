@@ -1,6 +1,6 @@
 # BAC-93 – Library and Topics redesign: requirements
 
-Linear: BAC-93 (dashboard UI/UX redesign, prototype first, then build; assignee Samuel). Spec drafted by Habib from the design handoff in `docs/proposals/library-redesign/README.md`. Samuel reviews it in the pull request before any code is written.
+Linear: BAC-93 (Dashboard: Library and Topics redesign; assignee Habib since 2026-12-15, created by Samuel). Spec drafted by Habib from the design handoff in `docs/proposals/library-redesign/README.md`. Samuel reviews it in the pull request before any code is written.
 Builds on: BAC-27 (dashboard skeleton), BAC-59 (privacy page, `api.ts`), BAC-60 (search, `SearchForm.tsx`, `search.ts`), BAC-61 (`TopicsPage.tsx`, `SummaryPanel.tsx`, `ItemRow.tsx`, `topics.ts`).
 Companion files: `plan.md` (how to build it), `validation.md` (how to prove it works).
 
@@ -40,8 +40,8 @@ Checked against `main` at `26296fe` (2026-12-15).
 4. **Two `h1` texts change, not one.** Besides "Captured items" → "Your library", the Topics view's `h1` changes from "Topics" to "Your topics". `App.test.tsx` asserts these four times on `main` ("Captured items" at lines 158, 923 and 947; "Topics" at 917), and line 1027 checks there is exactly one `h1`, which must stay true.
 5. **"`{n}` links saved" isn't true at 50.** The library loads only the latest 50, so 50 can mean "50 or more". R-5 says "Your latest 50 links" when the page is full.
 6. **Copy link can fail.** `navigator.clipboard.writeText` rejects without permission or outside a secure context. R-10 gives a failure message.
-7. **One PR or four?** BAC-93 says "the implementation in one pull request"; the handoff says four small PRs. The plan proposes four, each green and reviewable alone (Decision 2). The issue text is updated if Samuel agrees.
-8. **Scope.** BAC-93 covers the whole dashboard. This spec covers the library and the Topics page. The privacy page and the sign-in page only get the shared app bar, tokens and fonts; anything more is a later spec.
+7. **One PR or four?** BAC-93 first said "the implementation in one pull request"; the handoff says four small PRs. The plan uses four, each green and reviewable alone (Decision 2). The issue text was updated to four PRs on 2026-12-15.
+8. **Scope.** BAC-93 first covered the whole dashboard. This spec covers the library and the Topics page. The privacy page and the sign-in page only get the shared app bar, tokens and fonts; anything more is a later spec.
 9. **Fonts cost bytes.** BAC-93 says "no slower pages". R-1 limits the fonts to the Latin subset and five weights, and validation measures the built `dist` before and after.
 
 ## 3. In scope
@@ -96,12 +96,11 @@ Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option
 ## 6. Decisions
 
 1. **Privacy stays a nav button** (What the handoff missed 3). It matches image C, keeps the test, and leaves the account menu for account things.
-2. **Four PRs, not one** (What the handoff missed 7). Each is small enough to review and passes CI alone: (1) tokens, fonts, app bar, search form; (2) previews, cards, grid, day groups, chips, More menu; (3) list rows and view toggle; (4) shelves, tiles and the topic page. To agree with Samuel; if he prefers one PR, the steps stay the same.
+2. **Four PRs, not one** (What the handoff missed 7). Each is small enough to review and passes CI alone: (1) tokens, fonts, app bar, search form; (2) previews, cards, grid, day groups, chips, More menu; (3) list rows and view toggle; (4) shelves, tiles and the topic page. If Samuel prefers one PR in review, the steps stay the same.
 3. **Generated previews only** in v1. Real thumbnails would break the CSP or need a server feature (handoff §8, Option P).
 4. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 4. Every other existing test passes unchanged.
 
 ## 7. Open questions
 
-1. BAC-93 is assigned to Samuel. Who builds which of the four PRs?
-2. Does Samuel agree to four PRs (Decision 2)?
-3. Should the redesign be deployed as part of BAC-93 (it says so, and that closes BAC-90), or after the hand-in?
+1. Does Samuel agree to four PRs (Decision 2)? Habib builds them and Samuel reviews.
+2. Should the redesign be deployed as part of BAC-93 (it says so, and that closes BAC-90), or after the hand-in?

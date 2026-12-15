@@ -59,7 +59,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `earlier-drafts/documents/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
 
 ## Still to do
-- BAC-93 (dashboard redesign): agree the spec, who builds which of the four PRs, and whether it is deployed before or after the hand-in (open questions in `docs/specs/BAC-93-library-redesign/requirement.md` §7).
+- BAC-93 (dashboard redesign): agree the spec (PR #161) and whether it is deployed before or after the hand-in (open questions in `docs/specs/BAC-93-library-redesign/requirement.md` §7).
 - Confirm the stack decision with Samuel (the Agile plan lists it as a joint task). His BAC-14 V2 proposal assumed Supabase; see `Proposals/BAC14_V2 (Samuel, 2026-10-29)/REVIEW.md`.
 - Hugging Face endpoint: create one test endpoint in AWS `eu-west-1` to measure cold start, latency and cost (BAC-46, `BAC-46-findings.md` §3).
 - Cloud KMS (BAC-47): the test ring is in Google Cloud project `nomadic-raceway-515009-n8`; the live test and manual checks M1–M9 passed (2026-11-17/18), M10 comes after a week of self-testing. The temporary Firebase Authentication Viewer grant on `topictrail` was removed on 2026-12-07 (BAC-85 R-6).
