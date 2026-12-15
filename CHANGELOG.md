@@ -31,6 +31,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Two lines were too wide in the new font, so they were fixed: `Chapters/Implementation.tex` lets `TOPICTRAIL_SUMMARIES_ENABLED` break at its underscores, and in `Chapters/Appendix_Tests.tex` the first B.2 results table now has a wider "Recall@10, M" column and a narrower `n` column.
 - `docs/report/main.pdf` rebuilt: 96 pages, no undefined references and no overfull lines.
 - `.gitignore`: LaTeX build files in `docs/report/` (`*.aux`, `*.log`, `*.toc` and the rest) are ignored, so a local build leaves nothing to commit except `main.pdf`.
+- `.github/workflows/ci.yml`: the report job installs `xcharter` and the packages it needs (`xkeyval`, `xstring`, `mweights`, `fontaxes`, `carlisle`) in place of `cmbright` and `hfbright`; without them the CI build stopped at `XCharter.sty` not found.
 
 ## 2026-12-14 — Report: appendix with all test cases and results
 

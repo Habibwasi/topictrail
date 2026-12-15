@@ -28,7 +28,7 @@ jobs:
           docker run --rm -v "$PWD/docs/report:/r" -w /r \
             texlive/texlive@sha256:de796af2d5dd5327745f44e6bec0fed888aeddb0b4f855ca4fe1758f02284f75 \
             sh -c 'for try in 1 2 3; do
-                tlmgr --repository https://mirror.ctan.org/systems/texlive/tlnet install cmbright hfbright cm-super subfigure nomencl lipsum moreverb soul chemfig chemformula pgfgantt siunitx titlesec tcolorbox appendix csquotes >/dev/null && break
+                tlmgr --repository https://mirror.ctan.org/systems/texlive/tlnet install xcharter xkeyval xstring mweights fontaxes carlisle cm-super subfigure nomencl lipsum moreverb soul chemfig chemformula pgfgantt siunitx titlesec tcolorbox appendix csquotes >/dev/null && break
                 [ "$try" = 3 ] && exit 1
                 echo "package install failed (try $try); a CTAN mirror may be down, trying again"; sleep 20
               done
