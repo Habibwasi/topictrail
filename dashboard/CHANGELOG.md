@@ -1,5 +1,19 @@
 # Dashboard – Change log
 
+## 2026-12-15 — Redesign: list view and the view toggle (BAC-93, PR 3 of 4)
+
+**Who:** Habib.
+
+**Why:** BAC-93 PR 3 (spec R-11, R-12): a compact list as an alternative to the card grid.
+
+**What changed:**
+- New `ItemListRow.tsx`: a thumbnail, the title on one line, site and time (date in search), the snippet in search, and Open, Copy link (`Copy link for <title>`) and Delete (`Delete <title>`) as 44 px icon buttons, faded until the row is hovered or focused. Thumbnails hidden below 520 px.
+- New `ViewToggle.tsx` (Grid view / List view, `aria-pressed`) and `libraryView.ts`: the choice is stored as `localStorage['tt.libraryView']`, the only value the dashboard stores; anything else, or storage that throws, means grid.
+- `App.tsx`: renders rows or cards by the view, the same headings and actions; the toggle sits in the title row on the library only. `Skeleton.tsx`: skeleton rows for the list view. `index.css`: toggle, rows, and thumbnail-size previews that show one thing each. Four icons.
+- Tests: eight new App tests (300 tests). The shared `afterEach` in `App.test.tsx` now clears `localStorage`, so a stored view doesn't leak between tests.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Redesign: generated previews, card grid, day groups, filter chips, More menu (BAC-93, PR 2 of 4)
 
 **Who:** Habib.

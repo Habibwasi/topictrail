@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-15 — PR 3: list view and view toggle
+
+**Who:** Habib.
+
+**Why:** Plan step "PR 3" (R-11, R-12).
+
+**What changed:** Code as in `dashboard/CHANGELOG.md`. R-11 now names the row actions ("Open source", "Copy link for <title>", "Delete <title>"), says rows have no More menu, and that a thumbnail shows one thing (the overlay title over the play badge was unreadable at 120 × 68 px). New open question 2: the 35 % faded row actions are below WCAG 1.4.11's 3:1 until hovered or focused. The screenshots found a layout bug at 390 px that jsdom can't see (rows overflowed; fixed with `minmax(0, 1fr)`). Screenshots `pr3-*` in `screenshots/`, with sample data.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — PR 2: previews, card grid, day groups, chips, More menu
 
 **Who:** Habib.

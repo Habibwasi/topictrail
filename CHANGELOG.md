@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Dashboard redesign PR 3: list view and view toggle (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the third of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: a list view with compact rows and a Grid/List toggle stored in `localStorage` (details in `dashboard/CHANGELOG.md`). Spec R-11 and a new open question on the faded row actions. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Dashboard redesign PR 2: previews, card grid, day groups, filter chips (BAC-93)
 
 **Who:** Habib.

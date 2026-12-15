@@ -79,6 +79,9 @@ async function signInWithItems(email: string, items: Array<{ id: string; title: 
 
 afterEach(() => {
   cleanup()
+  // BAC-93 R-12: the stored view would carry into the next test.
+  vi.unstubAllGlobals()
+  localStorage.clear()
   harness.loaders.length = 0
   Object.assign(flags, { EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false })
   vi.mocked(signOut).mockClear()
@@ -1312,4 +1315,97 @@ test('BAC-93 R-9: previews are hidden and repeat no title as text', async () => 
     expect(preview.textContent?.replace(/[+−]/g, '')).toBe('')
   }
   expect(screen.getAllByText('A video')).toHaveLength(1)
+})
+
+// BAC-93 PR 3: list view and the view toggle.
+const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+test('BAC-93 R-12: grid by default; List view shows rows and stores only the choice', async () => {
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(pressed('Grid view')).toBe('true')
+  expect(pressed('List view')).toBe('false')
+  expect(container.querySelector('.card-grid')).not.toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+  expect(pressed('List view')).toBe('true')
+  expect(container.querySelector('.card-grid')).toBeNull()
+  expect(container.querySelectorAll('.list-row')).toHaveLength(4)
+  expect({ ...localStorage }).toEqual({ 'tt.libraryView': 'list' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Grid view' }))
+  expect({ ...localStorage }).toEqual({ 'tt.libraryView': 'grid' })
+})
+
+test.each([
+  ['list', 'list-row'],
+  ['bogus', 'card'],
+  ['', 'card'],
+])('BAC-93 R-12: a stored %j opens the %s layout', async (stored, rowClass) => {
+  localStorage.setItem('tt.libraryView', stored)
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(container.querySelectorAll(`.items .${rowClass}`)).toHaveLength(4)
+})
+
+test('BAC-93 R-12: storage that throws means grid, and switching still works', async () => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => { throw new Error('blocked') },
+    setItem: () => { throw new Error('blocked') },
+  })
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(pressed('Grid view')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+  expect(container.querySelectorAll('.list-row')).toHaveLength(4)
+})
+
+test('BAC-93 R-12: the toggle is shown only on the library', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(screen.getByRole('group', { name: 'Layout' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
+})
+
+test('BAC-93 R-11: a list row has Open, Copy link and Delete; Delete opens the dialog and focus comes back to it', async () => {
+  localStorage.setItem('tt.libraryView', 'list')
+  stubFetch()
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  render(<App />)
+  await signInWithRows('me@example.test', [mixed[2], { ...mixed[3], id: 'bad', title: 'Unsafe link', sourceUrl: 'javascript:alert(1)' }])
+
+  expect(screen.getAllByRole('link', { name: 'Open source' })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'Copy link for Unsafe link' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^More actions/ })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Copy link for An article' }))
+  expect((await screen.findByRole('status')).textContent).toBe('Link copied.')
+  expect(writeText).toHaveBeenCalledWith('https://developer.mozilla.org/en-US/docs/Web')
+
+  const remove = screen.getByRole('button', { name: 'Delete Unsafe link' })
+  remove.focus()
+  fireEvent.click(remove)
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+  expect(document.activeElement).toBe(remove)
+})
+
+test('BAC-93 R-11: rows show the time in day groups and the date in search results', async () => {
+  localStorage.setItem('tt.libraryView', 'list')
+  const requests = stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', [mixed[2]])
+  const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(mixed[2].capturedAt))
+  expect(container.querySelector('.list-meta')?.textContent).toBe(`developer.mozilla.org· ${time}`)
+  expect(screen.getByRole('heading', { level: 3, name: 'An article' })).toBeTruthy()
+
+  submitSearch('grid')
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(container.querySelector('.list-meta')?.textContent).toContain(`· ${new Date('2026-11-08T12:00:00Z').toLocaleDateString()}`)
 })

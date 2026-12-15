@@ -14,14 +14,17 @@ import {
 import { FilterChips, type KindFilter } from './FilterChips'
 import { groupByDay } from './groupByDay'
 import { ItemCard } from './ItemCard'
+import { ItemListRow } from './ItemListRow'
 import { LIBRARY_PAGE_SIZE, loadItems, type CapturedItem } from './items'
+import { loadLibraryView, saveLibraryView, type LibraryView } from './libraryView'
 import { BACKUP_NOTE, PrivacyPage } from './PrivacyPage'
 import { previewFor, type Preview, type PreviewKind } from './preview'
 import { deleteItem } from './privacy'
 import { DEFAULT_SEARCH_MODE, searchItems, type SearchMode, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
-import { SkeletonCards } from './Skeleton'
+import { SkeletonCards, SkeletonRows } from './Skeleton'
 import { TopicsPage } from './TopicsPage'
+import { ViewToggle } from './ViewToggle'
 
 /** A search's text and mode; Load more and a re-run use the mode of the search they continue. */
 interface SearchQuery {
@@ -61,6 +64,8 @@ function App() {
   const [searchAlert, setSearchAlert] = useState('')
   // BAC-93 R-15: kept through list reloads (a delete reloads the list); reset on account change.
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
+  // BAC-93 R-12: a device preference, read once and kept across accounts.
+  const [libraryView, setLibraryView] = useState<LibraryView>(loadLibraryView)
   const slowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // The search on screen and the first-page search in flight, read after an awaited delete (R-10).
   const shownQuery = useRef<SearchQuery | null>(null)
@@ -310,19 +315,27 @@ function App() {
   const privacy = view === 'privacy'
   const topics = view === 'topics'
   const listLoading = loading && !search && !searching
-  // BAC-93 R-13, R-14: item titles are h3, under a day h2 in the list or the results h2 in search.
-  const card = (item: SearchResult, showDate: boolean) => (
-    <ItemCard
-      key={item.id}
-      item={item}
-      preview={previews.get(item.id) ?? previewFor(item)}
-      titleLevel="h3"
-      showDate={showDate}
-      onDelete={askDelete}
-      deleteDisabled={deleting}
-      onCopied={linkCopied}
-    />
-  )
+  // BAC-93 R-13, R-14: item titles are h3, under a day h2 in the library or the results h2 in search.
+  const renderItem = (item: SearchResult, showDate: boolean) => {
+    const shared = {
+      item,
+      preview: previews.get(item.id) ?? previewFor(item),
+      titleLevel: 'h3' as const,
+      onDelete: askDelete,
+      deleteDisabled: deleting,
+      onCopied: linkCopied,
+    }
+    // BAC-93 R-11, R-12: rows in list view, cards in grid view; the same item, actions and headings.
+    return libraryView === 'list'
+      ? <ItemListRow key={item.id} {...shared} when={showDate ? 'date' : 'time'} />
+      : <ItemCard key={item.id} {...shared} showDate={showDate} />
+  }
+  const listClass = libraryView === 'list' ? 'items list-rows' : 'items card-grid'
+
+  function chooseLibraryView(next: LibraryView) {
+    setLibraryView(next)
+    saveLibraryView(next)
+  }
 
   return (
     <>
@@ -333,6 +346,7 @@ function App() {
             <h1>{privacy ? 'Privacy settings' : topics ? 'Your topics' : 'Your library'}</h1>
             {view === 'library' && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
           </div>
+          {view === 'library' && <ViewToggle value={libraryView} onChange={chooseLibraryView} />}
         </div>
         {privacy
           ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
@@ -367,19 +381,19 @@ function App() {
               {rowAlert && <p role="alert">{rowAlert}</p>}
               {search && <h2 className="results-heading">Results for “{search.text}”</h2>}
               {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
-              {listLoading && <SkeletonCards />}
+              {listLoading && (libraryView === 'list' ? <SkeletonRows /> : <SkeletonCards />)}
               {!search && items.length > 0 && (
                 <FilterChips counts={kindCounts} total={items.length} value={kindFilter} onChange={setKindFilter} />
               )}
               {search
-                ? <ul className="items card-grid" aria-busy={searching || undefined}>{search.items.map((item) => card(item, true))}</ul>
+                ? <ul className={listClass} aria-busy={searching || undefined}>{search.items.map((item) => renderItem(item, true))}</ul>
                 : (
                   <>
                     {items.length > 0 && dayGroups.length === 0 && <p>No links of this kind in your latest {LIBRARY_PAGE_SIZE}.</p>}
                     {dayGroups.map((group) => (
                       <section key={group.key} className="day-group" aria-labelledby={`day-${group.key}`}>
                         <h2 id={`day-${group.key}`} className="day-label">{group.label}</h2>
-                        <ul className="items card-grid" aria-busy={searching || undefined}>{group.items.map((item) => card(item, false))}</ul>
+                        <ul className={listClass} aria-busy={searching || undefined}>{group.items.map((item) => renderItem(item, false))}</ul>
                       </section>
                     ))}
                   </>

@@ -235,6 +235,51 @@ button:disabled, button:disabled:hover { color: #6b7a73; background: #e4e9e7; cu
 .card .icon-link:hover, .icon-button.ghost:hover, .icon-button.ghost[aria-expanded='true'] { color: var(--ink); background: var(--bg); }
 .menu-item[aria-disabled='true'] { color: var(--muted); cursor: not-allowed; }
 
+/* R-12: view toggle */
+.view-toggle { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); }
+.toggle-button { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 9px; color: var(--muted); background: transparent; }
+.toggle-button:hover { color: var(--ink); background: var(--bg); }
+.toggle-button[aria-pressed='true'], .toggle-button[aria-pressed='true']:hover { color: #fff; background: var(--ink); }
+
+/* R-11: list rows */
+/* minmax(0, 1fr): a grid track may shrink below the one-line title, so it ellipsises instead of overflowing. */
+.items.list-rows { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 1200px; padding-top: 8px; border-top: 1px solid var(--border); }
+.list-rows .list-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+.list-rows .list-row:hover, .list-rows .list-row:focus-within { background: #f4f7f5; }
+.list-row .list-text { flex: 1; min-width: 0; }
+.list-row .list-title { margin: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.list-row .list-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.list-row .list-site { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row .list-snippet { display: -webkit-box; margin: 4px 0 0; overflow: hidden; font-size: 13px; color: var(--ink-2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.list-actions { display: flex; flex: none; gap: 2px; opacity: .35; transition: opacity 150ms ease; }
+.list-row:hover .list-actions, .list-row:focus-within .list-actions { opacity: 1; }
+.list-row .row-action {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--ink-2);
+  background: transparent;
+}
+.list-row .row-action:hover { color: var(--ink); background: var(--surface); }
+.list-row .row-action.danger { color: var(--danger); }
+.list-row .row-action.danger:hover { background: #fdecea; }
+.list-row .row-action:disabled { opacity: .5; background: transparent; }
+.skeleton-rows { display: grid; gap: 4px; margin: 40px 0 0; padding: 0; list-style: none; }
+.skeleton-row { display: flex; align-items: center; gap: 16px; padding: 10px 8px; }
+.skeleton-row-text { display: grid; flex: 1; gap: 10px; }
+
 /* Site icon: the site's first letter (from data-letter, see ItemPreview.tsx) */
 .site-icon { display: inline-grid; flex: none; place-items: center; border-radius: 5px; color: #fff; font-weight: 700; line-height: 1; }
 .site-icon::after { content: attr(data-letter); }
@@ -285,6 +330,28 @@ button:disabled, button:disabled:hover { color: #6b7a73; background: #e4e9e7; cu
 .social-letter { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #fff; font-family: var(--font-display); font-size: 28px; font-weight: 700; transform: translate(-50%, -50%); }
 .social-letter::after { content: attr(data-letter); }
 
+/* R-11: at thumbnail size (120 x 68) a preview shows one thing, as in mockup B:
+   a video its play badge, the shop and social kinds their icon, the others a short title. */
+.preview-thumb.preview-video > .preview-overlay, .preview-thumb .code-bars, .preview-thumb .doc-line { display: none; }
+.preview-thumb .play-badge { width: 34px; height: 24px; border-radius: 7px; transform: translate(-50%, -50%); }
+.preview-thumb .play-badge svg { width: 10px; height: 12px; margin-left: 2px; }
+.preview-thumb > .preview-overlay, .preview-thumb .doc-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+.preview-thumb .preview-overlay::after { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.preview-thumb .doc-page { position: static; display: contents; }
+.preview-thumb .shop-icon svg { width: 30px; height: 30px; }
+.preview-thumb .social-letter { width: 34px; height: 34px; font-size: 16px; }
+
 /* R-16: skeleton cards */
 .skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin: 40px 0 0; padding: 0; list-style: none; }
 .skeleton { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
@@ -331,6 +398,8 @@ input, select { padding: 10px 12px; border: 1px solid var(--border-strong); bord
 
 /* R-21 (app bar part): wrap at narrow widths, nav stays visible. */
 @media (max-width: 520px) {
+  .list-row .preview-thumb, .skeleton-row .preview-thumb { display: none; }
+  .title-row { flex-direction: column; align-items: flex-start; }
   .app-bar-inner { padding: 10px 16px; }
   .app-nav { order: 3; width: 100%; margin-right: 0; }
   .app-bar-inner > .menu-root { margin-left: auto; }
