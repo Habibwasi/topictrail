@@ -1,5 +1,20 @@
 # Dashboard – Change log
 
+## 2026-12-15 — Redesign: generated previews, card grid, day groups, filter chips, More menu (BAC-93, PR 2 of 4)
+
+**Who:** Habib.
+
+**Why:** BAC-93 PR 2 (spec R-7 to R-10, R-13 to R-16): the library becomes a grid of cards with generated previews instead of a column of identical boxes.
+
+**What changed:**
+- New `preview.ts`: `previewFor(item)` picks a kind (video, code, doc, shop, social, generic) from the platform, host and path (`PREVIEW_HOSTS`), a site letter, and colours from fixed palettes by a string hash; `cleanTitle` shortens the overlay title. No network.
+- New `ItemPreview.tsx` (the six preview kinds, `aria-hidden`; overlay text from `data-*` attributes via CSS so the title is on the page once), `ItemCard.tsx` (preview, site, title, snippet in search, Open, and a More menu with Open in new tab, Copy link and Delete), `FilterChips.tsx`, `Skeleton.tsx`, `groupByDay.ts`, and four icons.
+- `App.tsx`: cards in a grid; the library grouped by day (`h2`) with item titles `h3`; search results ungrouped with the date on each card; filter chips over the loaded items (kept through reloads, reset on account change); "Link copied." / "Couldn't copy the link."; skeleton cards while loading. State logic unchanged.
+- `Menu.tsx`: items can be `aria-disabled`. `index.css`: cards, previews, chips, day labels, skeletons; no lift or shimmer under reduced motion.
+- Tests: new `preview.test.ts` (35 with `groupByDay.test.ts`) and eight App tests (292 tests). Changed on purpose: the ten Delete queries open the More menu first; the focus-return test expects the More button; one title lookup expects `h3`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Redesign foundation: tokens, fonts, app bar, search form (BAC-93, PR 1 of 4)
 
 **Who:** Habib.

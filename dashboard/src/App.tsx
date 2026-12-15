@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, messageFor } from './api'
 import { AppBar, type View } from './AppBar'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -11,12 +11,16 @@ import {
   signOut,
   type User,
 } from './firebase'
-import { ItemRow } from './ItemRow'
+import { FilterChips, type KindFilter } from './FilterChips'
+import { groupByDay } from './groupByDay'
+import { ItemCard } from './ItemCard'
 import { LIBRARY_PAGE_SIZE, loadItems, type CapturedItem } from './items'
 import { BACKUP_NOTE, PrivacyPage } from './PrivacyPage'
+import { previewFor, type Preview, type PreviewKind } from './preview'
 import { deleteItem } from './privacy'
 import { DEFAULT_SEARCH_MODE, searchItems, type SearchMode, type SearchResult } from './search'
 import { SearchForm } from './SearchForm'
+import { SkeletonCards } from './Skeleton'
 import { TopicsPage } from './TopicsPage'
 
 /** A search's text and mode; Load more and a re-run use the mode of the search they continue. */
@@ -55,6 +59,8 @@ function App() {
   const [searching, setSearching] = useState(false)
   const [slowSearch, setSlowSearch] = useState(false)
   const [searchAlert, setSearchAlert] = useState('')
+  // BAC-93 R-15: kept through list reloads (a delete reloads the list); reset on account change.
+  const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const slowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // The search on screen and the first-page search in flight, read after an awaited delete (R-10).
   const shownQuery = useRef<SearchQuery | null>(null)
@@ -67,6 +73,24 @@ function App() {
   // the request leaves it true, so the list is reloaded when the search fails or ends (R-6).
   // A ref, not `loading`, so code after an await reads the current value.
   const listStale = useRef(false)
+
+  // BAC-93 R-7, R-13, R-15: previews, kind counts and day groups, derived from the loaded items.
+  const previews = useMemo(() => {
+    const map = new Map<string, Preview>()
+    for (const item of [...items, ...(search?.items ?? [])]) if (!map.has(item.id)) map.set(item.id, previewFor(item))
+    return map
+  }, [items, search])
+  const kindCounts = useMemo(() => {
+    const counts: Partial<Record<PreviewKind, number>> = {}
+    for (const item of items) {
+      const kind = previews.get(item.id)?.kind ?? 'generic'
+      counts[kind] = (counts[kind] ?? 0) + 1
+    }
+    return counts
+  }, [items, previews])
+  const dayGroups = useMemo(() => groupByDay(
+    kindFilter === 'all' ? items : items.filter((item) => previews.get(item.id)?.kind === kindFilter),
+  ), [items, previews, kindFilter])
 
   const stopSearchBusy = useCallback(() => {
     clearTimeout(slowTimer.current)
@@ -102,6 +126,7 @@ function App() {
       setDraft('')
       setMode(DEFAULT_SEARCH_MODE)
       setSearchAlert('')
+      setKindFilter('all')
       listStale.current = false
       setLoading(Boolean(nextUser))
       if (nextUser) setNotice('')
@@ -214,6 +239,12 @@ function App() {
     setView(next)
   }
 
+  // BAC-93 R-10: Copy link reports in the shared status and alert lines.
+  function linkCopied(copied: boolean) {
+    setRowStatus(copied ? 'Link copied.' : '')
+    setRowAlert(copied ? '' : 'Couldn\'t copy the link.')
+  }
+
   function askDelete(item: CapturedItem) {
     setRowStatus('')
     setRowAlert('')
@@ -279,8 +310,19 @@ function App() {
   const privacy = view === 'privacy'
   const topics = view === 'topics'
   const listLoading = loading && !search && !searching
-  // Item titles sit one level below the results heading in search view (WCAG 1.3.1).
-  const ItemTitle = search ? 'h3' : 'h2'
+  // BAC-93 R-13, R-14: item titles are h3, under a day h2 in the list or the results h2 in search.
+  const card = (item: SearchResult, showDate: boolean) => (
+    <ItemCard
+      key={item.id}
+      item={item}
+      preview={previews.get(item.id) ?? previewFor(item)}
+      titleLevel="h3"
+      showDate={showDate}
+      onDelete={askDelete}
+      deleteDisabled={deleting}
+      onCopied={linkCopied}
+    />
+  )
 
   return (
     <>
@@ -325,11 +367,23 @@ function App() {
               {rowAlert && <p role="alert">{rowAlert}</p>}
               {search && <h2 className="results-heading">Results for “{search.text}”</h2>}
               {!search && !loading && !message && items.length === 0 && <p>No captured items yet.</p>}
-              <ul className="items" aria-busy={searching || undefined}>
-                {(search ? search.items : items).map((item: SearchResult) => (
-                  <ItemRow key={item.id} item={item} titleLevel={ItemTitle} onDelete={askDelete} deleteDisabled={deleting} />
-                ))}
-              </ul>
+              {listLoading && <SkeletonCards />}
+              {!search && items.length > 0 && (
+                <FilterChips counts={kindCounts} total={items.length} value={kindFilter} onChange={setKindFilter} />
+              )}
+              {search
+                ? <ul className="items card-grid" aria-busy={searching || undefined}>{search.items.map((item) => card(item, true))}</ul>
+                : (
+                  <>
+                    {items.length > 0 && dayGroups.length === 0 && <p>No links of this kind in your latest {LIBRARY_PAGE_SIZE}.</p>}
+                    {dayGroups.map((group) => (
+                      <section key={group.key} className="day-group" aria-labelledby={`day-${group.key}`}>
+                        <h2 id={`day-${group.key}`} className="day-label">{group.label}</h2>
+                        <ul className="items card-grid" aria-busy={searching || undefined}>{group.items.map((item) => card(item, false))}</ul>
+                      </section>
+                    ))}
+                  </>
+                )}
               {search?.nextCursor && (
                 <button className="secondary" disabled={searching} onClick={() => void runSearch(user, search.text, search.mode, search.nextCursor ?? undefined)}>Load more</button>
               )}

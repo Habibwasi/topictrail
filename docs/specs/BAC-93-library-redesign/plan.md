@@ -46,7 +46,7 @@ dashboard/src/
 4. `ItemCard.tsx` with the More menu (from `Menu.tsx`): Open in new tab, Copy link (status "Link copied." / "Couldn't copy the link."), Delete → `onDelete(item)`. `App.tsx` passes a `focusReturn` ref so that after `ConfirmDialog` closes focus goes to the More button.
 5. `FilterChips.tsx`: counts from `previewFor(item).kind`; hidden empty chips; reset to All on reload or account change.
 6. `App.tsx`: grid of cards, day groups in the library, flat ranked list in search; skeleton cards while loading.
-7. Update the deliberate tests: the ten Delete queries in `App.test.tsx` and the one in `ItemRow.test.tsx` open "More actions for <title>" first and click the `menuitem`; the focus-return test expects the More button.
+7. Update the deliberate tests: the ten Delete queries in `App.test.tsx` open "More actions for <title>" first and click the `menuitem`; the focus-return test expects the More button. `ItemRow` stays as it is for the topic page until PR 4, so `ItemRow.test.tsx` changes there.
 
 ### PR 3: list view (R-11, R-12), about 2.5 h
 1. `ItemListRow.tsx`: thumb, one-line title, meta with `HH:mm` or the date, the three actions.

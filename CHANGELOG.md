@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Dashboard redesign PR 2: previews, card grid, day groups, filter chips (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the second of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: generated previews, the card grid with a More menu, day groups, filter chips and skeleton cards (details in `dashboard/CHANGELOG.md`). Spec R-9, R-10, R-15, Decision 4 and plan step 7 updated. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Dashboard redesign PR 1: tokens, fonts, app bar, search form (BAC-93)
 
 **Who:** Habib.

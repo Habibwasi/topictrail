@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-15 — PR 2: previews, card grid, day groups, chips, More menu
+
+**Who:** Habib.
+
+**Why:** Plan step "PR 2" (R-7 to R-10, R-13 to R-16).
+
+**What changed:** Code as in `dashboard/CHANGELOG.md`. Spec updates found while building: R-9 says the preview's text comes from `data-*` attributes (about 40 tests find items by title text, and a second visible copy would break them); R-10 adds the date to cards in search results; R-15 keeps the filter through list reloads and keeps an emptied chip visible (resetting on every reload would undo the filter after each delete); Decision 4 names one more deliberate test change (a title found as `h3`); plan step 7 moves the `ItemRow.test.tsx` change to PR 4. Screenshots `pr2-*` in `screenshots/`, with sample data.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — PR 1: tokens, fonts, app bar, search form
 
 **Who:** Habib.
