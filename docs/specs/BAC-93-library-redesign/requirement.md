@@ -6,7 +6,7 @@ Companion files: `plan.md` (how to build it), `validation.md` (how to prove it w
 
 ## 1. Goal
 
-The library and the Topics page look calm and varied instead of a column of identical boxes. Each saved link gets a generated preview, a site icon, its domain and its title. The library is a card grid by default, with a compact list view to switch to, grouped by day and filterable by kind. The Topics page shows each topic as a shelf of its first four items. The approved look is in the mockups (images A, B and C in the proposal).
+The library and the Topics page look calm and varied instead of a column of identical boxes. Each saved link gets a generated preview, a site icon, its domain and its title. The library is a card grid by default, with a compact list view to switch to, grouped by day and filterable by kind. The Topics page shows each topic as a shelf of its first four items. The approved look is in the mockups (images A, B and C in the proposal). The privacy page takes the look of the extension's privacy settings page (BAC-94), so both privacy pages look the same.
 
 This is a **presentation change**. What the dashboard fetches, stores, deletes and sends stays as BAC-59, BAC-60 and BAC-61 specify.
 
@@ -41,12 +41,12 @@ Checked against `main` at `26296fe` (2026-12-15).
 5. **"`{n}` links saved" isn't true at 50.** The library loads only the latest 50, so 50 can mean "50 or more". R-5 says "Your latest 50 links" when the page is full.
 6. **Copy link can fail.** `navigator.clipboard.writeText` rejects without permission or outside a secure context. R-10 gives a failure message.
 7. **One PR or four?** BAC-93 first said "the implementation in one pull request"; the handoff says four small PRs. The plan uses four, each green and reviewable alone (Decision 2). The issue text was updated to four PRs on 2026-12-15.
-8. **Scope.** BAC-93 first covered the whole dashboard. This spec covers the library and the Topics page. The privacy page and the sign-in page only get the shared app bar, tokens and fonts; anything more is a later spec.
+8. **Scope.** BAC-93 first covered the whole dashboard. This spec covers the library and the Topics page, and (added 2026-12-16 at Habib's request) the look of the privacy page, so it matches the extension's privacy settings page (R-22). The sign-in page only gets the shared tokens and fonts; anything more is a later spec.
 9. **Fonts cost bytes.** BAC-93 says "no slower pages". R-1 limits the fonts to the Latin subset and five weights, and validation measures the built `dist` before and after.
 
 ## 3. In scope
 
-The library (grid and list), search results, filter chips, the app bar and account menu, the Topics list as shelves, the topic page restyle, generated previews, tokens and self-hosted fonts.
+The library (grid and list), search results, filter chips, the app bar and account menu, the Topics list as shelves, the topic page restyle, generated previews, tokens and self-hosted fonts, and the privacy page restyled to match the extension's privacy settings page (R-22).
 
 ## 4. Out of scope (handoff §8)
 
@@ -93,10 +93,19 @@ Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option
 
 - **R-21 Narrow screens.** At 360 px: the app bar wraps with the nav still visible, the view toggle sits under the title, chips scroll sideways, the grid has 1 column, list thumbnails are hidden, and each topic shelf scrolls sideways (one tile and the edge of the next) instead of stacking four tall tiles. No horizontal page scroll.
 
+### Privacy page
+
+- **R-22 Same look as the extension's privacy page.** `PrivacyPage` takes the layout and styles of the extension's privacy settings page (BAC-94 R-16 to R-18, `extension/entrypoints/privacy/`), inside the dashboard's own app bar:
+  - A section nav beside the content, above it below 820 px, with an in-page link to each section; the current section is highlighted where `IntersectionObserver` exists, and the links work without it.
+  - The `h1` "Privacy settings" moves from the title row into the page, with one intro line under it: "Changes are saved to your account once you confirm them. Pausing tracking, the video rule and reminders are in the extension's privacy settings." The status and alert lines sit under the intro.
+  - Each section is a white card with an `h2`, in the extension's order: **What TopicTrail may capture** (was "Consent": the allowed types as chips, "Consent given on <date>." and Withdraw consent as an outline danger button), **Excluded sites** (the hosts in a bordered list, an "Excluded by default." pill on the default sites, Remove as a danger text button, the "Add site" label above the field), **Delete data** (the two date fields side by side, then Delete everything with Delete all data as an outline danger button) and **Account** (Sign out and Export my data as outline buttons, Delete my account as an outline danger button).
+  - The extension-only sections (Tracking, When a video counts, Reminders) are not added; the dashboard has no such controls (pausing was removed from the dashboard on 2026-11-24, BAC-59 R-4).
+  - Behaviour stays as BAC-59 specifies: the same requests, `ConfirmDialog`s, messages, roles and accessible names. The only text changes are the consent heading and sentence, the chips and the intro line. Targets stay 44 px (R-2).
+
 ## 6. Decisions
 
 1. **Privacy stays a nav button** (What the handoff missed 3). It matches image C, keeps the test, and leaves the account menu for account things.
-2. **Four PRs, not one** (What the handoff missed 7). Each is small enough to review and passes CI alone: (1) tokens, fonts, app bar, search form; (2) previews, cards, grid, day groups, chips, More menu; (3) list rows and view toggle; (4) shelves, tiles and the topic page. If Samuel prefers one PR in review, the steps stay the same.
+2. **Four PRs, not one** (What the handoff missed 7). Each is small enough to review and passes CI alone: (1) tokens, fonts, app bar, search form; (2) previews, cards, grid, day groups, chips, More menu; (3) list rows and view toggle; (4) shelves, tiles and the topic page. A fifth, (5) the privacy page (R-22), was added on 2026-12-16. If Samuel prefers one PR in review, the steps stay the same.
 3. **Generated previews only** in v1. Real thumbnails would break the CSP or need a server feature (handoff §8, Option P).
 4. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 4, plus three found while building: in PR 4, `TopicsPage.test.tsx`'s fetch stub answers shelf requests (`limit=4`) at once with no items, as it already does for summaries, so its numbered requests stay the list and the topic page (the new shelf tests use their own stub); `ItemRow.tsx` and `ItemRow.test.tsx` are removed (cards replace the row everywhere) and the `isWebUrl` test moves to `urls.test.ts`; in PR 2, one assertion that found an item title as `h2` now expects `h3` (R-13 moves titles under the day heading); and in PR 1, an `App.test.tsx` test (R-17 of BAC-61) lists every labelled button on the Topics view and expects only the topic rows; the app bar's Account button is labelled too, so the list is scoped to `ul.topics`. Every other existing test passes unchanged.
 
