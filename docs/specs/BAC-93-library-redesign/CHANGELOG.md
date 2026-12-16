@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 1 review fixes
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #162.
+
+**What changed:** The search button is 44×44 px, as R-2 asks (it was 40×40). Fonts: the `@fontsource` `latin-*.css` imports also ship a `.woff` fallback for each weight (about 120 KB in `dist`). They are kept on purpose: current browsers fetch only the `.woff2` files, so the fallbacks are shipped but never loaded.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — PR 1: tokens, fonts, app bar, search form
 
 **Who:** Habib.
