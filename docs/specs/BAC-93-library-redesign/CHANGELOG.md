@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 3 review fix: row action contrast
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #165: at 35 % opacity the row actions came out at about 1.9:1 against white, under WCAG 1.4.11's 3:1, and phones have no hover to bring them up.
+
+**What changed:** R-11: the actions sit at 70 % and at full strength under `hover: none`. Open question 2 is marked decided. The code change is in `dashboard/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — PR 1 review fixes
 
 **Who:** Habib.

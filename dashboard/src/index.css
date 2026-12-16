@@ -259,8 +259,10 @@ button:disabled, button:disabled:hover { color: #6b7a73; background: #e4e9e7; cu
 .list-row .list-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 .list-row .list-site { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-row .list-snippet { display: -webkit-box; margin: 4px 0 0; overflow: hidden; font-size: 13px; color: var(--ink-2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.list-actions { display: flex; flex: none; gap: 2px; opacity: .35; transition: opacity 150ms ease; }
+/* R-11: 70 % keeps the icons above WCAG 1.4.11's 3:1; touch screens have no hover, so full strength there. */
+.list-actions { display: flex; flex: none; gap: 2px; opacity: .7; transition: opacity 150ms ease; }
 .list-row:hover .list-actions, .list-row:focus-within .list-actions { opacity: 1; }
+@media (hover: none) { .list-actions { opacity: 1; } }
 .list-row .row-action {
   display: inline-grid;
   place-items: center;

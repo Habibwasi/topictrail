@@ -12,6 +12,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `dashboard/`: a list view with compact rows and a Grid/List toggle stored in `localStorage` (details in `dashboard/CHANGELOG.md`). Spec R-11 and a new open question on the faded row actions. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
 
+**Review fix (2026-12-16):** the list rows' actions sit at 70 % opacity (full on touch screens), so they pass WCAG 1.4.11's 3:1; R-11 updated and open question 2 closed, and the proposal's `REVIEW.md` notes the change (Samuel's review on #165).
+
 **Backup:** Git history.
 
 ## 2026-12-15 — Dashboard redesign PR 2: previews, card grid, day groups, filter chips (BAC-93)
