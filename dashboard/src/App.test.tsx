@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { shortDate } from './groupByDay'
 import { BACKUP_NOTE } from './PrivacyPage'
 import { signOut } from './firebase'
 
@@ -1407,5 +1408,36 @@ test('BAC-93 R-11: rows show the time in day groups and the date in search resul
   submitSearch('grid')
   await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
   await screen.findByText('Search hit')
-  expect(container.querySelector('.list-meta')?.textContent).toContain(`· ${new Date('2026-11-08T12:00:00Z').toLocaleDateString()}`)
+  expect(container.querySelector('.list-meta')?.textContent).toContain(`· ${shortDate('2026-11-08T12:00:00Z')}`)
+})
+
+test('BAC-93 R-26: nothing is shown until Firebase reports who is signed in, so a reload does not flash the sign-in page', async () => {
+  stubFetch()
+  render(<App />)
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull()
+  expect(document.querySelector('main')?.getAttribute('aria-busy')).toBe('true')
+  act(() => harness.listener?.(null))
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+})
+
+test('BAC-93 R-25: the delete dialog\'s confirm button uses the danger colour; Cancel does not', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for An article' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete An article' }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByRole('button', { name: 'Delete item' }).className).toBe('danger-button')
+  expect(within(dialog).getByRole('button', { name: 'Cancel' }).className).not.toContain('danger')
+})
+
+test('BAC-93 R-5: the count line is hidden while search results are shown', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(screen.getByText(`${mixed.length} links saved`)).toBeTruthy()
+  submitSearch('vite')
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(screen.queryByText(/links? saved|Your latest/)).toBeNull()
 })

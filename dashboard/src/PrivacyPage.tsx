@@ -60,6 +60,8 @@ interface PendingAction {
   title: string
   body: ReactNode
   confirmLabel: string
+  /** Deletes or withdraws something: the confirm button uses the danger colour. */
+  danger?: boolean
   requirePhrase?: string
   /** Runs the request and returns the status line to show. */
   run: (idToken: string) => Promise<string>
@@ -240,6 +242,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </ul>
       ),
       confirmLabel: 'Withdraw consent',
+      danger: true,
       run: async (idToken) => {
         const settings = await revokeConsent(idToken)
         // The withdrawal is committed: show it even if the consent reload below fails,
@@ -289,6 +292,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </>
       ),
       confirmLabel: 'Delete items',
+      danger: true,
       overrides: { validation: 'The server didn\'t accept this range.' },
       run: (idToken) => runDelete(idToken, range, 'No items were first captured in that range.'),
     })
@@ -305,6 +309,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </>
       ),
       confirmLabel: 'Delete all data',
+      danger: true,
       requirePhrase: 'DELETE',
       run: (idToken) => runDelete(idToken, { all: true }, 'Deleted 0 items.'),
     })
@@ -518,6 +523,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
             </ul>
           )}
           confirmLabel="Delete my account"
+          danger
           requirePhrase={accountDialog.phrase}
           phraseIgnoresCase
           error={accountError}
@@ -533,6 +539,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
           title={pending.title}
           body={pending.body}
           confirmLabel={pending.confirmLabel}
+          danger={pending.danger}
           requirePhrase={pending.requirePhrase}
           busy={busy}
           onConfirm={() => void confirmPending()}

@@ -1,3 +1,4 @@
+import { shortDate } from './groupByDay'
 import { ExternalLinkIcon, MoreIcon } from './icons'
 import { ItemPreview, SiteIcon } from './ItemPreview'
 import { isWebUrl } from './urls'
@@ -39,7 +40,7 @@ export function ItemCard({ item, preview, titleLevel: Title, showDate = false, o
         <p className="card-meta">
           <SiteIcon preview={preview} />
           <span className="card-site">{site}</span>
-          {showDate && <span>· {formatDate(item.capturedAt)}</span>}
+          {showDate && <span>· {shortDate(item.capturedAt)}</span>}
         </p>
         <Title className="card-title" title={item.title}>{item.title}</Title>
         {item.matchedChunk && <p className="snippet card-snippet">{item.matchedChunk.snippet}</p>}
@@ -67,9 +68,4 @@ export async function copyLink(url: string): Promise<boolean> {
   } catch {
     return false
   }
-}
-
-function formatDate(capturedAt: string): string {
-  const date = new Date(capturedAt)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString()
 }

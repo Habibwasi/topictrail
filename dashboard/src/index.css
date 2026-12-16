@@ -62,6 +62,9 @@ button {
 button:hover { background: var(--accent-hover); }
 .secondary { color: var(--accent); background: var(--accent-tint); }
 .secondary:hover { background: #d3e7dd; }
+/* BAC-93 R-25: the confirm button of a destructive dialog, in the danger colour like Delete in the menus. */
+.danger-button { background: var(--danger); }
+.danger-button:hover { background: #912018; }
 .text-button { padding: 10px 12px; color: var(--accent); background: transparent; }
 .text-button:hover { background: var(--accent-tint); }
 .icon-button { display: inline-grid; place-items: center; min-width: 44px; padding: 0; }
@@ -147,6 +150,8 @@ button:disabled, button:disabled:hover { color: #6b7a73; background: #e4e9e7; cu
   background: var(--surface);
 }
 .search-field:focus-within { border-color: var(--accent); }
+/* R-2: the input draws no outline of its own, so the field shows the same 2 px ring instead. */
+.search-field:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .search-icon { display: inline-grid; place-items: center; padding: 0 4px 0 16px; color: var(--muted); }
 .search-field input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: 0; background: transparent; color: inherit; }
 .search-field input:focus { outline: none; }
@@ -441,7 +446,7 @@ input, select { padding: 10px 12px; border: 1px solid var(--border-strong); bord
 .items.shelves { grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 1200px; margin-top: 24px; }
 .items.shelves > li { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .shelf-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
-.shelf-dot { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.shelf-dot { display: inline-block; width: 12px; height: 12px; margin-inline-end: 12px; border-radius: 3px; vertical-align: 0.12em; }
 .items .shelf-title { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .topic-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
 .count-pill { padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 13px; color: var(--ink-2); background: var(--surface); }
@@ -461,6 +466,8 @@ input, select { padding: 10px 12px; border: 1px solid var(--border-strong); bord
 
 /* R-20: one topic */
 .back-button { display: inline-flex; align-items: center; gap: 6px; margin-left: -12px; }
+/* R-23: the heading takes focus only so keyboard users keep their place; it isn't a control, so no ring. */
+.topic-page .topic-name-heading:focus { outline: none; }
 .topic-page .topic-name-heading { margin: 12px 0 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .topic-items-heading { margin: 32px 0 16px; font-size: 19px; font-weight: 600; }
 .notice { padding: 10px 14px; border-radius: 10px; color: #5c4a12; background: #fbf3d6; }
@@ -477,6 +484,8 @@ input, select { padding: 10px 12px; border: 1px solid var(--border-strong); bord
   .tile-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
   .tile-row::-webkit-scrollbar { display: none; }
   .tile-row > li { scroll-snap-align: start; }
+  /* A phone-size tile is too short for four code bars and a two-line title: show three. */
+  .preview-tile .code-bar:nth-child(4) { display: none; }
   .title-row { flex-direction: column; align-items: flex-start; }
   .app-bar-inner { padding: 10px 16px; }
   .app-nav { order: 3; width: 100%; margin-right: 0; }

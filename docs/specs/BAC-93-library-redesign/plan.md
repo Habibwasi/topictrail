@@ -68,6 +68,15 @@ dashboard/src/
 4. Tests: new ones for the section nav, the chips and the default pill. Every existing `PrivacyPage.test.tsx` and `App.test.tsx` test passes unchanged, except the one assertion on the old consent sentence (Decision 4).
 5. Screenshots at 1280 and 390 px, beside the extension page's.
 
+### PR 6: fixes from the manual check (R-23 to R-26), about 2 h
+The manual check (validation §3, run 2026-12-16 against the deployed API) found these; each gets a test where jsdom can see it.
+1. `index.css`: the search field draws the 2 px ring when its input has `:focus-visible` (R-2); `.danger-button`; the shelf dot inline in the heading; three code bars in a tile below 520 px (R-26).
+2. `TopicsPage.tsx`, `TopicShelf.tsx`: focus the topic heading on open and the topic's Open topic after Back (R-23); the dot moves into the `h2`.
+3. `groupByDay.ts`: `shortDate`, used by `ItemCard.tsx`, `ItemListRow.tsx` and `TopicTile.tsx` (R-24).
+4. `ConfirmDialog.tsx`: the `danger` prop, set in `App.tsx` and `PrivacyPage.tsx` (R-25).
+5. `App.tsx`: wait for the first auth answer before showing the sign-in screen (R-26); no count line during search (R-5).
+6. Check again in the browser at 1280, 390 and 360 px.
+
 ## 3. Risks
 
 - **Menus are easy to get wrong for keyboard users.** One shared `Menu.tsx` with its own tests, used by both menus.

@@ -45,6 +45,8 @@ const SLOW_SEARCH_MS = 1000
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
+  // BAC-93 R-26: false until Firebase says who is signed in, so a reload doesn't flash the sign-in page.
+  const [authReady, setAuthReady] = useState(false)
   const [view, setView] = useState<View>('library')
   const [items, setItems] = useState<CapturedItem[]>([])
   const [message, setMessage] = useState('')
@@ -121,6 +123,7 @@ function App() {
       generation.current += 1
       account.current += 1
       setUser(nextUser)
+      setAuthReady(true)
       setView('library')
       setItems([])
       setMessage('')
@@ -301,6 +304,10 @@ function App() {
     return <main className="shell"><h1>TopicTrail</h1><p>Sign-in is not configured. Set the Firebase dashboard environment values to continue.</p></main>
   }
 
+  if (!user && !authReady) {
+    return <main className="shell" aria-busy="true" />
+  }
+
   if (!user) {
     return (
       <main className="shell">
@@ -346,7 +353,7 @@ function App() {
           <div className="title-row">
             <div>
               <h1>{topics ? 'Your topics' : 'Your library'}</h1>
-              {view === 'library' && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
+              {view === 'library' && !search && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
             </div>
             {view === 'library' && <ViewToggle value={libraryView} onChange={chooseLibraryView} />}
           </div>
@@ -411,6 +418,7 @@ function App() {
             title="Delete this item?"
             body={<><p>“{toDelete.title}” and its summary are deleted. This can't be undone.</p><p>{BACKUP_NOTE}</p></>}
             confirmLabel="Delete item"
+            danger
             busy={deleting}
             onConfirm={() => void confirmDelete()}
             onCancel={() => setToDelete(null)}

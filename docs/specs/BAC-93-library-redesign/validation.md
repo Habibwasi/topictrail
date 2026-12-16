@@ -33,6 +33,7 @@ npm run build
 | Items from today, yesterday and three days ago (with a fixed clock) → three groups, newest first, labels "Today", "Yesterday" and the `Intl` format | R-13 |
 | 23:30 and 00:30 local time fall on different days | R-13 |
 | An invalid `capturedAt` goes into a last group "Earlier" | R-13 |
+| `shortDate`: month and day this year, the year for other years, "" when unreadable | R-24 |
 
 ### `src/Menu.test.tsx`
 
@@ -57,6 +58,9 @@ npm run build
 | List view: each row has Open, Copy link and Delete; Delete opens the dialog | R-11 |
 | View toggle: List sets `aria-pressed`, stores `'list'`; a reload renders rows; a stored `'bogus'` or a throwing `localStorage` gives grid; storage holds no other key | R-12 |
 | Day `h2`s in the library, item titles `h3`; in search no day groups, titles `h3`, snippet shown | R-13, R-14 |
+| No count line while search results are shown | R-5 |
+| The delete dialog's confirm button has `danger-button`; Cancel doesn't | R-25 |
+| Before Firebase answers, no sign-in button and `main` is `aria-busy`; after `null`, the sign-in button | R-26 |
 | Chips: counts on All only; an empty kind's chip is absent; Videos shows only videos; chips hidden during search; reset on account change | R-15 |
 | While items load: status text present, skeletons `aria-hidden` | R-16 |
 | The existing marker tests (title and search text not in storage, URL or console) pass unchanged | Must never happen |
@@ -71,6 +75,8 @@ npm run build
 | A shelf's answer that arrives after Try again, after unmount, or after an account change is dropped | R-18 |
 | One shelf failing shows "Couldn't load these items." and Try again; the other shelves render | R-18 |
 | A tile is a link named by the title for a web URL and not a link for `javascript:`; no `Delete` button or menu item on the page | R-19 |
+| Opening a topic focuses its `h2`; Back focuses that topic's Open topic once the list is back, and only once | R-23 |
+| The shelf dot is inside the `h2`, `aria-hidden`, and adds no text | R-17 |
 | The topic page: Back to topics, items as cards with `h4` titles, no More button, Load more works; `loadTopicItems` without `limit` still sends 25 | R-18, R-20 |
 
 ### `src/PrivacyPage.test.tsx` (new)
@@ -100,3 +106,4 @@ Pass unchanged: no raw HTML, and the CSP in `firebase.json` is the same (Must ne
 | M7 | Screen reader (NVDA or VoiceOver): heading list reads h1 › day h2 › item h3; previews are not read; menus announce as menus | R-9, R-10, R-13 |
 | M8 | Contrast checker on meta text, chips, badges and every preview tint: ≥ 4.5:1 | R-9 |
 | M9 | The dashboard's privacy page beside the extension's (BAC-94 PR 3 screenshots) at 1280 and 390 px: same nav, cards, chips, list, fields and buttons; keyboard through every control with visible focus | R-22 |
+| M10 | After PR 6, again at 1280, 390 and 360 px: Tab to the search field shows the 2 px ring around the field; Open topic and Back move focus to the heading and back to that Open topic; a long topic name wraps with its dot on the first line; a tile's code preview doesn't overlap its title; dates read "Nov 29"; the delete dialog's confirm button is red; a reload while signed in doesn't show the sign-in screen | R-2, R-23 to R-26 |

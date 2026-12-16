@@ -1,5 +1,19 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Fixes from the manual check (BAC-93, PR 6)
+
+**Who:** Habib.
+
+**Why:** The BAC-93 manual check (`docs/specs/BAC-93-library-redesign/validation.md` §3) found focus, layout and wording problems; see that spec's change log.
+
+**What changed:**
+- `index.css`: the search field draws the 2 px focus ring when its input has keyboard focus (R-2); `.danger-button` for destructive confirms; the shelf dot sits inline in the heading; at phone size a tile's code preview shows three bars, not four.
+- `TopicsPage.tsx`, `TopicShelf.tsx`: opening a topic focuses its heading (no ring: it isn't a control); Back to topics focuses that topic's Open topic once the list is back (R-23). The dot moved into the shelf `h2` (`aria-hidden`).
+- `groupByDay.ts`: `shortDate` ("Nov 29", the year only for other years), used by `ItemCard.tsx`, `ItemListRow.tsx` and `TopicTile.tsx` instead of `toLocaleDateString()` (R-24).
+- `ConfirmDialog.tsx`: a `danger` prop; set for Delete item (`App.tsx`) and for Withdraw consent, Delete items, Delete all data and Delete my account (`PrivacyPage.tsx`) (R-25).
+- `App.tsx`: an empty, `aria-busy` page until Firebase reports the user, so a reload doesn't flash the sign-in screen; no count line while search results are shown (R-26, R-5).
+- Tests: six new (focus on the topic pages, the dot, `shortDate`, the danger button, no flash, no count in search); one assertion changed on purpose: a search row's date is now the short date. 314 tests.
+
 ## 2026-12-16 — Privacy page in the extension's look (BAC-93, PR 5 of 5)
 
 **Who:** Habib.

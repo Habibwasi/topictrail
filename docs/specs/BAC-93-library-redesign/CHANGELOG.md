@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 6: fixes from the manual check (R-23 to R-26)
+
+**Who:** Habib.
+
+**Why:** The manual checks in `validation.md` §3, run on 2026-12-16 on top of PR 5 against the deployed API with the hosting CSP, passed M1, M2, M4, M8 and M9 but found: the search field's focus was only a 1 px border colour (against R-2); focus fell to the top of the page after Open topic and Back to topics; at 390 and 360 px a wrapping topic name left its dot on a line of its own, and a tile's code preview ran into its title; dates showed as "11/29/2026" where the mockups and day headings say "Nov 29"; the delete dialog's confirm button was green while Delete in the menu is red; the count line stayed above search results; and a reload flashed the sign-in screen.
+
+**What changed:** `requirement.md`: R-2 (the field ring), R-5 (no count line in search), R-17 (the dot inside the `h2`), new R-23 to R-26, Decisions 2 and 4 (a sixth PR; one changed date assertion). `plan.md`: PR 6. `validation.md`: new test rows and M10. Code as in `dashboard/CHANGELOG.md`. M7 passed on 2026-12-16 with Windows Narrator (NVDA isn't installed): the heading list and the menus read as specified. M6 (reduced motion switched on in the OS) still needs a person; its CSS is checked. Screenshots `screenshots/pr6-*.png`, rendered with sample data.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — PR 5: privacy page in the extension's look
 
 **Who:** Habib.

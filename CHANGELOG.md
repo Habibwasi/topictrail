@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-16 — Dashboard redesign PR 6: fixes from the manual check (BAC-93)
+
+**Who:** Habib.
+
+**Why:** The BAC-93 manual check (run 2026-12-16 against the deployed API) found focus, layout and wording problems in PRs 1 to 5.
+
+**What changed:** `dashboard/`: a visible focus ring on the search field, focus kept on the topic pages, the topic dot and code preview at phone widths, short dates, red confirm buttons in destructive dialogs, no count line in search, no sign-in flash on reload (details in `dashboard/CHANGELOG.md`). Spec: R-2, R-5, R-17 changed, R-23 to R-26 added, plan step PR 6, validation rows and M10.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Dashboard redesign PR 5: privacy page in the extension's look (BAC-93)
 
 **Who:** Habib.
