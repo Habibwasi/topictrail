@@ -2,6 +2,16 @@
 
 Newest entries at the top.
 
+## 2026-12-16 — Review fix (PR #173)
+
+**Who:** Habib.
+
+**Why:** Samuel's review: an account change didn't end a Load more in flight, so the new account's Load more stayed disabled until the old request settled. A list load landing during a Load more had the same gap.
+
+**What changed:** No requirement change; the code now does what R-5 already says (see `dashboard/CHANGELOG.md`).
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Manual check
 
 **Who:** Habib.

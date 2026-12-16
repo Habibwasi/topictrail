@@ -1,5 +1,13 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Review fix: Load more after an account change (BAC-95)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #173: after an account change, or a list load landing while a Load more was in flight, the new Load more stayed disabled until the old request settled.
+
+**What changed:** `App.tsx`: `endLoadMore()` (ends the busy state and makes the old request's `finally` a no-op), called by the auth listener and when a list load's first page is applied. Two new tests in `App.test.tsx`, both failing without the fix. 326 tests.
+
 ## 2026-12-16 — Load more in the library (BAC-95)
 
 **Who:** Habib.

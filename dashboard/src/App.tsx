@@ -88,6 +88,12 @@ function App() {
   // it ends the busy state (R-4).
   const pagesShown = useRef(1)
   const moreRequest = useRef(0)
+  // BAC-95 R-5: an account change or a new first page ends a Load more still in flight, so the
+  // new list's button isn't held disabled by the old request (whose answer is dropped anyway).
+  const endLoadMore = useCallback(() => {
+    moreRequest.current += 1
+    setLoadingMore(false)
+  }, [])
 
   // BAC-93 R-7, R-13, R-15: previews, kind counts and day groups, derived from the loaded items.
   const previews = useMemo(() => {
@@ -137,6 +143,7 @@ function App() {
       setNextCursor(null)
       setMoreAlert('')
       pagesShown.current = 1
+      endLoadMore()
       setMessage('')
       setToDelete(null)
       setDeleting(false)
@@ -150,7 +157,7 @@ function App() {
       setLoading(Boolean(nextUser))
       if (nextUser) setNotice('')
     })
-  }, [endSearch])
+  }, [endSearch, endLoadMore])
 
   // A list reload supersedes any search still in flight: the shared counter drops its answer
   // (BAC-60 R-6) and its busy state ends here, so the form never stays disabled (R-5).
@@ -171,6 +178,7 @@ function App() {
         listStale.current = false
         // BAC-95 R-5: a list load starts over at the first page.
         pagesShown.current = 1
+        endLoadMore()
         setItems(result.items)
         setNextCursor(result.nextCursor)
         setMoreAlert('')
@@ -182,7 +190,7 @@ function App() {
         setMessage(error instanceof Error ? error.message : 'Could not load captured items.')
       })
       .finally(() => { if (isCurrent()) setLoading(false) })
-  }, [stopSearchBusy])
+  }, [stopSearchBusy, endLoadMore])
 
   useEffect(() => {
     if (user) reloadItems(user)

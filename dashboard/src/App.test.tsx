@@ -1582,3 +1582,38 @@ test('BAC-95 R-6: with older pages loaded, a delete removes the item in place an
   expect(screen.getByRole('status').textContent).toBe('Item deleted.')
   expect(loadMoreButton()).toBeTruthy()
 })
+
+test('BAC-95 R-5: after an account change, the new account\'s Load more is not held by the old request (review #173)', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('true')
+
+  act(() => harness.listener?.(account('second@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[2]([mixed[3]], 'b2'))
+  await screen.findByText('A repo')
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+
+  // The old request settles later: nothing of it shows, the button stays usable.
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await waitFor(() => expect(titles()).toEqual(['A repo']))
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+})
+
+test('BAC-95 R-5: a list load that lands while a Load more is in flight leaves the new button usable', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+
+  // A delete with only the first page shown reloads the list.
+  fireEvent.click(await deleteMenuItem('Another video'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[2]([mixed[0]], 'c2'))
+  await waitFor(() => expect(titles()).toEqual(['A video']))
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+})
