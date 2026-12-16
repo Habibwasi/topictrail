@@ -1,7 +1,7 @@
 # BAC-93 – Library and Topics redesign: plan
 
-Requirements: `requirement.md` (R-1 … R-21). Proof: `validation.md`. Design: `docs/proposals/library-redesign/`.
-Spec branch `habib/library-redesign-spec`. Code in four PRs from `main` (Decision 2), each on its own branch and each with entries in `dashboard/CHANGELOG.md`, this folder's `CHANGELOG.md` and the top-level `CHANGELOG.md`.
+Requirements: `requirement.md` (R-1 … R-22). Proof: `validation.md`. Design: `docs/proposals/library-redesign/`.
+Spec branch `habib/library-redesign-spec`. Code in five PRs from `main` (Decision 2), each on its own branch and each with entries in `dashboard/CHANGELOG.md`, this folder's `CHANGELOG.md` and the top-level `CHANGELOG.md`.
 Every step ends with `npm run lint && npm run compile && npm test && npm run build` green in `dashboard/`. No router, state library or UI kit; the only new dependencies are the two `@fontsource` packages.
 
 ## 1. Target layout
@@ -27,6 +27,7 @@ dashboard/src/
   topics.ts                         loadTopicItems(..., limit = 25) (R-18)
   index.css                         tokens and component classes (R-1, R-2)
   main.tsx                          @fontsource imports (R-1)
+  PrivacyPage.tsx                   markup only: section nav, intro, cards; behaviour unchanged (R-22)
 ```
 
 ## 2. Steps
@@ -59,6 +60,13 @@ dashboard/src/
 3. `TopicTile.tsx`: link or `div` by `isWebUrl`.
 4. `TopicsPage.tsx`: the heading block and sections; the topic page restyle with the card grid (`h4`, Open only) and the existing Load more.
 5. Responsive pass at 360, 390 and 1280 px (R-21) and screenshots for the PR.
+
+### PR 5: privacy page (R-22), about 3 h
+1. `PrivacyPage.tsx`: wrap the page in the extension's layout (section nav and main column); move the `h1` from `App.tsx`'s title row into the page, for the loading and error states too; add the intro line.
+2. Reorder the sections to the extension's order and restyle them: chips and "Consent given on" in the consent card, the bordered site list with the default pill, the date fields side by side, outline and outline-danger buttons. Handlers, requests and `ConfirmDialog`s unchanged.
+3. `index.css`: the privacy classes from `extension/entrypoints/privacy/privacy.css`, scoped to `.privacy-page`, on the dashboard's tokens (add `--danger-border`); targets stay 44 px.
+4. Tests: new ones for the section nav, the chips and the default pill. Every existing `PrivacyPage.test.tsx` and `App.test.tsx` test passes unchanged.
+5. Screenshots at 1280 and 390 px, beside the extension page's.
 
 ## 3. Risks
 
