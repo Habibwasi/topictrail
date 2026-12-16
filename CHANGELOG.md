@@ -12,6 +12,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `docs/report/Chapters/Project_Background.tex`: rows for NFR-1, NFR-2 and NFR-3; the intro and caption now say NFR-1 to NFR-9 and note that BCubed (NFR-3) was not computed. `docs/report/main.pdf` rebuilt.
 
+**Sub-goals (same day):** `Problem.tex`: SG-1 now says the duration-normalised, literature-based rule covers videos and that web pages use active dwell time and scroll depth (the report itself calls those thresholds proposed defaults). SG-3 says "design and implement", because the storage layer was built.
+
 **Backup:** Git history.
 
 ## 2026-12-15 — Report: Contributions chapter
