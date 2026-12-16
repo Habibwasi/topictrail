@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 6 review fix (PR #172)
+
+**Who:** Habib.
+
+**Why:** Samuel's review: R-23's Back focus could fire later than the list load that follows Back.
+
+**What changed:** No requirement change; the code now clears the focus target when that list load finishes (see `dashboard/CHANGELOG.md`).
+
+**Backup:** Git history.
+
 ## 2026-12-16 — PR 6: fixes from the manual check (R-23 to R-26)
 
 **Who:** Habib.

@@ -97,12 +97,15 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
       .then((result) => {
         if (!isCurrent()) return
         setTopics(result)
+        // R-23 "only once": the focus target outlives this load only if its shelf is in it.
+        setReturnTo((id) => (result.some((topic) => topic.id === id) ? id : null))
         setLoading(false)
         resetShelves()
         queueShelves(result.map((topic) => topic.id))
       })
       .catch((error: unknown) => {
         if (!isCurrent()) return
+        setReturnTo(null)
         setTopics([])
         setMessage(topicsMessage(error))
         setLoading(false)

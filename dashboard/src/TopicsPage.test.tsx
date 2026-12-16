@@ -404,3 +404,15 @@ test('BAC-93 R-23: the shelf dot is inside the heading, hidden, so a wrapping na
   expect(dot?.getAttribute('aria-hidden')).toBe('true')
   expect(heading.textContent).toBe('A long topic name')
 })
+
+test.each([
+  ['no longer lists the topic', () => Response.json({ topics: [topic('a', { name: 'First' })] })],
+  ['fails', () => problem(500, 'INTERNAL')],
+])('BAC-93 R-23: when the list after Back %s, focus is not moved (review #172)', async (_name, response) => {
+  const requests = await showTopics([topic('a', { name: 'First' }), topic('b', { name: 'Second' })])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Second' }))
+  await answer(requests, 1, Response.json({ items: [] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await answer(requests, 2, response())
+  expect(document.activeElement?.getAttribute('aria-label')).not.toBe('Open topic Second')
+})

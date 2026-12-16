@@ -1,5 +1,13 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Review fix: Back focus only once (BAC-93, PR 6)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #172: `returnTo` was cleared only when that topic's shelf rendered, so if the list loaded after Back no longer had the topic (regrouped) or failed, a later load could move focus unasked (against R-23's "only once"). No UI path reloads the list without Back today, so this was latent.
+
+**What changed:** `TopicsPage.tsx`: when the list load finishes, the focus target is kept only if the list contains that topic, and cleared if the load fails. Two new tests in `TopicsPage.test.tsx`. 316 tests.
+
 ## 2026-12-16 — Fixes from the manual check (BAC-93, PR 6)
 
 **Who:** Habib.
