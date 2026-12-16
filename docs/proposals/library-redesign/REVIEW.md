@@ -12,3 +12,4 @@ Status: design approved by Habib on 2026-12-15. Turned into the spec `docs/specs
 | §7 Responsive and accessibility | Adopted (R-2, R-21). |
 | §8 Options P, T, B and library paging | Not in v1. Each needs its own spec; P and T need a proposal or a schema change first. |
 | §10 Four PRs | Adopted (spec Decision 2); BAC-93 updated to four PRs on 2026-12-15. Samuel can still ask for one in review. |
+| Not in the handoff | Added on 2026-12-16: the privacy page takes the extension's privacy settings look (spec R-22, PR 5). |
