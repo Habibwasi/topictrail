@@ -36,7 +36,8 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
   const itemsRequest = useRef(0)
   // BAC-93 R-18: one state per shelf. `shelfEpoch` is raised whenever the shelves start over (a new
   // list, opening a topic, unmount); `shelfRequest` counts per topic, so Try again drops the older
-  // answer. Both together decide whether an answer still applies.
+  // answer. Both together decide whether an answer still applies. `shelfActive` counts every request
+  // still open, from any round, so the limit holds even when the shelves start over mid-flight.
   const [shelves, setShelves] = useState<Record<string, ShelfState>>({})
   const shelfEpoch = useRef(0)
   const shelfRequest = useRef(new Map<string, number>())
@@ -46,7 +47,6 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
   function resetShelves() {
     shelfEpoch.current += 1
     shelfQueue.current = []
-    shelfActive.current = 0
     setShelves({})
   }
 
@@ -78,11 +78,9 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
     } catch {
       if (isCurrent()) setShelves((current) => ({ ...current, [topicId]: { status: 'error' } }))
     } finally {
-      // A request from before a reset no longer counts towards the limit (the reset set it to 0).
-      if (shelfEpoch.current === epoch) {
-        shelfActive.current -= 1
-        pumpShelves()
-      }
+      // Its answer may be dropped, but the request counted towards the limit until now (R-18).
+      shelfActive.current -= 1
+      pumpShelves()
     }
   }
 
@@ -119,6 +117,7 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
       listRequest.current += 1
       itemsRequest.current += 1
       shelfEpoch.current += 1
+      shelfQueue.current = []
     }
     // The page is keyed by account in App, so `user` never changes while it is mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps

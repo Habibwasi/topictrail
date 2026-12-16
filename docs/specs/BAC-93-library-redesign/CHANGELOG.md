@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 4 review fix: shelf request limit
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #168: R-18's "at most 3 shelf requests at a time" broke when the shelves started over with requests still open.
+
+**What changed:** The code now counts open requests across rounds (see `dashboard/CHANGELOG.md`); R-18 is unchanged. `validation.md`: a new row for leaving and coming back with requests still open.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — PR 3 review fix: row action contrast
 
 **Who:** Habib.

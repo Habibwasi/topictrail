@@ -1,5 +1,13 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Shelf requests stay at 3 across rounds (BAC-93, PR 4 review)
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #168: starting the shelves over (opening a topic and coming back) set the open-request count to 0 while the previous round's requests were still open, so up to six could run at once, against R-18's "at most 3".
+
+**What changed:** `TopicsPage.tsx`: the count is no longer reset; every request counts until it answers, even when its answer is dropped. Unmounting clears the queue so nothing new starts. New test in `TopicsPage.test.tsx`: leave and come back with three requests open, and no more than 3 are ever open.
+
 ## 2026-12-16 — List row actions at 70 % (BAC-93, PR 3 review)
 
 **Who:** Habib.

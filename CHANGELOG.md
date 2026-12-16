@@ -12,6 +12,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `dashboard/`: the Topics list as shelves with 4 tiles each, the topic page with cards, `ItemRow.tsx` replaced, `isWebUrl` moved to `urls.ts`, README updated (details in `dashboard/CHANGELOG.md`). Spec R-18, R-19, R-21, Decision 4 and the plan updated. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
 
+**Review fix (2026-12-16):** shelf requests still open from an earlier round now count towards R-18's limit of 3, with a new test (Samuel's review on #168).
+
 **Backup:** Git history.
 
 ## 2026-12-15 — Dashboard redesign PR 3: list view and view toggle (BAC-93)

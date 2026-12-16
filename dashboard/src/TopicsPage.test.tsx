@@ -287,6 +287,27 @@ test('BAC-93 R-18: shelves ask for 4 items, uncached, and no more than 3 at a ti
   await waitFor(() => expect(shelfRequests(requests)).toHaveLength(5))
 })
 
+test('BAC-93 R-18: requests from before the shelves start over still count, so no more than 3 are open at once', async () => {
+  const requests = await showShelves(['a', 'b', 'c', 'd'].map((id) => topic(id)))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(3))
+
+  // Open a topic and come straight back while the first three shelf requests are still open.
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Topic a' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await waitFor(() => expect(requests.filter((request) => request.url === '/v1/topics')).toHaveLength(2))
+  const relist = requests.filter((request) => request.url === '/v1/topics')[1]
+  await act(async () => relist.resolve(Response.json({ topics: ['a', 'b', 'c', 'd'].map((id) => topic(id)) })))
+  expect(openShelfRequests(requests)).toHaveLength(3)
+
+  // Each old answer (dropped) frees one place for the new round.
+  await answerShelf(shelfRequests(requests)[0], Response.json({ items: [] }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(4))
+  expect(openShelfRequests(requests)).toHaveLength(3)
+  for (const request of openShelfRequests(requests).slice(0, 2)) await answerShelf(request, Response.json({ items: [] }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(6))
+  expect(openShelfRequests(requests)).toHaveLength(3)
+})
+
 test('BAC-93 R-18, R-19: a shelf shows hidden skeletons, then up to 4 tiles that link to the source by title', async () => {
   const requests = await showShelves([topic('a')])
   const shelf = screen.getByRole('region', { name: 'Topic a' })
