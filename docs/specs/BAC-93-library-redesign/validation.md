@@ -81,7 +81,7 @@ npm run build
 | The `h1` "Privacy settings" shows while loading, after loading and after a load error, and there is one `h1` | R-22 |
 | Active consent shows one chip per allowed type ("Videos", "Articles and web pages") and "Consent given on <date>."; no consent shows the existing text | R-22 |
 | A default site has the "Excluded by default." pill; another site doesn't | R-22 |
-| Every existing BAC-59 test passes unchanged | R-22 |
+| Every existing BAC-59 test passes unchanged, except the one line that matched the old consent sentence, which now expects the chips (Decision 4) | R-22 |
 
 ### `src/noRawHtml.test.ts`, `hostingConfig.test.ts`
 

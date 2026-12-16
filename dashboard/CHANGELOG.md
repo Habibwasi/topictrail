@@ -1,5 +1,17 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Privacy page in the extension's look (BAC-93, PR 5 of 5)
+
+**Who:** Habib.
+
+**Why:** BAC-93 R-22: Habib asked for the dashboard's privacy page to look like the extension's privacy settings page, so both privacy pages look the same. The dashboard keeps its own functions; only the look changes.
+
+**What changed:**
+- `PrivacyPage.tsx`: the extension page's frame: a section nav (What may be captured, Excluded sites, Delete data, Account) beside the main column, the `h1` "Privacy settings" with an intro line, and the status and alert lines under it. A nav click scrolls to the section and focuses its heading without changing the address. Sections in the extension's order as white cards: allowed types as chips with "Consent given on <date>."; the excluded sites as a bordered list with an "Excluded by default." pill and a danger text Remove; the "Add site" label above its field; the date fields side by side; outline and outline-danger buttons. Handlers, requests, messages, accessible names and `ConfirmDialog`s are unchanged.
+- `App.tsx`: the privacy view has no title row; the page shows its own `h1`, also while loading and after an error.
+- `index.css`: the privacy styles from the extension's `privacy.css` on the dashboard tokens (new `--danger-border`), with 44 px targets; the old `.privacy`, `.panel` and `.sites` rules are gone.
+- Tests: two new tests (section nav and one `h1` in every state; chips and the default pill). One assertion changed on purpose: the old consent sentence ("video, article") is now the chips. 308 tests.
+
 ## 2026-12-16 — Shelf requests stay at 3 across rounds (BAC-93, PR 4 review)
 
 **Who:** Habib.

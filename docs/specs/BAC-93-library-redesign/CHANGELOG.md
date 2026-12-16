@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 5: privacy page in the extension's look
+
+**Who:** Habib.
+
+**Why:** Plan step "PR 5" (R-22).
+
+**What changed:** Code as in `dashboard/CHANGELOG.md`. Decision 4, the plan and `validation.md` name the one changed assertion (the old consent sentence, now the chips). Screenshots `screenshots/pr5-1280-privacy.png` and `pr5-390-privacy.png`, rendered with sample data, to compare with BAC-94's `pr3-1280.png` and `pr3-600.png`.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Privacy page added to the scope (R-22)
 
 **Who:** Habib.

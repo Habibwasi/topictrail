@@ -12,6 +12,7 @@
   --accent-hover: #0f4d3a;
   --accent-tint: #e3f0ea;
   --danger: #b42318;
+  --danger-border: #e7b4ae;
   --yt-red: #e5322d;
   --font-body: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', var(--font-body);
@@ -367,15 +368,66 @@ button:disabled, button:disabled:hover { color: #6b7a73; background: #e4e9e7; cu
 /* Forms elsewhere (privacy page) */
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
 input, select { padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: inherit; }
-.privacy { display: grid; gap: 18px; max-width: 880px; }
-.panel { padding: 20px 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-.panel h2 { margin: 0 0 6px; font-size: 21px; }
-.panel h3 { margin: 18px 0 4px; font-size: 16px; }
-.sites { display: grid; gap: 6px; padding: 0; list-style: none; }
-.sites li { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
-.sites button { padding: 6px 12px; }
 .hint { color: var(--muted); }
 .field-error { color: var(--danger); }
+
+/* R-22: the privacy page, laid out and styled like the extension's privacy settings page
+   (extension/entrypoints/privacy/privacy.css), with the dashboard's 44 px targets. */
+.shell > .privacy-page { display: flex; flex-wrap: wrap; gap: 32px; max-width: 1040px; }
+.section-nav { display: flex; flex: 1 1 200px; flex-direction: column; gap: 2px; max-width: 220px; font-size: 14px; }
+.section-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--ink-2); text-decoration: none; }
+.section-nav a:hover { background: #eef2ef; }
+.section-nav a[aria-current] { color: var(--accent-hover); background: var(--accent-tint); font-weight: 600; }
+.privacy-page .page-main { display: flex; flex: 999 1 560px; flex-direction: column; gap: 16px; min-width: 0; }
+.privacy-page .page-intro h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; }
+.privacy-page .page-intro p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.privacy-page .page-intro .page-message { color: var(--accent-hover); font-weight: 500; }
+.privacy-page .page-message-error, .privacy-page .page-intro .page-message-error { color: var(--danger); font-size: 13px; font-weight: 500; }
+.privacy-card { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); scroll-margin-top: 16px; }
+.privacy-card h2 { margin: 0; font-family: var(--font-body); font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.privacy-card h2:focus { outline: none; }
+.privacy-card h2:focus-visible { outline: 2px solid var(--accent); }
+.privacy-card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.privacy-card p { margin: 0; font-size: 14px; color: var(--muted); }
+.privacy-card .card-text p { margin-top: 4px; }
+.privacy-card .card-note { font-size: 13px; }
+.privacy-card .field-error { color: var(--danger); font-size: 13px; font-weight: 500; }
+.card-part { display: flex; flex-direction: column; gap: 10px; }
+.card-part + .card-part { padding-top: 16px; border-top: 1px solid #eef1ef; }
+.privacy-card .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.privacy-card .chips li { padding: 5px 12px; border-radius: 999px; color: var(--accent-hover); background: var(--accent-tint); font-size: 13px; font-weight: 500; }
+.privacy-card button { font-size: 14px; }
+.privacy-card .btn-outline, .privacy-card .btn-outline-danger { border: 1px solid var(--border-strong); background: var(--surface); }
+.privacy-card .btn-outline { color: var(--ink-2); font-weight: 500; }
+.privacy-card .btn-outline:hover { background: #f4f7f5; }
+.privacy-card .btn-outline-danger { color: var(--danger); border-color: var(--danger-border); }
+.privacy-card .btn-outline-danger:hover { background: #fdf3f2; }
+.privacy-card .btn-outline:disabled, .privacy-card .btn-outline-danger:disabled { color: #6b7a73; border-color: var(--border); background: #f1f3f2; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.site-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 10px; }
+.site-list li { display: flex; align-items: center; gap: 12px; padding: 4px 8px 4px 14px; border-bottom: 1px solid #eef1ef; }
+.site-list li:last-child { border-bottom: 0; }
+.site-list-main { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; padding: 6px 0; }
+.site-list-host { flex: 1 1 10em; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
+.pill { padding: 3px 9px; border-radius: 999px; color: var(--muted); background: #f1f3f2; font-size: 12px; }
+.privacy-card .btn-text-danger { padding: 0 12px; color: var(--danger); background: transparent; font-size: 13px; }
+.privacy-card .btn-text-danger:hover { background: #fdf3f2; }
+.privacy-card .btn-text-danger:disabled { color: #6b7a73; background: transparent; }
+.privacy-form { display: flex; flex-direction: column; gap: 8px; }
+.add-site-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.add-site-row .field { flex: 1 1 240px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.privacy-card .field input { box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 400; color: var(--ink); }
+.privacy-card .field input:disabled { background: #f1f3f2; }
+.privacy-card .field input[aria-invalid='true'] { border-color: var(--danger); }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 820px) {
+  .shell > .privacy-page { gap: 16px; }
+  .section-nav { flex-flow: row wrap; max-width: none; }
+}
+@media (max-width: 640px) {
+  .field-grid { grid-template-columns: 1fr; }
+}
 
 /* Dialog */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgb(20 32 27 / 45%); }

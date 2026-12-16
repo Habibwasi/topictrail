@@ -341,13 +341,16 @@ function App() {
     <>
       <AppBar view={view} onNavigate={navigate} email={user.email} onSignOut={() => void signOut(auth)} />
       <main className="shell">
-        <div className="title-row">
-          <div>
-            <h1>{privacy ? 'Privacy settings' : topics ? 'Your topics' : 'Your library'}</h1>
-            {view === 'library' && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
+        {/* BAC-93 R-22: the privacy page has its own title and intro, as in the extension. */}
+        {!privacy && (
+          <div className="title-row">
+            <div>
+              <h1>{topics ? 'Your topics' : 'Your library'}</h1>
+              {view === 'library' && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
+            </div>
+            {view === 'library' && <ViewToggle value={libraryView} onChange={chooseLibraryView} />}
           </div>
-          {view === 'library' && <ViewToggle value={libraryView} onChange={chooseLibraryView} />}
-        </div>
+        )}
         {privacy
           ? <PrivacyPage key={user.uid} user={user} onItemsChanged={() => reloadItems(user)} onAccountDeleted={accountDeleted} />
           : topics

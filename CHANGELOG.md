@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-16 — Dashboard redesign PR 5: privacy page in the extension's look (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93 R-22: the dashboard's privacy page should look like the extension's privacy settings page (BAC-94), so both privacy pages look the same.
+
+**What changed:** `dashboard/`: the privacy page gets the extension page's section nav, intro, cards, chips, site list, fields and buttons; what it does is unchanged (details in `dashboard/CHANGELOG.md`). The spec's Decision 4, plan and validation name the one changed test assertion. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Dashboard redesign PR 4: topic shelves, tiles and the topic page (BAC-93)
 
 **Who:** Habib.
