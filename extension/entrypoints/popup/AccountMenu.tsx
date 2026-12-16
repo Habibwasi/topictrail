@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type FocusEvent } from 'react';
 import { sendToBackground } from '../../lib/messages';
 import type { Account } from '../../lib/types';
 
@@ -18,7 +18,8 @@ interface Props {
 
 /**
  * Who is signed in, and the account actions (BAC-94 R-7, replaces BAC-32's AccountBar). A
- * disclosure, not an ARIA menu, so its items stay plain buttons. Escape and a click outside close it.
+ * disclosure, not an ARIA menu, so its items stay plain buttons. Escape, a click outside and focus
+ * moving out of it (Tab past the last item) close it, so the open panel never covers the focused control.
  */
 function AccountMenu({ account, onWithdraw }: Props) {
   const [open, setOpen] = useState(false);
@@ -44,13 +45,20 @@ function AccountMenu({ account, onWithdraw }: Props) {
     };
   }, [open]);
 
+  // relatedTarget is null when focus goes nowhere (e.g. a click on the panel's text); the
+  // mousedown handler covers clicks outside, so only a move to another control closes the menu.
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    const next = e.relatedTarget as Node | null;
+    if (next && !wrapper.current?.contains(next)) setOpen(false);
+  };
+
   const choose = (action: () => void) => () => {
     setOpen(false);
     action();
   };
 
   return (
-    <div className="account" ref={wrapper}>
+    <div className="account" ref={wrapper} onBlur={onBlur}>
       <button
         type="button"
         ref={button}

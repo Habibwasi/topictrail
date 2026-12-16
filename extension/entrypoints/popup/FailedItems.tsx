@@ -18,7 +18,11 @@ function FailedItems({ items }: { items: FailedItem[] }) {
   return (
     <details className="failed" open>
       <summary>
-        <h2 id="failed-heading">Could not upload ({items.length})</h2>
+        {/* A span with the heading role: an <h2> inside <summary> can be hidden from heading
+            navigation by the summary's button role (Chrome with NVDA). */}
+        <span role="heading" aria-level={2} id="failed-heading" className="failed-heading">
+          Could not upload ({items.length})
+        </span>
       </summary>
       <section aria-labelledby="failed-heading">
         <p className="failed-why">
