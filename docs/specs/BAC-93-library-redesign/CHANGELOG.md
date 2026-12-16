@@ -1,5 +1,23 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — PR 3 review fix: row action contrast
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #165: at 35 % opacity the row actions came out at about 1.9:1 against white, under WCAG 1.4.11's 3:1, and phones have no hover to bring them up.
+
+**What changed:** R-11: the actions sit at 70 % and at full strength under `hover: none`. Open question 2 is marked decided. The code change is in `dashboard/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-16 — PR 1 review fixes
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #162.
+
+**What changed:** The search button is 44×44 px, as R-2 asks (it was 40×40). Fonts: the `@fontsource` `latin-*.css` imports also ship a `.woff` fallback for each weight (about 120 KB in `dist`). They are kept on purpose: current browsers fetch only the `.woff2` files, so the fallbacks are shipped but never loaded.
+
 ## 2026-12-15 — PR 4: topic shelves, tiles and the topic page
 
 **Who:** Habib.

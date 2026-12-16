@@ -1,5 +1,21 @@
 # Dashboard – Change log
 
+## 2026-12-16 — List row actions at 70 % (BAC-93, PR 3 review)
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #165: at 35 % the row actions were under WCAG 1.4.11's 3:1 contrast, and on touch screens they never came up.
+
+**What changed:** `index.css`: `.list-actions` at `opacity: .7`, and `1` under `@media (hover: none)`. Hover and `:focus-within` still bring them to full.
+
+## 2026-12-16 — Search button at 44×44 px (BAC-93, PR 1 review)
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #162: the icon submit in the search field was 40×40 px, below R-2's 44×44.
+
+**What changed:** `index.css`: `.search-submit` is 44×44 px with a 4 px right margin, so it still fits inside the 52 px field.
+
 ## 2026-12-15 — Redesign: topic shelves, tiles and the topic page (BAC-93, PR 4 of 4)
 
 **Who:** Habib.
