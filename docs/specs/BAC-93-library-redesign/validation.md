@@ -50,7 +50,7 @@ npm run build
 | Nav: Library, Topics and Privacy are buttons; the current one has `aria-current="page"` | R-3 |
 | Account menu shows the email and Sign out; Sign out calls `signOut` | R-4 |
 | `h1` is "Your library" (changed); one `h1` per view | R-5 |
-| Sub-line says "`n` links saved" for fewer than 50 and "Your latest 50 links" for 50 | R-5 |
+| Sub-line says "`n` links saved" for fewer than 50 and "Your latest 50 links" for 50 (with a next page since BAC-95 R-7) | R-5 |
 | Mode radios: choosing Keyword doesn't send a request; the next search uses it (the six changed `Mode` lines) | R-6 |
 | Grid: each card has "Open source" only for a web URL; More → Delete → `ConfirmDialog` → `POST /v1/items/delete` (the ten changed Delete queries) | R-10 |
 | After Cancel in the dialog, focus is on "More actions for <title>" | R-10 |

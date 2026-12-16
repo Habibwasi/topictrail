@@ -1,5 +1,17 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Load more in the library (BAC-95)
+
+**Who:** Habib.
+
+**Why:** The library loaded only the latest 50 items with no way to see older ones; the filter chips filtered only those 50. See `docs/specs/BAC-95-library-paging/`.
+
+**What changed:**
+- `items.ts`: `loadItems(idToken, cursor?)` returns `{ items, nextCursor }`; the guard checks `nextCursor` (R-1).
+- `App.tsx`: a Load more button under the library while a next page exists, also under a chosen chip; it appends the next page and skips shown ids (R-2, R-3). It uses `aria-disabled` while loading so keyboard focus stays on it. A failed page shows an alert and can be retried (R-4). A list load starts at the first page; a Load more answer is dropped after a list load, search or account change (R-5). With older pages shown, a delete removes the item in place instead of reloading (R-6). The count says "Your latest `n` links" only while a next page exists (R-7); the empty-filter text says to load more (R-8).
+- `index.css`: `.load-more` centres the button.
+- Tests: nine new (two in `items.test.ts`, seven in `App.test.tsx`); changed on purpose: the `loadItems` mock takes a next cursor, 50 items without a next page read "50 links saved", and the empty-filter text without a next page is "No links of this kind." 324 tests.
+
 ## 2026-12-16 — Fixes from the manual check (BAC-93, PR 6)
 
 **Who:** Habib.

@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — Notes for BAC-95
+
+**Who:** Habib.
+
+**Why:** BAC-95 adds Load more to the library, which this spec had left out of scope, and changes the count and empty-filter texts.
+
+**What changed:** `requirement.md` R-5, R-15 and §5 and `validation.md` (R-5 row) point to BAC-95 R-7 and R-8.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — PR 6: fixes from the manual check (R-23 to R-26)
 
 **Who:** Habib.

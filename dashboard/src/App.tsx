@@ -15,7 +15,7 @@ import { FilterChips, type KindFilter } from './FilterChips'
 import { groupByDay } from './groupByDay'
 import { ItemCard } from './ItemCard'
 import { ItemListRow } from './ItemListRow'
-import { LIBRARY_PAGE_SIZE, loadItems, type CapturedItem } from './items'
+import { loadItems, type CapturedItem } from './items'
 import { loadLibraryView, saveLibraryView, type LibraryView } from './libraryView'
 import { BACKUP_NOTE, PrivacyPage } from './PrivacyPage'
 import { previewFor, type Preview, type PreviewKind } from './preview'
@@ -49,6 +49,10 @@ function App() {
   const [authReady, setAuthReady] = useState(false)
   const [view, setView] = useState<View>('library')
   const [items, setItems] = useState<CapturedItem[]>([])
+  // BAC-95 R-1: the cursor of the library's next page; null when every item is loaded.
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreAlert, setMoreAlert] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [toDelete, setToDelete] = useState<CapturedItem | null>(null)
@@ -80,6 +84,10 @@ function App() {
   // the request leaves it true, so the list is reloaded when the search fails or ends (R-6).
   // A ref, not `loading`, so code after an await reads the current value.
   const listStale = useRef(false)
+  // BAC-95: pages shown since the last list load (R-6), and the latest Load more request, so only
+  // it ends the busy state (R-4).
+  const pagesShown = useRef(1)
+  const moreRequest = useRef(0)
 
   // BAC-93 R-7, R-13, R-15: previews, kind counts and day groups, derived from the loaded items.
   const previews = useMemo(() => {
@@ -126,6 +134,9 @@ function App() {
       setAuthReady(true)
       setView('library')
       setItems([])
+      setNextCursor(null)
+      setMoreAlert('')
+      pagesShown.current = 1
       setMessage('')
       setToDelete(null)
       setDeleting(false)
@@ -155,7 +166,16 @@ function App() {
         }
         return loadItems(token)
       })
-      .then((result) => { if (isCurrent()) { listStale.current = false; setItems(result); setMessage('') } })
+      .then((result) => {
+        if (!isCurrent()) return
+        listStale.current = false
+        // BAC-95 R-5: a list load starts over at the first page.
+        pagesShown.current = 1
+        setItems(result.items)
+        setNextCursor(result.nextCursor)
+        setMoreAlert('')
+        setMessage('')
+      })
       .catch((error: unknown) => {
         if (!isCurrent()) return
         listStale.current = false
@@ -167,6 +187,29 @@ function App() {
   useEffect(() => {
     if (user) reloadItems(user)
   }, [user, reloadItems])
+
+  // BAC-95 R-2 to R-4: append the next page, skipping ids already shown. A list load, search or
+  // account change started meanwhile raises `generation`, and the answer is dropped.
+  async function loadMore(forUser: User, cursor: string) {
+    const at = generation.current
+    const request = ++moreRequest.current
+    setLoadingMore(true)
+    setMoreAlert('')
+    try {
+      const page = await loadItems(await forUser.getIdToken(), cursor)
+      if (generation.current !== at) return
+      pagesShown.current += 1
+      setItems((shown) => {
+        const seen = new Set(shown.map((item) => item.id))
+        return [...shown, ...page.items.filter((item) => !seen.has(item.id))]
+      })
+      setNextCursor(page.nextCursor)
+    } catch (error) {
+      if (generation.current === at) setMoreAlert(error instanceof Error ? error.message : 'Could not load captured items.')
+    } finally {
+      if (moreRequest.current === request) setLoadingMore(false)
+    }
+  }
 
   async function handleSignIn() {
     if (!auth) return
@@ -267,23 +310,31 @@ function App() {
     const forAccount = account.current
     const isCurrent = () => account.current === forAccount
     setDeleting(true)
+    let gone = false
     try {
       await deleteItem(await user.getIdToken(), toDelete.id)
+      gone = true
       if (isCurrent()) setRowStatus('Item deleted.')
     } catch (error) {
+      gone = error instanceof ApiError && error.status === 404
       if (isCurrent()) setRowAlert(messageFor(error, { notFound: 'This item was already deleted.' }))
     }
     if (!isCurrent()) return
     setDeleting(false)
     setToDelete(null)
+    const deletedId = toDelete.id
     const query = pendingQuery.current ?? shownQuery.current
     if (query === null) {
+      // BAC-95 R-6: with older pages loaded, a reload would drop them; remove the item in place.
+      if (pagesShown.current > 1) {
+        if (gone) setItems((current) => current.filter((item) => item.id !== deletedId))
+        return
+      }
       reloadItems(user)
       return
     }
     // The list held behind the search is not reloaded; drop the item from it so leaving the
     // search through Privacy doesn't show it again.
-    const deletedId = toDelete.id
     setItems((current) => current.filter((item) => item.id !== deletedId))
     void runSearch(user, query.text, query.mode)
   }
@@ -353,7 +404,7 @@ function App() {
           <div className="title-row">
             <div>
               <h1>{topics ? 'Your topics' : 'Your library'}</h1>
-              {view === 'library' && !search && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length)}</p>}
+              {view === 'library' && !search && !listLoading && !message && items.length > 0 && <p className="page-sub">{libraryCount(items.length, nextCursor !== null)}</p>}
             </div>
             {view === 'library' && <ViewToggle value={libraryView} onChange={chooseLibraryView} />}
           </div>
@@ -399,13 +450,19 @@ function App() {
                 ? <ul className={listClass} aria-busy={searching || undefined}>{search.items.map((item) => renderItem(item, true))}</ul>
                 : (
                   <>
-                    {items.length > 0 && dayGroups.length === 0 && <p>No links of this kind in your latest {LIBRARY_PAGE_SIZE}.</p>}
+                    {items.length > 0 && dayGroups.length === 0 && <p>{emptyKindMessage(items.length, nextCursor !== null)}</p>}
                     {dayGroups.map((group) => (
                       <section key={group.key} className="day-group" aria-labelledby={`day-${group.key}`}>
                         <h2 id={`day-${group.key}`} className="day-label">{group.label}</h2>
                         <ul className={listClass} aria-busy={searching || undefined}>{group.items.map((item) => renderItem(item, false))}</ul>
                       </section>
                     ))}
+                    {/* BAC-95 R-2, R-3: below the list, under any filter, until every item is loaded. */}
+                    {nextCursor && !listLoading && items.length > 0 && (
+                      // aria-disabled, not disabled: a disabled button drops keyboard focus.
+                      <button className="secondary load-more" aria-disabled={loadingMore || searching} aria-busy={loadingMore || undefined} onClick={() => { if (!loadingMore && !searching) void loadMore(user, nextCursor) }}>Load more</button>
+                    )}
+                    {moreAlert && <p role="alert">{moreAlert}</p>}
                   </>
                 )}
               {search?.nextCursor && (
@@ -429,10 +486,15 @@ function App() {
   )
 }
 
-/** BAC-93 R-5: a full page may mean more items than the library loads. */
-function libraryCount(count: number): string {
-  if (count >= LIBRARY_PAGE_SIZE) return `Your latest ${LIBRARY_PAGE_SIZE} links`
+/** BAC-93 R-5, BAC-95 R-7: "latest" only while the server says older items exist. */
+function libraryCount(count: number, more: boolean): string {
+  if (more) return `Your latest ${count} links`
   return count === 1 ? '1 link saved' : `${count} links saved`
+}
+
+/** BAC-95 R-8: a filter with no match among the loaded items. */
+function emptyKindMessage(count: number, more: boolean): string {
+  return more ? `No links of this kind in your latest ${count}. Load more to look further back.` : 'No links of this kind.'
 }
 
 /** R-5, R-7: one polite status line for the search, so the end of a search is announced too. */
