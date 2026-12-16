@@ -95,6 +95,60 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-15 — Report: Contributions chapter
+
+**Who:** Habib.
+
+**Why:** The report needs a section that states who did what in the project.
+
+**What changed:**
+- New `docs/report/Chapters/Contributions.tex`, included in `main.tex` as an unnumbered chapter after the Conclusion and before the appendices, and listed in the table of contents. A short introduction says every change was reviewed by the other person, followed by a table of 11 areas (research themes, requirements and feasibility, design, repository and process, extension, server and data, search/topics/summaries, dashboard, deployment and security, testing and evaluation, report) with what each of us led and what the other added. The split follows the Linear assignees and the merged pull requests, but the chapter gives no issue or pull request numbers or counts, because the report cannot cite Linear or GitHub as sources.
+- `docs/report/main.pdf` rebuilt: 106 pages, no undefined references and no overfull lines.
+- After Samuel's review of PR #159: the budget alert moved from Samuel's security column to Habib's deployment entry (it came from the BAC-54 spec); Samuel's column now also names the migration line-ending fix, creating the sign-up allow-list secret in production and redeploying, the security findings document and the Firebase user-deletion role; Habib's column now also names the high-level architecture guide, the concurrent first sign-in fix and the clock tolerance for sign-in tokens. Themes 2, 4 and 6 (written by Samuel, committed by Habib) and Agile reports for cycles 4 to 6 confirmed by Habib and kept.
+
+## 2026-12-15 — Report: list of abbreviations, glossary, footnotes for hard terms, and abbreviations written out at first use
+
+**Who:** Habib.
+
+**Why:** A check of the report found about 45 abbreviations that were never written out (for example URL, AWS, LLM, UMAP, HDBSCAN, BM25) and a few written out only after their first use (GDPR, HCI, MRR, FR/NFR). Many technical terms were also used without explanation.
+
+**What changed:**
+- New `docs/report/Chapters/Abbreviations.tex`, included in `main.tex` after the list of tables: a "List of Abbreviations" (76 entries) and a "Glossary" of 50 technical terms grouped by subject (engagement, search and topics, summaries, privacy and encryption, software and operations, Danish names). Both appear in the table of contents. `main.tex` loads `longtable` so the list can break across pages.
+- Each glossary term is explained in a footnote where it is first used in the chapters (44 footnotes, from the Introduction on; the abstract has none). In the Introduction's solution overview, terms in the same sentence share one footnote, and the watch ratio and hybrid retrieval have none because the sentence already explains them, so that page has 6 footnotes instead of 13. Three terms first appear in a table, where footnotes do not work, so their footnote is at the next use outside it (envelope encryption, crypto-shredding, scale to zero).
+- Abbreviations written out at their first use in the abstract and in each chapter (`Abstract`, `Introduction`, `Project_Background`, `Problem`, `Solution`, `Implementation`, `SE`, `Appendix_Tests`). A few hard terms get a short explanation where they are used (V-measure in the abstract, Row-Level Security, the US CLOUD Act).
+- Consistency: "MV3" in the architecture figure is now "Manifest V3" like the rest of the report; "Data Processing Agreement(s)" lowercased like elsewhere; "e-mail" changed to "email"; "randomized" changed to "randomised"; nDCG described as normalised discounted cumulative gain.
+- Chapter order: Problem Statement now comes before Project Background (Introduction, Problem Statement, Project Background, Proposed Solution, …). The problem and its goals are stated first; the background (literature, requirements, feasibility and project scope) then leads into the solution built on it. The Introduction's report-structure list follows the new order. Because the Problem chapter is now read first: it writes out FR, NFR and UI and points to the requirements table in Chapter 3, and the footnotes for content script, envelope encryption and contextual integrity moved there from the Background chapter.
+- Problem statement (Section 2.2): the grey box is removed; the statement is now an indented italic quote.
+- Page headers: where a section starts on a page, the header showed its full title, which overlapped the chapter name (seen on the page with the problem statement). `main.tex` has a new `\sectionshort{full title}{header title}` command that puts only the short title in the header and keeps the full title in the text and the table of contents. Used for the five sections that had `\section{...}\sectionmark{...}`.
+- `docs/report/main.pdf` rebuilt: 104 pages, no undefined references and no overfull lines.
+- Review fixes (2026-12-16, Samuel's review on #158): the "stale" footnote and glossary entry now cover both meanings ("Out of date: made from, or waiting on, data that has since changed or been deleted"); SDK, KB and SQL are written out at their first use, and HTTPS is written out at its first use in the comparison table instead of later; GDPR articles are written "Article" everywhere ("Art." removed in `Project_Background`, `Solution` and the glossary). PDF rebuilt again: 104 pages, no undefined references and no overfull lines.
+
+## 2026-12-15 — Report: body font changed from CM Bright to Charter
+
+**Who:** Habib.
+
+**Why:** Habib asked for Charter, a serif font, in place of the template's CM Bright sans-serif.
+
+**What changed:**
+- `docs/report/main.tex`: `\usepackage{cmbright}` replaced by `\usepackage{XCharter}`. Maths stays in Computer Modern.
+- Two lines were too wide in the new font, so they were fixed: `Chapters/Implementation.tex` lets `TOPICTRAIL_SUMMARIES_ENABLED` break at its underscores, and in `Chapters/Appendix_Tests.tex` the first B.2 results table now has a wider "Recall@10, M" column and a narrower `n` column.
+- `docs/report/main.pdf` rebuilt: 96 pages, no undefined references and no overfull lines.
+- `.gitignore`: LaTeX build files in `docs/report/` (`*.aux`, `*.log`, `*.toc` and the rest) are ignored, so a local build leaves nothing to commit except `main.pdf`.
+- `.github/workflows/ci.yml`: the report job installs `xcharter` and the packages it needs (`xkeyval`, `xstring`, `mweights`, `fontaxes`, `carlisle`) in place of `cmbright` and `hfbright`; without them the CI build stopped at `XCharter.sty` not found.
+
+## 2026-12-14 — Report: appendix with all test cases and results
+
+**Who:** Habib.
+
+**Why:** For the hand-in, the examiners should be able to see the tests themselves, not only the summary in the Implementation chapter. The material was in the repository (`docs/testing/`, `docs/specs/BAC-65-self-evaluation/`) but not in the report.
+
+**What changed:**
+- New `docs/report/Chapters/Appendix_Tests.tex`, Appendix B "Test Cases and Results", converted from `docs/testing/test-cases.md` and `docs/specs/BAC-65-self-evaluation/results.md`:
+  - B.1 Manual test run (BAC-18): the run details, the rules, all 65 cases in the Testing Guide's eight parts with the actual result, status and what each case checks, then the coverage, the summary (57 Pass, 3 Fail, 5 Blocker) and the failures with their Linear issues.
+  - B.2 Self-evaluation (BAC-65): the result tables of Habib's session. Samuel's empty columns are left out, and the summaries section says it was not run. The private task sheets are not included (BAC-65 R-1, R-2).
+- `docs/report/main.tex`: the appendix after Appendix A.
+- `docs/report/Chapters/Implementation.tex`: the testing and self-evaluation paragraphs point to B.1 and B.2.
+- `docs/report/main.pdf` is now committed, built with this appendix and the BAC-88 report changes (#155 is merged into this branch): 96 pages, no undefined references and no overfull lines. Rebuild it whenever the report changes.
 ## 2026-12-14 — BAC-88: plain-text video ID removed from production; schema diagram and report updated
 
 **Who:** Habib.
