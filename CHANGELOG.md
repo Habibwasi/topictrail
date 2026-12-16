@@ -22,6 +22,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `extension/`: design tokens, bundled fonts, header, account menu, status card, "This site" card and footer; `dashboardUrl()` moved to `lib/config.ts`. No change to what is captured, stored or sent, and no new permissions. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
 
+**Review fixes (2026-12-16):** the account menu closes when focus tabs out of it, and the could-not-upload heading is a `role="heading"` span so heading navigation finds it; R-7, R-11 and validation updated (Samuel's review on #166).
+
 **Backup:** Git history.
 
 ## 2026-12-15 — Extension redesign: proposal and spec (BAC-94)

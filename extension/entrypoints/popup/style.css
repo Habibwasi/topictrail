@@ -196,7 +196,7 @@ body {
   color: var(--ink-2);
   cursor: pointer;
 }
-.failed summary h2 {
+.failed summary .failed-heading {
   display: inline;
   font-size: 13px;
   font-weight: 600;
