@@ -14,7 +14,7 @@ Newest entries at the top.
 - M3 passed: with Videos chosen, Load more stayed and the videos shown grew 27 → 60 → 87 → 89; Videos stayed pressed.
 - M4 passed: with three pages shown, deleting an item from the second page sent one `DELETE` (`204`) and no list request; the item went, the other 149 stayed in order with Load more. The next Load more continued correctly (179, "179 links saved", the deleted item not back).
 - M5 passed: Tab reaches Load more with the focus ring; Enter loads the next page and focus stays on the button.
-- M6 not run in the browser (the window couldn't be made 390 px wide); the 390 px screenshot in `screenshots/` shows the button centred and 44 px high.
+- M6 passed in DevTools device mode at 400 px (the narrowest it went): Load more centred (centre 200 of 400), 44 px high, no sideways scroll. The 390 px screenshot in `screenshots/` shows the same.
 
 **Backup:** Git history.
 
