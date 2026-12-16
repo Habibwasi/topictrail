@@ -22,6 +22,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `dashboard/`: design tokens and self-hosted fonts, a new app bar with an account menu, and the restyled search form (details in `dashboard/CHANGELOG.md`). The spec's Decision 4 names one more deliberate test change. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
 
+**Review fix (2026-12-16):** the search button is 44×44 px, as R-2 asks (Samuel's review on #162).
+
 **Backup:** Git history.
 
 ## 2026-12-15 — Library and Topics redesign: proposal and spec (BAC-93)
