@@ -149,7 +149,7 @@ button:disabled, button:disabled:hover { color: #6b7a73; background: #e4e9e7; cu
 .search-icon { display: inline-grid; place-items: center; padding: 0 4px 0 16px; color: var(--muted); }
 .search-field input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: 0; background: transparent; color: inherit; }
 .search-field input:focus { outline: none; }
-.search-submit { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin-right: 6px; border-radius: 8px; }
+.search-submit { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin-right: 4px; border-radius: 8px; }
 .segmented { display: inline-flex; gap: 2px; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: var(--surface-muted); }
 .segment { position: relative; }
 .segment input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

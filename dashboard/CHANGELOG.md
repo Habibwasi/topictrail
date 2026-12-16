@@ -1,5 +1,13 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Search button at 44×44 px (BAC-93, PR 1 review)
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #162: the icon submit in the search field was 40×40 px, below R-2's 44×44.
+
+**What changed:** `index.css`: `.search-submit` is 44×44 px with a 4 px right margin, so it still fits inside the 52 px field.
+
 ## 2026-12-15 — Redesign: list view and the view toggle (BAC-93, PR 3 of 4)
 
 **Who:** Habib.
