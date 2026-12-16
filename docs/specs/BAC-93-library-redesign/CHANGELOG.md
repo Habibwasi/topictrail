@@ -8,6 +8,14 @@
 
 **What changed:** `requirement.md` R-5, R-15 and §5 and `validation.md` (R-5 row) point to BAC-95 R-7 and R-8.
 
+## 2026-12-16 — PR 6 review fix (PR #172)
+
+**Who:** Habib.
+
+**Why:** Samuel's review: R-23's Back focus could fire later than the list load that follows Back.
+
+**What changed:** No requirement change; the code now clears the focus target when that list load finishes (see `dashboard/CHANGELOG.md`).
+
 **Backup:** Git history.
 
 ## 2026-12-16 — PR 6: fixes from the manual check (R-23 to R-26)
