@@ -34,6 +34,7 @@ Every existing test in `App.test.tsx`, `ExcludeCurrentSite.test.tsx`, `PrivacyPa
 |---|---|
 | The account button is named "Account menu" with `aria-expanded="false"`; clicking it shows the email, Privacy settings, Sign out and Withdraw consent and sets `aria-expanded="true"` | R-6, R-7 |
 | Escape closes the menu and focuses the account button; a click outside closes it | R-7 |
+| Tabbing past the last menu item closes the menu (`aria-expanded="false"`) | R-7 |
 | Sign out in the menu sends `sign-out`; Privacy settings opens `privacy.html` | R-7 |
 | The main screen has exactly one `h1` | R-4 |
 | Open my library opens `dashboardUrl()` in a tab when it is set, and is absent when it isn't | R-12 |

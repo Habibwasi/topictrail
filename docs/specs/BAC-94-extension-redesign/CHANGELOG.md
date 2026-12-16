@@ -1,5 +1,16 @@
 # BAC-94 – Extension redesign: change log
 
+## 2026-12-16 — PR 1 review fixes: account menu focus, failed-items heading
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #166: tabbing past the last item in the account menu left the panel open over the control that then had focus (WCAG 2.4.11, M3), and an `h2` inside `<summary>` can be hidden from heading navigation in Chrome with NVDA.
+
+**What changed:**
+- `AccountMenu.tsx`: the menu closes when focus moves to a control outside it. New App test: tab out of the open menu and `aria-expanded` is `false`.
+- `FailedItems.tsx`: the heading is a span with `role="heading" aria-level={2}`; `style.css` follows. The existing heading tests pass unchanged.
+- `requirement.md` R-7 and R-11 and `validation.md` say so.
+
 ## 2026-12-15 — PR 4: toolbar icon
 
 **Who:** Habib.

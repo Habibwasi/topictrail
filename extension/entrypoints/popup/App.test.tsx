@@ -335,6 +335,21 @@ test('BAC-94 R-7: Escape closes the menu and focuses the account button; a click
   expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull();
 });
 
+test('BAC-94 R-7: tabbing out of the open menu closes it, so it never covers the focused control', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  const button = screen.getByRole('button', { name: 'Account menu' });
+  await user.click(button);
+  await user.tab(); // Privacy settings
+  await user.tab(); // Sign out
+  await user.tab(); // Withdraw consent
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Withdraw consent' }));
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  await user.tab(); // out of the menu
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull();
+});
+
 test('BAC-94 R-7: Sign out and Privacy settings in the menu do what the footer buttons do', async () => {
   const user = userEvent.setup();
   const create = vi.spyOn(browser.tabs, 'create').mockResolvedValue({} as never);
