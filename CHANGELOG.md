@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-16 — NFR document: NFR-1 to NFR-3 no longer marked out of scope
+
+**Who:** Samuel.
+
+**Why:** Since #174 the report lists NFR-1 to NFR-3 as requirements, and Section 5.2 measures them. The NFR document still labelled all three "Out of scope – future consideration", so the two disagreed. The FR/NFR spreadsheet has no scope label and needs no change.
+
+**What changed:** `docs/requirements/Non_functional_requirements_TopicTrail.docx`: the category of NFR-1, NFR-2 and NFR-3 is now "Evaluation", without the out-of-scope note. The requirement texts are unchanged.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Report: NFR-1 to NFR-3 added to the requirements table
 
 **Who:** Habib.
