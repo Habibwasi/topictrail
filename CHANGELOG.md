@@ -30,6 +30,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - Problem statement (Section 2.2): the grey box is removed; the statement is now an indented italic quote.
 - Page headers: where a section starts on a page, the header showed its full title, which overlapped the chapter name (seen on the page with the problem statement). `main.tex` has a new `\sectionshort{full title}{header title}` command that puts only the short title in the header and keeps the full title in the text and the table of contents. Used for the five sections that had `\section{...}\sectionmark{...}`.
 - `docs/report/main.pdf` rebuilt: 104 pages, no undefined references and no overfull lines.
+- Review fixes (2026-12-16, Samuel's review on #158): the "stale" footnote and glossary entry now cover both meanings ("Out of date: made from, or waiting on, data that has since changed or been deleted"); SDK, KB and SQL are written out at their first use, and HTTPS is written out at its first use in the comparison table instead of later; GDPR articles are written "Article" everywhere ("Art." removed in `Project_Background`, `Solution` and the glossary). PDF rebuilt again: 104 pages, no undefined references and no overfull lines.
 
 ## 2026-12-15 — Report: body font changed from CM Bright to Charter
 
