@@ -72,6 +72,16 @@ npm run build
 | A tile is a link named by the title for a web URL and not a link for `javascript:`; no `Delete` button or menu item on the page | R-19 |
 | The topic page: Back to topics, items as cards with `h4` titles, no More button, Load more works; `loadTopicItems` without `limit` still sends 25 | R-18, R-20 |
 
+### `src/PrivacyPage.test.tsx` (new)
+
+| Test | Requirement |
+|---|---|
+| The section nav has a link to each section (`#consent`, `#sites`, `#delete`, `#account`) and each section exists with its `h2` | R-22 |
+| The `h1` "Privacy settings" shows while loading, after loading and after a load error, and there is one `h1` | R-22 |
+| Active consent shows one chip per allowed type ("Videos", "Articles and web pages") and "Consent given on <date>."; no consent shows the existing text | R-22 |
+| A default site has the "Excluded by default." pill; another site doesn't | R-22 |
+| Every existing BAC-59 test passes unchanged | R-22 |
+
 ### `src/noRawHtml.test.ts`, `hostingConfig.test.ts`
 
 Pass unchanged: no raw HTML, and the CSP in `firebase.json` is the same (Must never happen).
@@ -88,3 +98,4 @@ Pass unchanged: no raw HTML, and the CSP in `firebase.json` is the same (Must ne
 | M6 | With reduced motion switched on in the OS: no lift on hover, no shimmer | R-2, R-16 |
 | M7 | Screen reader (NVDA or VoiceOver): heading list reads h1 › day h2 › item h3; previews are not read; menus announce as menus | R-9, R-10, R-13 |
 | M8 | Contrast checker on meta text, chips, badges and every preview tint: ≥ 4.5:1 | R-9 |
+| M9 | The dashboard's privacy page beside the extension's (BAC-94 PR 3 screenshots) at 1280 and 390 px: same nav, cards, chips, list, fields and buttons; keyboard through every control with visible focus | R-22 |

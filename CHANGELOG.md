@@ -15,6 +15,8 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - New `docs/specs/BAC-93-library-redesign/`: `requirement.md` (R-1 to R-21), `plan.md` (four PRs), `validation.md` and `CHANGELOG.md`.
 - `OVERVIEW.md`: the proposal and a to-do for the open questions.
 
+**Added 2026-12-16:** R-22, the privacy page restyled to match the extension's privacy settings page (Habib's request), built as a fifth PR; plan, validation and the proposal's `REVIEW.md` updated.
+
 **Backup:** Git history.
 
 ## 2026-12-14 — BAC-88: plain-text video ID removed from production; schema diagram and report updated
