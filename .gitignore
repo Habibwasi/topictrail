@@ -11,3 +11,17 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# LaTeX build files (the report PDF itself is committed)
+docs/report/*.aux
+docs/report/*.bbl
+docs/report/*.blg
+docs/report/*.fdb_latexmk
+docs/report/*.fls
+docs/report/*.lof
+docs/report/*.log
+docs/report/*.lot
+docs/report/*.nlo
+docs/report/*.out
+docs/report/*.toc
+docs/report/*.synctex.gz
