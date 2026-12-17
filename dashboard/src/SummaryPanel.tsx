@@ -4,7 +4,7 @@
 // topic change or an account change unmounts it, which stops polling and drops every late answer.
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from './api'
-import { isWebUrl } from './ItemRow'
+import { isWebUrl } from './urls'
 import {
   expandSummary, formatTimestamp, getSummary, isSummariesDisabled, POLL_TIMEOUT_MESSAGE, requestSummary,
   startPolling, SUMMARIES_NOT_AVAILABLE_MESSAGE, summaryMessage, type SourceLink, type Summary,
