@@ -36,7 +36,7 @@ Checked against `main` at `26296fe` (2026-12-15).
 2. **The email is no longer visible text in the popup.** It moves into the closed account menu. `App.test.tsx` line 182 (consent screen) and line 213 (main screen) use `getByText(ALICE.email)`, and line 183 looks for `Sign out` on the consent screen, which has no footer. These tests open the menu first.
 3. **The privacy page would show the email twice.** The app bar shows the email, and the intro starts "Signed in as **email**". `PrivacyPage.test.tsx` line 73 uses `getByText(ALICE.email)`, which fails on two matches. R-17 moves "Signed in as" into the app bar (the words stay, visually hidden) and the intro keeps its other sentences unchanged.
 4. **The consent sentences are matched one by one.** The mockup merges the consent date and two sentences into one paragraph, but `PrivacyPage.test.tsx` line 110 matches "Only while tracking is on, and never on excluded sites or pages listed below." exactly. Each sentence keeps its own element inside the paragraph (R-18).
-5. **`setIcon` isn't in the fake browser.** Every badge test that runs `updateBadge` or `refreshBadge` needs a `setIcon` mock once the icon changes (R-21). That is a test change, not a behaviour change.
+5. **`setIcon` isn't in the fake browser.** WXT's fake throws "not mocked" for `action.setIcon`, so every test that reaches `updateBadge` would fail. R-21 sets the icon last and never lets it fail the badge update; the existing badge tests then pass unchanged, and the new icon tests give the fake a `setIcon` to watch.
 6. **There is no `extension/CHANGELOG.md`.** The handoff says to use it "if the folder has one". It doesn't, so code changes are logged in this folder's `CHANGELOG.md` and the top-level one.
 7. **Which `h1`?** The mockups use the wordmark as `h1` on the main screen but a screen title as `h1` elsewhere. R-4 makes the wordmark the `h1` only on the main screen, so every screen has exactly one `h1`.
 8. **The popup can be taller than 600 px.** With an upload problem, a could-not-upload list and the site card, the main screen can exceed Chrome's popup limit. R-3 lets the content scroll under a fixed header.
@@ -82,7 +82,7 @@ A dark theme. An orange "!" badge for sign-in or upload problems (the canvas's "
 ### Toolbar icon
 
 - **R-20 Icon files.** `public/icon/{16,32,48,96,128}.png` are replaced by the green TopicTrail mark from the proposal; the grey version is added as `public/icon-paused/*.png`. The manifest still lists only `public/icon/`; no config change.
-- **R-21 Icon by state.** `updateBadge` sets the green icon when tracking is on and the grey icon when it is paused, which `refreshBadge` already uses for no consent and signed out. The "ON" badge text and the tooltip stay as BAC-26 R-11 and BAC-48 R-7 say; only the badge colour changes from `#1a7f37` to `#17694F`.
+- **R-21 Icon by state.** `updateBadge` sets the green icon when tracking is on and the grey icon when it is paused, which `refreshBadge` already uses for no consent and signed out. The icon is set after the badge text and colour, and a failure to set it never stops the badge update. The "ON" badge text and the tooltip stay as BAC-26 R-11 and BAC-48 R-7 say; only the badge colour changes from `#1a7f37` to `#17694F`.
 
 ### Cross-cutting
 
@@ -93,7 +93,7 @@ A dark theme. An orange "!" badge for sign-in or upload problems (the canvas's "
 
 1. **Four code PRs, stacked on this spec** (handoff §9): (1) tokens, fonts, header, account menu, main screen, paused and problem states, could-not-upload; (2) sign-in, consent, switch-account and withdraw screens; (3) the privacy page; (4) the toolbar icon.
 2. **New copy on the signed-out screen.** The `h1` and the three steps are new words, as the handoff allows. The old sentence ("Sign in to start. TopicTrail captures nothing until…") is replaced by the list and "TopicTrail captures nothing until all three are done." No test queries it.
-3. **The deliberate test changes** are exactly those in "What the handoff missed" 1, 2 and 5: open "Account menu" before Withdraw consent (5 lines), before reading the email (2) and before Sign out on the consent screen (1); on the main screen, close the menu again (Escape) after reading the email, so the test still clicks the footer's Sign out; add `setIcon` mocks to the badge tests. Every other existing test passes unchanged.
+3. **The deliberate test changes** are exactly those in "What the handoff missed" 1 and 2, plus the two below: open "Account menu" before Withdraw consent (5 lines), before reading the email (2) and before Sign out on the consent screen (1); on the main screen, close the menu again (Escape) after reading the email, so the test still clicks the footer's Sign out; on the privacy page, the "no dashboard address" test looks for no *dashboard* link instead of no link at all, because the section nav (R-16) always has in-page links. Every other existing test, including the badge tests (What the handoff missed 5), passes unchanged.
 4. **The withdraw warning stays in the popup's menu and on the privacy page only.** It deletes data, so it doesn't sit next to everyday buttons (handoff §4.2).
 
 ## 7. Open questions

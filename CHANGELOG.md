@@ -4,6 +4,36 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-15 — Extension redesign PR 4: toolbar icon (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 4: the toolbar shows the TopicTrail mark instead of the WXT puzzle piece.
+
+**What changed:** `extension/public/icon/` (green mark) and new `public/icon-paused/` (grey mark); `lib/badge.ts` switches between them and uses the brand badge colour. The "ON" badge, the tooltip and the permissions are unchanged. The BAC-94 spec files say how the badge tests handle the missing `setIcon` in WXT's fake browser. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Extension redesign PR 3: privacy settings page (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 3: the extension's privacy settings page in the approved design.
+
+**What changed:** `extension/entrypoints/privacy/`: app bar, section nav and one card per section; "Signed in as" moved to the app bar. Behaviour and the other sentences unchanged. `docs/specs/BAC-94-extension-redesign/requirement.md` Decision 3 names one more deliberate test change. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Extension redesign PR 2: sign-in, consent and warning screens (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 2: the popup's other screens in the approved design.
+
+**What changed:** `extension/`: the signed-out screen (new title and steps), the consent screen (choice cards), and the switch-account and withdraw warnings. Texts, names and behaviour otherwise unchanged. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-15 — Extension redesign PR 1: popup main screen (BAC-94)
 
 **Who:** Habib.

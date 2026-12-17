@@ -400,3 +400,44 @@ test('BAC-94 R-12: no dashboard address in the build means no Open my library bu
   await renderWithConsent();
   expect(screen.queryByRole('button', { name: 'Open my library' })).toBeNull();
 });
+
+// ---- BAC-94 PR 2: sign-in, consent, switch account, withdraw ----
+
+test('BAC-94 R-13: signed out shows the new title, the three steps and no account button', async () => {
+  await ExtensionStorage.setActiveAccount(null);
+  render(<App />);
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Your trail of videos and pages, sorted by topic.' }),
+  ).toBeTruthy();
+  const steps = screen.getAllByRole('listitem').map((li) => li.textContent);
+  expect(steps).toEqual(['Sign in with Google', 'Choose what may be captured', "Turn tracking on when you're ready"]);
+  expect(screen.getByText('TopicTrail captures nothing until all three are done.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull();
+});
+
+test('BAC-94 R-14: each consent checkbox keeps its name and is described by its card text', async () => {
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: 'What may TopicTrail capture?' });
+  const described = (name: string) => {
+    const box = screen.getByRole('checkbox', { name });
+    const id = box.getAttribute('aria-describedby') ?? '';
+    return document.getElementById(id)?.textContent;
+  };
+  expect(described('Videos')).toBe('YouTube videos you watch');
+  expect(described('Articles and web pages')).toBe('Pages you read for a while');
+});
+
+test('BAC-94 R-15: the switch warning and the withdraw warning are alertdialogs with an h1', async () => {
+  const user = userEvent.setup();
+  await renderSwitchWarning();
+  expect(screen.getByRole('alertdialog', { name: 'Switch account?' })).toBeTruthy();
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  cleanup();
+  fakeBrowser.reset();
+  await signInAs(ALICE);
+  await renderWithConsent();
+  await withdrawFromMenu(user);
+  expect(await screen.findByRole('alertdialog', { name: 'Withdraw consent?' })).toBeTruthy();
+  expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Withdraw consent?']);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+});

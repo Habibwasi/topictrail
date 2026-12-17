@@ -49,7 +49,7 @@ function MainScreen({ account, trackingPaused, excludedSites, allowedTypes, pend
     return (
       <div className="screen">
         <Header />
-        <main className="screen-body">
+        <main className="screen-body intro-body">
           <WithdrawWarning
             count={withdrawCount}
             headingLevel="h1"
