@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popup – switch account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#17694F}a:hover{color:#0F4D3A}
+</style>
+</helmet>
+<div style="width:360px;height:520px;box-sizing:border-box;background:#F6F7F5;font-family:Inter, system-ui, sans-serif;color:#14201B;display:flex;flex-direction:column;position:relative">
+  <header style="display:flex;align-items:center;gap:10px;padding:14px 16px;background:#FFFFFF;border-bottom:1px solid #E2E6E3">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <span style="font-family:'Space Grotesk', sans-serif;font-size:17px;font-weight:700;flex:1">TopicTrail</span>
+    
+  </header>
+  <div role="alertdialog" aria-labelledby="sw" style="padding:20px;display:flex;flex-direction:column;gap:12px;flex:1">
+    <span style="width:40px;height:40px;border-radius:12px;background:#FFF6E5;display:inline-flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h11l-3-3M16 13H5l3 3" stroke="#8A6A12" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h1 id="sw" style="margin:0;font-family:'Space Grotesk', sans-serif;font-size:20px;font-weight:700">Switch account?</h1>
+    <p style="margin:0;font-size:13px;color:#2E3B35">You are signing in as <strong>samuel@example.com</strong>. The last account on this device, <strong>alex@example.com</strong>, has <strong>4</strong> items that are not uploaded yet.</p>
+    <p style="margin:0;font-size:13px;color:#5B6B63">If you keep them, they stay on this device and upload only when alex@example.com signs in again. If you delete them, they are removed from this device for good.</p>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <button autofocus style="height:44px;border:0;border-radius:10px;background:#17694F;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;cursor:pointer;width:100%">Keep them</button>
+      <button style="height:44px;border:1px solid #D5DCD8;border-radius:10px;background:#FFFFFF;color:#2E3B35;font:inherit;font-size:14px;font-weight:500;cursor:pointer;width:100%;color:#B42318">Delete them</button>
+      <button style="height:40px;border:0;background:transparent;font:inherit;font-size:14px;color:#2E3B35;cursor:pointer">Cancel</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

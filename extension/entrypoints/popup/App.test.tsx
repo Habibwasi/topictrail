@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
@@ -44,6 +44,24 @@ async function renderWithConsent(opts: { tracking?: boolean; pending?: number } 
   for (let i = 0; i < (opts.pending ?? 0); i++) await ExtensionStorage.savePending(capture);
   render(<App />);
   await screen.findByRole('switch');
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** BAC-94 R-7: the email, Sign out (consent screen) and Withdraw consent live in the account menu. */
+async function openAccountMenu(user: User) {
+  await user.click(screen.getByRole('button', { name: 'Account menu' }));
+}
+
+/** The panel the account button controls. */
+function menuPanel(): HTMLElement {
+  const id = screen.getByRole('button', { name: 'Account menu' }).getAttribute('aria-controls') ?? '';
+  return document.getElementById(id) as HTMLElement;
+}
+
+async function withdrawFromMenu(user: User) {
+  await openAccountMenu(user);
+  await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
 }
 
 test('no consent: consent screen only, no toggle', async () => {
@@ -107,7 +125,7 @@ test('the status text is a polite live region and the toggle has a name', async 
 test('Withdraw consent shows the warning and changes nothing yet', async () => {
   const user = userEvent.setup();
   await renderWithConsent({ tracking: true, pending: 3 });
-  await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
+  await withdrawFromMenu(user);
   expect(await screen.findByRole('button', { name: 'Withdraw and delete' })).toBeTruthy();
   expect(await ConsentManager.hasActiveConsent()).toBe(true);
   expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(false);
@@ -117,20 +135,20 @@ test('Withdraw consent shows the warning and changes nothing yet', async () => {
 test('the warning shows the pending count, or says none are waiting', async () => {
   const user = userEvent.setup();
   await renderWithConsent({ pending: 3 });
-  await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
+  await withdrawFromMenu(user);
   expect((await screen.findByText('3')).tagName).toBe('STRONG');
   cleanup();
   fakeBrowser.reset();
   await signInAs(ALICE);
   await renderWithConsent();
-  await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
+  await withdrawFromMenu(user);
   expect(await screen.findByText(/No items are waiting/)).toBeTruthy();
 });
 
 test('Cancel returns to the main screen with nothing changed', async () => {
   const user = userEvent.setup();
   await renderWithConsent({ tracking: true, pending: 2 });
-  await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
+  await withdrawFromMenu(user);
   await user.click(await screen.findByRole('button', { name: 'Cancel' }));
   expect(await screen.findByRole('switch')).toBeTruthy();
   expect(await ConsentManager.hasActiveConsent()).toBe(true);
@@ -141,7 +159,7 @@ test('Cancel returns to the main screen with nothing changed', async () => {
 test('Withdraw and delete returns to consent, pauses tracking, empties the queue', async () => {
   const user = userEvent.setup();
   await renderWithConsent({ tracking: true, pending: 2 });
-  await user.click(screen.getByRole('button', { name: 'Withdraw consent' }));
+  await withdrawFromMenu(user);
   await user.click(await screen.findByRole('button', { name: 'Withdraw and delete' }));
   expect(await screen.findByRole('button', { name: 'Agree' })).toBeTruthy();
   expect((await ExtensionStorage.getSettings()).trackingPaused).toBe(true);
@@ -179,6 +197,7 @@ test('signing in leads to the consent screen with the email and Sign out', async
   render(<App />);
   await user.click(await screen.findByRole('button', { name: 'Sign in with Google' }));
   expect(await screen.findByRole('button', { name: 'Agree' })).toBeTruthy();
+  await openAccountMenu(user);
   expect(screen.getByText(ALICE.email)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   expect(send).toHaveBeenCalledWith({ type: 'sign-in' });
@@ -210,7 +229,9 @@ test('after a refused sign-up the sign-in screen says the account is not allowed
 test('the main screen shows the account, and Sign out asks the service worker', async () => {
   const user = userEvent.setup();
   await renderWithConsent();
+  await openAccountMenu(user);
   expect(screen.getByText(ALICE.email)).toBeTruthy();
+  await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(send).toHaveBeenCalledWith({ type: 'sign-out' });
 });
@@ -282,4 +303,141 @@ test('items that could not be uploaded are listed and can be deleted one by one 
   await user.click(screen.getByRole('button', { name: 'Delete all' }));
   await waitFor(() => expect(screen.queryByRole('heading', { name: /Could not upload/ })).toBeNull());
   expect(await store.loadFailed()).toEqual([]);
+});
+
+// ---- BAC-94: header, account menu, status card, footer ----
+
+test('BAC-94 R-6, R-7: the account menu opens, names the account and holds the account actions', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  const button = screen.getByRole('button', { name: 'Account menu' });
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByText(ALICE.email)).toBeNull();
+  await user.click(button);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByText('Signed in as')).toBeTruthy();
+  expect(screen.getByText(ALICE.email)).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'Privacy settings' })).toHaveLength(2); // menu and footer
+  expect(screen.getByRole('button', { name: 'Withdraw consent' })).toBeTruthy();
+});
+
+test('BAC-94 R-7: Escape closes the menu and focuses the account button; a click outside closes it', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  const button = screen.getByRole('button', { name: 'Account menu' });
+  await user.click(button);
+  await user.keyboard('{Escape}');
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull();
+  expect(document.activeElement).toBe(button);
+  await user.click(button);
+  await user.click(screen.getByText('Tracking is paused'));
+  expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull();
+});
+
+test('BAC-94 R-7: tabbing out of the open menu closes it, so it never covers the focused control', async () => {
+  const user = userEvent.setup();
+  await renderWithConsent();
+  const button = screen.getByRole('button', { name: 'Account menu' });
+  await user.click(button);
+  await user.tab(); // Privacy settings
+  await user.tab(); // Sign out
+  await user.tab(); // Withdraw consent
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Withdraw consent' }));
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  await user.tab(); // out of the menu
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull();
+});
+
+test('BAC-94 R-7: Sign out and Privacy settings in the menu do what the footer buttons do', async () => {
+  const user = userEvent.setup();
+  const create = vi.spyOn(browser.tabs, 'create').mockResolvedValue({} as never);
+  await renderWithConsent();
+  await openAccountMenu(user);
+  await user.click(within(menuPanel()).getByRole('button', { name: 'Privacy settings' }));
+  expect(create).toHaveBeenCalledWith({ url: expect.stringContaining('privacy.html') });
+  await openAccountMenu(user);
+  await user.click(within(menuPanel()).getByRole('button', { name: 'Sign out' }));
+  expect(send).toHaveBeenCalledWith({ type: 'sign-out' });
+  create.mockRestore();
+});
+
+test('BAC-94 R-7: the consent screen menu has no Withdraw consent, since there is no consent yet', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole('button', { name: 'Agree' });
+  await openAccountMenu(user);
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Withdraw consent' })).toBeNull();
+});
+
+test('BAC-94 R-4: the main screen has exactly one h1, the wordmark', async () => {
+  await renderWithConsent();
+  const h1s = screen.getAllByRole('heading', { level: 1 });
+  expect(h1s.map((h) => h.textContent)).toEqual(['TopicTrail']);
+});
+
+test('BAC-94 R-9: with an upload problem the waiting sentence is bold and the problem follows', async () => {
+  await renderWithConsent({ pending: 2 });
+  await ExtensionStorage.forAccount(ALICE.uid).updateSyncState({ lastError: 'NETWORK' });
+  const problem = await screen.findByText('Cannot reach TopicTrail. Will try again.');
+  expect(screen.getByText('2 items are waiting to be uploaded.').tagName).toBe('STRONG');
+  expect(problem.closest('[aria-live="polite"]')).toBeTruthy();
+});
+
+test('BAC-94 R-11: the could-not-upload list is an open details element with its h2', async () => {
+  await renderWithConsent();
+  const store = ExtensionStorage.forAccount(ALICE.uid);
+  const a = await store.savePending({ ...capture, title: 'First' });
+  await store.moveToFailed([a.clientItemId]);
+  const heading = await screen.findByRole('heading', { name: 'Could not upload (1)', level: 2 });
+  const details = heading.closest('details') as HTMLDetailsElement;
+  expect(details.open).toBe(true);
+});
+
+test('BAC-94 R-12: no dashboard address in the build means no Open my library button', async () => {
+  await renderWithConsent();
+  expect(screen.queryByRole('button', { name: 'Open my library' })).toBeNull();
+});
+
+// ---- BAC-94 PR 2: sign-in, consent, switch account, withdraw ----
+
+test('BAC-94 R-13: signed out shows the new title, the three steps and no account button', async () => {
+  await ExtensionStorage.setActiveAccount(null);
+  render(<App />);
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Your trail of videos and pages, sorted by topic.' }),
+  ).toBeTruthy();
+  const steps = screen.getAllByRole('listitem').map((li) => li.textContent);
+  expect(steps).toEqual(['Sign in with Google', 'Choose what may be captured', "Turn tracking on when you're ready"]);
+  expect(screen.getByText('TopicTrail captures nothing until all three are done.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull();
+});
+
+test('BAC-94 R-14: each consent checkbox keeps its name and is described by its card text', async () => {
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: 'What may TopicTrail capture?' });
+  const described = (name: string) => {
+    const box = screen.getByRole('checkbox', { name });
+    const id = box.getAttribute('aria-describedby') ?? '';
+    return document.getElementById(id)?.textContent;
+  };
+  expect(described('Videos')).toBe('YouTube videos you watch');
+  expect(described('Articles and web pages')).toBe('Pages you read for a while');
+});
+
+test('BAC-94 R-15: the switch warning and the withdraw warning are alertdialogs with an h1', async () => {
+  const user = userEvent.setup();
+  await renderSwitchWarning();
+  expect(screen.getByRole('alertdialog', { name: 'Switch account?' })).toBeTruthy();
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  cleanup();
+  fakeBrowser.reset();
+  await signInAs(ALICE);
+  await renderWithConsent();
+  await withdrawFromMenu(user);
+  expect(await screen.findByRole('alertdialog', { name: 'Withdraw consent?' })).toBeTruthy();
+  expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Withdraw consent?']);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
 });

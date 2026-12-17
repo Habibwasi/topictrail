@@ -12,6 +12,59 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **What changed:** `dashboard/`: unmounting the topics page aborts its open shelf requests (details in `dashboard/CHANGELOG.md`). BAC-93 `validation.md` has a new R-18 row.
 
+## 2026-12-15 — Extension redesign PR 4: toolbar icon (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 4: the toolbar shows the TopicTrail mark instead of the WXT puzzle piece.
+
+**What changed:** `extension/public/icon/` (green mark) and new `public/icon-paused/` (grey mark); `lib/badge.ts` switches between them and uses the brand badge colour. The "ON" badge, the tooltip and the permissions are unchanged. The BAC-94 spec files say how the badge tests handle the missing `setIcon` in WXT's fake browser. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Extension redesign PR 3: privacy settings page (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 3: the extension's privacy settings page in the approved design.
+
+**What changed:** `extension/entrypoints/privacy/`: app bar, section nav and one card per section; "Signed in as" moved to the app bar. Behaviour and the other sentences unchanged. `docs/specs/BAC-94-extension-redesign/requirement.md` Decision 3 names one more deliberate test change. Details in the spec's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Extension redesign PR 2: sign-in, consent and warning screens (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 2: the popup's other screens in the approved design.
+
+**What changed:** `extension/`: the signed-out screen (new title and steps), the consent screen (choice cards), and the switch-account and withdraw warnings. Texts, names and behaviour otherwise unchanged. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Extension redesign PR 1: popup main screen (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94 plan, PR 1: the popup's main screen in the approved design.
+
+**What changed:** `extension/`: design tokens, bundled fonts, header, account menu, status card, "This site" card and footer; `dashboardUrl()` moved to `lib/config.ts`. No change to what is captured, stored or sent, and no new permissions. Details in `docs/specs/BAC-94-extension-redesign/CHANGELOG.md`.
+
+**Review fixes (2026-12-16):** the account menu closes when focus tabs out of it, and the could-not-upload heading is a `role="heading"` span so heading navigation finds it; R-7, R-11 and validation updated (Samuel's review on #166).
+
+**Backup:** Git history.
+
+## 2026-12-15 — Extension redesign: proposal and spec (BAC-94)
+
+**Who:** Habib.
+
+**Why:** BAC-94: the extension's popup and privacy page use browser-default styles, and the toolbar shows the WXT placeholder icon. Option A of the extension redesign, which matches the dashboard redesign (BAC-93), was approved on 2026-12-15. As AGENTS.md says, the spec comes before the code.
+
+**What changed:**
+- New `docs/proposals/extension-redesign/`: the design handoff (`README.md`), mockup images (`images/`), mockup markup (`mockups/`), the toolbar icon files (`icons/`) and `REVIEW.md`. The signed-in email address is covered in the four images that showed it and replaced by `alex@example.com` in the markup.
+- New `docs/specs/BAC-94-extension-redesign/`: `requirement.md` (R-1 to R-23), `plan.md` (four code PRs), `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md`: the proposal and a to-do for the open questions.
+
 **Backup:** Git history.
 
 ## 2026-12-16 — Load more in the library (BAC-95)

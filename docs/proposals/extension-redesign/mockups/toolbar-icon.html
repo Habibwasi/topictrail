@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Toolbar icon and states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:560px;height:640px;box-sizing:border-box;background:#FFFFFF;font-family:Inter, system-ui, sans-serif;color:#14201B;padding:28px;display:flex;flex-direction:column;gap:22px">
+  <div>
+    <h1 style="margin:0;font-family:'Space Grotesk', sans-serif;font-size:22px;font-weight:700">Toolbar icon</h1>
+    <p style="margin:4px 0 0;font-size:13px;color:#5B6B63">Today the extension ships the generic puzzle-piece icon. Use the TopicTrail mark, and let it show the tracking state.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px">
+    <sc-for list="{{states}}" as="s" hint-placeholder-count="3">
+      <div style="border:1px solid #E2E6E3;border-radius:14px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:10px">
+        <div style="position:relative;width:72px;height:72px">
+          <svg width="72" height="72" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="{{s.fill}}"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+          <sc-if value="{{s.paused}}" hint-placeholder-val="{{false}}">
+            <span style="position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;border-radius:50%;background:#4A5A52;display:flex;align-items:center;justify-content:center;gap:3px"><span style="width:3px;height:9px;background:#fff;border-radius:1px"></span><span style="width:3px;height:9px;background:#fff;border-radius:1px"></span></span></span>
+          </sc-if>
+          <sc-if value="{{s.alert}}" hint-placeholder-val="{{false}}">
+            <span style="position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><span style="width:22px;height:22px;border-radius:50%;background:#C2410C;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">!</span></span>
+          </sc-if>
+        </div>
+        <div style="font-size:14px;font-weight:600">{{s.label}}</div>
+        <div style="font-size:12px;color:#5B6B63;text-align:center">{{s.note}}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div>
+    <h2 style="margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5B6B63">Sizes shipped</h2>
+    <div style="display:flex;align-items:flex-end;gap:24px">
+      <sc-for list="{{sizes}}" as="z" hint-placeholder-count="5">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <svg viewBox="0 0 28 28" aria-hidden="true" style="width:{{z.css}};height:{{z.css}}"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
+          <span style="font-size:11px;color:#5B6B63">{{z.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div>
+    <h2 style="margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5B6B63">In the toolbar</h2>
+    <div style="height:44px;border-radius:12px;background:#EEF1F4;display:flex;align-items:center;gap:10px;padding:0 12px">
+      <div style="flex:1;height:28px;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#5B6B63">youtube.com/watch</div>
+      <span style="width:18px;height:18px;border-radius:5px;background:#C9D0D6"></span>
+      <span style="width:28px;height:28px;border-radius:8px;background:#DDE3E8;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></span>
+      <span style="width:18px;height:18px;border-radius:5px;background:#C9D0D6"></span>
+      <span style="width:22px;height:22px;border-radius:50%;background:#C9D0D6"></span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":560,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      states: [
+        { label: 'On', note: 'Tracking', fill: '#17694F', paused: false, alert: false },
+        { label: 'Paused', note: 'Grey mark, pause badge', fill: '#8A9690', paused: true, alert: false },
+        { label: 'Needs you', note: 'Sign-in or upload problem', fill: '#17694F', paused: false, alert: true },
+      ],
+      sizes: [128, 48, 32, 16].map((px) => ({ css: px + 'px', label: px + ' px' })),
+    };
+  }
+}
+</script>
+</body>
+</html>
