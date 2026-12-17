@@ -5,6 +5,8 @@ interface ConfirmDialogProps {
   title: string
   body: ReactNode
   confirmLabel: string
+  /** A destructive action: the confirm button is drawn in the danger colour, as Delete is in the menus. */
+  danger?: boolean
   /** When set, the confirm button stays disabled until this exact text is typed (R-11). */
   requirePhrase?: string
   /** Compare the typed phrase after trimming and ignoring case (the account email, R-28). */
@@ -25,7 +27,7 @@ const canonical = (text: string, ignoreCase: boolean) => (ignoreCase ? text.trim
  * rendered at the end of `<body>` and everything else is made `inert`, so nothing behind it can
  * be reached while it is open; focus returns to the control that opened it.
  */
-export function ConfirmDialog({ title, body, confirmLabel, requirePhrase, phraseIgnoresCase = false, error, busy = false, busyText, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, body, confirmLabel, danger = false, requirePhrase, phraseIgnoresCase = false, error, busy = false, busyText, onConfirm, onCancel }: ConfirmDialogProps) {
   const headingId = useId()
   const bodyId = useId()
   const phraseId = useId()
@@ -71,7 +73,7 @@ export function ConfirmDialog({ title, body, confirmLabel, requirePhrase, phrase
         {error && <p role="alert">{error}</p>}
         <div className="actions">
           <button ref={cancelRef} className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
-          <button disabled={busy || !phraseOk} onClick={onConfirm}>{confirmLabel}</button>
+          <button className={danger ? 'danger-button' : undefined} disabled={busy || !phraseOk} onClick={onConfirm}>{confirmLabel}</button>
         </div>
       </div>
     </div>,

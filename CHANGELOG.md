@@ -59,6 +59,94 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-16 — Load more in the library (BAC-95)
+
+**Who:** Habib.
+
+**Why:** The library showed only the latest 50 items, and the filter chips filtered only those 50, so older items couldn't be reached from the library. BAC-93 had left paging out of scope.
+
+**What changed:** New spec `docs/specs/BAC-95-library-paging/` (R-1 to R-8, plan, validation, screenshots). `dashboard/`: a Load more button under the library that follows the server's `nextCursor`; chips and the count cover every loaded item; a delete with older pages shown removes the item in place (details in `dashboard/CHANGELOG.md`). BAC-93 `requirement.md` R-5, R-15 and §5 and `validation.md` note what BAC-95 changes.
+
+**Backup:** Git history.
+
+## 2026-12-16 — Dashboard redesign PR 6: fixes from the manual check (BAC-93)
+
+**Who:** Habib.
+
+**Why:** The BAC-93 manual check (run 2026-12-16 against the deployed API) found focus, layout and wording problems in PRs 1 to 5.
+
+**What changed:** `dashboard/`: a visible focus ring on the search field, focus kept on the topic pages, the topic dot and code preview at phone widths, short dates, red confirm buttons in destructive dialogs, no count line in search, no sign-in flash on reload (details in `dashboard/CHANGELOG.md`). Spec: R-2, R-5, R-17 changed, R-23 to R-26 added, plan step PR 6, validation rows and M10.
+
+**Backup:** Git history.
+
+## 2026-12-16 — Dashboard redesign PR 5: privacy page in the extension's look (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93 R-22: the dashboard's privacy page should look like the extension's privacy settings page (BAC-94), so both privacy pages look the same.
+
+**What changed:** `dashboard/`: the privacy page gets the extension page's section nav, intro, cards, chips, site list, fields and buttons; what it does is unchanged (details in `dashboard/CHANGELOG.md`). The spec's Decision 4, plan and validation name the one changed test assertion. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Dashboard redesign PR 4: topic shelves, tiles and the topic page (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the last of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: the Topics list as shelves with 4 tiles each, the topic page with cards, `ItemRow.tsx` replaced, `isWebUrl` moved to `urls.ts`, README updated (details in `dashboard/CHANGELOG.md`). Spec R-18, R-19, R-21, Decision 4 and the plan updated. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Review fix (2026-12-16):** shelf requests still open from an earlier round now count towards R-18's limit of 3, with a new test (Samuel's review on #168).
+
+**Backup:** Git history.
+
+## 2026-12-15 — Dashboard redesign PR 3: list view and view toggle (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the third of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: a list view with compact rows and a Grid/List toggle stored in `localStorage` (details in `dashboard/CHANGELOG.md`). Spec R-11 and a new open question on the faded row actions. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Review fix (2026-12-16):** the list rows' actions sit at 70 % opacity (full on touch screens), so they pass WCAG 1.4.11's 3:1; R-11 updated and open question 2 closed, and the proposal's `REVIEW.md` notes the change (Samuel's review on #165).
+
+**Backup:** Git history.
+
+## 2026-12-15 — Dashboard redesign PR 2: previews, card grid, day groups, filter chips (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the second of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: generated previews, the card grid with a More menu, day groups, filter chips and skeleton cards (details in `dashboard/CHANGELOG.md`). Spec R-9, R-10, R-15, Decision 4 and plan step 7 updated. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Dashboard redesign PR 1: tokens, fonts, app bar, search form (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93, the first of four PRs in `docs/specs/BAC-93-library-redesign/plan.md`.
+
+**What changed:** `dashboard/`: design tokens and self-hosted fonts, a new app bar with an account menu, and the restyled search form (details in `dashboard/CHANGELOG.md`). The spec's Decision 4 names one more deliberate test change. Screenshots in `docs/specs/BAC-93-library-redesign/screenshots/`.
+
+**Review fix (2026-12-16):** the search button is 44×44 px, as R-2 asks (Samuel's review on #162).
+
+**Backup:** Git history.
+
+## 2026-12-15 — Library and Topics redesign: proposal and spec (BAC-93)
+
+**Who:** Habib.
+
+**Why:** BAC-93: the dashboard worked but looked plain, and with our supervisor we agreed to improve it. The design for the library (card grid and list view) and the Topics page (shelves) was approved on 2026-12-15. BAC-93 asks for a spec before any code.
+
+**What changed:**
+- New `docs/proposals/library-redesign/`: the design handoff (`README.md`), mockup images A, B and C and screenshots of today's library and Topics page (`images/`), the mockup markup (`mockups/`) and `REVIEW.md`. The signed-in email address is covered in the three images that showed it and replaced by `you@example.com` in the list mockup's markup.
+- New `docs/specs/BAC-93-library-redesign/`: `requirement.md` (R-1 to R-21), `plan.md` (four PRs), `validation.md` and `CHANGELOG.md`.
+- `OVERVIEW.md`: the proposal and a to-do for the open questions.
+
+**Added 2026-12-16:** R-22, the privacy page restyled to match the extension's privacy settings page (Habib's request), built as a fifth PR; plan, validation and the proposal's `REVIEW.md` updated.
 ## 2026-12-16 — NFR document: NFR-1 to NFR-3 no longer marked out of scope
 
 **Who:** Samuel.

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library – sidebar and compact list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#17694F}a:hover{color:#0F4D3A}
+.row:hover{background:#F4F7F5}
+.row:hover .acts{opacity:1}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#FFFFFF;font-family:Inter, system-ui, sans-serif;color:#14201B;display:flex;flex-wrap:wrap">
+  <aside style="flex:1 1 240px;max-width:280px;background:#F6F7F5;border-right:1px solid #E2E6E3;padding:24px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 8px">
+      <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px">TopicTrail</span>
+    </div>
+    <nav aria-label="Library" style="display:flex;flex-direction:column;gap:2px">
+      <a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.06);color:#14201B;text-decoration:none;font-size:14px;font-weight:600">All links <span style="color:#5B6B63;font-weight:500">50</span></a>
+      <a href="#" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none;font-size:14px">Unread</a>
+      <a href="#" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none;font-size:14px">Favourites</a>
+    </nav>
+    <div>
+      <h2 style="margin:0 0 8px;padding:0 12px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5B6B63">Topics</h2>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{topics}}" as="t" hint-placeholder-count="6">
+          <a href="#" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:#2E3B35;text-decoration:none;font-size:14px">
+            <span style="width:10px;height:10px;border-radius:3px;background:{{t.color}}"></span>
+            <span style="flex:1">{{t.name}}</span>
+            <span style="color:#5B6B63;font-size:13px">{{t.n}}</span>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+    <div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #E2E6E3">
+      <span style="width:32px;height:32px;border-radius:50%;background:#14201B;color:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center">H</span>
+      <span style="font-size:13px;color:#2E3B35;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">you@example.com</span>
+    </div>
+  </aside>
+
+  <main style="flex:999 1 560px;min-width:0;padding:28px 40px 48px;box-sizing:border-box">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <label for="q2" style="position:absolute;left:-9999px">Search your library</label>
+      <div style="flex:1 1 360px;display:flex;align-items:center;gap:10px;background:#F6F7F5;border-radius:10px;padding:0 14px;height:44px">
+        <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="#5B6B63" stroke-width="1.8" fill="none"/><path d="M12.5 12.5L16 16" stroke="#5B6B63" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="q2" placeholder="Search 50 links…" style="flex:1;border:0;outline:0;font:inherit;font-size:14px;background:transparent;color:#14201B">
+      </div>
+      <label for="mode2" style="font-size:13px;color:#5B6B63">Mode</label>
+      <select id="mode2" style="height:44px;border:1px solid #D5DCD8;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;background:#FFFFFF"><option>Semantic</option><option>Keyword</option><option>Hybrid</option></select>
+      <label for="sort2" style="font-size:13px;color:#5B6B63">Sort</label>
+      <select id="sort2" style="height:44px;border:1px solid #D5DCD8;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;background:#FFFFFF"><option>Newest</option><option>Oldest</option><option>Topic</option></select>
+    </div>
+
+    <h1 style="margin:28px 0 4px;font-family:'Space Grotesk', sans-serif;font-size:28px;letter-spacing:-0.01em">All links</h1>
+    <p style="margin:0;color:#5B6B63;font-size:14px">Hover a row for actions. Select several to move or delete in bulk.</p>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <section style="margin-top:28px">
+        <h2 style="margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid #E2E6E3;font-size:13px;font-weight:600;color:#5B6B63">{{g.label}}</h2>
+        <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+          <div class="row" style="display:flex;align-items:center;gap:16px;padding:10px 8px;border-radius:10px">
+            <input type="checkbox" aria-label="Select item" style="width:18px;height:18px;accent-color:#17694F">
+            <div style="position:relative;width:120px;height:68px;flex:none;border-radius:8px;background:{{it.bg}};overflow:hidden;display:flex;align-items:center;justify-content:center">
+              <sc-if value="{{it.isVideo}}" hint-placeholder-val="{{false}}"><div style="width:30px;height:22px;border-radius:6px;background:#E5322D;display:flex;align-items:center;justify-content:center"><svg width="9" height="10" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1L13 8L1 15Z" fill="#fff"/></svg></div></sc-if>
+              <sc-if value="{{it.isOther}}" hint-placeholder-val="{{true}}"><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:12px;color:{{it.ink}};padding:8px;line-height:1.2;text-align:center">{{it.thumb}}</span></sc-if>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+              <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{it.title}}</div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#5B6B63;flex-wrap:wrap">
+                <span style="width:16px;height:16px;border-radius:4px;background:{{it.favBg}};color:#fff;font-size:9px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">{{it.fav}}</span>
+                <span>{{it.domain}}</span><span aria-hidden="true">·</span><span>{{it.time}}</span>
+                <span style="font-size:12px;font-weight:500;color:#0F4D3A;background:#E3F0EA;border-radius:999px;padding:2px 9px">{{it.topic}}</span>
+              </div>
+            </div>
+            <div class="acts" style="display:flex;gap:4px;opacity:.35">
+              <a href="#" aria-label="Open source" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 2h5v5M14 2L7 9" stroke="#2E3B35" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></a>
+              <button aria-label="Copy link" style="width:44px;height:44px;border:0;background:transparent;border-radius:8px;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" stroke="#2E3B35" stroke-width="1.6" fill="none"/><path d="M11 3H4a1 1 0 0 0-1 1v7" stroke="#2E3B35" stroke-width="1.6" fill="none"/></svg></button>
+              <button aria-label="Delete" style="width:44px;height:44px;border:0;background:transparent;border-radius:8px;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4" stroke="#B42318" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (video, bg, ink, thumb, fav, favBg, domain, time, title, topic) => ({ isVideo: video, isOther: !video, bg, ink, thumb, fav, favBg, domain, time, title, topic });
+    return {
+      topics: [
+        { name: 'Web development', n: 9, color: '#2563EB' },
+        { name: 'Bachelor project', n: 5, color: '#17694F' },
+        { name: 'Hair dryers', n: 8, color: '#EA7A1E' },
+        { name: 'Fashion', n: 7, color: '#9333EA' },
+        { name: 'Jobs & career', n: 6, color: '#0E7490' },
+        { name: 'News (Persian)', n: 5, color: '#B42318' },
+      ],
+      groups: [
+        { label: 'Saturday · Nov 29', items: [
+          mk(false, '#0D1117', '#E6EDF3', 'PR #102', 'G', '#24292F', 'github.com', '10:42', 'BAC-57: topic grouping code (BERTopic + k-means, GET /v1/topics, regroup job)', 'Bachelor project'),
+          mk(true, '#2B1F4A', '', '', 'Y', '#E5322D', 'youtube.com', '09:15', 'NEW MARVEL SERIES', 'Entertainment'),
+          mk(true, '#123B5E', '', '', 'Y', '#E5322D', 'youtube.com', '08:50', 'The Complete Web Development Roadmap', 'Web development'),
+        ]},
+        { label: 'Friday · Nov 28', items: [
+          mk(false, '#DCE7F7', '#14201B', 'What is a web server?', 'M', '#1B1B1B', 'developer.mozilla.org', '22:10', 'What is a web server? – Learn web development | MDN', 'Web development'),
+          mk(false, '#DCE7F7', '#14201B', 'What is a URL?', 'M', '#1B1B1B', 'developer.mozilla.org', '22:04', 'What is a URL? – Learn web development | MDN', 'Web development'),
+          mk(false, '#F3E9DD', '#14201B', 'Babyliss D217DSE', 'P', '#F05A28', 'power.dk', '18:31', 'Babyliss D217DSE Power Smooth hårtørrer – POWER.dk', 'Hair dryers'),
+          mk(false, '#F3E9DD', '#14201B', 'Remington D5805', 'P', '#F05A28', 'power.dk', '18:27', 'Remington Sapphire Luksus hårtørrer D5805 (blå og guld)', 'Hair dryers'),
+          mk(true, '#3A1414', '', '', 'Y', '#E5322D', 'youtube.com', '15:02', 'The 26/11 Mumbai Attack | Full Story | Dhruv Rathee', 'Documentaries'),
+        ]},
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
