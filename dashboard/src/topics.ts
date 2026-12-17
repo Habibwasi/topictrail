@@ -24,11 +24,11 @@ export async function listTopics(idToken: string): Promise<Topic[]> {
 }
 
 /** R-6: `GET /v1/items?topicId=…&limit=25`, plus `cursor` for the next page. Never cached.
- * BAC-93 R-18: shelves pass a smaller `limit` (the server accepts 1 to 100). */
-export function loadTopicItems(idToken: string, topicId: string, cursor?: string, limit: number = TOPIC_ITEMS_PAGE_SIZE): Promise<SearchPage> {
+ * BAC-93 R-18: shelves pass a smaller `limit` (the server accepts 1 to 100) and a `signal`. */
+export function loadTopicItems(idToken: string, topicId: string, cursor?: string, limit: number = TOPIC_ITEMS_PAGE_SIZE, signal?: AbortSignal): Promise<SearchPage> {
   const params = new URLSearchParams({ topicId, limit: String(limit) })
   if (cursor !== undefined) params.set('cursor', cursor)
-  return apiRequest(idToken, `/items?${params.toString()}`, { guard: isSearchPage, cache: 'no-store' })
+  return apiRequest(idToken, `/items?${params.toString()}`, { guard: isSearchPage, cache: 'no-store', signal })
 }
 
 export function isTopicList(value: unknown): value is { topics: Topic[] } {

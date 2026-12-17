@@ -22,6 +22,8 @@ interface RequestOptions {
   body?: unknown
   /** Passed to `fetch`; BAC-61 R-15 uses `'no-store'` so topic and summary text never sits in the HTTP cache. */
   cache?: RequestCache
+  /** Passed to `fetch`; BAC-93 R-18 aborts the shelf requests when the topics page unmounts. */
+  signal?: AbortSignal
 }
 
 export function apiRequest<T>(idToken: string, path: string, options: RequestOptions & { guard: (value: unknown) => value is T }): Promise<T>
@@ -29,9 +31,9 @@ export function apiRequest(idToken: string, path: string, options: RequestOption
 export async function apiRequest<T>(
   idToken: string,
   path: string,
-  { method = 'GET', body, cache, guard }: RequestOptions & { guard?: (value: unknown) => value is T },
+  { method = 'GET', body, cache, signal, guard }: RequestOptions & { guard?: (value: unknown) => value is T },
 ): Promise<T | void> {
-  const response = await send(idToken, path, method, body, cache)
+  const response = await send(idToken, path, method, body, cache, signal)
   if (!guard) return
 
   let payload: unknown
@@ -89,7 +91,7 @@ export async function apiStatus(idToken: string, path: string, method: NonNullab
 }
 
 /** The fetch every call shares: a thrown fetch is `NETWORK`, a non-2xx status an `ApiError`. */
-async function send(idToken: string, path: string, method: NonNullable<RequestOptions['method']>, body?: unknown, cache?: RequestCache): Promise<Response> {
+async function send(idToken: string, path: string, method: NonNullable<RequestOptions['method']>, body?: unknown, cache?: RequestCache, signal?: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = { Authorization: `Bearer ${idToken}` }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
@@ -100,6 +102,7 @@ async function send(idToken: string, path: string, method: NonNullable<RequestOp
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       ...(cache === undefined ? {} : { cache }),
+      ...(signal === undefined ? {} : { signal }),
     })
   } catch {
     throw new ApiError(0, 'NETWORK')

@@ -38,11 +38,14 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
   // list, opening a topic, unmount); `shelfRequest` counts per topic, so Try again drops the older
   // answer. Both together decide whether an answer still applies. `shelfActive` counts every request
   // still open, from any round, so the limit holds even when the shelves start over mid-flight.
+  // The count lives in this mount, so unmounting aborts the open requests through `shelfAbort`;
+  // otherwise leaving the page and coming back would let a new mount open 3 more.
   const [shelves, setShelves] = useState<Record<string, ShelfState>>({})
   const shelfEpoch = useRef(0)
   const shelfRequest = useRef(new Map<string, number>())
   const shelfQueue = useRef<string[]>([])
   const shelfActive = useRef(0)
+  const shelfAbort = useRef(new AbortController())
   // BAC-93 R-23: where keyboard focus goes after the view changes, since the button that was
   // pressed is gone. Opening a topic focuses its heading; Back focuses that topic's "Open topic".
   const topicHeading = useRef<HTMLHeadingElement>(null)
@@ -77,7 +80,8 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
     const isCurrent = () => shelfEpoch.current === epoch && shelfRequest.current.get(topicId) === request
     shelfActive.current += 1
     try {
-      const page = await loadTopicItems(await user.getIdToken(), topicId, undefined, SHELF_SIZE)
+      const signal = shelfAbort.current.signal
+      const page = await loadTopicItems(await user.getIdToken(), topicId, undefined, SHELF_SIZE, signal)
       if (isCurrent()) setShelves((current) => ({ ...current, [topicId]: { status: 'done', items: page.items } }))
     } catch {
       if (isCurrent()) setShelves((current) => ({ ...current, [topicId]: { status: 'error' } }))
@@ -119,12 +123,15 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
   }
 
   useEffect(() => {
+    // A new controller per mount: StrictMode runs this cleanup and then the effect again.
+    shelfAbort.current = new AbortController()
     requestList()
     return () => {
       listRequest.current += 1
       itemsRequest.current += 1
       shelfEpoch.current += 1
       shelfQueue.current = []
+      shelfAbort.current.abort()
     }
     // The page is keyed by account in App, so `user` never changes while it is mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps

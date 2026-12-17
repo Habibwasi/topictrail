@@ -72,6 +72,7 @@ npm run build
 | `h1` "Your topics" (changed in `App.test.tsx`); sub-line total and count; one section per topic, server order; `Open topic <name>` and `Open topic Updating…` | R-17 |
 | Shelf requests use `limit=4`; with 5 topics, no more than 3 requests are open at once | R-18 |
 | Opening a topic and coming back while shelf requests are still open: the old requests still count, so no more than 3 are open at once | R-18 |
+| Unmounting the topics page (another view, or an account change) aborts its open shelf requests, so a new mount cannot open 3 more on top of them | R-18 |
 | A shelf's answer that arrives after Try again, after unmount, or after an account change is dropped | R-18 |
 | One shelf failing shows "Couldn't load these items." and Try again; the other shelves render | R-18 |
 | A tile is a link named by the title for a web URL and not a link for `javascript:`; no `Delete` button or menu item on the page | R-19 |
