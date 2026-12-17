@@ -4,6 +4,22 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-17 — Report: Appendix C declares the chapters Samuel drafted with Claude Code
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #160: he produced the first drafts of four chapters with Claude Code and then edited them, so "The report chapters are written by us" and "used the same tools in the same ways" were not accurate.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex` (Samuel's suggested wording):
+  - The opening sentence says the table names where only one of us used the tools for a task.
+  - The "Text generation and paraphrasing" row says Samuel used Claude Code to produce first drafts of Implementation, Software Engineering Practices, Discussion and Conclusion, edited them, and Habib reviewed them in pull requests.
+- `docs/report/Chapters/Project_Background.tex`: removed "(Art.~9)" after the footnote that already says "GDPR Article~9".
+- `docs/report/Chapters/Abbreviations.tex`: removed the "Art." row, which is no longer used.
+- `docs/report/main.pdf` rebuilt: 112 pages, no undefined references and no overfull lines.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — NFR document: NFR-1 to NFR-3 no longer marked out of scope
 
 **Who:** Samuel.
