@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-17 — Report: Appendix C's source check covers the final check too
+
+**Who:** Habib.
+
+**Why:** Practice 4 said every bibliography entry was checked against Crossref and quoted "107 citations of our 40 sources". Those figures are from the checks of 2026-11-09 and 2026-11-10; the bibliography now has 54 sources and 130 citations. The sources added later were checked against the sources themselves in the BAC-92 final check (2026-12-13), which the appendix did not mention.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex`, "Sources checked by us": the Crossref check is dated to when the bibliography was first built, the counts are removed, and the final check is described (every citation checked again, later sources checked against the source, over-claiming sentences narrowed, two unverifiable claims removed).
+- `docs/report/main.pdf` rebuilt: 112 pages, no undefined references and no overfull lines.
+
+**Backup:** Git history.
+
 ## 2026-12-17 — Report: Appendix C declares the chapters Samuel drafted with Claude Code
 
 **Who:** Habib.
