@@ -1,11 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ExtensionStorage, NotSignedInError } from '../../lib/extensionStorage';
 import { sendToBackground } from '../../lib/messages';
 import { coveredBy, MAX_EXCLUDED_SITES, popupHost } from '../../lib/privacySettings';
+import { BlockIcon } from '../../lib/ui/icons';
+import Monogram from '../../lib/ui/Monogram';
 
 interface Props {
   uid: string;
   excludedSites: string[];
+  /** Only for the card's sub-line (BAC-94 R-10). */
+  trackingPaused: boolean;
+}
+
+/** The "This site" card around every state below (BAC-94 R-10). */
+function SiteCard({ host, sub, children }: { host: string; sub?: string; children: ReactNode }) {
+  return (
+    <section className="card site-card" aria-labelledby="site-heading">
+      <h2 id="site-heading" className="label-caps">
+        This site
+      </h2>
+      <div className="site-row">
+        <Monogram host={host} />
+        <div className="site-text">
+          <p className="site-host">{host}</p>
+          {sub && <p className="site-sub">{sub}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
 }
 
 /**
@@ -13,7 +36,7 @@ interface Props {
  * when the popup opens, through `activeTab`; only the host is kept, and it is stored only after
  * the click.
  */
-function ExcludeCurrentSite({ uid, excludedSites }: Props) {
+function ExcludeCurrentSite({ uid, excludedSites, trackingPaused }: Props) {
   const [host, setHost] = useState<string | null>(null);
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
@@ -30,15 +53,32 @@ function ExcludeCurrentSite({ uid, excludedSites }: Props) {
     };
   }, []);
 
-  if (result) return <p aria-live="polite">{result}</p>;
   if (!host) return null;
-  if (coveredBy(host, excludedSites)) return <p>{host} is excluded.</p>;
+  if (result) {
+    return (
+      <SiteCard host={host}>
+        <p className="site-note" aria-live="polite">
+          {result}
+        </p>
+      </SiteCard>
+    );
+  }
+  if (coveredBy(host, excludedSites)) {
+    return (
+      <SiteCard host={host}>
+        <p className="site-note">{host} is excluded.</p>
+      </SiteCard>
+    );
+  }
+  const sub = trackingPaused ? 'Tracking is paused.' : 'May be captured while tracking is on.';
   if (excludedSites.length >= MAX_EXCLUDED_SITES) {
     return (
-      <p>
-        You have {MAX_EXCLUDED_SITES} excluded sites, the most TopicTrail allows. Remove one in Privacy settings to
-        exclude {host}.
-      </p>
+      <SiteCard host={host} sub={sub}>
+        <p className="site-note">
+          You have {MAX_EXCLUDED_SITES} excluded sites, the most TopicTrail allows. Remove one in Privacy settings to
+          exclude {host}.
+        </p>
+      </SiteCard>
     );
   }
 
@@ -65,14 +105,17 @@ function ExcludeCurrentSite({ uid, excludedSites }: Props) {
   };
 
   return (
-    <>
-      <p>
-        <button type="button" disabled={busy} onClick={() => void exclude()}>
-          Don't capture {host}
-        </button>
-      </p>
-      {error && <p role="alert">{error}</p>}
-    </>
+    <SiteCard host={host} sub={sub}>
+      <button type="button" className="btn btn-secondary btn-block" disabled={busy} onClick={() => void exclude()}>
+        <BlockIcon />
+        Don't capture {host}
+      </button>
+      {error && (
+        <p className="site-note" role="alert">
+          {error}
+        </p>
+      )}
+    </SiteCard>
   );
 }
 

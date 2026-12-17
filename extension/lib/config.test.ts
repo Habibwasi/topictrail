@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { authDomainUrl, ConfigError, parseApiBaseUrl, parseOwnOrigins } from './config';
+import { authDomainUrl, ConfigError, dashboardUrl, parseApiBaseUrl, parseOwnOrigins } from './config';
 
 test('https URLs are accepted and lose a trailing slash', () => {
   expect(parseApiBaseUrl('https://api.topictrail.eu/', false)).toBe('https://api.topictrail.eu');
@@ -59,4 +59,13 @@ test('the Firebase auth domain becomes an https origin', () => {
   expect(
     parseOwnOrigins('https://topictrail.web.app', undefined, authDomainUrl('topictrail.firebaseapp.com')),
   ).toEqual(['https://topictrail.web.app', 'https://topictrail.firebaseapp.com']);
+});
+
+test('BAC-94 R-12: dashboardUrl keeps only http(s) addresses, and null when unset or invalid', () => {
+  expect(dashboardUrl('https://topictrail.web.app')).toBe('https://topictrail.web.app/');
+  expect(dashboardUrl(' http://localhost:5173/ ')).toBe('http://localhost:5173/');
+  expect(dashboardUrl(undefined)).toBeNull();
+  expect(dashboardUrl('  ')).toBeNull();
+  expect(dashboardUrl('javascript:alert(1)')).toBeNull();
+  expect(dashboardUrl('not a url')).toBeNull();
 });
