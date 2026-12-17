@@ -4,6 +4,21 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-17 — BAC-89: TC-E05 replayed as an automated test; the failure is not reproduced
+
+**Who:** Samuel.
+
+**Why:** TC-E05 failed in the BAC-18 run: an item kept with "Keep them" did not reach its own account's library after switching back (R-6, R-7).
+
+**What we found:**
+- The steps of TC-E05, replayed with the real sign-in, storage, scheduler and sync code against the mock API, pass, also when the service worker restarts between the steps. That code has not changed since the tested build (`3570e37`).
+- The API's request log for the run (2026-12-08 12:00 to 2026-12-09 12:00 UTC) has no refused upload and no response with a rejected item. An account gets its KMS key when the server creates it, and only two were created during the run: the test account (2026-12-08 13:42) and one at 2026-12-09 08:52, 57 seconds after the first account deletion (TC-J01, TC-J02). So a second test account did not exist on the server when TC-E05 ran. An account the server has never accepted (the allow-list refused sign-ups four times on 2026-12-08, 13:27 to 13:37) cannot upload; its item stays queued on the device.
+- The log does not say which account a request came from. If TC-E05 used an own account instead, this does not explain the failure.
+
+**What changed:** New `extension/lib/keptItems.test.ts` (three tests) and its `validation.md` rows. No change to the extension's code. TC-E05 keeps its recorded Fail: it needs a re-run with a second account the server has accepted.
+
+**Backup:** Git history.
+
 ## 2026-12-02 — BAC-82: the extension says when sign-up is closed
 
 **Who:** Samuel.

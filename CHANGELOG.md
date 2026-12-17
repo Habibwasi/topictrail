@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-17 — BAC-89: the kept-item failure (TC-E05) replayed as a test, not reproduced
+
+**Who:** Samuel.
+
+**Why:** TC-E05 failed in the BAC-18 run and nobody had looked into it yet.
+
+**What changed:** New `extension/lib/keptItems.test.ts`: the case's steps pass with the real sign-in, storage and sync code, and a refused sign-up keeps the item. No code change; the recorded result stays Fail until the case is run again. Findings in `docs/specs/BAC-32-extension-sign-in-and-upload/CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-17 — Report: Appendix C's source check covers the final check too
 
 **Who:** Habib.

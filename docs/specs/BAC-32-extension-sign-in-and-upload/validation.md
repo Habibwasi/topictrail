@@ -27,6 +27,13 @@ All four must pass (R-23).
 | Unowned BAC-26 keys stay untouched and are not assigned, read or sent on first sign-in; the user gives fresh consent | R-8 |
 | The BAC-26 storage tests still pass with an active test account | R-6 |
 
+### `lib/keptItems.test.ts` (BAC-89)
+
+| Test | Requirement |
+|---|---|
+| TC-E05 replayed through sign-in, storage, scheduler and sync client, with and without service-worker restarts: an item captured offline and kept at the switch never reaches the other account and uploads with the first sync after its own account signs in again | R-6, R-7 |
+| A refused sign-up (`SIGNUP_CLOSED`) signs out with its notice, sends nothing and keeps the item; it uploads once the account is allowed | R-6, R-10 |
+
 ### `lib/syncClient.test.ts`
 
 | Test | Requirement |
