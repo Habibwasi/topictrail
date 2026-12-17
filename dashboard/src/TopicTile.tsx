@@ -1,3 +1,4 @@
+import { shortDate } from './groupByDay'
 import { ItemPreview } from './ItemPreview'
 import { previewFor } from './preview'
 import type { SearchResult } from './search'
@@ -10,8 +11,7 @@ import { isWebUrl } from './urls'
  */
 export function TopicTile({ item }: { item: SearchResult }) {
   const preview = previewFor(item)
-  const date = new Date(item.capturedAt)
-  const meta = [preview.host || item.platform.toLowerCase(), Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString()].filter(Boolean).join(' · ')
+  const meta = [preview.host || item.platform.toLowerCase(), shortDate(item.capturedAt)].filter(Boolean).join(' · ')
   const content = (
     <>
       <ItemPreview preview={preview} size="tile" />

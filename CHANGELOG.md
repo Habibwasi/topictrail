@@ -4,6 +4,26 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-16 — Load more in the library (BAC-95)
+
+**Who:** Habib.
+
+**Why:** The library showed only the latest 50 items, and the filter chips filtered only those 50, so older items couldn't be reached from the library. BAC-93 had left paging out of scope.
+
+**What changed:** New spec `docs/specs/BAC-95-library-paging/` (R-1 to R-8, plan, validation, screenshots). `dashboard/`: a Load more button under the library that follows the server's `nextCursor`; chips and the count cover every loaded item; a delete with older pages shown removes the item in place (details in `dashboard/CHANGELOG.md`). BAC-93 `requirement.md` R-5, R-15 and §5 and `validation.md` note what BAC-95 changes.
+
+**Backup:** Git history.
+
+## 2026-12-16 — Dashboard redesign PR 6: fixes from the manual check (BAC-93)
+
+**Who:** Habib.
+
+**Why:** The BAC-93 manual check (run 2026-12-16 against the deployed API) found focus, layout and wording problems in PRs 1 to 5.
+
+**What changed:** `dashboard/`: a visible focus ring on the search field, focus kept on the topic pages, the topic dot and code preview at phone widths, short dates, red confirm buttons in destructive dialogs, no count line in search, no sign-in flash on reload (details in `dashboard/CHANGELOG.md`). Spec: R-2, R-5, R-17 changed, R-23 to R-26 added, plan step PR 6, validation rows and M10.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Dashboard redesign PR 5: privacy page in the extension's look (BAC-93)
 
 **Who:** Habib.

@@ -376,3 +376,43 @@ test('BAC-93 R-20: the topic page shows the items as cards with h4 titles, Open 
   expect(screen.queryByRole('button', { name: /^More actions/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Back to topics' }).className).toContain('text-button')
 })
+
+test('BAC-93 R-23: opening a topic focuses its heading; Back focuses that topic\'s Open topic once the list is back', async () => {
+  const requests = await showTopics([topic('a', { name: 'First' }), topic('b', { name: 'Second' })])
+  const open = screen.getByRole('button', { name: 'Open topic Second' })
+  open.focus()
+  fireEvent.click(open)
+  const heading = screen.getByRole('heading', { level: 2, name: 'Second' })
+  expect(document.activeElement).toBe(heading)
+  expect(heading.getAttribute('tabindex')).toBe('-1')
+  await answer(requests, 1, Response.json({ items: [] }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await answer(requests, 2, Response.json({ topics: [topic('a', { name: 'First' }), topic('b', { name: 'Second' })] }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open topic Second' }))
+
+  // Only once: a later list load (Try again, a new visit) leaves focus alone.
+  screen.getByRole('button', { name: 'Open topic First' }).focus()
+  await act(async () => undefined)
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open topic First' }))
+})
+
+test('BAC-93 R-23: the shelf dot is inside the heading, hidden, so a wrapping name keeps it on its first line', async () => {
+  await showTopics([topic('a', { name: 'A long topic name' })])
+  const heading = screen.getByRole('heading', { level: 2, name: 'A long topic name' })
+  const dot = heading.querySelector('.shelf-dot')
+  expect(dot?.getAttribute('aria-hidden')).toBe('true')
+  expect(heading.textContent).toBe('A long topic name')
+})
+
+test.each([
+  ['no longer lists the topic', () => Response.json({ topics: [topic('a', { name: 'First' })] })],
+  ['fails', () => problem(500, 'INTERNAL')],
+])('BAC-93 R-23: when the list after Back %s, focus is not moved (review #172)', async (_name, response) => {
+  const requests = await showTopics([topic('a', { name: 'First' }), topic('b', { name: 'Second' })])
+  fireEvent.click(screen.getByRole('button', { name: 'Open topic Second' }))
+  await answer(requests, 1, Response.json({ items: [] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to topics' }))
+  await answer(requests, 2, response())
+  expect(document.activeElement?.getAttribute('aria-label')).not.toBe('Open topic Second')
+})

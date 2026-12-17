@@ -8,13 +8,22 @@ export interface CapturedItem {
   capturedAt: string
 }
 
-/** The library shows only the latest page; a full page means there may be more (BAC-93 R-5). */
+/** Items per library page; Load more asks for the next page (BAC-95 R-1). */
 export const LIBRARY_PAGE_SIZE = 50
 
-export async function loadItems(idToken: string): Promise<CapturedItem[]> {
+/** One page of the library, newest first, and the cursor of the next page (`null`: no more). */
+export interface ItemPage {
+  items: CapturedItem[]
+  nextCursor: string | null
+}
+
+/** BAC-95 R-1: `GET /v1/items?limit=50`, plus `cursor` for the next page. */
+export async function loadItems(idToken: string, cursor?: string): Promise<ItemPage> {
+  const params = new URLSearchParams({ limit: String(LIBRARY_PAGE_SIZE) })
+  if (cursor !== undefined) params.set('cursor', cursor)
   try {
-    const page = await apiRequest(idToken, `/items?limit=${LIBRARY_PAGE_SIZE}`, { guard: isItemPage })
-    return page.items
+    const page = await apiRequest(idToken, `/items?${params}`, { guard: isItemPage })
+    return { items: page.items, nextCursor: page.nextCursor ?? null }
   } catch (error) {
     // R-20: the messages loadItems had before BAC-59, unchanged.
     if (error instanceof ApiError) {
@@ -26,8 +35,10 @@ export async function loadItems(idToken: string): Promise<CapturedItem[]> {
   }
 }
 
-function isItemPage(value: unknown): value is { items: CapturedItem[] } {
-  return typeof value === 'object' && value !== null && 'items' in value && Array.isArray(value.items) && value.items.every(isCapturedItem)
+function isItemPage(value: unknown): value is { items: CapturedItem[]; nextCursor?: string | null } {
+  if (typeof value !== 'object' || value === null) return false
+  if (!('items' in value) || !Array.isArray(value.items) || !value.items.every(isCapturedItem)) return false
+  return !('nextCursor' in value) || value.nextCursor === null || typeof value.nextCursor === 'string'
 }
 
 /** The fields every list row needs; shared with the search guard (BAC-60 R-12). */

@@ -1,5 +1,47 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Review fix: Load more after an account change (BAC-95)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #173: after an account change, or a list load landing while a Load more was in flight, the new Load more stayed disabled until the old request settled.
+
+**What changed:** `App.tsx`: `endLoadMore()` (ends the busy state and makes the old request's `finally` a no-op), called by the auth listener and when a list load's first page is applied. Two new tests in `App.test.tsx`, both failing without the fix. 326 tests.
+
+## 2026-12-16 — Load more in the library (BAC-95)
+
+**Who:** Habib.
+
+**Why:** The library loaded only the latest 50 items with no way to see older ones; the filter chips filtered only those 50. See `docs/specs/BAC-95-library-paging/`.
+
+**What changed:**
+- `items.ts`: `loadItems(idToken, cursor?)` returns `{ items, nextCursor }`; the guard checks `nextCursor` (R-1).
+- `App.tsx`: a Load more button under the library while a next page exists, also under a chosen chip; it appends the next page and skips shown ids (R-2, R-3). It uses `aria-disabled` while loading so keyboard focus stays on it. A failed page shows an alert and can be retried (R-4). A list load starts at the first page; a Load more answer is dropped after a list load, search or account change (R-5). With older pages shown, a delete removes the item in place instead of reloading (R-6). The count says "Your latest `n` links" only while a next page exists (R-7); the empty-filter text says to load more (R-8).
+- `index.css`: `.load-more` centres the button.
+- Tests: nine new (two in `items.test.ts`, seven in `App.test.tsx`); changed on purpose: the `loadItems` mock takes a next cursor, 50 items without a next page read "50 links saved", and the empty-filter text without a next page is "No links of this kind." 324 tests.
+
+## 2026-12-16 — Review fix: Back focus only once (BAC-93, PR 6)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #172: `returnTo` was cleared only when that topic's shelf rendered, so if the list loaded after Back no longer had the topic (regrouped) or failed, a later load could move focus unasked (against R-23's "only once"). No UI path reloads the list without Back today, so this was latent.
+
+**What changed:** `TopicsPage.tsx`: when the list load finishes, the focus target is kept only if the list contains that topic, and cleared if the load fails. Two new tests in `TopicsPage.test.tsx`. 316 tests.
+
+## 2026-12-16 — Fixes from the manual check (BAC-93, PR 6)
+
+**Who:** Habib.
+
+**Why:** The BAC-93 manual check (`docs/specs/BAC-93-library-redesign/validation.md` §3) found focus, layout and wording problems; see that spec's change log.
+
+**What changed:**
+- `index.css`: the search field draws the 2 px focus ring when its input has keyboard focus (R-2); `.danger-button` for destructive confirms; the shelf dot sits inline in the heading; at phone size a tile's code preview shows three bars, not four.
+- `TopicsPage.tsx`, `TopicShelf.tsx`: opening a topic focuses its heading (no ring: it isn't a control); Back to topics focuses that topic's Open topic once the list is back (R-23). The dot moved into the shelf `h2` (`aria-hidden`).
+- `groupByDay.ts`: `shortDate` ("Nov 29", the year only for other years), used by `ItemCard.tsx`, `ItemListRow.tsx` and `TopicTile.tsx` instead of `toLocaleDateString()` (R-24).
+- `ConfirmDialog.tsx`: a `danger` prop; set for Delete item (`App.tsx`) and for Withdraw consent, Delete items, Delete all data and Delete my account (`PrivacyPage.tsx`) (R-25).
+- `App.tsx`: an empty, `aria-busy` page until Firebase reports the user, so a reload doesn't flash the sign-in screen; no count line while search results are shown (R-26, R-5).
+- Tests: six new (focus on the topic pages, the dot, `shortDate`, the danger button, no flash, no count in search); one assertion changed on purpose: a search row's date is now the short date. 314 tests.
+
 ## 2026-12-16 — Privacy page in the extension's look (BAC-93, PR 5 of 5)
 
 **Who:** Habib.
