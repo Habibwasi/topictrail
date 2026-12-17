@@ -1,5 +1,13 @@
 # Dashboard – Change log
 
+## 2026-12-17 — Shelf requests aborted on unmount (BAC-93 R-18)
+
+**Who:** Samuel.
+
+**Why:** R-18 allows at most 3 shelf requests at a time, but the count was per mount: leaving Topics and coming back while requests were open let the new page open 3 more.
+
+**What changed:** `api.ts`: `apiRequest` takes an optional `signal` and passes it to `fetch`. `topics.ts`: `loadTopicItems` takes an optional `signal`. `TopicsPage.tsx`: one `AbortController` per mount; shelf requests use its signal and unmounting aborts them. Answers were already dropped after unmount, so nothing changes on screen. One new test in `TopicsPage.test.tsx`, failing without the fix. 329 tests.
+
 ## 2026-12-16 — Review fix: Load more after an account change (BAC-95)
 
 **Who:** Habib.

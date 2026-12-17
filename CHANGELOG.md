@@ -31,6 +31,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `docs/report/main.pdf` rebuilt: 112 pages, no undefined references and no overfull lines.
 
 **Backup:** Git history.
+## 2026-12-17 — Topics page: shelf requests aborted when the page closes (BAC-93 R-18)
+
+**Who:** Samuel.
+
+**Why:** Follow-up to the review of #168: leaving Topics and coming straight back could leave up to 6 shelf requests in flight instead of the 3 that R-18 allows.
+
+**What changed:** `dashboard/`: unmounting the topics page aborts its open shelf requests (details in `dashboard/CHANGELOG.md`). BAC-93 `validation.md` has a new R-18 row.
 
 ## 2026-12-15 — Extension redesign PR 4: toolbar icon (BAC-94)
 
