@@ -2,11 +2,24 @@ import { isActive } from './consentManager';
 import { ExtensionStorage } from './extensionStorage';
 import { scopeWords } from './privacySettings';
 
-/** Toolbar badge: green "ON" while tracking, nothing while paused (R-11, NFR-9). */
+/** The toolbar icon: the green TopicTrail mark while tracking, the grey one otherwise (BAC-94 R-20, R-21). */
+export const ICON_ON = { 16: '/icon/16.png', 32: '/icon/32.png', 48: '/icon/48.png' } as const;
+export const ICON_PAUSED = { 16: '/icon-paused/16.png', 32: '/icon-paused/32.png', 48: '/icon-paused/48.png' } as const;
+/** The brand green (BAC-94 R-21; was #1a7f37). */
+export const BADGE_COLOUR = '#17694F';
+
+/** Toolbar badge: green "ON" while tracking, nothing while paused (R-11, NFR-9), and the icon to match. */
 export async function updateBadge(trackingPaused: boolean): Promise<void> {
   await browser.action.setBadgeText({ text: trackingPaused ? '' : 'ON' });
   if (!trackingPaused) {
-    await browser.action.setBadgeBackgroundColor({ color: '#1a7f37' });
+    await browser.action.setBadgeBackgroundColor({ color: BADGE_COLOUR });
+  }
+  // Last, and never fatal: the icon is decoration, and a failure here must not keep the badge
+  // text, which R-11 requires, from being right.
+  try {
+    await browser.action.setIcon({ path: trackingPaused ? ICON_PAUSED : ICON_ON });
+  } catch {
+    // The manifest's green icon stays; the badge still shows the state.
   }
 }
 
