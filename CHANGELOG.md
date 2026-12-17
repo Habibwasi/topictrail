@@ -4,6 +4,33 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-17 — Report: Appendix C's source check covers the final check too
+
+**Who:** Habib.
+
+**Why:** Practice 4 said every bibliography entry was checked against Crossref and quoted "107 citations of our 40 sources". Those figures are from the checks of 2026-11-09 and 2026-11-10; the bibliography now has 54 sources and 130 citations. The sources added later were checked against the sources themselves in the BAC-92 final check (2026-12-13), which the appendix did not mention.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex`, "Sources checked by us": the Crossref check is dated to when the bibliography was first built, the counts are removed, and the final check is described (every citation checked again, later sources checked against the source, over-claiming sentences narrowed, two unverifiable claims removed).
+- `docs/report/main.pdf` rebuilt: 112 pages, no undefined references and no overfull lines.
+
+**Backup:** Git history.
+
+## 2026-12-17 — Report: Appendix C declares the chapters Samuel drafted with Claude Code
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #160: he produced the first drafts of four chapters with Claude Code and then edited them, so "The report chapters are written by us" and "used the same tools in the same ways" were not accurate.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex` (Samuel's suggested wording):
+  - The opening sentence says the table names where only one of us used the tools for a task.
+  - The "Text generation and paraphrasing" row says Samuel used Claude Code to produce first drafts of Implementation, Software Engineering Practices, Discussion and Conclusion, edited them, and Habib reviewed them in pull requests.
+- `docs/report/Chapters/Project_Background.tex`: removed "(Art.~9)" after the footnote that already says "GDPR Article~9".
+- `docs/report/Chapters/Abbreviations.tex`: removed the "Art." row, which is no longer used.
+- `docs/report/main.pdf` rebuilt: 112 pages, no undefined references and no overfull lines.
+
+**Backup:** Git history.
 ## 2026-12-17 — Topics page: shelf requests aborted when the page closes (BAC-93 R-18)
 
 **Who:** Samuel.
@@ -176,6 +203,35 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Sub-goals (same day):** `Problem.tex`: SG-1 now says the duration-normalised, literature-based rule covers videos and that web pages use active dwell time and scroll depth (the report itself calls those thresholds proposed defaults). SG-3 says "design and implement", because the storage layer was built.
 
 **Backup:** Git history.
+
+## 2026-12-15 — Report: Appendix C without commit counts, dates or the images row
+
+**Who:** Habib.
+
+**Why:** The report has no reference for the repository's commit history, so Appendix C should not quote figures from it. The form's version date is not needed in the text.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex`:
+  - Removed the form's version date from the opening sentence.
+  - Removed the period of use, the commit counts (275 of 861), and Devin's date and commit count.
+  - Removed the "Generating images, maps, tables, audio or video" row. The editing of the draw.io diagram files is now one sentence under "Other use".
+- `docs/report/main.pdf` rebuilt.
+
+## 2026-12-15 — Report: Appendix C, declaration of the use of generative AI
+
+**Who:** Habib.
+
+**Why:** SDU's rules treat undeclared use of generative AI as plagiarism. The Faculty of Science declaration form (version from 1 April 2026) asks which tools were used and how, how the output was used, and how it was assessed critically. The report had no declaration.
+
+**What changed:**
+- New `docs/report/Chapters/Appendix_GAI.tex`, included in `main.tex` as Appendix C, structured like the form:
+  - The tools: Claude Code 2.1.347 with Claude Opus 5.5 and Sonnet 5.5, co-author of 275 of 861 commits; Devin for two merge commits on 2026-11-23.
+  - The form's uses, ticked or not.
+  - Five practices that checked the output, with real cases: defects found in review of AI-written account, key-management and keyword-search code; the Crossref check of the bibliography; and the deleted stacked-PR base branch.
+  - The personal data the tool could see.
+- The report chapters are declared as our own text. Claude Code produced only Appendix B (a conversion), the abbreviation list and glossary footnotes, and a first version of the Contributions table.
+- `Contributions.tex`: one sentence pointing to Appendix C.
+- `docs/report/main.pdf` rebuilt: 110 pages, no undefined references and no overfull lines.
 
 ## 2026-12-15 — Report: Contributions chapter
 
