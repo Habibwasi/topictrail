@@ -70,6 +70,8 @@ Every existing test in `App.test.tsx`, `ExcludeCurrentSite.test.tsx`, `PrivacyPa
 |---|---|
 | Tracking on: `setIcon` with `/icon/` paths and badge colour `#17694F` | R-21 |
 | Paused, no consent and signed out: `setIcon` with `/icon-paused/` paths and no badge text | R-21 |
+| A `setIcon` that throws doesn't stop the badge text | R-21 |
+| Every icon path exists in `public/` | R-20 |
 
 ## 3. Manual checks
 

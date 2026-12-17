@@ -337,7 +337,8 @@ test('the dashboard link opens safely; export is mentioned only when switched on
   vi.stubEnv('WXT_DASHBOARD_URL', '');
   render(<PrivacyPage />);
   expect(await screen.findByText(/You can export your data there too\./)).toBeTruthy();
-  expect(screen.queryByRole('link')).toBeNull();
+  // The section nav's in-page links are always there (BAC-94 R-16); the dashboard link is not.
+  expect(screen.queryByRole('link', { name: /dashboard/i })).toBeNull();
 });
 
 test('an account switch makes a stale click refuse, then shows the new account', async () => {
@@ -364,4 +365,34 @@ test('a stored host with markup is rendered as text', async () => {
   const { container } = render(<PrivacyPage />);
   expect(await screen.findByText('<img src=x onerror=alert(1)>.com')).toBeTruthy();
   expect(container.querySelector('img')).toBeNull();
+});
+
+// ---- BAC-94 PR 3: page chrome ----
+
+test('BAC-94 R-16: the section nav links to each section, in order', async () => {
+  await giveConsent(true);
+  render(<PrivacyPage />);
+  const nav = await screen.findByRole('navigation', { name: 'Sections' });
+  const links = within(nav).getAllByRole('link');
+  expect(links.map((a) => a.textContent)).toEqual([
+    'Tracking',
+    'What may be captured',
+    'Excluded sites',
+    'When a video counts',
+    'Reminders',
+    'Your data',
+  ]);
+  for (const link of links) {
+    const id = link.getAttribute('href')!.slice(1);
+    expect(document.getElementById(id)?.tagName).toBe('SECTION');
+  }
+});
+
+test('BAC-94 R-16, R-17: the email shows once, in the app bar, after "Signed in as"', async () => {
+  await giveConsent(true);
+  render(<PrivacyPage />);
+  const email = await screen.findByText(ALICE.email);
+  expect(email.closest('header')).toBeTruthy();
+  expect(email.parentElement?.textContent).toBe(`Signed in as ${ALICE.email}`);
+  expect(screen.getAllByText(ALICE.email)).toHaveLength(1);
 });

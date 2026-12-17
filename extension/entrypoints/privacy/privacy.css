@@ -1,0 +1,341 @@
+/* BAC-94 R-16 to R-18: privacy settings page. Tokens and shared components are in lib/ui/tokens.css. */
+
+/* ---- App bar ---- */
+.app-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.app-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 24px;
+}
+.wordmark {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.app-bar-account {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Layout: nav beside the content, above it on narrow windows ---- */
+.page-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+.section-nav {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 220px;
+  font-size: 14px;
+}
+.section-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.section-nav a:hover {
+  background: #eef2ef;
+}
+.section-nav a[aria-current] {
+  color: var(--accent-hover);
+  background: var(--accent-tint);
+  font-weight: 600;
+}
+.page-main {
+  display: flex;
+  flex: 999 1 560px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+@media (max-width: 820px) {
+  .page-wrap {
+    gap: 16px;
+    padding-top: 20px;
+  }
+  .section-nav {
+    flex-flow: row wrap;
+    max-width: none;
+  }
+}
+
+/* ---- Title, intro and messages ---- */
+.page-intro h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.page-intro p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+/* Live regions stay in the page (so changes are announced) but take no space while empty. */
+.page-message:empty {
+  margin: 0 !important;
+}
+.page-intro .page-message {
+  color: var(--accent-hover);
+  font-weight: 500;
+}
+.page-message-error,
+.page-intro .page-message-error {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---- Section cards ---- */
+.privacy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  scroll-margin-top: 16px;
+}
+.privacy-card h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.privacy-card p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.card-text p {
+  margin-top: 4px;
+}
+.card-row {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 16px;
+}
+.card-row .card-text {
+  flex: 1 1 280px;
+}
+.card-full {
+  flex-basis: 100%;
+}
+.card-note {
+  font-size: 13px !important;
+}
+
+/* Tracking switch with its visible label */
+.switch-labelled {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Allowed types as chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chips li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: var(--accent-hover);
+  background: var(--accent-tint);
+  font-size: 13px;
+  font-weight: 500;
+}
+.btn-outline-danger {
+  min-height: 40px;
+  color: var(--danger);
+  background: var(--surface);
+  border-color: var(--danger-border);
+}
+.btn-outline-danger:hover {
+  background: #fdf3f2;
+}
+
+/* Inline withdraw warning: a tinted box with the buttons side by side */
+.privacy-card .warning {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--warn-bg);
+}
+.privacy-card .warning-tile {
+  display: none;
+}
+.privacy-card .warning .screen-title {
+  font-size: 16px;
+}
+.warning-text {
+  font-size: 14px;
+  color: var(--warn-ink) !important;
+}
+.warning-actions,
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.privacy-card .btn {
+  min-height: 40px;
+}
+
+/* Excluded sites */
+.site-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.site-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 1px solid #eef1ef;
+}
+.site-list li:last-child {
+  border-bottom: 0;
+}
+.site-list-main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 6px 0;
+}
+.site-list-host {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: #f1f3f2;
+  font-size: 12px;
+}
+.pill-warn {
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+}
+.btn-text-danger {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--danger);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-text-danger:hover {
+  background: #fdf3f2;
+}
+.inline-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--warn-ink) !important;
+  background: var(--warn-bg);
+  font-size: 14px;
+}
+.inline-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inline-dialog h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.inline-dialog p {
+  color: var(--warn-ink);
+}
+
+/* Forms */
+.add-site,
+.rule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.add-site-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.add-site-row .field {
+  flex: 1 1 240px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.field input,
+.inline-field select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.field input:disabled {
+  background: #f1f3f2;
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
