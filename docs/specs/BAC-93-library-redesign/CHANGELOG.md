@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-17 — R-18 limit across a remount
+
+**Who:** Samuel.
+
+**Why:** Samuel's last review of #168: the count of open shelf requests lived in the page, so leaving Topics and coming straight back (or an account change) started a new count while the old requests were still open, and up to 6 could be in flight.
+
+**What changed:** No requirement change; unmounting the page now aborts its open shelf requests (see `dashboard/CHANGELOG.md`). `validation.md`: a new R-18 row for it.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Notes for BAC-95
 
 **Who:** Habib.

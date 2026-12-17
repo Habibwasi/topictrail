@@ -355,6 +355,16 @@ test('BAC-93 R-18: a failed shelf says so with Try again; the others still load;
   expect(screen.getByRole('link', { name: 'Fresh answer' })).toBeTruthy()
 })
 
+test('BAC-93 R-18: unmounting aborts the open shelf requests, so a new mount cannot raise the limit', async () => {
+  const requests = stubShelves()
+  const view = render(<TopicsPage user={user()} />)
+  await answer(requests, 0, Response.json({ topics: ['a', 'b', 'c', 'd'].map((id) => topic(id)) }))
+  await waitFor(() => expect(shelfRequests(requests)).toHaveLength(3))
+  expect(shelfRequests(requests).map((request) => request.init.signal?.aborted)).toEqual([false, false, false])
+  view.unmount()
+  expect(shelfRequests(requests).map((request) => request.init.signal?.aborted)).toEqual([true, true, true])
+})
+
 test('BAC-93 R-18: shelf answers after unmount are dropped without errors', async () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const requests = stubShelves()
