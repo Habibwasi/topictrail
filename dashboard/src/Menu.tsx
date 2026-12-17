@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 export type MenuEntry =
-  | { kind: 'button'; label: string; ariaLabel?: string; danger?: boolean; onSelect: () => void }
+  | { kind: 'button'; label: string; ariaLabel?: string; danger?: boolean; disabled?: boolean; onSelect: () => void }
   | { kind: 'link'; label: string; href: string }
   | { kind: 'separator' }
 
@@ -118,7 +118,10 @@ export function Menu({ label, trigger, triggerClassName, header, entries }: Menu
                   tabIndex={-1}
                   className={entry.danger ? 'menu-item danger' : 'menu-item'}
                   aria-label={entry.ariaLabel}
+                  aria-disabled={entry.disabled || undefined}
                   onClick={() => {
+                    // aria-disabled, not disabled: the item stays focusable and announced (APG menu pattern).
+                    if (entry.disabled) return
                     close(true)
                     entry.onSelect()
                   }}

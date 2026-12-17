@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { shortDate } from './groupByDay'
 import { BACKUP_NOTE } from './PrivacyPage'
 import { signOut } from './firebase'
 
@@ -8,7 +9,10 @@ type TestUser = { uid?: string; email: string; getIdToken: () => Promise<string>
 
 const harness = vi.hoisted(() => ({
   listener: null as ((user: TestUser | null) => void) | null,
-  loaders: [] as Array<(items: Array<{ id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }>) => void>,
+  // Each list request; resolve it with the page's items and, for BAC-95, its next cursor.
+  loaders: [] as Array<(items: Array<{ id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }>, nextCursor?: string | null) => void>,
+  failers: [] as Array<(error: Error) => void>,
+  cursors: [] as Array<string | undefined>,
   // Stands in for Firebase's `auth`: `currentUser` follows every auth change the test sends.
   auth: { currentUser: null as TestUser | null },
 }))
@@ -30,7 +34,11 @@ vi.mock('./firebase', () => ({
 
 vi.mock('./items', async (importOriginal) => ({
   ...await importOriginal<typeof import('./items')>(),
-  loadItems: () => new Promise((resolve) => harness.loaders.push(resolve)),
+  loadItems: (_token: string, cursor?: string) => new Promise((resolve, reject) => {
+    harness.cursors.push(cursor)
+    harness.failers.push(reject)
+    harness.loaders.push((items, nextCursor = null) => resolve({ items, nextCursor }))
+  }),
 }))
 
 // The R-14/R-31 switches, all off unless a test turns one on.
@@ -79,7 +87,12 @@ async function signInWithItems(email: string, items: Array<{ id: string; title: 
 
 afterEach(() => {
   cleanup()
+  // BAC-93 R-12: the stored view would carry into the next test.
+  vi.unstubAllGlobals()
+  localStorage.clear()
   harness.loaders.length = 0
+  harness.failers.length = 0
+  harness.cursors.length = 0
   Object.assign(flags, { EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false })
   vi.mocked(signOut).mockClear()
   vi.unstubAllGlobals()
@@ -170,7 +183,7 @@ test('row delete shows the title as text, sends DELETE /v1/items/<id> and reload
   const { container } = render(<App />)
   await signInWithItems('me@example.test', [{ id: 'item-1', title: unsafeTitle }, { id: 'item-2', title: 'Kept' }])
 
-  fireEvent.click(await screen.findByRole('button', { name: `Delete ${unsafeTitle}` }))
+  fireEvent.click(await deleteMenuItem(`${unsafeTitle}`))
   const dialog = screen.getByRole('dialog')
   expect(dialog.textContent).toContain(unsafeTitle)
   expect(dialog.textContent).toMatch(/can't be undone/)
@@ -181,7 +194,8 @@ test('row delete shows the title as text, sends DELETE /v1/items/<id> and reload
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete item' }))
   await waitFor(() => expect(requests).toHaveLength(1))
   expect(`${requests[0].method} ${requests[0].url}`).toBe('DELETE /v1/items/item-1')
-  expect(screen.getByText(unsafeTitle, { selector: 'h2' })).toBeTruthy()
+  // BAC-93 R-13: item titles are h3, under the day heading (h2).
+  expect(screen.getByText(unsafeTitle, { selector: 'h3' })).toBeTruthy()
 
   await act(async () => requests[0].resolve(new Response(null, { status: 204 })))
   await waitFor(() => expect(harness.loaders).toHaveLength(2))
@@ -196,7 +210,7 @@ test('row delete answered 404 says the item was already deleted and reloads the 
   render(<App />)
   await signInWithItems('me@example.test', [{ id: 'gone', title: 'Already gone' }])
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete Already gone' }))
+  fireEvent.click(await deleteMenuItem('Already gone'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await waitFor(() => expect(requests).toHaveLength(1))
   await act(async () => requests[0].resolve(new Response(JSON.stringify({ title: 'DETAIL-MARKER', status: 404, code: 'NOT_FOUND' }), {
@@ -253,9 +267,10 @@ test('the page behind an open dialog is inert, and focus returns to the opener w
   stubFetch()
   render(<App />)
   await signInWithItems('me@example.test', [{ id: 'x', title: 'A video' }])
-  const opener = await screen.findByRole('button', { name: 'Delete A video' })
-  opener.focus()
-  fireEvent.click(opener)
+  // BAC-93 R-10: Delete is in the More menu; the menu returns focus to its trigger, so the dialog does too.
+  const opener = await screen.findByRole('button', { name: 'More actions for A video' })
+  fireEvent.click(await deleteMenuItem('A video'))
+  expect(document.activeElement).not.toBe(opener)
   const dialog = screen.getByRole('dialog')
   expect(dialog.getAttribute('aria-describedby') && document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toMatch(/can't be undone/)
   expect(opener.closest('[inert]')).not.toBeNull()
@@ -325,6 +340,12 @@ const queryOf = (request: Pending) => new URL(request.url, 'https://dashboard.te
 const answer = (request: Pending, response: Response) => act(async () => request.resolve(response))
 
 /** Types the text and presses Enter (a form submit). */
+/** BAC-93 R-10: Delete sits in the item's More menu; open it and return the menu item. */
+async function deleteMenuItem(title: string) {
+  fireEvent.click(await screen.findByRole('button', { name: `More actions for ${title}` }))
+  return screen.getByRole('menuitem', { name: `Delete ${title}` })
+}
+
 /** BAC-93 R-6: the mode is a group of radios named "Search mode". */
 function chooseMode(label: 'Semantic' | 'Keyword' | 'Hybrid') {
   fireEvent.click(within(screen.getByRole('group', { name: 'Search mode' })).getByRole('radio', { name: label }))
@@ -629,7 +650,7 @@ test('BAC-65 Decision 2: a delete re-runs the search in its own mode; an account
   submitSearch('climate')
   await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
   chooseMode('Keyword')
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(await deleteMenuItem('Doomed'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
   expect((await nextRequest(requests, 3)).url).toBe('/v1/items?q=climate&mode=HYBRID&limit=25')
@@ -688,7 +709,7 @@ test('R-10: delete in results re-runs the search; Clear reloads the list; Privac
 
   submitSearch('climate')
   await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(await deleteMenuItem('Doomed'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   const deleteRequest = await nextRequest(requests, 2)
   expect(`${deleteRequest.method} ${deleteRequest.url}`).toBe('DELETE /v1/items/gone')
@@ -757,7 +778,7 @@ test('R-5, R-6, R-10: a delete confirmed while the first search is pending re-ru
   render(<App />)
   await signedIn('me@example.test', [{ id: 'a', title: 'Listed video' }, { id: 'b', title: 'Other video' }])
 
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Listed video' }))
+  fireEvent.click(await deleteMenuItem('Listed video'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   const deleteRequest = await nextRequest(requests, 1)
   submitSearch('climate')
@@ -784,7 +805,7 @@ test('R-10: a delete confirmed while a newer search is pending re-runs the newer
 
   submitSearch('first')
   await answer(await nextRequest(requests, 1), page([row('a', 'First result')]))
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete First result' }))
+  fireEvent.click(await deleteMenuItem('First result'))
   submitSearch('second')
   await nextRequest(requests, 2)
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
@@ -836,7 +857,7 @@ test('R-6: a search that supersedes the list reload after a delete reloads the l
   render(<App />)
   await signedIn('me@example.test', [{ id: 'gone', title: 'Doomed' }, { id: 'kept', title: 'Kept video' }])
 
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(await deleteMenuItem('Doomed'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
   await waitFor(() => expect(harness.loaders).toHaveLength(2))
@@ -855,7 +876,7 @@ test('R-6: after a search supersedes the list reload that follows a delete, open
   render(<App />)
   await signedIn('me@example.test', [{ id: 'gone', title: 'Doomed' }, { id: 'kept', title: 'Kept video' }])
 
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(await deleteMenuItem('Doomed'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
   await waitFor(() => expect(harness.loaders).toHaveLength(2))
@@ -874,7 +895,7 @@ test('a delete in search view announces the row status and the search status in 
 
   submitSearch('climate')
   await answer(await nextRequest(requests, 1), page([row('gone', 'Doomed'), row('other', 'Other result')]))
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete Doomed' }))
+  fireEvent.click(await deleteMenuItem('Doomed'))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
   await answer(await nextRequest(requests, 2), new Response(null, { status: 204 }))
   await answer(await nextRequest(requests, 3), page([row('other', 'Other result')]))
@@ -1123,14 +1144,17 @@ test('BAC-93 R-4: the account menu shows the email and signs out', async () => {
 })
 
 test.each([
-  [1, '1 link saved'],
-  [3, '3 links saved'],
-  [50, 'Your latest 50 links'],
-])('BAC-93 R-5: %i loaded items read "%s"', async (count, text) => {
+  [1, null, '1 link saved'],
+  [3, null, '3 links saved'],
+  [50, null, '50 links saved'],
+  [50, 'c2', 'Your latest 50 links'],
+])('BAC-93 R-5, BAC-95 R-7: %i loaded items with next cursor %s read "%s"', async (count, cursor, text) => {
   stubFetch()
   render(<App />)
-  await signedIn('me@example.test', Array.from({ length: count }, (_, index) => ({ id: `i${index}`, title: `Item ${index}` })))
-  expect(screen.getByText(text)).toBeTruthy()
+  act(() => harness.listener?.(account('me@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(1))
+  act(() => harness.loaders[0](Array.from({ length: count }, (_, index) => ({ id: `i${index}`, title: `Item ${index}`, platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T12:00:00Z' })), cursor))
+  expect(await screen.findByText(text)).toBeTruthy()
 })
 
 test('BAC-93 R-5: no count while the list is empty', async () => {
@@ -1153,4 +1177,443 @@ test('BAC-93 R-6: the mode radios sit in a "Search mode" group; choosing one doe
   expect(requests).toHaveLength(0)
   expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
   expect(screen.getByLabelText('Search your library')).toBeTruthy()
+})
+
+// BAC-93 PR 2: cards, day groups, filter chips, Copy link, skeletons.
+type Row = { id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }
+const mixed: Row[] = [
+  { id: 'v1', title: 'A video', platform: 'YOUTUBE', sourceUrl: 'https://www.youtube.com/watch?v=1', capturedAt: '2026-12-15T10:00:00Z' },
+  { id: 'v2', title: 'Another video', platform: 'YOUTUBE', sourceUrl: 'https://www.youtube.com/watch?v=2', capturedAt: '2026-12-15T09:00:00Z' },
+  { id: 'd1', title: 'An article', platform: 'WEB', sourceUrl: 'https://developer.mozilla.org/en-US/docs/Web', capturedAt: '2026-12-10T09:00:00Z' },
+  { id: 'c1', title: 'A repo', platform: 'WEB', sourceUrl: 'https://github.com/vitejs/vite', capturedAt: '2026-12-10T08:00:00Z' },
+]
+
+async function signInWithRows(email: string, rows: Row[]) {
+  const before = harness.loaders.length
+  act(() => harness.listener?.(account(email)))
+  await waitFor(() => expect(harness.loaders).toHaveLength(before + 1))
+  act(() => harness.loaders[before](rows))
+  if (rows[0]) await screen.findByText(rows[0].title)
+}
+
+const chip = (name: string | RegExp) => within(screen.getByRole('group', { name: 'Filter by kind' })).queryByRole('button', { name })
+
+test('BAC-93 R-13: the library groups items under day h2 headings with item titles as h3', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  const days = screen.getAllByRole('heading', { level: 2 })
+  expect(days).toHaveLength(2)
+  expect(within(days[0].closest('section')!).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['A video', 'Another video'])
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4)
+})
+
+test('BAC-93 R-10: a card has Open source for a web URL and a More menu with Open, Copy link and Delete', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', [mixed[2], { ...mixed[3], id: 'bad', title: 'Unsafe link', sourceUrl: 'javascript:alert(1)' }])
+
+  const links = screen.getAllByRole('link', { name: 'Open source' })
+  expect(links).toHaveLength(1)
+  expect(links[0].getAttribute('rel')).toBe('noopener noreferrer')
+  expect(links[0].getAttribute('target')).toBe('_blank')
+
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for An article' }))
+  expect(screen.getAllByRole('menuitem').map((item) => item.getAttribute('aria-label') ?? item.textContent)).toEqual(['Open in new tab', 'Copy link', 'Delete An article'])
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+
+  // A non-web URL gets no link and no copy, only Delete.
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Unsafe link' }))
+  expect(screen.getAllByRole('menuitem').map((item) => item.getAttribute('aria-label') ?? item.textContent)).toEqual(['Delete Unsafe link'])
+})
+
+test('BAC-93 R-10: Copy link copies the URL and says so; a refused clipboard says it could not', async () => {
+  stubFetch()
+  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'))
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  render(<App />)
+  await signInWithRows('me@example.test', [mixed[2]])
+
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for An article' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
+  expect((await screen.findByRole('status')).textContent).toBe('Link copied.')
+  expect(writeText).toHaveBeenCalledWith('https://developer.mozilla.org/en-US/docs/Web')
+
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for An article' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Couldn\'t copy the link.')
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+test('BAC-93 R-15: chips count on All only, hide kinds with no items, and filter the loaded items', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+
+  expect(chip(/^All/)?.textContent).toBe('All 4')
+  expect(chip(/^All/)?.getAttribute('aria-pressed')).toBe('true')
+  expect(['Videos', 'Articles', 'Code'].map((name) => chip(name)?.textContent)).toEqual(['Videos', 'Articles', 'Code'])
+  expect(chip('Shopping')).toBeNull()
+  expect(chip('Social')).toBeNull()
+  expect(chip('Other')).toBeNull()
+
+  fireEvent.click(chip('Videos')!)
+  expect(chip('Videos')?.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['A video', 'Another video'])
+  fireEvent.click(chip('Code')!)
+  expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['A repo'])
+})
+
+test('BAC-93 R-15: chips are hidden in search; the filter resets on account change', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  fireEvent.click(chip('Code')!)
+
+  submitSearch('vite')
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(screen.queryByRole('group', { name: 'Filter by kind' })).toBeNull()
+
+  await signInWithRows('second@example.test', mixed)
+  expect(chip(/^All/)?.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4)
+})
+
+test('BAC-93 R-15: deleting the last item of the chosen kind keeps the chip pressed and says so', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  fireEvent.click(chip('Code')!)
+
+  fireEvent.click(await deleteMenuItem('A repo'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  // The delete reloads the list; the reload no longer has the repo.
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+  act(() => harness.loaders[1](mixed.filter((item) => item.id !== 'c1')))
+
+  expect(await screen.findByText('No links of this kind.')).toBeTruthy()
+  expect(chip('Code')?.getAttribute('aria-pressed')).toBe('true')
+  expect(chip(/^All/)?.textContent).toBe('All 3')
+  fireEvent.click(chip(/^All/)!)
+  expect(chip('Code')).toBeNull()
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3)
+})
+
+test('BAC-93 R-16: skeleton cards are hidden from assistive technology while the status says loading', async () => {
+  stubFetch()
+  const { container } = render(<App />)
+  act(() => harness.listener?.(account('me@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(1))
+
+  expect(screen.getByRole('status').textContent).toBe('Loading your items…')
+  const skeleton = container.querySelector('.skeleton-grid')
+  expect(skeleton?.getAttribute('aria-hidden')).toBe('true')
+  expect(skeleton?.querySelectorAll('li')).toHaveLength(6)
+
+  act(() => harness.loaders[0](mixed))
+  await screen.findByText('A video')
+  expect(container.querySelector('.skeleton-grid')).toBeNull()
+})
+
+test('BAC-93 R-9: previews are hidden and repeat no title as text', async () => {
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  const previews = container.querySelectorAll('.preview')
+  expect(previews).toHaveLength(4)
+  for (const preview of Array.from(previews)) {
+    expect(preview.getAttribute('aria-hidden')).toBe('true')
+    expect(preview.textContent?.replace(/[+−]/g, '')).toBe('')
+  }
+  expect(screen.getAllByText('A video')).toHaveLength(1)
+})
+
+// BAC-93 PR 3: list view and the view toggle.
+const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+test('BAC-93 R-12: grid by default; List view shows rows and stores only the choice', async () => {
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(pressed('Grid view')).toBe('true')
+  expect(pressed('List view')).toBe('false')
+  expect(container.querySelector('.card-grid')).not.toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+  expect(pressed('List view')).toBe('true')
+  expect(container.querySelector('.card-grid')).toBeNull()
+  expect(container.querySelectorAll('.list-row')).toHaveLength(4)
+  expect({ ...localStorage }).toEqual({ 'tt.libraryView': 'list' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Grid view' }))
+  expect({ ...localStorage }).toEqual({ 'tt.libraryView': 'grid' })
+})
+
+test.each([
+  ['list', 'list-row'],
+  ['bogus', 'card'],
+  ['', 'card'],
+])('BAC-93 R-12: a stored %j opens the %s layout', async (stored, rowClass) => {
+  localStorage.setItem('tt.libraryView', stored)
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(container.querySelectorAll(`.items .${rowClass}`)).toHaveLength(4)
+})
+
+test('BAC-93 R-12: storage that throws means grid, and switching still works', async () => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => { throw new Error('blocked') },
+    setItem: () => { throw new Error('blocked') },
+  })
+  stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(pressed('Grid view')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+  expect(container.querySelectorAll('.list-row')).toHaveLength(4)
+})
+
+test('BAC-93 R-12: the toggle is shown only on the library', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(screen.getByRole('group', { name: 'Layout' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
+  expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
+})
+
+test('BAC-93 R-11: a list row has Open, Copy link and Delete; Delete opens the dialog and focus comes back to it', async () => {
+  localStorage.setItem('tt.libraryView', 'list')
+  stubFetch()
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  render(<App />)
+  await signInWithRows('me@example.test', [mixed[2], { ...mixed[3], id: 'bad', title: 'Unsafe link', sourceUrl: 'javascript:alert(1)' }])
+
+  expect(screen.getAllByRole('link', { name: 'Open source' })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'Copy link for Unsafe link' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^More actions/ })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Copy link for An article' }))
+  expect((await screen.findByRole('status')).textContent).toBe('Link copied.')
+  expect(writeText).toHaveBeenCalledWith('https://developer.mozilla.org/en-US/docs/Web')
+
+  const remove = screen.getByRole('button', { name: 'Delete Unsafe link' })
+  remove.focus()
+  fireEvent.click(remove)
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+  expect(document.activeElement).toBe(remove)
+})
+
+test('BAC-93 R-11: rows show the time in day groups and the date in search results', async () => {
+  localStorage.setItem('tt.libraryView', 'list')
+  const requests = stubFetch()
+  const { container } = render(<App />)
+  await signInWithRows('me@example.test', [mixed[2]])
+  const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(mixed[2].capturedAt))
+  expect(container.querySelector('.list-meta')?.textContent).toBe(`developer.mozilla.org· ${time}`)
+  expect(screen.getByRole('heading', { level: 3, name: 'An article' })).toBeTruthy()
+
+  submitSearch('grid')
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(container.querySelector('.list-meta')?.textContent).toContain(`· ${shortDate('2026-11-08T12:00:00Z')}`)
+})
+
+test('BAC-93 R-26: nothing is shown until Firebase reports who is signed in, so a reload does not flash the sign-in page', async () => {
+  stubFetch()
+  render(<App />)
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull()
+  expect(document.querySelector('main')?.getAttribute('aria-busy')).toBe('true')
+  act(() => harness.listener?.(null))
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+})
+
+test('BAC-93 R-25: the delete dialog\'s confirm button uses the danger colour; Cancel does not', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for An article' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete An article' }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByRole('button', { name: 'Delete item' }).className).toBe('danger-button')
+  expect(within(dialog).getByRole('button', { name: 'Cancel' }).className).not.toContain('danger')
+})
+
+test('BAC-93 R-5: the count line is hidden while search results are shown', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithRows('me@example.test', mixed)
+  expect(screen.getByText(`${mixed.length} links saved`)).toBeTruthy()
+  submitSearch('vite')
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(screen.queryByText(/links? saved|Your latest/)).toBeNull()
+})
+
+// BAC-95: Load more in the library.
+const loadMoreButton = () => screen.queryByRole('button', { name: 'Load more' })
+/** Clicks Load more and waits for its request (it goes out after the token is read). */
+async function clickLoadMore() {
+  const before = harness.loaders.length
+  fireEvent.click(loadMoreButton()!)
+  await waitFor(() => expect(harness.loaders).toHaveLength(before + 1))
+}
+const titles = () => screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+
+async function signInWithPage(rows: Row[], cursor: string | null) {
+  act(() => harness.listener?.(account('me@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(1))
+  act(() => harness.loaders[0](rows, cursor))
+  await screen.findByText(rows[0].title)
+}
+
+test('BAC-95 R-1 to R-3, R-7: Load more asks for the next page, appends it, skips shown ids and goes when no page is left', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  expect(harness.cursors).toEqual([undefined])
+  expect(screen.getByText('Your latest 2 links')).toBeTruthy()
+
+  await clickLoadMore()
+  expect(harness.cursors).toEqual([undefined, 'c2'])
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(loadMoreButton()!)
+  expect(harness.cursors).toEqual([undefined, 'c2'])
+  act(() => harness.loaders[1]([mixed[1], mixed[2], mixed[3]], null))
+
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video', 'An article', 'A repo']))
+  expect(loadMoreButton()).toBeNull()
+  expect(screen.getByText('4 links saved')).toBeTruthy()
+  expect(chip(/^All/)?.textContent).toBe('All 4')
+})
+
+test('BAC-95 R-3, R-8: under a filter with no match, Load more stays and finds older items of that kind', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage([mixed[0], mixed[2]], 'c2')
+  fireEvent.click(chip('Articles')!)
+  expect(titles()).toEqual(['An article'])
+  fireEvent.click(chip(/^All/)!)
+  fireEvent.click(chip('Videos')!)
+  expect(titles()).toEqual(['A video'])
+
+  await clickLoadMore()
+  act(() => harness.loaders[1]([mixed[1], mixed[3]], 'c3'))
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video']))
+  expect(chip('Videos')?.getAttribute('aria-pressed')).toBe('true')
+  expect(chip('Code')).toBeTruthy()
+  expect(loadMoreButton()).toBeTruthy()
+})
+
+test('BAC-95 R-8: a filter with no match while older items exist says to load more', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage([mixed[0], mixed[3]], 'c2')
+  fireEvent.click(chip('Code')!)
+  fireEvent.click(await deleteMenuItem('A repo'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+  act(() => harness.loaders[1]([mixed[0]], 'c2'))
+  expect(await screen.findByText('No links of this kind in your latest 1. Load more to look further back.')).toBeTruthy()
+})
+
+test('BAC-95 R-4: a failed Load more keeps the items, says so and can be retried', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  act(() => harness.failers[1](new Error('Could not load captured items.')))
+  expect((await screen.findByRole('alert')).textContent).toBe('Could not load captured items.')
+  expect(titles()).toEqual(['A video', 'Another video'])
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+
+  await clickLoadMore()
+  expect(harness.cursors).toEqual([undefined, 'c2', 'c2'])
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('BAC-95 R-5: a Load more answer is dropped when a search started meanwhile; leaving the search starts at the first page', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  submitSearch('vite')
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(loadMoreButton()).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  expect(harness.cursors[2]).toBeUndefined()
+  act(() => harness.loaders[2](mixed.slice(0, 2), 'c2'))
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video']))
+  expect(screen.queryByText('An article')).toBeNull()
+})
+
+test('BAC-95 R-5: an account change drops a Load more in flight', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  await signInWithRows('second@example.test', [mixed[3]])
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await waitFor(() => expect(titles()).toEqual(['A repo']))
+})
+
+test('BAC-95 R-6: with older pages loaded, a delete removes the item in place and keeps the pages', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  act(() => harness.loaders[1](mixed.slice(2), 'c3'))
+  await screen.findByText('A repo')
+
+  fireEvent.click(await deleteMenuItem('An article'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video', 'A repo']))
+  expect(harness.loaders).toHaveLength(2)
+  expect(screen.getByRole('status').textContent).toBe('Item deleted.')
+  expect(loadMoreButton()).toBeTruthy()
+})
+
+test('BAC-95 R-5: after an account change, the new account\'s Load more is not held by the old request (review #173)', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('true')
+
+  act(() => harness.listener?.(account('second@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[2]([mixed[3]], 'b2'))
+  await screen.findByText('A repo')
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+
+  // The old request settles later: nothing of it shows, the button stays usable.
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await waitFor(() => expect(titles()).toEqual(['A repo']))
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+})
+
+test('BAC-95 R-5: a list load that lands while a Load more is in flight leaves the new button usable', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+
+  // A delete with only the first page shown reloads the list.
+  fireEvent.click(await deleteMenuItem('Another video'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[2]([mixed[0]], 'c2'))
+  await waitFor(() => expect(titles()).toEqual(['A video']))
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
 })
