@@ -1,5 +1,43 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-16 — Notes for BAC-95
+
+**Who:** Habib.
+
+**Why:** BAC-95 adds Load more to the library, which this spec had left out of scope, and changes the count and empty-filter texts.
+
+**What changed:** `requirement.md` R-5, R-15 and §5 and `validation.md` (R-5 row) point to BAC-95 R-7 and R-8.
+
+## 2026-12-16 — PR 6 review fix (PR #172)
+
+**Who:** Habib.
+
+**Why:** Samuel's review: R-23's Back focus could fire later than the list load that follows Back.
+
+**What changed:** No requirement change; the code now clears the focus target when that list load finishes (see `dashboard/CHANGELOG.md`).
+
+**Backup:** Git history.
+
+## 2026-12-16 — PR 6: fixes from the manual check (R-23 to R-26)
+
+**Who:** Habib.
+
+**Why:** The manual checks in `validation.md` §3, run on 2026-12-16 on top of PR 5 against the deployed API with the hosting CSP, passed M1, M2, M4, M8 and M9 but found: the search field's focus was only a 1 px border colour (against R-2); focus fell to the top of the page after Open topic and Back to topics; at 390 and 360 px a wrapping topic name left its dot on a line of its own, and a tile's code preview ran into its title; dates showed as "11/29/2026" where the mockups and day headings say "Nov 29"; the delete dialog's confirm button was green while Delete in the menu is red; the count line stayed above search results; and a reload flashed the sign-in screen.
+
+**What changed:** `requirement.md`: R-2 (the field ring), R-5 (no count line in search), R-17 (the dot inside the `h2`), new R-23 to R-26, Decisions 2 and 4 (a sixth PR; one changed date assertion). `plan.md`: PR 6. `validation.md`: new test rows and M10. Code as in `dashboard/CHANGELOG.md`. M7 passed on 2026-12-16 with Windows Narrator (NVDA isn't installed): the heading list and the menus read as specified. M6 (reduced motion switched on in the OS) still needs a person; its CSS is checked. Screenshots `screenshots/pr6-*.png`, rendered with sample data.
+
+**Backup:** Git history.
+
+## 2026-12-16 — PR 5: privacy page in the extension's look
+
+**Who:** Habib.
+
+**Why:** Plan step "PR 5" (R-22).
+
+**What changed:** Code as in `dashboard/CHANGELOG.md`. Decision 4, the plan and `validation.md` name the one changed assertion (the old consent sentence, now the chips). Screenshots `screenshots/pr5-1280-privacy.png` and `pr5-390-privacy.png`, rendered with sample data, to compare with BAC-94's `pr3-1280.png` and `pr3-600.png`.
+
+**Backup:** Git history.
+
 ## 2026-12-16 — Privacy page added to the scope (R-22)
 
 **Who:** Habib.
@@ -7,6 +45,16 @@
 **Why:** Habib asked for the dashboard's privacy page to look like the extension's privacy settings page (BAC-94), so both privacy pages look the same. The dashboard page keeps its own functions (delete data, export, account); only the look changes.
 
 **What changed:** `requirement.md`: the goal and scope name the privacy page; new R-22 under "Privacy page"; Decision 2 adds a fifth PR. `plan.md`: PR 5 and `PrivacyPage.tsx` in the layout. `validation.md`: `PrivacyPage.test.tsx` rows and M9.
+
+## 2026-12-16 — PR 4 review fix: shelf request limit
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #168: R-18's "at most 3 shelf requests at a time" broke when the shelves started over with requests still open.
+
+**What changed:** The code now counts open requests across rounds (see `dashboard/CHANGELOG.md`); R-18 is unchanged. `validation.md`: a new row for leaving and coming back with requests still open.
+
+**Backup:** Git history.
 
 ## 2026-12-16 — PR 3 review fix: row action contrast
 
@@ -25,6 +73,16 @@
 **Why:** Samuel's review on #162.
 
 **What changed:** The search button is 44×44 px, as R-2 asks (it was 40×40). Fonts: the `@fontsource` `latin-*.css` imports also ship a `.woff` fallback for each weight (about 120 KB in `dist`). They are kept on purpose: current browsers fetch only the `.woff2` files, so the fallbacks are shipped but never loaded.
+
+## 2026-12-15 — PR 4: topic shelves, tiles and the topic page
+
+**Who:** Habib.
+
+**Why:** Plan step "PR 4" (R-17 to R-21), the last of the four.
+
+**What changed:** Code as in `dashboard/CHANGELOG.md`. R-18 names Try again (`Try again: <name>`) and says opening a topic stops the shelves; R-19 says the tile is named with `aria-label`; R-21 adds sideways-scrolling shelves on phones (four stacked tall tiles made a very long page); Decision 4 names the PR 4 test changes; the plan's file list has `urls.ts` instead of `ItemRow.tsx`. The screenshots found two bugs jsdom can't see: tile titles in link green (an old `.items a` rule) and a shelf widening the page at 390 px (`minmax(0, 1fr)`, as in PR 3). Screenshots `pr4-*` in `screenshots/`, with sample data.
+
+**Backup:** Git history.
 
 ## 2026-12-15 — PR 3: list view and view toggle
 

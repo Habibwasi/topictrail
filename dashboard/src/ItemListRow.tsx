@@ -1,7 +1,8 @@
+import { shortDate } from './groupByDay'
 import { copyLink } from './ItemCard'
 import { CopyIcon, ExternalLinkIcon, TrashIcon } from './icons'
 import { ItemPreview, SiteIcon } from './ItemPreview'
-import { isWebUrl } from './ItemRow'
+import { isWebUrl } from './urls'
 import type { Preview } from './preview'
 import type { SearchResult } from './search'
 
@@ -59,6 +60,6 @@ export function ItemListRow({ item, preview, titleLevel: Title, when, onDelete, 
 function formatWhen(capturedAt: string, when: 'time' | 'date'): string {
   const date = new Date(capturedAt)
   if (Number.isNaN(date.getTime())) return ''
-  if (when === 'date') return date.toLocaleDateString()
+  if (when === 'date') return shortDate(capturedAt)
   return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
 }
