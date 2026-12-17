@@ -57,8 +57,8 @@ extension/
 
 ### PR 4: toolbar icon (R-20, R-21), about 1 h
 1. Copy the proposal's `icons/on/*.png` over `public/icon/*.png` and `icons/paused/*.png` to `public/icon-paused/`.
-2. `updateBadge`: `setIcon` with the on or paused paths; badge colour `#17694F`.
-3. Badge tests: `setIcon` mocks; new tests for the on, paused, no-consent and signed-out icons.
+2. `updateBadge`: `setIcon` with the on or paused paths, last and inside a `try` (What the handoff missed 5); badge colour `#17694F`.
+3. Badge tests: new tests for the on, paused, no-consent and signed-out icons, a failing `setIcon`, and that the paths exist in `public/`.
 4. Screenshot: the icon files at their sizes, and the toolbar in Chrome (manual check M4).
 
 ## 3. Risks

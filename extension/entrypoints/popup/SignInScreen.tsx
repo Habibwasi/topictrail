@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SignInResult } from '../../lib/auth';
 import { sendToBackground } from '../../lib/messages';
 import type { SignInNotice } from '../../lib/types';
+import Header from './Header';
 
 interface Props {
   notice: SignInNotice | null;
@@ -34,22 +35,45 @@ function SignInScreen({ notice }: Props) {
   };
 
   return (
-    <main>
-      <h1>TopicTrail</h1>
-      <p aria-live="polite">You are signed out.</p>
-      {notice === 'SESSION_EXPIRED' && (
-        <p role="status">Your session has ended. Sign in again; items waiting on this device are kept.</p>
-      )}
-      {notice === 'SIGNUP_CLOSED' && <p role="status">This Google account isn't allowed to use TopicTrail yet.</p>}
-      <p>
-        Sign in to start. TopicTrail captures nothing until you are signed in, have chosen what may be captured, and
-        have turned tracking on.
-      </p>
-      <button type="button" disabled={busy} onClick={() => void signIn()}>
-        Sign in with Google
-      </button>
-      {message && <p role="alert">{message}</p>}
-    </main>
+    <div className="screen">
+      <Header />
+      <main className="screen-body intro-body">
+        <h1 className="screen-title screen-title-lg">Your trail of videos and pages, sorted by topic.</h1>
+        <p className="intro-state" aria-live="polite">
+          You are signed out.
+        </p>
+        {notice === 'SESSION_EXPIRED' && (
+          <p className="notice" role="status">
+            Your session has ended. Sign in again; items waiting on this device are kept.
+          </p>
+        )}
+        {notice === 'SIGNUP_CLOSED' && (
+          <p className="notice" role="status">
+            This Google account isn't allowed to use TopicTrail yet.
+          </p>
+        )}
+        {/* BAC-94 R-13 (Decision 2): the steps replace the old explanation sentence. */}
+        <ol className="steps">
+          <li>Sign in with Google</li>
+          <li>Choose what may be captured</li>
+          <li>Turn tracking on when you're ready</li>
+        </ol>
+        <p className="intro-note">TopicTrail captures nothing until all three are done.</p>
+        <div className="screen-actions">
+          <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={() => void signIn()}>
+            <span className="google-g" aria-hidden="true">
+              G
+            </span>
+            Sign in with Google
+          </button>
+          {message && (
+            <p className="form-error" role="alert">
+              {message}
+            </p>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
 

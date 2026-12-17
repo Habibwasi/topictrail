@@ -1,0 +1,211 @@
+/* BAC-94 R-1: design tokens, the same values as the dashboard's (BAC-93 R-1). */
+:root {
+  --bg: #f6f7f5;
+  --surface: #fff;
+  --surface-muted: #ecefed;
+  --ink: #14201b;
+  --ink-2: #2e3b35;
+  --muted: #5b6b63;
+  --border: #e2e6e3;
+  --border-strong: #d5dcd8;
+  --accent: #17694f;
+  --accent-hover: #0f4d3a;
+  --accent-tint: #e3f0ea;
+  --warn-bg: #fff6e5;
+  --warn-ink: #5c4a12;
+  --warn-icon: #c2410c;
+  --danger: #b42318;
+  --danger-border: #e7b4ae;
+  --switch-off: #c3ccc7;
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', var(--font-body);
+
+  /* R-3: light only; `light dark` let Chrome draw dark controls on dark systems. */
+  color-scheme: light;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* R-4: one visible focus ring for every interactive element. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.btn-primary {
+  color: #fff;
+  background: var(--accent);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.btn-secondary {
+  color: var(--ink-2);
+  background: var(--surface);
+  border-color: var(--border-strong);
+  font-weight: 500;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: #f4f7f5;
+}
+.btn-danger-text {
+  color: var(--danger);
+}
+.btn-quiet {
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--ink-2);
+  background: transparent;
+  font-weight: 400;
+  font-size: 13px;
+}
+.btn-quiet:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+.btn-block {
+  width: 100%;
+}
+
+/* ---- Cards and labels ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+.label-caps {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.muted {
+  color: var(--muted);
+}
+
+/* ---- Switch: a real checkbox with role="switch", drawn as a track and knob ---- */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--switch-off);
+  transition: background-color 120ms;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  transition: transform 120ms;
+}
+.switch input:checked + .switch-track {
+  background: var(--accent);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(20px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Monogram (R-5) ---- */
+.monogram {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* R-4: under reduced motion only colours change. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: background-color, border-color, color !important;
+  }
+}

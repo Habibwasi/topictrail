@@ -1,13 +1,14 @@
 import { useState } from 'react';
+import { dashboardUrl } from '../../lib/config';
 import { ConsentManager } from '../../lib/consentManager';
 import { ExtensionStorage } from '../../lib/extensionStorage';
-import { sendToBackground } from '../../lib/messages';
-import { scopeWords } from '../../lib/privacySettings';
-import type { Account, ContentType, FailedItem, SyncErrorCode, SyncState } from '../../lib/types';
+import type { Account, ContentType, FailedItem, SyncState } from '../../lib/types';
+import { ExternalLinkIcon, ShieldIcon } from '../../lib/ui/icons';
 import WithdrawWarning from '../../components/WithdrawWarning';
-import AccountBar from './AccountBar';
+import AccountMenu, { openPrivacySettings, signOut } from './AccountMenu';
 import ExcludeCurrentSite from './ExcludeCurrentSite';
-import FailedItems from './FailedItems';
+import Header from './Header';
+import StatusCard from './StatusCard';
 
 interface Props {
   account: Account;
@@ -17,38 +18,6 @@ interface Props {
   pendingCount: number;
   failedItems: FailedItem[];
   syncState: SyncState;
-}
-
-const SYNC_PROBLEMS: Record<SyncErrorCode, string> = {
-  NOT_CONFIGURED: 'Uploading is not set up in this version of TopicTrail.',
-  SESSION_EXPIRED: 'Your session has ended. Sign in again.',
-  SIGNUP_CLOSED: "This Google account isn't allowed to use TopicTrail yet.",
-  // The extension checks the server's consent instead of re-sending it (BAC-59 R-23).
-  CONSENT_REQUIRED: 'TopicTrail has no consent on record for this account. Checking again shortly.',
-  TRACKING_PAUSED: 'TopicTrail has tracking paused for this account. Will try again.',
-  RATE_LIMITED: 'Too many uploads at once. Will try again later.',
-  SERVER: 'TopicTrail is having problems. Will try again.',
-  NETWORK: 'Cannot reach TopicTrail. Will try again.',
-  UNEXPECTED: 'Uploading did not work. Will try again.',
-};
-
-/** The upload state in words (BAC-32 R-1, R-14). */
-export function syncStatusText(pendingCount: number, syncState: SyncState): string {
-  const waiting =
-    pendingCount === 0
-      ? 'Nothing is waiting to be uploaded.'
-      : `${pendingCount} ${pendingCount === 1 ? 'item is' : 'items are'} waiting to be uploaded.`;
-  return syncState.lastError ? `${waiting} ${SYNC_PROBLEMS[syncState.lastError]}` : waiting;
-}
-
-function openPrivacySettings() {
-  void browser.tabs.create({ url: browser.runtime.getURL('/privacy.html') });
-}
-
-async function setTracking(on: boolean) {
-  // Marks the change for the push to the server (R-17), then syncs right away.
-  await ExtensionStorage.updateSettings({ trackingPaused: !on });
-  await sendToBackground({ type: 'sync-now' }).catch(() => undefined);
 }
 
 /** Development builds only: queues a made-up item for the manual checks (BAC-32 validation M1). */
@@ -67,6 +36,8 @@ function addTestItem() {
 function MainScreen({ account, trackingPaused, excludedSites, allowedTypes, pendingCount, failedItems, syncState }: Props) {
   // null = main view; a number = warning view showing that many waiting items (BAC-26 R-26)
   const [withdrawCount, setWithdrawCount] = useState<number | null>(null);
+  // The dashboard is one of the extension's own origins, so opening it is never captured (BAC-49 Decision 10).
+  const library = dashboardUrl();
 
   // Withdrawal deletes the queue and the "couldn't upload" list, so both are counted (BAC-26 R-26).
   const showWarning = async () => {
@@ -76,49 +47,62 @@ function MainScreen({ account, trackingPaused, excludedSites, allowedTypes, pend
 
   if (withdrawCount !== null) {
     return (
-      <main>
-        <WithdrawWarning
-          count={withdrawCount}
-          headingLevel="h1"
-          onCancel={() => setWithdrawCount(null)}
-          onConfirm={() => void ConsentManager.revoke()}
-        />
-      </main>
+      <div className="screen">
+        <Header />
+        <main className="screen-body intro-body">
+          <WithdrawWarning
+            count={withdrawCount}
+            headingLevel="h1"
+            onCancel={() => setWithdrawCount(null)}
+            onConfirm={() => void ConsentManager.revoke()}
+          />
+        </main>
+      </div>
     );
   }
 
   return (
-    <main>
-      <h1>TopicTrail</h1>
-      <AccountBar account={account} />
-      <label>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={!trackingPaused}
-          onChange={(e) => void setTracking(e.target.checked)}
+    <div className="screen">
+      <Header wordmarkIsHeading>
+        <AccountMenu account={account} onWithdraw={() => void showWarning()} />
+      </Header>
+      <main className="screen-body main-body">
+        <StatusCard
+          trackingPaused={trackingPaused}
+          allowedTypes={allowedTypes}
+          pendingCount={pendingCount}
+          failedItems={failedItems}
+          syncState={syncState}
         />
-        Track what I watch and read
-      </label>
-      <p aria-live="polite">{trackingPaused ? 'Tracking is paused' : 'Tracking is on'}</p>
-      <p>Captures: {scopeWords(allowedTypes)}</p>
-      <p aria-live="polite">{syncStatusText(pendingCount, syncState)}</p>
-      <FailedItems items={failedItems} />
-      <ExcludeCurrentSite uid={account.uid} excludedSites={excludedSites} />
-      <button type="button" onClick={openPrivacySettings}>
-        Privacy settings
-      </button>{' '}
-      <button type="button" onClick={() => void showWarning()}>
-        Withdraw consent
-      </button>
-      {import.meta.env.DEV && (
-        <p>
-          <button type="button" onClick={addTestItem}>
-            Add a test item (development build)
-          </button>
-        </p>
-      )}
-    </main>
+        <ExcludeCurrentSite uid={account.uid} excludedSites={excludedSites} trackingPaused={trackingPaused} />
+        <footer className="main-footer">
+          {library && (
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              onClick={() => void browser.tabs.create({ url: library })}
+            >
+              Open my library
+              <ExternalLinkIcon />
+            </button>
+          )}
+          <div className="footer-links">
+            <button type="button" className="btn btn-quiet" onClick={openPrivacySettings}>
+              <ShieldIcon />
+              Privacy settings
+            </button>
+            <button type="button" className="btn btn-quiet muted" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
+          {import.meta.env.DEV && (
+            <button type="button" className="btn-dev" onClick={addTestItem}>
+              Add a test item (development build)
+            </button>
+          )}
+        </footer>
+      </main>
+    </div>
   );
 }
 
