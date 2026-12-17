@@ -1,0 +1,45 @@
+% -------------------------------------------------------------
+% Contributions
+% -------------------------------------------------------------
+
+\noindent This project was carried out by two students, Habib Ahmed Wasi and Samuel Osei Adjabeng. This chapter states who did what.
+
+\noindent Every pull request was read by the other person before it was merged (Section~\ref{sec:se_practices}), so each part of the system has been written by one of us and reviewed by the other. Several features were finished by both: the person who led it wrote the specification and most of the code, and the reviewer added fixes in follow-up pull requests. Table~\ref{tab:contributions} lists the main areas and who led each one.
+
+\begin{longtable}{p{2.8cm}p{5.4cm}p{5.4cm}}
+  \caption[Contributions per area]{Contributions per area. ``Led'' means the person owned the task and wrote the specification and most of the code or text; the other column names what the other person added.}
+  \label{tab:contributions} \\
+  \toprule
+  \textbf{Area} & \textbf{Habib Ahmed Wasi} & \textbf{Samuel Osei Adjabeng} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Area} & \textbf{Habib Ahmed Wasi} & \textbf{Samuel Osei Adjabeng} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Research themes & Led Theme~1 (passive interaction detection), Theme~3 (short-form video consumption) and Theme~5 (retrieval evaluation). & Led Theme~2 (personal information management), Theme~4 (automatic summarisation) and Theme~6 (privacy in activity tracking). \\
+  \addlinespace
+  Requirements and feasibility & Led the engagement thresholds, the API design and non-functional requirements and the open API defaults. & Led the ToS and legal feasibility analysis and the privacy notice text. \\
+  \addlinespace
+  Design & Led the CRC cards, class diagram, package diagram and flowchart, the high-level architecture guide, and the final pass that made the diagrams match the built system. & Led the data schema, the tech stack decision, the summarisation design and the first activity and sequence diagrams. \\
+  \addlinespace
+  Repository and process & Set up the repository, CI and branch rules; wrote the biweekly Agile reports for cycles 4 to 6. & Reviewed and merged the early setup changes. \\
+  \addlinespace
+  Chrome extension & Led the extension skeleton, sign-in and upload, YouTube capture and per-article scroll depth on infinite-scroll pages. & Led the webpage engagement proof of concept and article capture and the extension privacy page and tracking reminders; fixed privacy and sync defects in sign-in and upload. \\
+  \addlinespace
+  Server and data & Led the encryption module and the Cloud KMS backend, the upload, settings and consent endpoints, the browse, delete and account endpoints and chunking and embeddings; fixed the concurrent first sign-in race and added clock tolerance to sign-in token checks. & Led the backend skeleton and database migrations, Firebase token verification, data export and removing the plain-text YouTube video ID; fixed key provisioning and concurrency defects in the encryption module. \\
+  \addlinespace
+  Search, topics and summaries & Led keyword search, topic grouping with $k$-means and BERTopic and the summariser job and endpoints. & Led semantic and hybrid search and the Hugging Face endpoint spike. \\
+  \addlinespace
+  Dashboard & Fixed the deleted-account handling on the privacy page. & Led the dashboard skeleton, search, topics view and topic summary and the privacy settings page with export and account deletion. \\
+  \addlinespace
+  Deployment and security & Led the deployment to Google Cloud in the EU, including the budget alert, and the proposal to run the model endpoint on AWS in Ireland. & Led the security review, its findings document and its follow-up issues: deletion reconciler, identity pepper, rate limits, sign-up allow-list, pinned dependencies, TLS for Cloud SQL, IAM and the Firebase user-deletion role. Fixed the migration line-ending failure that blocked the deploy; created the sign-up allow-list secret in production and redeployed. \\
+  \addlinespace
+  Testing and evaluation & Led the evaluation design, task scripts and manual test cases, and ran the test run; ran the self-evaluation session on Habib's own archive. & Led the evaluation on our own archives, including the search mode switch and result sheets; checked that the test cases met their validation criteria. \\
+  \addlinespace
+  Report & Wrote the first drafts of the Abstract and Chapters~\ref{chap:intro} to~\ref{chap:Solution}, Appendix~A and Appendix~B, the abbreviation list, and did the final check of facts, wording and citations. & Wrote the first drafts of Chapters~\ref{chap:implementation} to~\ref{chap:conclude} and the results in the Abstract, and the read-through before submission. \\
+\end{longtable}
+
+\noindent Both of us edited every chapter of the report after the first drafts, and both of us reviewed each other's specifications, code and documents throughout the project.

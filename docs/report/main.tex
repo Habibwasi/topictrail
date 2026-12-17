@@ -12,7 +12,7 @@
 % PACKAGES - Only load if necessary / used
 % -------------------------------------------------------------
 \usepackage[expansion=false]{microtype}                                        % Tweak font spacing for aesthetics
-\usepackage{cmbright}                                         % SS font - Comment this line for LaTeX base font
+\usepackage{XCharter}                                         % Charter serif font - Comment this line for LaTeX base font
 \usepackage[utf8]{inputenc}                                   % Includes letters with accents
 \usepackage[T1]{fontenc}                                      % 8-bit encoding with 256 glyphs
 \usepackage[colorlinks=true, allcolors=black]{hyperref}       % Hyper-references in PDF (e.g. urlcolor=blue)
@@ -21,6 +21,7 @@
 \usepackage{amsmath}                                          % Standard maths
 \usepackage{amssymb}                                          % Standard maths symbols
 \usepackage{graphicx}                                         % Include graphics
+\usepackage{longtable}                                        % Tables that break across pages
 \usepackage{booktabs}                                         % Professional tables
 \usepackage[english]{babel}                                   % Babel and language definitions
 \usepackage[a4paper,                                          % Paper size
@@ -54,6 +55,16 @@
 \newcommand{\runningTitle}{TopicTrail --- Bachelor Project Report}          % Short title for headers
 \newcommand{\thegroup}{\textbf{Authors}}                                    % Author heading
 \newcommand{\thesupervisor}{\textbf{Supervisor}}                            % Supervisor heading
+
+% \sectionshort{Full title}{Header title}: the full title goes in the text and the table of
+% contents, only the short one in the page header. (\section{...}\sectionmark{...} puts the full
+% title in the header when the section starts on the page, where it overlaps the chapter name.)
+\newcommand{\sectionshort}[2]{%
+  \let\origsectionmark\sectionmark
+  \renewcommand*{\sectionmark}[1]{}%
+  \section{#1}%
+  \let\sectionmark\origsectionmark
+  \sectionmark{#2}}
 
 \newcommand{\subtitle}[1]{%
   \\[0.5em] % adjust vertical space as needed
@@ -117,6 +128,7 @@
 % -------------------------------------------------------------
 \listoffigures                                                % Add list of figures
 \listoftables                                                 % Add list of tables
+\input{Chapters/Abbreviations}                                % List of abbreviations and glossary
 
 % -------------------------------------------------------------
 % CHAPTER
@@ -130,17 +142,17 @@
 % -------------------------------------------------------------
 % CHAPTER
 % -------------------------------------------------------------
-\chapter[Project Background]{Project Background}               % Short and long title versions
-\label{chap:background}
-% Chapter label
-\input{Chapters/Project_Background}                        % Call file with chapter
+\chapter{Problem Statement}                                              % Short and long title versions
+\label{chap:problem}                                           % Chapter label
+\input{Chapters/Problem}                                   % Call file with chapter
 
 % -------------------------------------------------------------
 % CHAPTER
 % -------------------------------------------------------------
-\chapter{Problem Statement}                                              % Short and long title versions
-\label{chap:problem}                                           % Chapter label
-\input{Chapters/Problem}                                   % Call file with chapter
+\chapter[Project Background]{Project Background}               % Short and long title versions
+\label{chap:background}
+% Chapter label
+\input{Chapters/Project_Background}                        % Call file with chapter
 
 \chapter{Proposed Solution}                                           % Chapter title
 \label{chap:Solution} % Chapter label
@@ -166,12 +178,20 @@
 
 \input{Chapters/Conclusion}    
 
+\chapter*{Contributions}\label{chap:contributions}             % Unnumbered: who did what
+\addcontentsline{toc}{chapter}{Contributions}
+\markboth{Contributions}{Contributions}
+\input{Chapters/Contributions}
+
 % -------------------------------------------------------------
 % APPENDIX
 % -------------------------------------------------------------
 \appendix                                                     % Start appendices
 \chapter{Design Diagrams}                     % Title of first appendix (numbered "Appendix A")
 \input{Chapters/Appendix.tex}                                 % Call file with appendix
+
+\chapter{Test Cases and Results}                % Appendix B
+\input{Chapters/Appendix_Tests.tex}
 
 % -------------------------------------------------------------
 % BIBLIOGRAPHY 
