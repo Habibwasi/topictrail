@@ -87,3 +87,14 @@ test('R-3: a refused write after an account switch is shown, not swallowed', asy
   expect(sendToBackground).not.toHaveBeenCalled();
   vi.restoreAllMocks();
 });
+
+test('BAC-94 R-10: the card names the host, with a sub-line that follows the tracking state', async () => {
+  activeTab('https://www.bank.com/x');
+  render(<App />);
+  await screen.findByRole('button', { name: "Don't capture bank.com" });
+  expect(screen.getByRole('heading', { name: 'This site' })).toBeTruthy();
+  expect(screen.getByText('bank.com')).toBeTruthy();
+  expect(screen.getByText('Tracking is paused.')).toBeTruthy();
+  await userEvent.setup().click(screen.getByRole('switch'));
+  expect(await screen.findByText('May be captured while tracking is on.')).toBeTruthy();
+});

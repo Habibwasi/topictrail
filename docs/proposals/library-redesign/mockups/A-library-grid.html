@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library – visual card grid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F5}
+a{color:#17694F}a:hover{color:#0F4D3A}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card:hover{box-shadow:0 8px 24px rgba(20,32,27,.10);transform:translateY(-2px)}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#F6F7F5;font-family:Inter, system-ui, sans-serif;color:#14201B">
+  <header style="background:#FFFFFF;border-bottom:1px solid #E2E6E3">
+    <div style="max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:10px">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+        <span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:19px">TopicTrail</span>
+      </div>
+      <nav style="display:flex;gap:4px">
+        <a href="#" style="padding:10px 14px;border-radius:8px;background:#E3F0EA;color:#0F4D3A;text-decoration:none;font-weight:600;font-size:14px">Library</a>
+        <a href="#" style="padding:10px 14px;border-radius:8px;color:#4A5A52;text-decoration:none;font-weight:500;font-size:14px">Topics</a>
+      </nav>
+      <div style="flex:1"></div>
+      <button aria-label="Account menu" style="width:40px;height:40px;border-radius:50%;border:0;background:#14201B;color:#fff;font-weight:600;font-size:14px;cursor:pointer">H</button>
+    </div>
+  </header>
+
+  <main style="max-width:1200px;margin:0 auto;padding:40px 24px 64px">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-family:'Space Grotesk', sans-serif;font-size:40px;letter-spacing:-0.02em">Your library</h1>
+        <p style="margin:6px 0 0;color:#5B6B63;font-size:15px">50 links saved · last capture today</p>
+      </div>
+      <div style="display:flex;gap:4px;background:#FFFFFF;border:1px solid #E2E6E3;border-radius:10px;padding:4px">
+        <button aria-label="Grid view" style="width:40px;height:36px;border:0;border-radius:7px;background:#14201B;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.6"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></g></svg></button>
+        <button aria-label="List view" style="width:40px;height:36px;border:0;border-radius:7px;background:transparent;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="#4A5A52" stroke-width="1.6"/></svg></button>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <label for="q" style="position:absolute;left:-9999px">Search your library</label>
+      <div style="flex:1 1 420px;display:flex;align-items:center;gap:10px;background:#FFFFFF;border:1px solid #D5DCD8;border-radius:12px;padding:0 16px;height:52px">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="#5B6B63" stroke-width="1.8" fill="none"/><path d="M12.5 12.5L16 16" stroke="#5B6B63" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="q" placeholder="Search by meaning — e.g. “how the web works”" style="flex:1;border:0;outline:0;font:inherit;font-size:15px;background:transparent;color:#14201B">
+        <span style="font-size:12px;color:#5B6B63;border:1px solid #D5DCD8;border-radius:6px;padding:2px 6px">/</span>
+      </div>
+      <div role="group" aria-label="Search mode" style="display:flex;background:#ECEFED;border-radius:10px;padding:4px;height:44px;box-sizing:border-box">
+        <button style="border:0;border-radius:7px;padding:0 14px;background:#FFFFFF;font:inherit;font-size:13px;font-weight:600;color:#14201B;box-shadow:0 1px 2px rgba(0,0,0,.08)">Semantic</button>
+        <button style="border:0;border-radius:7px;padding:0 14px;background:transparent;font:inherit;font-size:13px;color:#4A5A52">Keyword</button>
+        <button style="border:0;border-radius:7px;padding:0 14px;background:transparent;font:inherit;font-size:13px;color:#4A5A52">Hybrid</button>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+        <sc-if value="{{c.on}}" hint-placeholder-val="{{false}}"><button aria-pressed="true" style="border:0;border-radius:999px;padding:0 16px;height:36px;background:#14201B;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer">{{c.label}}</button></sc-if>
+        <sc-if value="{{c.off}}" hint-placeholder-val="{{true}}"><button aria-pressed="false" style="border:1px solid #D5DCD8;border-radius:999px;padding:0 16px;height:36px;background:#FFFFFF;color:#2E3B35;font:inherit;font-size:13px;cursor:pointer">{{c.label}}</button></sc-if>
+      </sc-for>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <section style="margin-top:40px">
+        <h2 style="margin:0 0 16px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5B6B63">{{g.label}}</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:20px">
+          <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+            <article class="card" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;overflow:hidden;transition:all .15s ease;display:flex;flex-direction:column">
+              <div style="position:relative;aspect-ratio:16 / 9;background:{{it.bg}};overflow:hidden">
+                <sc-if value="{{it.isVideo}}" hint-placeholder-val="{{false}}">
+                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+                    <div style="width:54px;height:38px;border-radius:10px;background:#E5322D;display:flex;align-items:center;justify-content:center"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1L13 8L1 15Z" fill="#fff"/></svg></div>
+                  </div>
+                  <div style="position:absolute;left:14px;right:14px;bottom:12px;color:#fff;font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:15px;line-height:1.2">{{it.overlay}}</div>
+                </sc-if>
+                <sc-if value="{{it.isCode}}" hint-placeholder-val="{{false}}">
+                  <div style="position:absolute;inset:16px;display:flex;flex-direction:column;gap:7px;font-family:ui-monospace, monospace;font-size:11px;color:#9FB3C8">
+                    <div><span style="color:#7EE2A8">+ </span>def group_topics(items, k=8):</div>
+                    <div><span style="color:#7EE2A8">+ </span>    model = BERTopic()</div>
+                    <div><span style="color:#7EE2A8">+ </span>    labels = kmeans(emb, k)</div>
+                    <div><span style="color:#F59E9E">- </span>    return cluster(items)</div>
+                    <div style="margin-top:auto;color:#E6EDF3;font-family:Inter, sans-serif;font-size:12px;font-weight:600">#102 · +248 −31</div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{it.isDoc}}" hint-placeholder-val="{{false}}">
+                  <div style="position:absolute;left:18px;right:40px;top:18px;bottom:0;background:#FFFFFF;border-radius:8px 8px 0 0;padding:14px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box">
+                    <div style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:14px;color:#14201B">{{it.overlay}}</div>
+                    <div style="height:6px;border-radius:3px;background:#E2E6E3;width:92%"></div>
+                    <div style="height:6px;border-radius:3px;background:#E2E6E3;width:80%"></div>
+                    <div style="height:6px;border-radius:3px;background:#E2E6E3;width:86%"></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{it.isShop}}" hint-placeholder-val="{{false}}">
+                  <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+                    <svg width="96" height="80" viewBox="0 0 96 80" aria-hidden="true"><g fill="none" stroke="#14201B" stroke-width="2.5" stroke-linejoin="round"><rect x="14" y="12" width="52" height="30" rx="15"/><path d="M66 22h14M66 32h14"/><path d="M30 42l-4 30h14l4-30"/></g></svg>
+                  </div>
+                  <span style="position:absolute;left:12px;top:12px;background:#FFFFFF;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600">{{it.price}}</span>
+                </sc-if>
+              </div>
+              <div style="padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1">
+                <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#5B6B63">
+                  <span style="width:18px;height:18px;border-radius:5px;background:{{it.favBg}};color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">{{it.fav}}</span>
+                  <span>{{it.domain}}</span>
+                </div>
+                <h3 class="clamp" style="margin:0;font-size:15px;font-weight:600;line-height:1.35">{{it.title}}</h3>
+                <div style="margin-top:auto;padding-top:6px;display:flex;align-items:center;gap:8px">
+                  <span style="font-size:12px;font-weight:500;color:#0F4D3A;background:#E3F0EA;border-radius:999px;padding:4px 10px">{{it.topic}}</span>
+                  <div style="flex:1"></div>
+                  <a href="#" aria-label="Open source" style="width:44px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 2h5v5M14 2L7 9" stroke="#4A5A52" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></a>
+                  <button aria-label="More actions" style="width:44px;height:36px;border:0;background:transparent;border-radius:8px;cursor:pointer"><svg width="16" height="4" viewBox="0 0 16 4" aria-hidden="true"><g fill="#4A5A52"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="14" cy="2" r="1.6"/></g></svg></button>
+                </div>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const k = (kind) => ({ isVideo: kind === 'v', isCode: kind === 'c', isDoc: kind === 'd', isShop: kind === 's' });
+    const mk = (kind, bg, fav, favBg, domain, title, topic, overlay, price) => Object.assign({ bg, fav, favBg, domain, title, topic, overlay: overlay || '', price: price || '' }, k(kind));
+    const chips = ['All 50', 'Videos', 'Articles', 'Code', 'Shopping', 'Social', 'Jobs'].map((label, i) => ({ label, on: i === 0, off: i !== 0 }));
+    return {
+      chips,
+      groups: [
+        { label: 'Saturday, Nov 29', items: [
+          mk('c', '#0D1117', 'G', '#24292F', 'github.com', 'BAC-57: topic grouping code (BERTopic + k-means, GET /v1/topics, regroup job)', 'Bachelor project'),
+          mk('v', '#2B1F4A', 'Y', '#E5322D', 'youtube.com', 'NEW MARVEL SERIES', 'Entertainment', 'New Marvel series'),
+          mk('v', '#123B5E', 'Y', '#E5322D', 'youtube.com', 'The Complete Web Development Roadmap', 'Web development', 'Web dev roadmap'),
+        ]},
+        { label: 'Friday, Nov 28', items: [
+          mk('d', '#DCE7F7', 'M', '#1B1B1B', 'developer.mozilla.org', 'What is a web server? – Learn web development', 'Web development', 'What is a web server?'),
+          mk('s', '#F3E9DD', 'P', '#F05A28', 'power.dk', 'Babyliss D217DSE Power Smooth hårtørrer', 'Hair dryers', '', '[PRICE]'),
+          mk('v', '#3A1414', 'Y', '#E5322D', 'youtube.com', 'The 26/11 Mumbai Attack | Full Story', 'Documentaries', '26/11 – full story'),
+          mk('d', '#E7E3F5', 'O', '#C2410C', 'theodinproject.com', 'How Does the Web Work? | The Odin Project', 'Web development', 'How does the web work?'),
+        ]},
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

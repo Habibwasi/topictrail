@@ -1,4 +1,5 @@
 import { useId, useRef, type FormEvent } from 'react'
+import { SearchIcon } from './icons'
 import { SEARCH_MODES, type SearchMode } from './search'
 
 const MODE_LABELS: Record<SearchMode, string> = { SEMANTIC: 'Semantic', KEYWORD: 'Keyword', HYBRID: 'Hybrid' }
@@ -16,10 +17,14 @@ interface SearchFormProps {
   showClear: boolean
 }
 
-/** BAC-60 R-1, R-2: search on submit only; blank text returns to the list. */
+/**
+ * BAC-60 R-1, R-2: search on submit only; blank text returns to the list.
+ * BAC-93 R-6: one field with an icon submit, the label kept for screen readers, and the mode as a
+ * group of radios.
+ */
 export function SearchForm({ draft, onDraftChange, mode, onModeChange, onSearch, onClear, searching, showClear }: SearchFormProps) {
   const fieldId = useId()
-  const modeId = useId()
+  const modeName = useId()
   const fieldRef = useRef<HTMLInputElement>(null)
 
   // The Clear button disappears when clicked; keep focus in the form instead of losing it to the page.
@@ -36,23 +41,40 @@ export function SearchForm({ draft, onDraftChange, mode, onModeChange, onSearch,
   }
 
   return (
-    <form className="search row" role="search" onSubmit={handleSubmit}>
-      <label htmlFor={fieldId}>Search your library</label>
-      <input
-        id={fieldId}
-        ref={fieldRef}
-        type="search"
-        maxLength={500}
-        autoComplete="off"
-        value={draft}
-        onChange={(event) => onDraftChange(event.target.value)}
-      />
-      <label htmlFor={modeId} className="mode-label">Mode</label>
-      <select id={modeId} value={mode} onChange={(event) => onModeChange(event.target.value as SearchMode)}>
-        {SEARCH_MODES.map((option) => <option key={option} value={option}>{MODE_LABELS[option]}</option>)}
-      </select>
-      <button type="submit" disabled={searching}>Search</button>
-      {showClear && <button type="button" className="secondary" onClick={handleClear}>Clear</button>}
+    <form className="search" role="search" onSubmit={handleSubmit}>
+      <div className="search-field">
+        <label htmlFor={fieldId} className="visually-hidden">Search your library</label>
+        <span className="search-icon"><SearchIcon /></span>
+        <input
+          id={fieldId}
+          ref={fieldRef}
+          type="search"
+          maxLength={500}
+          autoComplete="off"
+          placeholder="Search your library"
+          value={draft}
+          onChange={(event) => onDraftChange(event.target.value)}
+        />
+        <button type="submit" className="icon-button search-submit" aria-label="Search" disabled={searching}>
+          <SearchIcon />
+        </button>
+      </div>
+      <fieldset className="segmented">
+        <legend className="visually-hidden">Search mode</legend>
+        {SEARCH_MODES.map((option) => (
+          <label key={option} className="segment">
+            <input
+              type="radio"
+              name={modeName}
+              value={option}
+              checked={mode === option}
+              onChange={() => onModeChange(option)}
+            />
+            <span>{MODE_LABELS[option]}</span>
+          </label>
+        ))}
+      </fieldset>
+      {showClear && <button type="button" className="text-button" onClick={handleClear}>Clear</button>}
     </form>
   )
 }

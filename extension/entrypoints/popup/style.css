@@ -1,11 +1,487 @@
-:root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color-scheme: light dark;
+/* BAC-94: popup styles. Tokens and shared components are in lib/ui/tokens.css. */
+
+/* R-3: 360 px wide; Chrome cuts popups at 600 px, so the body scrolls under a fixed header. */
+body {
+  width: 360px;
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 460px;
+  max-height: 600px;
+}
+.screen-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
 }
 
-body {
+/* ---- Header (R-6) ---- */
+.popup-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.wordmark {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ---- Account menu (R-7) ---- */
+.account {
+  position: relative;
+}
+.account-button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account-button[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px #a7d3c2;
+}
+.account-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -4px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: 250px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(20 32 27 / 16%);
+}
+.account-panel[hidden] {
+  display: none;
+}
+.account-panel hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.account-who {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 8px;
+  font-size: 12px;
+}
+.account-who strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.account-item {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.account-item:hover {
+  background: #f4f7f5;
+}
+.account-item-danger {
+  color: var(--danger);
+}
+
+/* ---- Status card (R-8, R-9) ---- */
+.status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.status-card hr {
+  width: 100%;
   margin: 0;
-  min-width: 280px;
-  padding: 16px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.status-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-tint);
+}
+.status-tile-paused {
+  background: var(--surface-muted);
+}
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px rgb(23 105 79 / 18%);
+}
+.pause-glyph {
+  display: inline-flex;
+  gap: 3px;
+}
+.pause-glyph span {
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  background: #4a5a52;
+}
+.status-text {
+  flex: 1;
+  min-width: 0;
+}
+.status-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.status-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+.upload-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.upload-row svg {
+  flex: none;
+  margin-top: 1px;
+}
+.upload-problem {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+}
+.upload-problem strong {
+  font-weight: 600;
+}
+
+/* ---- Could not upload (R-11) ---- */
+.failed {
+  font-size: 13px;
+}
+.failed summary {
+  padding: 6px 0;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.failed summary .failed-heading {
+  display: inline;
+  font-size: 13px;
+  font-weight: 600;
+}
+.failed-why {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.failed ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.failed li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.failed-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn-text-danger {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--danger);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-small {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+/* ---- This site (R-10) ---- */
+.site-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.site-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.site-text {
+  flex: 1;
+  min-width: 0;
+}
+.site-host {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.site-note {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.site-card .btn {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+/* ---- Footer (R-12) ---- */
+.main-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+.footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.footer-links .muted {
+  color: var(--muted);
+}
+.btn-dev {
+  min-height: 32px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ---- Screen titles and intro screens (R-13, R-14) ---- */
+.screen-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.screen-title-lg {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.intro-body {
+  gap: 14px;
+  padding: 20px;
+}
+.intro-state,
+.intro-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.intro-note {
+  font-size: 12px;
+}
+.intro-text {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  font-size: 13px;
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--accent-hover);
+  background: var(--accent-tint);
+  font-size: 12px;
+  font-weight: 700;
+}
+.screen-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.google-g {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.form-error {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* ---- Consent cards (R-14) ---- */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+}
+.choice-checked {
+  padding: 12px 14px;
+  border: 2px solid var(--accent);
+}
+.choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.choice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.choice-label {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* The whole card toggles the box through its label. */
+.choice-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.choice-desc {
+  font-size: 12px;
+  color: var(--muted);
+}
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Switch account and withdraw (R-15) ---- */
+.warning {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+.warning-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--warn-bg);
+}
+.warning-text {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.warning-text.muted {
+  color: var(--muted);
+}
+.warning-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.warning-actions .btn {
+  width: 100%;
+}
+.warning-actions .btn-quiet {
+  font-size: 14px;
 }

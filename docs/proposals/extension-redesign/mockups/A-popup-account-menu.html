@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popup – account menu open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#17694F}a:hover{color:#0F4D3A}
+</style>
+</helmet>
+<div style="width:360px;height:500px;box-sizing:border-box;background:#F6F7F5;font-family:Inter, system-ui, sans-serif;color:#14201B;display:flex;flex-direction:column;position:relative">
+  <header style="display:flex;align-items:center;gap:10px;padding:14px 16px;background:#FFFFFF;border-bottom:1px solid #E2E6E3">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <span style="font-family:'Space Grotesk', sans-serif;font-size:17px;font-weight:700;flex:1">TopicTrail</span>
+    <button aria-label="Account: alex@example.com" aria-expanded="true" style="width:36px;height:36px;border-radius:50%;border:0;background:#14201B;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 0 0 3px #A7D3C2">H</button>
+  </header>
+  <div aria-hidden="true" style="padding:16px;display:flex;flex-direction:column;gap:12px;opacity:.45">
+    <div style="height:120px;border-radius:14px;background:#FFFFFF;border:1px solid #E2E6E3"></div>
+    <div style="height:150px;border-radius:14px;background:#FFFFFF;border:1px solid #E2E6E3"></div>
+  </div>
+  <div role="menu" aria-label="Account" style="position:absolute;top:58px;right:12px;width:250px;background:#FFFFFF;border:1px solid #E2E6E3;border-radius:12px;box-shadow:0 12px 32px rgba(20,32,27,.16);padding:6px;display:flex;flex-direction:column">
+    <div style="padding:10px 12px 8px">
+      <div style="font-size:12px;color:#5B6B63">Signed in as</div>
+      <div style="font-size:13px;font-weight:600">alex@example.com</div>
+    </div>
+    <div style="height:1px;background:#E2E6E3;margin:4px 0"></div>
+    <button role="menuitem" style="height:40px;border:0;border-radius:8px;background:#F4F7F5;text-align:left;padding:0 12px;font:inherit;font-size:13px;color:#14201B;cursor:pointer">Privacy settings</button>
+    <button role="menuitem" style="height:40px;border:0;border-radius:8px;background:transparent;text-align:left;padding:0 12px;font:inherit;font-size:13px;color:#14201B;cursor:pointer">Sign out</button>
+    <div style="height:1px;background:#E2E6E3;margin:4px 0"></div>
+    <button role="menuitem" style="height:40px;border:0;border-radius:8px;background:transparent;text-align:left;padding:0 12px;font:inherit;font-size:13px;color:#B42318;cursor:pointer">Withdraw consent</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

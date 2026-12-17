@@ -104,6 +104,21 @@ export function ownOrigins(): string[] {
 }
 
 /**
+ * The dashboard's web address from the build, only if it is a valid http(s) URL (BAC-48 R-28).
+ * The popup's "Open my library" and the privacy page's dashboard link use it (BAC-94 R-12).
+ */
+export function dashboardUrl(raw: string | undefined = import.meta.env.WXT_DASHBOARD_URL): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Whether the dashboard export button works (BAC-44, BAC-59 R-14). On since PR #82 switched the
  * dashboard's `EXPORT_AVAILABLE` on; the privacy page then says the user can export there too (BAC-48 R-28).
  */

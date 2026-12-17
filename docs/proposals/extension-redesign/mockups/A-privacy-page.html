@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extension – privacy settings page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F5}
+a{color:#17694F}a:hover{color:#0F4D3A}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#F6F7F5;font-family:Inter, system-ui, sans-serif;color:#14201B">
+  <header style="background:#FFFFFF;border-bottom:1px solid #E2E6E3">
+    <div style="max-width:1040px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:10px">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#17694F"/><path d="M7 19c3-8 6 0 9-6s3-4 5-4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px;flex:1">TopicTrail</span>
+      <span style="font-size:13px;color:#5B6B63">alex@example.com</span>
+    </div>
+  </header>
+  <div style="max-width:1040px;margin:0 auto;padding:32px 24px 64px;display:flex;flex-wrap:wrap;gap:32px">
+    <nav aria-label="Sections" style="flex:1 1 200px;max-width:220px;display:flex;flex-direction:column;gap:2px;font-size:14px">
+      <a href="#t" style="padding:10px 12px;border-radius:8px;background:#E3F0EA;color:#0F4D3A;font-weight:600;text-decoration:none">Tracking</a>
+      <a href="#c" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none">What may be captured</a>
+      <a href="#s" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none">Excluded sites</a>
+      <a href="#r" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none">When a video counts</a>
+      <a href="#m" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none">Reminders</a>
+      <a href="#d" style="padding:10px 12px;border-radius:8px;color:#2E3B35;text-decoration:none">Your data</a>
+    </nav>
+    <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <div>
+        <h1 style="margin:0;font-family:'Space Grotesk', sans-serif;font-size:34px;letter-spacing:-0.01em">Privacy settings</h1>
+        <p style="margin:6px 0 0;font-size:14px;color:#5B6B63">Changes are saved on this device at once. Tracking, excluded sites and the video rule are also sent to your account when you are online.</p>
+      </div>
+
+      <section id="t" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:16px">
+        <div style="flex:1">
+          <h2 style="margin:0;font-size:17px">Tracking</h2>
+          <p style="margin:4px 0 0;font-size:14px;color:#5B6B63">Tracking is on.</p>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer">Track what I watch and read
+          <input type="checkbox" role="switch" checked style="position:absolute;opacity:0;width:1px;height:1px">
+          <span aria-hidden="true" style="width:48px;height:28px;border-radius:999px;background:#17694F;position:relative;display:inline-block"><span style="position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#FFFFFF"></span></span>
+        </label>
+      </section>
+
+      <section id="c" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-size:17px">What TopicTrail may capture</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:500;color:#0F4D3A;background:#E3F0EA;border-radius:999px;padding:5px 12px">Videos</span>
+          <span style="font-size:13px;font-weight:500;color:#0F4D3A;background:#E3F0EA;border-radius:999px;padding:5px 12px">Articles and web pages</span>
+        </div>
+        <p style="margin:0;font-size:14px;color:#5B6B63">Consent given on 11/03/2026. Only while tracking is on, and never on excluded sites or pages listed below. To change what is covered, withdraw consent and give it again in the TopicTrail popup.</p>
+        <div><button style="height:40px;border:1px solid #E7B4AE;border-radius:10px;background:#FFFFFF;color:#B42318;font:inherit;font-size:14px;font-weight:600;padding:0 16px;cursor:pointer">Withdraw consent</button></div>
+      </section>
+
+      <section id="s" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+        <div>
+          <h2 style="margin:0;font-size:17px">Excluded sites</h2>
+          <p style="margin:4px 0 0;font-size:14px;color:#5B6B63">Pages on these sites, and on their subdomains, are never captured.</p>
+        </div>
+        <ul style="list-style:none;margin:0;padding:0;border:1px solid #E2E6E3;border-radius:10px">
+          <sc-for list="{{sites}}" as="s" hint-placeholder-count="3">
+            <li style="display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-bottom:1px solid #EEF1EF">
+              <span style="flex:1;font-size:14px;font-weight:500">{{s.host}}</span>
+              <sc-if value="{{s.def}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;color:#5B6B63;background:#F1F3F2;border-radius:999px;padding:3px 9px">Excluded by default</span></sc-if>
+              <button aria-label="Remove {{s.host}}" style="height:36px;border:0;border-radius:8px;background:transparent;color:#B42318;font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer">Remove</button>
+            </li>
+          </sc-for>
+        </ul>
+        <form style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <label style="flex:1 1 240px;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600">Add a site
+            <input placeholder="example.com" style="height:40px;border:1px solid #D5DCD8;border-radius:10px;padding:0 12px;font:inherit;font-size:14px">
+          </label>
+          <button type="submit" style="height:40px;border:0;border-radius:10px;background:#17694F;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;padding:0 16px;cursor:pointer">Add site</button>
+        </form>
+        <p style="margin:0;font-size:13px;color:#5B6B63">On every site, pages under /admin, /wp-admin, /login, /signin, /account, /checkout and /settings are never captured.</p>
+      </section>
+
+      <section id="r" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+        <div>
+          <h2 style="margin:0;font-size:17px">When a video counts</h2>
+          <p style="margin:4px 0 0;font-size:14px;color:#5B6B63">These apply to YouTube videos. Web pages use a fixed rule: 30 seconds of active reading and a quarter of the page scrolled.</p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600">Share of the video watched (%)<input value="[SHARE]" style="height:40px;border:1px solid #D5DCD8;border-radius:10px;padding:0 12px;font:inherit;font-size:14px"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600">Minimum watching time (seconds)<input value="[SECONDS]" style="height:40px;border:1px solid #D5DCD8;border-radius:10px;padding:0 12px;font:inherit;font-size:14px"></label>
+        </div>
+        <div style="display:flex;gap:8px"><button style="height:40px;border:0;border-radius:10px;background:#17694F;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;padding:0 18px;cursor:pointer">Save</button><button style="height:40px;border:1px solid #D5DCD8;border-radius:10px;background:#FFFFFF;color:#2E3B35;font:inherit;font-size:14px;padding:0 16px;cursor:pointer">Back to defaults</button></div>
+      </section>
+
+      <section id="m" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1 1 280px">
+          <h2 style="margin:0;font-size:17px">Reminders</h2>
+          <p style="margin:4px 0 0;font-size:14px;color:#5B6B63">While tracking is on, TopicTrail shows a notice that links to this page.</p>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px">Remind me
+          <select style="height:40px;border:1px solid #D5DCD8;border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:#FFFFFF"><option>[INTERVAL]</option></select>
+        </label>
+      </section>
+
+      <section id="d" style="background:#FFFFFF;border:1px solid #E2E6E3;border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1 1 280px">
+          <h2 style="margin:0;font-size:17px">Your data in your account</h2>
+          <p style="margin:4px 0 0;font-size:14px;color:#5B6B63">Delete one item, a date range or all of them in the TopicTrail dashboard: open it and choose Privacy.</p>
+        </div>
+        <a href="#" style="height:40px;border-radius:10px;border:1px solid #D5DCD8;background:#FFFFFF;color:#14201B;text-decoration:none;font-size:14px;font-weight:600;padding:0 16px;display:inline-flex;align-items:center">Open the TopicTrail dashboard</a>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { sites: [ { host: 'mail.google.com', def: true }, { host: 'bank.com', def: false }, { host: 'example.com', def: false } ] };
+  }
+}
+</script>
+</body>
+</html>
