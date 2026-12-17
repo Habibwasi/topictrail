@@ -9,7 +9,10 @@ type TestUser = { uid?: string; email: string; getIdToken: () => Promise<string>
 
 const harness = vi.hoisted(() => ({
   listener: null as ((user: TestUser | null) => void) | null,
-  loaders: [] as Array<(items: Array<{ id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }>) => void>,
+  // Each list request; resolve it with the page's items and, for BAC-95, its next cursor.
+  loaders: [] as Array<(items: Array<{ id: string; title: string; platform: string; sourceUrl: string; capturedAt: string }>, nextCursor?: string | null) => void>,
+  failers: [] as Array<(error: Error) => void>,
+  cursors: [] as Array<string | undefined>,
   // Stands in for Firebase's `auth`: `currentUser` follows every auth change the test sends.
   auth: { currentUser: null as TestUser | null },
 }))
@@ -31,7 +34,11 @@ vi.mock('./firebase', () => ({
 
 vi.mock('./items', async (importOriginal) => ({
   ...await importOriginal<typeof import('./items')>(),
-  loadItems: () => new Promise((resolve) => harness.loaders.push(resolve)),
+  loadItems: (_token: string, cursor?: string) => new Promise((resolve, reject) => {
+    harness.cursors.push(cursor)
+    harness.failers.push(reject)
+    harness.loaders.push((items, nextCursor = null) => resolve({ items, nextCursor }))
+  }),
 }))
 
 // The R-14/R-31 switches, all off unless a test turns one on.
@@ -84,6 +91,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
   harness.loaders.length = 0
+  harness.failers.length = 0
+  harness.cursors.length = 0
   Object.assign(flags, { EXPORT_AVAILABLE: false, ACCOUNT_DELETE_AVAILABLE: false, ME_AVAILABLE: false })
   vi.mocked(signOut).mockClear()
   vi.unstubAllGlobals()
@@ -1135,14 +1144,17 @@ test('BAC-93 R-4: the account menu shows the email and signs out', async () => {
 })
 
 test.each([
-  [1, '1 link saved'],
-  [3, '3 links saved'],
-  [50, 'Your latest 50 links'],
-])('BAC-93 R-5: %i loaded items read "%s"', async (count, text) => {
+  [1, null, '1 link saved'],
+  [3, null, '3 links saved'],
+  [50, null, '50 links saved'],
+  [50, 'c2', 'Your latest 50 links'],
+])('BAC-93 R-5, BAC-95 R-7: %i loaded items with next cursor %s read "%s"', async (count, cursor, text) => {
   stubFetch()
   render(<App />)
-  await signedIn('me@example.test', Array.from({ length: count }, (_, index) => ({ id: `i${index}`, title: `Item ${index}` })))
-  expect(screen.getByText(text)).toBeTruthy()
+  act(() => harness.listener?.(account('me@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(1))
+  act(() => harness.loaders[0](Array.from({ length: count }, (_, index) => ({ id: `i${index}`, title: `Item ${index}`, platform: 'YOUTUBE', sourceUrl: 'https://example.test', capturedAt: '2026-11-08T12:00:00Z' })), cursor))
+  expect(await screen.findByText(text)).toBeTruthy()
 })
 
 test('BAC-93 R-5: no count while the list is empty', async () => {
@@ -1281,7 +1293,7 @@ test('BAC-93 R-15: deleting the last item of the chosen kind keeps the chip pres
   await waitFor(() => expect(harness.loaders).toHaveLength(2))
   act(() => harness.loaders[1](mixed.filter((item) => item.id !== 'c1')))
 
-  expect(await screen.findByText('No links of this kind in your latest 50.')).toBeTruthy()
+  expect(await screen.findByText('No links of this kind.')).toBeTruthy()
   expect(chip('Code')?.getAttribute('aria-pressed')).toBe('true')
   expect(chip(/^All/)?.textContent).toBe('All 3')
   fireEvent.click(chip(/^All/)!)
@@ -1440,4 +1452,168 @@ test('BAC-93 R-5: the count line is hidden while search results are shown', asyn
   await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
   await screen.findByText('Search hit')
   expect(screen.queryByText(/links? saved|Your latest/)).toBeNull()
+})
+
+// BAC-95: Load more in the library.
+const loadMoreButton = () => screen.queryByRole('button', { name: 'Load more' })
+/** Clicks Load more and waits for its request (it goes out after the token is read). */
+async function clickLoadMore() {
+  const before = harness.loaders.length
+  fireEvent.click(loadMoreButton()!)
+  await waitFor(() => expect(harness.loaders).toHaveLength(before + 1))
+}
+const titles = () => screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+
+async function signInWithPage(rows: Row[], cursor: string | null) {
+  act(() => harness.listener?.(account('me@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(1))
+  act(() => harness.loaders[0](rows, cursor))
+  await screen.findByText(rows[0].title)
+}
+
+test('BAC-95 R-1 to R-3, R-7: Load more asks for the next page, appends it, skips shown ids and goes when no page is left', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  expect(harness.cursors).toEqual([undefined])
+  expect(screen.getByText('Your latest 2 links')).toBeTruthy()
+
+  await clickLoadMore()
+  expect(harness.cursors).toEqual([undefined, 'c2'])
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(loadMoreButton()!)
+  expect(harness.cursors).toEqual([undefined, 'c2'])
+  act(() => harness.loaders[1]([mixed[1], mixed[2], mixed[3]], null))
+
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video', 'An article', 'A repo']))
+  expect(loadMoreButton()).toBeNull()
+  expect(screen.getByText('4 links saved')).toBeTruthy()
+  expect(chip(/^All/)?.textContent).toBe('All 4')
+})
+
+test('BAC-95 R-3, R-8: under a filter with no match, Load more stays and finds older items of that kind', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage([mixed[0], mixed[2]], 'c2')
+  fireEvent.click(chip('Articles')!)
+  expect(titles()).toEqual(['An article'])
+  fireEvent.click(chip(/^All/)!)
+  fireEvent.click(chip('Videos')!)
+  expect(titles()).toEqual(['A video'])
+
+  await clickLoadMore()
+  act(() => harness.loaders[1]([mixed[1], mixed[3]], 'c3'))
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video']))
+  expect(chip('Videos')?.getAttribute('aria-pressed')).toBe('true')
+  expect(chip('Code')).toBeTruthy()
+  expect(loadMoreButton()).toBeTruthy()
+})
+
+test('BAC-95 R-8: a filter with no match while older items exist says to load more', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage([mixed[0], mixed[3]], 'c2')
+  fireEvent.click(chip('Code')!)
+  fireEvent.click(await deleteMenuItem('A repo'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(2))
+  act(() => harness.loaders[1]([mixed[0]], 'c2'))
+  expect(await screen.findByText('No links of this kind in your latest 1. Load more to look further back.')).toBeTruthy()
+})
+
+test('BAC-95 R-4: a failed Load more keeps the items, says so and can be retried', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  act(() => harness.failers[1](new Error('Could not load captured items.')))
+  expect((await screen.findByRole('alert')).textContent).toBe('Could not load captured items.')
+  expect(titles()).toEqual(['A video', 'Another video'])
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+
+  await clickLoadMore()
+  expect(harness.cursors).toEqual([undefined, 'c2', 'c2'])
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('BAC-95 R-5: a Load more answer is dropped when a search started meanwhile; leaving the search starts at the first page', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  submitSearch('vite')
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await answer(await nextRequest(requests, 1), page([row('r1', 'Search hit')]))
+  await screen.findByText('Search hit')
+  expect(loadMoreButton()).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  expect(harness.cursors[2]).toBeUndefined()
+  act(() => harness.loaders[2](mixed.slice(0, 2), 'c2'))
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video']))
+  expect(screen.queryByText('An article')).toBeNull()
+})
+
+test('BAC-95 R-5: an account change drops a Load more in flight', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  await signInWithRows('second@example.test', [mixed[3]])
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await waitFor(() => expect(titles()).toEqual(['A repo']))
+})
+
+test('BAC-95 R-6: with older pages loaded, a delete removes the item in place and keeps the pages', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  act(() => harness.loaders[1](mixed.slice(2), 'c3'))
+  await screen.findByText('A repo')
+
+  fireEvent.click(await deleteMenuItem('An article'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(titles()).toEqual(['A video', 'Another video', 'A repo']))
+  expect(harness.loaders).toHaveLength(2)
+  expect(screen.getByRole('status').textContent).toBe('Item deleted.')
+  expect(loadMoreButton()).toBeTruthy()
+})
+
+test('BAC-95 R-5: after an account change, the new account\'s Load more is not held by the old request (review #173)', async () => {
+  stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('true')
+
+  act(() => harness.listener?.(account('second@example.test')))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[2]([mixed[3]], 'b2'))
+  await screen.findByText('A repo')
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+
+  // The old request settles later: nothing of it shows, the button stays usable.
+  act(() => harness.loaders[1]([mixed[2]], null))
+  await waitFor(() => expect(titles()).toEqual(['A repo']))
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
+})
+
+test('BAC-95 R-5: a list load that lands while a Load more is in flight leaves the new button usable', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signInWithPage(mixed.slice(0, 2), 'c2')
+  await clickLoadMore()
+
+  // A delete with only the first page shown reloads the list.
+  fireEvent.click(await deleteMenuItem('Another video'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete item' }))
+  await answer(await nextRequest(requests, 1), new Response(null, { status: 204 }))
+  await waitFor(() => expect(harness.loaders).toHaveLength(3))
+  act(() => harness.loaders[2]([mixed[0]], 'c2'))
+  await waitFor(() => expect(titles()).toEqual(['A video']))
+  expect(loadMoreButton()?.getAttribute('aria-disabled')).toBe('false')
 })

@@ -50,7 +50,7 @@ The library (grid and list), search results, filter chips, the app bar and accou
 
 ## 4. Out of scope (handoff §8)
 
-Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option B), paging the library past 50, topic-scoped search, topic descriptions, Unread, Favourites, a sidebar. Any of these needs its own spec. Option P and Option T also need a proposal or a schema and class-diagram change first.
+Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option B), paging the library past 50 (now BAC-95), topic-scoped search, topic descriptions, Unread, Favourites, a sidebar. Any of these needs its own spec. Option P and Option T also need a proposal or a schema and class-diagram change first.
 
 ## 5. Requirements
 
@@ -63,7 +63,7 @@ Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option
 
 - **R-3 App bar.** A white bar with the logo, nav buttons **Library**, **Topics** and **Privacy**, and an avatar button. The current view's button has `aria-current="page"` and the accent tint. The accessible names `Library`, `Topics` and `Privacy` don't change.
 - **R-4 Account menu.** The avatar button (the first letter of the email, `aria-label="Account"`, `aria-haspopup="menu"`, `aria-expanded`) opens a menu with the signed-in email as text and **Sign out**. Keyboard behaviour as R-10.
-- **R-5 Title row.** `h1` "Your library" and a sub-line: "`{n}` links saved" when fewer than 50 are loaded, "Your latest 50 links" when the page is full; no sub-line while search results are shown. On the right, the view toggle (R-12).
+- **R-5 Title row.** `h1` "Your library" and a sub-line: "`{n}` links saved" when fewer than 50 are loaded, "Your latest 50 links" when the page is full; no sub-line while search results are shown. On the right, the view toggle (R-12). *BAC-95 R-7 replaces the full-page rule: "Your latest `{n}` links" while a next page exists.*
 - **R-6 Search form.** `SearchForm`'s props and behaviour stay. One 52 px field with a search icon, a visually hidden label "Search your library", and an icon submit button `aria-label="Search"`. Mode becomes a `fieldset` with a visually hidden legend "Search mode" and three radios (Semantic, Keyword, Hybrid). Changing the mode still doesn't search (BAC-60 Decision 2). **Clear** shows as a text button when a search is shown.
 
 ### Previews
@@ -79,7 +79,7 @@ Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option
 - **R-12 View toggle.** Two buttons, `aria-label="Grid view"` and `"List view"`, with `aria-pressed`. Grid is the default. The choice is stored as `localStorage['tt.libraryView'] = 'grid' | 'list'` inside try/catch; any other stored value means grid, and storage that throws is ignored. Nothing else is written to storage.
 - **R-13 Day groups.** Without a search, items are grouped by the local calendar day of `capturedAt`, newest first. Labels are "Today", "Yesterday", then `Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' })`. The label is an `h2` and item titles are `h3` (outline: h1 › day h2 › item h3). An item with an unparsable `capturedAt` goes into a last group "Earlier".
 - **R-14 Search results.** "Results for “…”" `h2`, ranked order, no day groups, item titles `h3`, the snippet under the title (2-line clamp). Search's Load more, Clear and the superseding logic are unchanged.
-- **R-15 Filter chips.** When no search is shown: All, Videos, Articles, Code, Shopping, Social, Other, mapping to kinds video, doc, code, shop, social, generic. Only All shows a count. A chip that would match nothing is hidden. Chips are buttons with `aria-pressed` and filter the loaded items client-side. If a filter leaves nothing: "No links of this kind in your latest 50." The chosen chip then stays visible and pressed even with no items. The filter is kept through list reloads (a delete reloads the list) and resets to All when the account changes.
+- **R-15 Filter chips.** When no search is shown: All, Videos, Articles, Code, Shopping, Social, Other, mapping to kinds video, doc, code, shop, social, generic. Only All shows a count. A chip that would match nothing is hidden. Chips are buttons with `aria-pressed` and filter the loaded items client-side. If a filter leaves nothing: "No links of this kind in your latest 50." (*BAC-95 R-8 changes this text and adds Load more.*) The chosen chip then stays visible and pressed even with no items. The filter is kept through list reloads (a delete reloads the list) and resets to All when the account changes.
 - **R-16 States.** Today's texts and roles stay. While the list loads, 6 skeleton cards show in place of the grid (`aria-hidden`, shimmer off under reduced motion). The "Loading your items…" status text stays for screen readers.
 
 ### Topics
