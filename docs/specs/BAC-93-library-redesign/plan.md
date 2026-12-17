@@ -65,8 +65,17 @@ dashboard/src/
 1. `PrivacyPage.tsx`: wrap the page in the extension's layout (section nav and main column); move the `h1` from `App.tsx`'s title row into the page, for the loading and error states too; add the intro line.
 2. Reorder the sections to the extension's order and restyle them: chips and "Consent given on" in the consent card, the bordered site list with the default pill, the date fields side by side, outline and outline-danger buttons. Handlers, requests and `ConfirmDialog`s unchanged.
 3. `index.css`: the privacy classes from `extension/entrypoints/privacy/privacy.css`, scoped to `.privacy-page`, on the dashboard's tokens (add `--danger-border`); targets stay 44 px.
-4. Tests: new ones for the section nav, the chips and the default pill. Every existing `PrivacyPage.test.tsx` and `App.test.tsx` test passes unchanged.
+4. Tests: new ones for the section nav, the chips and the default pill. Every existing `PrivacyPage.test.tsx` and `App.test.tsx` test passes unchanged, except the one assertion on the old consent sentence (Decision 4).
 5. Screenshots at 1280 and 390 px, beside the extension page's.
+
+### PR 6: fixes from the manual check (R-23 to R-26), about 2 h
+The manual check (validation §3, run 2026-12-16 against the deployed API) found these; each gets a test where jsdom can see it.
+1. `index.css`: the search field draws the 2 px ring when its input has `:focus-visible` (R-2); `.danger-button`; the shelf dot inline in the heading; three code bars in a tile below 520 px (R-26).
+2. `TopicsPage.tsx`, `TopicShelf.tsx`: focus the topic heading on open and the topic's Open topic after Back (R-23); the dot moves into the `h2`.
+3. `groupByDay.ts`: `shortDate`, used by `ItemCard.tsx`, `ItemListRow.tsx` and `TopicTile.tsx` (R-24).
+4. `ConfirmDialog.tsx`: the `danger` prop, set in `App.tsx` and `PrivacyPage.tsx` (R-25).
+5. `App.tsx`: wait for the first auth answer before showing the sign-in screen (R-26); no count line during search (R-5).
+6. Check again in the browser at 1280, 390 and 360 px.
 
 ## 3. Risks
 

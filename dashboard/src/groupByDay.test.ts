@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { groupByDay } from './groupByDay'
+import { groupByDay, shortDate } from './groupByDay'
 
 const at = (id: string, date: Date | string) => ({ id, capturedAt: typeof date === 'string' ? date : date.toISOString() })
 const local = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
@@ -33,4 +33,12 @@ test('R-13: an unreadable date goes into a last group "Earlier"', () => {
 
 test('R-13: no items, no groups', () => {
   expect(groupByDay([], now)).toEqual([])
+})
+
+test('BAC-93 R-24: shortDate is month and day this year, with the year for other years, "" when unreadable', () => {
+  const format = (date: Date, withYear: boolean) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: withYear ? 'numeric' : undefined }).format(date)
+  expect(shortDate(local(3, 9).toISOString(), now)).toBe(format(local(3, 9), false))
+  const lastYear = new Date(2025, 4, 6, 9)
+  expect(shortDate(lastYear.toISOString(), now)).toBe(format(lastYear, true))
+  expect(shortDate('not a date', now)).toBe('')
 })

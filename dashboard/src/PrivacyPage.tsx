@@ -1,7 +1,8 @@
 // The privacy page (BAC-59 R-2 to R-14, R-26 to R-31): excluded sites, consent, delete data, account.
 // No tracking control: pausing and resuming live only in the extension (R-4, removed 2026-11-24).
 // Every change is confirmed first and the page renders what the server answered (Decision 1).
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+// BAC-93 R-22: laid out and styled like the extension's privacy settings page; behaviour unchanged.
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { ApiError, messageFor, type MessageOverrides } from './api'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ACCOUNT_DELETE_AVAILABLE, EXPORT_AVAILABLE, ME_AVAILABLE } from './features'
@@ -59,6 +60,8 @@ interface PendingAction {
   title: string
   body: ReactNode
   confirmLabel: string
+  /** Deletes or withdraws something: the confirm button uses the danger colour. */
+  danger?: boolean
   requirePhrase?: string
   /** Runs the request and returns the status line to show. */
   run: (idToken: string) => Promise<string>
@@ -71,6 +74,16 @@ interface Loaded {
 }
 
 const SITE_OVERRIDES: MessageOverrides = { validation: 'The server didn\'t accept this site.' }
+
+/** BAC-93 R-22: the page's sections, in the extension page's order, for the section nav. */
+const SECTIONS = [
+  { id: 'consent', label: 'What may be captured' },
+  { id: 'sites', label: 'Excluded sites' },
+  { id: 'delete', label: 'Delete data' },
+  { id: 'account', label: 'Account' },
+] as const
+export const PRIVACY_INTRO = 'Changes are saved to your account once you confirm them. Pausing tracking, the video rule and reminders are in the extension\'s privacy settings.'
+const TYPE_WORDS: Record<string, string> = { VIDEO: 'Videos', ARTICLE: 'Articles and web pages' }
 
 export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyPageProps) {
   const [data, setData] = useState<Loaded | null>(null)
@@ -159,13 +172,13 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
 
   if (loadError) {
     return (
-      <section className="privacy">
+      <PageFrame>
         <p role="alert">{loadError}</p>
-        <button onClick={retry}>Try again</button>
-      </section>
+        <div><button onClick={retry}>Try again</button></div>
+      </PageFrame>
     )
   }
-  if (!data) return <section className="privacy"><p role="status">Loading your privacy settings…</p></section>
+  if (!data) return <PageFrame><p role="status">Loading your privacy settings…</p></PageFrame>
 
   const { settings, consent } = data
   const sites = settings.excludedSites
@@ -229,6 +242,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </ul>
       ),
       confirmLabel: 'Withdraw consent',
+      danger: true,
       run: async (idToken) => {
         const settings = await revokeConsent(idToken)
         // The withdrawal is committed: show it even if the consent reload below fails,
@@ -278,6 +292,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </>
       ),
       confirmLabel: 'Delete items',
+      danger: true,
       overrides: { validation: 'The server didn\'t accept this range.' },
       run: (idToken) => runDelete(idToken, range, 'No items were first captured in that range.'),
     })
@@ -294,6 +309,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
         </>
       ),
       confirmLabel: 'Delete all data',
+      danger: true,
       requirePhrase: 'DELETE',
       run: (idToken) => runDelete(idToken, { all: true }, 'Deleted 0 items.'),
     })
@@ -379,104 +395,119 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
     }
   }
 
+  const exportButton = EXPORT_AVAILABLE
+    ? <button className="btn-outline" disabled={exporting} onClick={() => void startExport()}>Export my data</button>
+    : <button className="btn-outline" disabled aria-describedby={ids.exportReason}>Export my data</button>
+  const deleteAccountButton = ACCOUNT_DELETE_AVAILABLE
+    ? (
+      <button className="btn-outline-danger" aria-haspopup="dialog" disabled={busy || accountBusy || exporting || pending !== null} onClick={askDeleteAccount}>
+        Delete my account
+      </button>
+    )
+    : <button className="btn-outline-danger" disabled aria-describedby={ids.accountReason}>Delete my account</button>
+
   return (
-    <section className="privacy">
-      {status && <p role="status">{status}</p>}
-      {alert && <p role="alert">{alert}</p>}
-
-      <section className="panel" aria-labelledby={`${ids.site}-sites`}>
-        <h2 id={`${ids.site}-sites`}>Excluded sites</h2>
-        <p>The extension never captures pages on these sites.</p>
-        <form className="row" onSubmit={submitSite} noValidate>
-          <label htmlFor={ids.site}>Add site</label>
-          <input
-            id={ids.site}
-            value={siteInput}
-            placeholder="example.com"
-            autoComplete="off"
-            disabled={sitesFull}
-            aria-invalid={Boolean(siteError)}
-            aria-describedby={[siteError && ids.siteError, sitesFull && ids.sitesFull].filter(Boolean).join(' ') || undefined}
-            onChange={(event) => { setSiteInput(event.target.value); setSiteError('') }}
-          />
-          <button type="submit" disabled={busy || sitesFull}>Add site</button>
-        </form>
-        {siteError && <p id={ids.siteError} className="field-error">{siteError}</p>}
-        {sitesFull && <p id={ids.sitesFull} className="hint">You can exclude at most {MAX_EXCLUDED_SITES} sites. Remove one to add another.</p>}
-        {sites.length === 0
-          ? <p>No sites are excluded.</p>
-          : (
-            <ul className="sites">
-              {sites.map((host) => (
-                <li key={host}>
-                  <span>{host}</span>
-                  <button className="secondary" aria-label={`Remove ${host}`} disabled={busy} onClick={() => askRemoveSite(host)}>Remove</button>
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
-
-      <section className="panel" aria-labelledby={`${ids.site}-consent`}>
-        <h2 id={`${ids.site}-consent`}>Consent</h2>
+    <PageFrame nav={<SectionNav />} messages={<>
+      {status && <p role="status" className="page-message">{status}</p>}
+      {alert && <p role="alert" className="page-message page-message-error">{alert}</p>}
+    </>}>
+      <section id="consent" className="privacy-card" aria-labelledby={`${ids.site}-consent`}>
+        <h2 id={`${ids.site}-consent`} tabIndex={-1}>What TopicTrail may capture</h2>
         {consent
           ? (
             <>
-              <p>You consented on {formatDate(consent.givenAt)} to capturing: {consent.allowedTypes.map((type) => type.toLowerCase()).join(', ')}.</p>
-              <button disabled={busy} onClick={askWithdraw}>Withdraw consent</button>
+              <ul className="chips">
+                {consent.allowedTypes.map((type) => <li key={type}>{TYPE_WORDS[type] ?? type.toLowerCase()}</li>)}
+              </ul>
+              <p>Consent given on {formatDate(consent.givenAt)}. To change what is covered, withdraw consent and give it again in the TopicTrail extension.</p>
+              <div><button className="btn-outline-danger" disabled={busy} onClick={askWithdraw}>Withdraw consent</button></div>
             </>
           )
           : <p>No active consent. Consent is given in the TopicTrail extension.</p>}
       </section>
 
-      <section className="panel" aria-labelledby={`${ids.site}-delete`}>
-        <h2 id={`${ids.site}-delete`}>Delete data</h2>
-        <h3>Delete a date range</h3>
-        <form className="row" onSubmit={submitRange} noValidate>
-          <label htmlFor={ids.from}>First captured from</label>
-          <input id={ids.from} type="date" value={fromDay} onChange={(event) => { setFromDay(event.target.value); setRangeError('') }} />
-          <label htmlFor={ids.to}>to (inclusive)</label>
-          <input id={ids.to} type="date" value={toDay} onChange={(event) => { setToDay(event.target.value); setRangeError('') }} />
-          <button type="submit" disabled={busy}>Delete range</button>
+      <section id="sites" className="privacy-card" aria-labelledby={`${ids.site}-sites`}>
+        <div className="card-text">
+          <h2 id={`${ids.site}-sites`} tabIndex={-1}>Excluded sites</h2>
+          <p>The extension never captures pages on these sites.</p>
+        </div>
+        {sites.length === 0
+          ? <p>No sites are excluded.</p>
+          : (
+            <ul className="site-list">
+              {sites.map((host) => (
+                <li key={host}>
+                  <span className="site-list-main">
+                    <span className="site-list-host">{host}</span>
+                    {DEFAULT_EXCLUDED_SITES.includes(host) && <span className="pill">Excluded by default.</span>}
+                  </span>
+                  <button className="btn-text-danger" aria-label={`Remove ${host}`} disabled={busy} onClick={() => askRemoveSite(host)}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        <form className="privacy-form" onSubmit={submitSite} noValidate>
+          <div className="add-site-row">
+            <div className="field">
+              <label htmlFor={ids.site}>Add site</label>
+              <input
+                id={ids.site}
+                value={siteInput}
+                placeholder="example.com"
+                autoComplete="off"
+                disabled={sitesFull}
+                aria-invalid={Boolean(siteError)}
+                aria-describedby={[siteError && ids.siteError, sitesFull && ids.sitesFull].filter(Boolean).join(' ') || undefined}
+                onChange={(event) => { setSiteInput(event.target.value); setSiteError('') }}
+              />
+            </div>
+            <button type="submit" disabled={busy || sitesFull}>Add site</button>
+          </div>
+          {siteError && <p id={ids.siteError} className="field-error">{siteError}</p>}
+          {sitesFull && <p id={ids.sitesFull} className="card-note">You can exclude at most {MAX_EXCLUDED_SITES} sites. Remove one to add another.</p>}
         </form>
-        {rangeError && <p id={ids.rangeError} className="field-error">{rangeError}</p>}
-        <h3>Delete everything</h3>
-        <p>Deletes every item, topic and summary. Your account and settings stay.</p>
-        <button disabled={busy} onClick={askDeleteAll}>Delete all data</button>
       </section>
 
-      <section className="panel" aria-labelledby={`${ids.site}-account`}>
-        <h2 id={`${ids.site}-account`}>Account</h2>
-        <p>Signed in as {me?.email ?? user.email ?? 'your account'}</p>
-        {me && <p>Member since {formatDate(me.createdAt)}</p>}
-        {meError && <p role="alert">{meError}</p>}
-        <div className="row">
-          <button className="secondary" onClick={() => { if (auth) void signOut(auth) }}>Sign out</button>
+      <section id="delete" className="privacy-card" aria-labelledby={`${ids.site}-delete`}>
+        <h2 id={`${ids.site}-delete`} tabIndex={-1}>Delete data</h2>
+        <div className="card-part">
+          <h3>Delete a date range</h3>
+          <form className="privacy-form" onSubmit={submitRange} noValidate>
+            <div className="field-grid">
+              <div className="field">
+                <label htmlFor={ids.from}>First captured from</label>
+                <input id={ids.from} type="date" value={fromDay} onChange={(event) => { setFromDay(event.target.value); setRangeError('') }} />
+              </div>
+              <div className="field">
+                <label htmlFor={ids.to}>to (inclusive)</label>
+                <input id={ids.to} type="date" value={toDay} onChange={(event) => { setToDay(event.target.value); setRangeError('') }} />
+              </div>
+            </div>
+            {rangeError && <p id={ids.rangeError} className="field-error">{rangeError}</p>}
+            <div><button type="submit" className="btn-outline-danger" disabled={busy}>Delete range</button></div>
+          </form>
         </div>
-        <div className="row">
-          {EXPORT_AVAILABLE
-            ? <button className="secondary" disabled={exporting} onClick={() => void startExport()}>Export my data</button>
-            : (
-              <>
-                <button className="secondary" disabled aria-describedby={ids.exportReason}>Export my data</button>
-                <span id={ids.exportReason} className="hint">Export is not available yet.</span>
-              </>
-            )}
+        <div className="card-part">
+          <h3>Delete everything</h3>
+          <p>Deletes every item, topic and summary. Your account and settings stay.</p>
+          <div><button className="btn-outline-danger" disabled={busy} onClick={askDeleteAll}>Delete all data</button></div>
         </div>
-        <div className="row">
-          {ACCOUNT_DELETE_AVAILABLE
-            ? (
-              <button className="secondary" aria-haspopup="dialog" disabled={busy || accountBusy || exporting || pending !== null} onClick={askDeleteAccount}>
-                Delete my account
-              </button>
-            )
-            : (
-              <>
-                <button className="secondary" disabled aria-describedby={ids.accountReason}>Delete my account</button>
-                <span id={ids.accountReason} className="hint">Account deletion is not available yet.</span>
-              </>
-            )}
+      </section>
+
+      <section id="account" className="privacy-card" aria-labelledby={`${ids.site}-account`}>
+        <div className="card-text">
+          <h2 id={`${ids.site}-account`} tabIndex={-1}>Account</h2>
+          <p>Signed in as {me?.email ?? user.email ?? 'your account'}</p>
+          {me && <p>Member since {formatDate(me.createdAt)}</p>}
         </div>
+        {meError && <p role="alert" className="page-message page-message-error">{meError}</p>}
+        <div className="button-row">
+          <button className="btn-outline" onClick={() => { if (auth) void signOut(auth) }}>Sign out</button>
+          {exportButton}
+          {deleteAccountButton}
+        </div>
+        {!EXPORT_AVAILABLE && <p id={ids.exportReason} className="card-note">Export is not available yet.</p>}
+        {!ACCOUNT_DELETE_AVAILABLE && <p id={ids.accountReason} className="card-note">Account deletion is not available yet.</p>}
       </section>
 
       {accountDialog && (
@@ -492,6 +523,7 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
             </ul>
           )}
           confirmLabel="Delete my account"
+          danger
           requirePhrase={accountDialog.phrase}
           phraseIgnoresCase
           error={accountError}
@@ -507,13 +539,73 @@ export function PrivacyPage({ user, onItemsChanged, onAccountDeleted }: PrivacyP
           title={pending.title}
           body={pending.body}
           confirmLabel={pending.confirmLabel}
+          danger={pending.danger}
           requirePhrase={pending.requirePhrase}
           busy={busy}
           onConfirm={() => void confirmPending()}
           onCancel={() => setPending(null)}
         />
       )}
-    </section>
+    </PageFrame>
+  )
+}
+
+/** BAC-93 R-22: the extension page's frame: section nav beside the main column, the title and intro on top. */
+function PageFrame({ nav, messages, children }: { nav?: ReactNode; messages?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="privacy-page">
+      {nav}
+      <div className="page-main">
+        <div className="page-intro">
+          <h1>Privacy settings</h1>
+          <p>{PRIVACY_INTRO}</p>
+          {messages}
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * In-page links to each section (R-22). A click scrolls to the section and focuses its heading,
+ * without writing a fragment to the address bar. The current section is highlighted only where
+ * IntersectionObserver exists; the links work without it.
+ */
+function SectionNav() {
+  const [current, setCurrent] = useState<string>(SECTIONS[0].id)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        if (visible[0]) setCurrent(visible[0].target.id)
+      },
+      { rootMargin: '0px 0px -60% 0px' },
+    )
+    for (const { id } of SECTIONS) {
+      const section = document.getElementById(id)
+      if (section) observer.observe(section)
+    }
+    return () => observer.disconnect()
+  }, [])
+
+  function go(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    event.preventDefault()
+    const section = document.getElementById(id)
+    section?.scrollIntoView?.({ block: 'start' })
+    section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+    setCurrent(id)
+  }
+
+  return (
+    <nav className="section-nav" aria-label="Sections">
+      {SECTIONS.map(({ id, label }) => (
+        <a key={id} href={`#${id}`} aria-current={current === id ? 'location' : undefined} onClick={(event) => go(event, id)}>
+          {label}
+        </a>
+      ))}
+    </nav>
   )
 }
 

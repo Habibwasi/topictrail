@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi, type Mock, type MockInstance } from 'vitest'
-import { BACKUP_NOTE, DELETE_UNCONFIRMED, DELETING_ACCOUNT, EXPORT_PREPARING, EXPORT_SAVED, ME_SESSION_ENDED, PrivacyPage, SESSION_ENDED, SIGN_OUT_FAILED } from './PrivacyPage'
+import { BACKUP_NOTE, DELETE_UNCONFIRMED, DELETING_ACCOUNT, EXPORT_PREPARING, EXPORT_SAVED, ME_SESSION_ENDED, PRIVACY_INTRO, PrivacyPage, SESSION_ENDED, SIGN_OUT_FAILED } from './PrivacyPage'
 import { dayRangeToInstants } from './privacy'
 import { signOut } from './firebase'
 
@@ -80,7 +80,46 @@ test('loads settings and consent together and shows them', async () => {
   expect(callsTo('GET /v1/consent')).toHaveLength(1)
   expect(screen.getByText('example.org')).toBeTruthy()
   expect(screen.getByText('mail.google.com')).toBeTruthy()
-  expect(screen.getByText(/video, article/)).toBeTruthy()
+  // BAC-93 R-22: the allowed types show as chips (changed on purpose; was the sentence "… video, article.").
+  expect(screen.getAllByRole('listitem').map((chip) => chip.textContent).slice(0, 2)).toEqual(['Videos', 'Articles and web pages'])
+})
+
+test('BAC-93 R-22: the section nav links to each section, and there is one h1 in every state', async () => {
+  const { unmount } = await renderPage()
+  const nav = screen.getByRole('navigation', { name: 'Sections' })
+  const links = within(nav).getAllByRole('link')
+  expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['What may be captured', '#consent'], ['Excluded sites', '#sites'], ['Delete data', '#delete'], ['Account', '#account'],
+  ])
+  for (const link of links) {
+    const section = document.querySelector(link.getAttribute('href')!)
+    expect(section?.tagName).toBe('SECTION')
+    expect(section?.querySelector('h2')).toBeTruthy()
+  }
+  expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['Privacy settings'])
+  expect(screen.getByText(PRIVACY_INTRO)).toBeTruthy()
+
+  // A click moves focus to the section's heading and leaves the address bar alone.
+  const before = window.location.href
+  fireEvent.click(links[2])
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Delete data' }))
+  expect(window.location.href).toBe(before)
+  expect(links[2].getAttribute('aria-current')).toBe('location')
+  unmount()
+
+  // While loading: the title and intro, no sections yet.
+  render(<PrivacyPage user={{ ...user, getIdToken: () => new Promise<string>(() => undefined) }} onItemsChanged={vi.fn()} onAccountDeleted={vi.fn()} />)
+  expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['Privacy settings'])
+  expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull()
+})
+
+test('BAC-93 R-22: consent shows "Consent given on" and the chips; a default site has the pill, another site does not', async () => {
+  await renderPage()
+  const consent = screen.getByRole('region', { name: 'What TopicTrail may capture' })
+  expect(consent.textContent).toContain('Consent given on')
+  expect(within(consent).getAllByRole('listitem').map((chip) => chip.textContent)).toEqual(['Videos', 'Articles and web pages'])
+  expect(screen.getByText('mail.google.com').closest('li')?.textContent).toContain('Excluded by default.')
+  expect(screen.getByText('example.org').closest('li')?.textContent).not.toContain('Excluded by default.')
 })
 
 test('a failed load shows a friendly alert and Try again, and no controls', async () => {

@@ -43,6 +43,10 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
   const shelfRequest = useRef(new Map<string, number>())
   const shelfQueue = useRef<string[]>([])
   const shelfActive = useRef(0)
+  // BAC-93 R-23: where keyboard focus goes after the view changes, since the button that was
+  // pressed is gone. Opening a topic focuses its heading; Back focuses that topic's "Open topic".
+  const topicHeading = useRef<HTMLHeadingElement>(null)
+  const [returnTo, setReturnTo] = useState<string | null>(null)
 
   function resetShelves() {
     shelfEpoch.current += 1
@@ -93,12 +97,15 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
       .then((result) => {
         if (!isCurrent()) return
         setTopics(result)
+        // R-23 "only once": the focus target outlives this load only if its shelf is in it.
+        setReturnTo((id) => (result.some((topic) => topic.id === id) ? id : null))
         setLoading(false)
         resetShelves()
         queueShelves(result.map((topic) => topic.id))
       })
       .catch((error: unknown) => {
         if (!isCurrent()) return
+        setReturnTo(null)
         setTopics([])
         setMessage(topicsMessage(error))
         setLoading(false)
@@ -152,8 +159,13 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
     }
   }
 
+  useEffect(() => {
+    if (selected) topicHeading.current?.focus()
+  }, [selected])
+
   function openTopic(topic: Topic) {
     resetShelves()
+    setReturnTo(null)
     setSelected(topic)
     setItems([])
     setNextCursor(null)
@@ -162,6 +174,7 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
 
   function backToTopics() {
     itemsRequest.current += 1
+    if (selected) setReturnTo(selected.id)
     setSelected(null)
     setItems([])
     setNextCursor(null)
@@ -175,7 +188,7 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
     return (
       <section className="topic-page">
         <button type="button" className="text-button back-button" onClick={backToTopics}><ArrowLeftIcon size={18} />Back to topics</button>
-        <h2 className="topic-name-heading">{selected.name ?? UPDATING}</h2>
+        <h2 ref={topicHeading} tabIndex={-1} className="topic-name-heading">{selected.name ?? UPDATING}</h2>
         <p className="page-sub">{countText(selected.itemCount)}</p>
         {selected.isStale && <p className="notice">This topic is being updated. Its items and summary may change.</p>}
         <SummaryPanel key={selected.id} user={user} topicId={selected.id} topicStale={selected.isStale} />
@@ -204,7 +217,7 @@ export function TopicsPage({ user }: { user: TopicsUser }) {
       <ul className="items topics shelves" aria-busy={loading || undefined}>
         {topics.map((topic) => (
           <li key={topic.id}>
-            <TopicShelf topic={topic} shelf={shelves[topic.id]} onOpen={openTopic} onRetry={(id) => queueShelves([id])} />
+            <TopicShelf topic={topic} shelf={shelves[topic.id]} focusOpen={topic.id === returnTo} onFocused={() => setReturnTo(null)} onOpen={openTopic} onRetry={(id) => queueShelves([id])} />
           </li>
         ))}
       </ul>
