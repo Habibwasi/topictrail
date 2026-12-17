@@ -4,6 +4,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-17 — OVERVIEW to-dos match the repository; BAC-47 M10 measured
+
+**Who:** Samuel.
+
+**Why:** The to-do list still asked to agree the BAC-93 and BAC-94 specs, which are merged, named an old deploy, and listed BAC-47 twice with different statements. M10, the last BAC-47 check, had not been done.
+
+**What changed:**
+- `OVERVIEW.md`, "Still to do": the BAC-93 and BAC-94 lines are gone (both merged on 2026-12-17, and the dashboard is deployed); new line for the two open test cases (BAC-89, BAC-91); the current deploys are named (API `287fa89` of 2026-12-14, dashboard of 2026-12-17); BAC-74 names what is left (the extension's privacy text); BAC-57 names what is left (the manual checks). Removed because they are done: the stack decision (built and deployed), both BAC-47 lines, the backup retention and report lines, and the report's sentence on deleted summaries. Removed because it no longer applies: whether pausing raises `archiveGeneration` (BAC-59 open question 1 is closed, the dashboard has no pause).
+- BAC-93 `requirement.md` §7: questions 1 and 3 are marked decided.
+- BAC-47 M10: 3,105 KMS requests in 30 days, 805 on the busiest day. `plan.md` §3, `validation.md`, `server/README.md` and the feature's `CHANGELOG.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-17 — BAC-89: the kept-item failure (TC-E05) replayed as a test, not reproduced
 
 **Who:** Samuel.

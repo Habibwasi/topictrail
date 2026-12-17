@@ -4,6 +4,24 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-17 — M10: KMS requests in production measured
+
+**Who:** Samuel.
+
+**Why:** M10 (R-13) was due one week after self-testing started and was the last open manual check.
+
+**What changed:** Read from Cloud Monitoring (`serviceruntime.googleapis.com/api/request_count`, service `cloudkms.googleapis.com`, project `topictrail`), 2026-11-17 to 2026-12-16 UTC:
+
+| | Requests |
+|---|---|
+| Total, 30 days | 3,105 (Decrypt 3,084, Encrypt 10, CreateCryptoKey 5, ListCryptoKeyVersions 4, DestroyCryptoKeyVersion 2) |
+| Days with any request | 20 |
+| Busiest day (2026-12-08, the BAC-18 test run) | 805 |
+
+All answered `200`. This is well below the assumed 1.5 k a day per user, so `plan.md` §3 and `server/README.md` now call the $5 a month an upper estimate and give the figure for the busiest day. `validation.md`: M10 ticked. The metric has no user dimension, so there is no exact number per user.
+
+**Backup:** Git history.
+
 ## 2026-11-23 — Review fixes: verified destruction, foreign key names fail loudly
 
 **Who:** Habib (with Claude Code).

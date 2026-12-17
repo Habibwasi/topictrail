@@ -115,7 +115,7 @@ TOPICTRAIL_KMS_TEST_KEY_RING=projects/<p>/locations/europe-west1/keyRings/topict
 
 - [ ] Decisions in `requirement.md` confirmed (date)
 - [x] All automated tests in section 2 written and passing; real counts recorded
-- [x] Live test (M2) and manual checks M1–M9 run and recorded in `CHANGELOG.md` (M10 after a week)
+- [x] Live test (M2) and manual checks M1–M9 run and recorded in `CHANGELOG.md` (M10 recorded 2026-12-17)
 - [x] `server/README.md` documents the config, setup commands, IAM role, period and cost
 - [x] Privacy-notice draft has the deletion sentence
 - [x] Feature and top-level `CHANGELOG.md` entries written; `OVERVIEW.md` to-dos updated
