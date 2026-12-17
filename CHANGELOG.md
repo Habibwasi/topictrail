@@ -92,6 +92,25 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `OVERVIEW.md`: the proposal and a to-do for the open questions.
 
 **Added 2026-12-16:** R-22, the privacy page restyled to match the extension's privacy settings page (Habib's request), built as a fifth PR; plan, validation and the proposal's `REVIEW.md` updated.
+## 2026-12-16 — NFR document: NFR-1 to NFR-3 no longer marked out of scope
+
+**Who:** Samuel.
+
+**Why:** Since #174 the report lists NFR-1 to NFR-3 as requirements, and Section 5.2 measures them. The NFR document still labelled all three "Out of scope – future consideration", so the two disagreed. The FR/NFR spreadsheet has no scope label and needs no change.
+
+**What changed:** `docs/requirements/Non_functional_requirements_TopicTrail.docx`: the category of NFR-1, NFR-2 and NFR-3 is now "Evaluation", without the out-of-scope note. The requirement texts are unchanged.
+
+**Backup:** Git history.
+
+## 2026-12-16 — Report: NFR-1 to NFR-3 added to the requirements table
+
+**Who:** Habib.
+
+**Why:** The report's requirements table (Table 3.1) listed only NFR-4 to NFR-9, although the search and topic-grouping evaluations in Section 5.2 measure NFR-1 to NFR-3 (MRR, Hit@k, nDCG@10, Recall@k, V-measure).
+
+**What changed:** `docs/report/Chapters/Project_Background.tex`: rows for NFR-1, NFR-2 and NFR-3; the intro and caption now say NFR-1 to NFR-9 and note that BCubed (NFR-3) was not computed. `docs/report/main.pdf` rebuilt.
+
+**Sub-goals (same day):** `Problem.tex`: SG-1 now says the duration-normalised, literature-based rule covers videos and that web pages use active dwell time and scroll depth (the report itself calls those thresholds proposed defaults). SG-3 says "design and implement", because the storage layer was built.
 
 **Backup:** Git history.
 

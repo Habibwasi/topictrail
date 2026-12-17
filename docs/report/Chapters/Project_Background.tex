@@ -47,11 +47,11 @@ Empirical HCI studies show how these principles need to be implemented in practi
 
 \section{Requirements Overview}
 
-\noindent Table~\ref{tab:requirements_summary} summarises the in-scope functional requirements (\texttt{FR-1}--\texttt{FR-9}) and non-functional requirements (\texttt{NFR-4}--\texttt{NFR-9}) and the literature they are based on. They are derived from four user stories: automatic retention (\texttt{US-001}, Must Have), automatic topic organisation (\texttt{US-002}, Must Have), efficient search (\texttt{US-003}, Should Have) and skimmable summarisation (\texttt{US-004}, Could Have).
+\noindent Table~\ref{tab:requirements_summary} summarises the in-scope functional requirements (\texttt{FR-1}--\texttt{FR-9}), the non-functional requirements (\texttt{NFR-1}--\texttt{NFR-9}) and the literature they are based on. They are derived from four user stories: automatic retention (\texttt{US-001}, Must Have), automatic topic organisation (\texttt{US-002}, Must Have), efficient search (\texttt{US-003}, Should Have) and skimmable summarisation (\texttt{US-004}, Could Have). The search and topic-grouping evaluations in Section~\ref{sec:results} cover \texttt{NFR-1}--\texttt{NFR-3}; BCubed (\texttt{NFR-3}) was not computed.
 
 \begin{table}[htbp]
   \centering
-  \caption[Summary of in-scope functional and non-functional requirements]{Summary of in-scope functional (\texttt{FR-1}--\texttt{FR-9}) and non-functional (\texttt{NFR-4}--\texttt{NFR-9}) requirements and their grounding in Themes 1--6.}
+  \caption[Summary of functional and non-functional requirements]{Summary of in-scope functional (\texttt{FR-1}--\texttt{FR-9}) and non-functional (\texttt{NFR-1}--\texttt{NFR-9}) requirements and their grounding in Themes 1--6.}
   \label{tab:requirements_summary}
   \footnotesize
   \begin{tabular}{lp{2.4cm}p{6.8cm}p{2.6cm}}
@@ -68,6 +68,9 @@ Empirical HCI studies show how these principles need to be implemented in practi
     \texttt{FR-8} & Summarisation & Generate a concise overview by default with an expand-for-detail option. & \cite{shimada2018automatic,xie2025using} \\
     \texttt{FR-9} & Summarisation & Attach source links and video timestamps to every summary; never replace the original source. & \cite{gonzalez2023automatically,candansimsek2025chatgpt} \\
     \midrule
+    \texttt{NFR-1} & Evaluation & Use Mean Reciprocal Rank (MRR) and Hit@$k$ as the primary retrieval metrics, not nDCG. & \cite{voorhees1999trec8qa,elsweiler2007towards} \\
+    \texttt{NFR-2} & Evaluation & Report nDCG@10 and Recall@$k$ as secondary retrieval metrics, favouring recall over precision. & \cite{jarvelin2002cumulated,manning2008introduction} \\
+    \texttt{NFR-3} & Evaluation & Report V-measure as the main topic-grouping metric, with BCubed precision, recall and $F_1$ alongside it. & \cite{rosenberg2007vmeasure,amigo2009comparison} \\
     \texttt{NFR-4} & Evaluation & Evaluate summary quality with RAGAS (Faithfulness, Context Relevance, Answer Relevance) and human spot-checking. & \cite{es2024ragas,candansimsek2025chatgpt} \\
     \texttt{NFR-5} & Privacy / Consent & Require explicit, granular opt-in before any capture begins and keep consent scope visible during use. & \cite{shilton2009designing,kolovson2020understanding} \\
     \texttt{NFR-6} & Privacy / Security & Enforce data minimisation, per-user envelope encryption with one Cloud KMS key per user (crypto-shredding on account deletion), and no captured content sent to a third-party AI service outside our control (the summarisation model is planned to run on a managed endpoint under our own account). & \cite{nicholas2019role,nissenbaum2004privacy} \\
