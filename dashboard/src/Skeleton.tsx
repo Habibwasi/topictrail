@@ -16,3 +16,20 @@ export function SkeletonCards({ count = 6 }: { count?: number }) {
     </ul>
   )
 }
+
+/** The same placeholders as list rows, for the list view. */
+export function SkeletonRows({ count = 6 }: { count?: number }) {
+  return (
+    <ul className="skeleton-rows" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <li key={index} className="skeleton-row">
+          <div className="preview preview-thumb shimmer" />
+          <div className="skeleton-row-text">
+            <span className="skeleton-line shimmer medium" />
+            <span className="skeleton-line shimmer short" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}

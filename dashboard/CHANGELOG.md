@@ -1,5 +1,75 @@
 # Dashboard – Change log
 
+## 2026-12-16 — Review fix: Load more after an account change (BAC-95)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #173: after an account change, or a list load landing while a Load more was in flight, the new Load more stayed disabled until the old request settled.
+
+**What changed:** `App.tsx`: `endLoadMore()` (ends the busy state and makes the old request's `finally` a no-op), called by the auth listener and when a list load's first page is applied. Two new tests in `App.test.tsx`, both failing without the fix. 326 tests.
+
+## 2026-12-16 — Load more in the library (BAC-95)
+
+**Who:** Habib.
+
+**Why:** The library loaded only the latest 50 items with no way to see older ones; the filter chips filtered only those 50. See `docs/specs/BAC-95-library-paging/`.
+
+**What changed:**
+- `items.ts`: `loadItems(idToken, cursor?)` returns `{ items, nextCursor }`; the guard checks `nextCursor` (R-1).
+- `App.tsx`: a Load more button under the library while a next page exists, also under a chosen chip; it appends the next page and skips shown ids (R-2, R-3). It uses `aria-disabled` while loading so keyboard focus stays on it. A failed page shows an alert and can be retried (R-4). A list load starts at the first page; a Load more answer is dropped after a list load, search or account change (R-5). With older pages shown, a delete removes the item in place instead of reloading (R-6). The count says "Your latest `n` links" only while a next page exists (R-7); the empty-filter text says to load more (R-8).
+- `index.css`: `.load-more` centres the button.
+- Tests: nine new (two in `items.test.ts`, seven in `App.test.tsx`); changed on purpose: the `loadItems` mock takes a next cursor, 50 items without a next page read "50 links saved", and the empty-filter text without a next page is "No links of this kind." 324 tests.
+
+## 2026-12-16 — Review fix: Back focus only once (BAC-93, PR 6)
+
+**Who:** Habib.
+
+**Why:** Samuel's review of PR #172: `returnTo` was cleared only when that topic's shelf rendered, so if the list loaded after Back no longer had the topic (regrouped) or failed, a later load could move focus unasked (against R-23's "only once"). No UI path reloads the list without Back today, so this was latent.
+
+**What changed:** `TopicsPage.tsx`: when the list load finishes, the focus target is kept only if the list contains that topic, and cleared if the load fails. Two new tests in `TopicsPage.test.tsx`. 316 tests.
+
+## 2026-12-16 — Fixes from the manual check (BAC-93, PR 6)
+
+**Who:** Habib.
+
+**Why:** The BAC-93 manual check (`docs/specs/BAC-93-library-redesign/validation.md` §3) found focus, layout and wording problems; see that spec's change log.
+
+**What changed:**
+- `index.css`: the search field draws the 2 px focus ring when its input has keyboard focus (R-2); `.danger-button` for destructive confirms; the shelf dot sits inline in the heading; at phone size a tile's code preview shows three bars, not four.
+- `TopicsPage.tsx`, `TopicShelf.tsx`: opening a topic focuses its heading (no ring: it isn't a control); Back to topics focuses that topic's Open topic once the list is back (R-23). The dot moved into the shelf `h2` (`aria-hidden`).
+- `groupByDay.ts`: `shortDate` ("Nov 29", the year only for other years), used by `ItemCard.tsx`, `ItemListRow.tsx` and `TopicTile.tsx` instead of `toLocaleDateString()` (R-24).
+- `ConfirmDialog.tsx`: a `danger` prop; set for Delete item (`App.tsx`) and for Withdraw consent, Delete items, Delete all data and Delete my account (`PrivacyPage.tsx`) (R-25).
+- `App.tsx`: an empty, `aria-busy` page until Firebase reports the user, so a reload doesn't flash the sign-in screen; no count line while search results are shown (R-26, R-5).
+- Tests: six new (focus on the topic pages, the dot, `shortDate`, the danger button, no flash, no count in search); one assertion changed on purpose: a search row's date is now the short date. 314 tests.
+
+## 2026-12-16 — Privacy page in the extension's look (BAC-93, PR 5 of 5)
+
+**Who:** Habib.
+
+**Why:** BAC-93 R-22: Habib asked for the dashboard's privacy page to look like the extension's privacy settings page, so both privacy pages look the same. The dashboard keeps its own functions; only the look changes.
+
+**What changed:**
+- `PrivacyPage.tsx`: the extension page's frame: a section nav (What may be captured, Excluded sites, Delete data, Account) beside the main column, the `h1` "Privacy settings" with an intro line, and the status and alert lines under it. A nav click scrolls to the section and focuses its heading without changing the address. Sections in the extension's order as white cards: allowed types as chips with "Consent given on <date>."; the excluded sites as a bordered list with an "Excluded by default." pill and a danger text Remove; the "Add site" label above its field; the date fields side by side; outline and outline-danger buttons. Handlers, requests, messages, accessible names and `ConfirmDialog`s are unchanged.
+- `App.tsx`: the privacy view has no title row; the page shows its own `h1`, also while loading and after an error.
+- `index.css`: the privacy styles from the extension's `privacy.css` on the dashboard tokens (new `--danger-border`), with 44 px targets; the old `.privacy`, `.panel` and `.sites` rules are gone.
+- Tests: two new tests (section nav and one `h1` in every state; chips and the default pill). One assertion changed on purpose: the old consent sentence ("video, article") is now the chips. 308 tests.
+
+## 2026-12-16 — Shelf requests stay at 3 across rounds (BAC-93, PR 4 review)
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #168: starting the shelves over (opening a topic and coming back) set the open-request count to 0 while the previous round's requests were still open, so up to six could run at once, against R-18's "at most 3".
+
+**What changed:** `TopicsPage.tsx`: the count is no longer reset; every request counts until it answers, even when its answer is dropped. Unmounting clears the queue so nothing new starts. New test in `TopicsPage.test.tsx`: leave and come back with three requests open, and no more than 3 are ever open.
+
+## 2026-12-16 — List row actions at 70 % (BAC-93, PR 3 review)
+
+**Who:** Habib.
+
+**Why:** Samuel's review on #165: at 35 % the row actions were under WCAG 1.4.11's 3:1 contrast, and on touch screens they never came up.
+
+**What changed:** `index.css`: `.list-actions` at `opacity: .7`, and `1` under `@media (hover: none)`. Hover and `:focus-within` still bring them to full.
+
 ## 2026-12-16 — Search button at 44×44 px (BAC-93, PR 1 review)
 
 **Who:** Habib.
@@ -7,6 +77,35 @@
 **Why:** Samuel's review on #162: the icon submit in the search field was 40×40 px, below R-2's 44×44.
 
 **What changed:** `index.css`: `.search-submit` is 44×44 px with a 4 px right margin, so it still fits inside the 52 px field.
+
+## 2026-12-15 — Redesign: topic shelves, tiles and the topic page (BAC-93, PR 4 of 4)
+
+**Who:** Habib.
+
+**Why:** BAC-93 PR 4 (spec R-17 to R-21): the Topics list shows each topic's first items, and the topic page uses the same cards as the library.
+
+**What changed:**
+- New `TopicShelf.tsx` (a section per topic: colour dot, `h2` name, count, badges, Open topic, and 4 tiles; skeleton tiles while loading; "Couldn't load these items." with Try again) and `TopicTile.tsx` (one link per tile, named by the title).
+- `TopicsPage.tsx`: shelves load with `GET /v1/items?topicId=…&limit=4`, at most 3 at a time; an answer after a reload, Try again, opening a topic or unmount is dropped. The list says "N links in M topics, grouped automatically." The topic page: a Back text button with an arrow, the name in Space Grotesk 32, and the items as cards with `h4` titles and Open only. `topics.ts`: `loadTopicItems` takes an optional `limit` (default 25).
+- `ItemRow.tsx` removed: cards, rows and tiles replace it. `isWebUrl` moves to `urls.ts`.
+- `index.css`: shelves, tiles, the topic page; on phones a shelf scrolls sideways. `README.md`: a "Library layout (BAC-93)" section, and the Topics section updated.
+- Tests: six shelf and topic-page tests in `TopicsPage.test.tsx`; `urls.test.ts` (305 tests). Changed on purpose: the `TopicsPage.test.tsx` stub answers shelf requests at once; `ItemRow.test.tsx` removed with the component.
+
+**Backup:** Git history.
+
+## 2026-12-15 — Redesign: list view and the view toggle (BAC-93, PR 3 of 4)
+
+**Who:** Habib.
+
+**Why:** BAC-93 PR 3 (spec R-11, R-12): a compact list as an alternative to the card grid.
+
+**What changed:**
+- New `ItemListRow.tsx`: a thumbnail, the title on one line, site and time (date in search), the snippet in search, and Open, Copy link (`Copy link for <title>`) and Delete (`Delete <title>`) as 44 px icon buttons, faded until the row is hovered or focused. Thumbnails hidden below 520 px.
+- New `ViewToggle.tsx` (Grid view / List view, `aria-pressed`) and `libraryView.ts`: the choice is stored as `localStorage['tt.libraryView']`, the only value the dashboard stores; anything else, or storage that throws, means grid.
+- `App.tsx`: renders rows or cards by the view, the same headings and actions; the toggle sits in the title row on the library only. `Skeleton.tsx`: skeleton rows for the list view. `index.css`: toggle, rows, and thumbnail-size previews that show one thing each. Four icons.
+- Tests: eight new App tests (300 tests). The shared `afterEach` in `App.test.tsx` now clears `localStorage`, so a stored view doesn't leak between tests.
+
+**Backup:** Git history.
 
 ## 2026-12-15 — Redesign: generated previews, card grid, day groups, filter chips, More menu (BAC-93, PR 2 of 4)
 

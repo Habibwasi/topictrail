@@ -45,3 +45,14 @@ export function groupByDay<T extends { capturedAt: string }>(items: readonly T[]
     return a.key < b.key ? 1 : a.key > b.key ? -1 : 0
   })
 }
+
+/**
+ * BAC-93 R-24: the date on cards, rows and tiles where there is no day heading: "Nov 29" in the
+ * browser's language, with the year only when it isn't this year. "" for an unreadable date.
+ */
+export function shortDate(capturedAt: string, now: Date = new Date()): string {
+  const date = new Date(capturedAt)
+  if (Number.isNaN(date.getTime())) return ''
+  const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year }).format(date)
+}
