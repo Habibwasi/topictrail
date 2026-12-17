@@ -60,7 +60,7 @@ All documents are in `docs/`; the code goes in `extension/`, `dashboard/` and `s
 - `earlier-drafts/documents/`: earlier versions of the Tech Stack Options document, the PRD and the other requirement files.
 
 ## Still to do
-- From the BAC-18 test run: run TC-E05 again with a second account the server has accepted (BAC-89; its steps pass as an automated test), and correct TC-C04's expected result (BAC-91).
+- From the BAC-18 test run: run TC-E05 again with a second account the server has accepted (BAC-89; its steps pass as an automated test), and TC-C04 again by hand, whose expected result is now corrected (BAC-91; its steps pass as an automated test).
 - Hugging Face endpoint: create one test endpoint in AWS `eu-west-1` to measure cold start, latency and cost (BAC-46, `BAC-46-findings.md` §3).
 - BAC-74: the report (GDPR assessment and Solution) and the dashboard's delete confirmations say that deleted items stay in the database backups for up to 7 days; the extension's privacy text doesn't say it yet.
 - When deploying (BAC-54): check that the Firebase Hosting rewrite to Cloud Run passes a large streamed `GET /v1/export` response (size and time limits; found in the BAC-44 spec).

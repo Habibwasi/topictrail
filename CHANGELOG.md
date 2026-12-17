@@ -4,6 +4,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-18 — BAC-91: TC-C04's expected result corrected
+
+**Who:** Samuel.
+
+**Why:** In the BAC-18 run, TC-C04 failed because its expected result contradicted BAC-7 R-6: the 30 s after each input count as active, so a page scrolled to the middle and then left idle passes 30 s of active dwell. The extension did what the rule says.
+
+**What changed:**
+- `docs/testing/test-cases.md`, `test-run-results.xlsx` and the report's Appendix B: TC-C04 expects the article to appear and checks that idle time adds no dwell (title, kind, description, expected result and checks). A dated note in the Actual result says what was corrected; the recorded run keeps its Fail until the case is run again by hand.
+- `extension/lib/webpage/engagementProbe.test.ts`: a new test replays the steps with the deployed rule (qualified 23 s after the last scroll, 37 s of active dwell after the 2 minutes).
+- Report, Discussion (SG-1): one sentence on what the rule means for idle pages.
+- `OVERVIEW.md`: the open test-case line.
+
+**Backup:** Git history.
+
 ## 2026-12-17 — OVERVIEW to-dos match the repository; BAC-47 M10 measured
 
 **Who:** Samuel.

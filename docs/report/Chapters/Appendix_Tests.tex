@@ -349,16 +349,16 @@ Checks & BAC-7 R-7, R-8 \\
 
 \noindent\begin{tabular}{@{}p{0.2\linewidth}p{0.77\linewidth}@{}}
 \toprule
-\multicolumn{2}{@{}p{0.99\linewidth}@{}}{\textbf{TC-C04: Idle tab doesn't count}} \\
+\multicolumn{2}{@{}p{0.99\linewidth}@{}}{\textbf{TC-C04: Idle time adds no dwell}} \\
 \midrule
-Kind & Negative \\
-Description & Dwell needs recent input \\
+Kind & Positive (boundary) \\
+Description & Dwell stops 30 s after the last input \\
 Precondition & As TC-C01 \\
 Test steps & 1.~Open a long article and scroll to the middle within 10 s. \newline 2.~Leave mouse and keyboard untouched for 2 minutes with the tab in front. \newline 3.~Close the tab. \newline 4.~Reload the library. \\
-Expected result & The article does not appear (about 10 s of active dwell). \\
-Actual result & Captured. Scrolled to the middle of a long public news article, then no mouse or keyboard input for 2 minutes with the tab in front; the article appeared in the library. The expected result is wrong, not the extension: BAC-7 R-6 counts the 30 s after each input as active, so the scrolling plus 30 s already passes 30 s of active dwell. With this rule, an idle tab cannot keep a page below 30 s once it has had input; it only stops adding time after 30 s. \\
+Expected result & The article appears: the scrolling plus the 30 s after the last input give more than 30 s of active dwell (BAC-7 R-6, R-8). The rest of the 2 minutes adds nothing. \\
+Actual result & Captured. Scrolled to the middle of a long public news article, then no mouse or keyboard input for 2 minutes with the tab in front; the article appeared in the library. The expected result is wrong, not the extension: BAC-7 R-6 counts the 30 s after each input as active, so the scrolling plus 30 s already passes 30 s of active dwell. With this rule, an idle tab cannot keep a page below 30 s once it has had input; it only stops adding time after 30 s. Corrected 2026-12-18 (BAC-91): the expected result said the article would not appear, which contradicts BAC-7 R-6; the steps are unchanged. \texttt{engagementProbe.test.ts} replays them with the deployed rule: the page qualifies 23 s after the last scroll, with 37 s of active dwell after the 2 minutes. The status stays Fail until the case is run again by hand. \\
 Status & \textbf{Fail} \\
-Checks & BAC-7 R-6 \\
+Checks & BAC-7 R-6, R-8 \\
 \bottomrule
 \end{tabular}
 \par\bigskip
@@ -1177,7 +1177,7 @@ J. Account deletion & 3 & 3 & 0 & 0 \\
 \toprule
 \textbf{Case} & \textbf{Kind of failure} & \textbf{Linear issue} \\
 \midrule
-TC-C04 & Test case error: the expected result contradicts BAC-7 R-6 (the 30 s after an input count as active). Not a defect in the extension. & BAC-91 \\
+TC-C04 & Test case error: the expected result contradicts BAC-7 R-6 (the 30 s after an input count as active). Not a defect in the extension. Expected result corrected 2026-12-18; the manual re-run is still to do. & BAC-91 \\
 TC-E05 & An item kept for another account (``Keep them'') is not uploaded when that account signs in again (BAC-32 R-6, R-7). & BAC-89 \\
 TC-H05 & Deployed dashboard is older than main: the backup note in delete confirmations (BAC-59 R-32) is not deployed. & BAC-90 \\
 \bottomrule

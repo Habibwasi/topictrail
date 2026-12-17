@@ -60,6 +60,21 @@ describe('BAC-9 isolated engagement probe', () => {
     expect(probe.scrollTrace().map((s) => s.positionRatio)).toEqual([1, 0.5, 0.75]);
   });
 
+  it('TC-C04 (BAC-91): a page scrolled to the middle and left idle qualifies, but idle time adds no dwell', () => {
+    const probe = new EngagementProbe({ ...PROVISIONAL_RULE }, 0);
+    probe.recordGeometry(0, 800, 8_800, 0);
+    // Scroll to the middle within 10 s, one wheel scroll per second (the adapter records the input, then the scroll).
+    for (let second = 1; second <= 8; second += 1) {
+      probe.recordActivity(second * 1_000);
+      probe.recordScroll(second * 500, 800, 8_800, second * 1_000);
+    }
+    expect(probe.sample(8_000)).toMatchObject({ activeDwellSeconds: 7, scrollDepthRatio: 0.5, qualified: false });
+    // Two minutes with the tab in front and no input: only the 30 s after the last input count.
+    expect(probe.sample(30_999).qualified).toBe(false);
+    expect(probe.sample(31_000).qualified).toBe(true);
+    expect(probe.sample(128_000)).toMatchObject({ activeDwellSeconds: 37, idle: true, qualified: true });
+  });
+
   it('bounds scroll depth and rejects invalid configurable thresholds', () => {
     const probe = new EngagementProbe({ ...PROVISIONAL_RULE, minimumDwellSeconds: 0 }, 0);
     probe.recordScroll(5_000, 500, 1_000, 0);
