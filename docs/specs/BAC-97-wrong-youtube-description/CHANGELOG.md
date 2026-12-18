@@ -4,6 +4,23 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-18 — Cause reproduced, requirements changed
+
+**Who:** Habib.
+
+**Why:** Plan step 1.
+
+**What changed:**
+- Both decisions confirmed.
+- Reproduced in Chrome with in-app navigation between public videos. From a video with a description to one without: the heading and `video-id` change, `#description-placeholder` becomes visible, and `#attributed-snippet-text` keeps the old text (612 characters, still there after 5 s and after a second video without a description). `#expanded` was empty each time. On the next video with a description, the box was updated and the placeholder hidden again.
+- Checked all 74 stored video descriptions against YouTube: 8 belong to another video, and all 8 videos have no description. Two of the 10 first suspected are right.
+- Not explained: some of the wrong copies are the long, expanded version, while in the test only the preview was left over. The placeholder check comes before either is read, so it covers both.
+- R-1 to R-4, decision 1, plan steps 1 to 3, the risks, T1 to T8 and M1 to M3 rewritten: the placeholder check replaces comparing the expanded text with the preview and remembering the previous video's text.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-18 — Spec drafted
 
 **Who:** Habib.

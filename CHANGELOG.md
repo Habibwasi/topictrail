@@ -8,9 +8,9 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Who:** Habib.
 
-**Why:** In Habib's archive, 10 of 189 items share the opening of their description with an earlier video that has a different title, and at least 6 of those are clearly wrong. The wrong text misleads search, topics and summaries.
+**Why:** In Habib's archive, 8 of the 74 videos with a stored description have another video's text. The wrong text misleads search, topics and summaries.
 
-**What changed:** New `docs/specs/BAC-97-wrong-youtube-description/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), a draft to agree before any code. `OVERVIEW.md`: a to-do line.
+**What changed:** New `docs/specs/BAC-97-wrong-youtube-description/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), with the cause reproduced in Chrome: YouTube keeps the previous video's text in the page when a video has no description. No code yet. `OVERVIEW.md`: a to-do line.
 
 **Backup:** Git history.
 
