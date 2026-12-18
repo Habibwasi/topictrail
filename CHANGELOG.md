@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-18 — Job to clear wrong YouTube descriptions, not run yet (BAC-97)
+
+**Who:** Habib.
+
+**Why:** The extension fix stops new wrong descriptions, but the server never overwrites the ones already stored.
+
+**What changed:** New one-off job `server/app/clear_descriptions.py` with tests: it clears the description of confirmed items, and their chunks, topic names and summaries are rebuilt. `server/README.md` mentions it. BAC-97 `plan.md`, `validation.md` and `CHANGELOG.md` updated. Nothing has run in production.
+
+**Backup:** Git history.
+
 ## 2026-12-18 — YouTube videos saved with another video's description (BAC-97)
 
 **Who:** Habib.

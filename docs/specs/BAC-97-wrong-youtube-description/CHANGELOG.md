@@ -4,6 +4,22 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-18 — Repair job written, not run
+
+**Who:** Habib.
+
+**Why:** Plan step 6.
+
+**What changed:**
+- `server/app/clear_descriptions.py` and `server/tests/test_clear_descriptions_pg.py` (T9 to T13). Nothing has run in production.
+- The plan first said the job would queue the embedding jobs. Instead it deletes the items' chunks, and the existing sweep embeds them again, so the job needs neither keys nor the queue. The affected topics also lose their name, which can hold words from the wrong description.
+- The item IDs come from a temporary secret, because job arguments stay in the cloud's audit log (R-8).
+- Plan step 7 lists the production run. T12 and T13 added.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-18 — Manual check M2 passed
 
 **Who:** Habib.
