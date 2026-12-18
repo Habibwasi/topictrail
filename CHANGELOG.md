@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-18 — Spec: YouTube videos saved with another video's description (BAC-97)
+
+**Who:** Habib.
+
+**Why:** In Habib's archive, 10 of 189 items share the opening of their description with an earlier video that has a different title, and at least 6 of those are clearly wrong. The wrong text misleads search, topics and summaries.
+
+**What changed:** New `docs/specs/BAC-97-wrong-youtube-description/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), a draft to agree before any code. `OVERVIEW.md`: a to-do line.
+
+**Backup:** Git history.
+
 ## 2026-12-18 — BAC-91: TC-C04's expected result corrected
 
 **Who:** Samuel.
