@@ -37,7 +37,7 @@ R-3 and R-9 are checked in review.
 - [x] Decisions 1 and 2 confirmed (2026-12-18)
 - [x] Cause reproduced and recorded (plan step 1, 2026-12-18)
 - [x] T1 to T8 pass (2026-12-18)
-- [ ] M1 to M4 recorded
+- [ ] M1 to M4 recorded (M2 passed 2026-12-18)
 - [ ] Repair run and M5 recorded
 - [x] BAC-8 and BAC-72 specs refer to the new rule
 - [ ] `CHANGELOG.md` entries written; CI green

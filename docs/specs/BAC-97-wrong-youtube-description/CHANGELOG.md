@@ -4,6 +4,18 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-18 — Manual check M2 passed
+
+**Who:** Habib.
+
+**Why:** Validation section 3.
+
+**What changed:** M2 run with the installed production build and the production API. From a video with a description, in-app navigation to a video without one, played past the threshold (90 of 805 s). While it played, the page showed the placeholder and still held the first video's text. The item was saved. A keyword search for the first video's text doesn't find it, but does find the first video and an item saved wrongly before the fix. M1, M3 and M4 are still open.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-18 — Extension fix
 
 **Who:** Habib.

@@ -1,6 +1,6 @@
 # BAC-97 – YouTube videos saved with another video's description
 
-Status: extension fix written (2026-12-18). Open: manual checks M1 to M4 and the repair of the stored items.
+Status: extension fix written (2026-12-18). Open: manual checks M1, M3 and M4, and the repair of the stored items.
 
 ## 1. Problem
 
