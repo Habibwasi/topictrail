@@ -4,6 +4,14 @@ Changes to this feature's spec. Newest first. Repo-wide changes go in the top-le
 
 ---
 
+## 2026-12-18 — A test for idle pages after scrolling (BAC-91)
+
+**Who:** Samuel.
+
+**Why:** TC-C04 in the BAC-18 run expected an idle page not to qualify, which R-6 does not say. Nothing in the tests showed what R-6 means for a page that is scrolled and then left idle.
+
+**What changed:** `extension/lib/webpage/engagementProbe.test.ts`: scrolling to the middle in 8 s and then no input for 2 minutes qualifies 23 s after the last scroll and ends with 37 s of active dwell. No rule or code change.
+
 ## 2026-11-09 — Updated with what BAC-8 found; brought up to date
 
 **Who:** Habib (with Claude Code).

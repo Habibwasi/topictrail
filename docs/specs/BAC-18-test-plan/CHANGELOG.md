@@ -4,6 +4,17 @@ Changes to this feature's spec and deliverables. Newest first. Repo-wide changes
 
 ---
 
+## 2026-12-18 — TC-C04's expected result corrected (BAC-91)
+
+**Who:** Samuel.
+
+**Why:** TC-C04's expected result ("does not appear, about 10 s of active dwell") contradicted BAC-7 R-6, so the run marked a correct extension as Fail.
+
+**What changed:**
+- `test-cases.md` and `test-run-results.xlsx`: TC-C04 is now "Idle time adds no dwell", a positive boundary case. Expected result: the article appears, since the scrolling plus the 30 s after the last input give more than 30 s (BAC-7 R-6, R-8). Checks: R-6, R-8. Steps unchanged.
+- The Actual result keeps the run's text and gets a dated note, as the run rules ask for re-runs; the status stays Fail until the case is run again by hand. The failures table says the same.
+- `extension/lib/webpage/engagementProbe.test.ts` replays the steps with the deployed rule.
+
 ## 2026-12-10 — V13: TC-E01 and TC-E02 cite the popup code (Samuel)
 
 **Who:** Samuel.

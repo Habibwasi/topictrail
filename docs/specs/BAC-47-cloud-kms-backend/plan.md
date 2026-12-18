@@ -82,7 +82,9 @@ Prices read 2026-11-15 from cloud.google.com/kms/pricing: $0.06 per active softw
 | Race losers and deleted test accounts | Billed until their period ends (24 h, Decision 2) | ≈ $0 |
 | **Total** | | **≈ $5** |
 
-What would change the numbers: measured operations per user from the Cloud KMS metrics after the first week of self-testing, or a 30-day period (Decision 2), which keeps each deleted account billed for another month.
+**Measured (M10, 2026-12-17):** 3,105 KMS requests in production in the 30 days from 2026-11-17 to 2026-12-16 (UTC), 3,084 of them Decrypts, with two to three accounts in use. The busiest day, the BAC-18 test run on 2026-12-08, had 805. Even if one user had made all 805, that is about half of the assumed 1.5 k, and 25 such users every day would cost 25 × 805 × 30 ≈ 0.6 M operations, about **$1.80** a month instead of $3.40. The table above stays as the upper estimate.
+
+What would change the numbers: a 30-day period (Decision 2), which keeps each deleted account billed for another month.
 
 ## 4. Risks
 

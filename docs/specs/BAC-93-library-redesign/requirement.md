@@ -118,6 +118,6 @@ Real thumbnails (Option P), a topic tag on items (Option T), bulk delete (Option
 
 ## 7. Open questions
 
-1. Does Samuel agree to four PRs (Decision 2)? Habib builds them and Samuel reviews.
+1. *Decided:* Samuel approved the design and the PRs, merged on 2026-12-17 (#161).
 2. *Decided 2026-12-16 (Samuel's review on #165):* the row actions from mockup B were at 35 %, below WCAG 1.4.11's 3:1 until the row was hovered or focused. They now sit at 70 %, and at full strength on touch screens (R-11).
-3. Should the redesign be deployed as part of BAC-93 (it says so, and that closes BAC-90), or after the hand-in?
+3. *Decided:* deployed as part of BAC-93 on 2026-12-17.

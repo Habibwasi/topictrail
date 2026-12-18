@@ -1,5 +1,15 @@
 # BAC-93 – Library and Topics redesign: change log
 
+## 2026-12-17 — Redesign deployed; open questions closed
+
+**Who:** Samuel (check and documents).
+
+**Why:** §7 still asked whether to deploy before or after the hand-in, but `https://topictrail.web.app` already serves the redesign (last modified 2026-12-17 17:51 UTC).
+
+**What changed:** `requirement.md` §7, questions 1 and 3. Checked: a build of main at `53b3b41` gives the same content-hashed files as the live site (`index-CRFRYpIm.js`, `index-DOJNqfDW.css`), so the R-18 fix of #176 is live too. The backup note that TC-H05 missed (BAC-90) is in the live bundle.
+
+**Backup:** Git history.
+
 ## 2026-12-17 — R-18 limit across a remount
 
 **Who:** Samuel.
