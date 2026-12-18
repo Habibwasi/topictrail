@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-18 — YouTube videos saved with another video's description (BAC-97)
+
+**Who:** Habib.
+
+**Why:** In Habib's archive, 8 of the 74 videos with a stored description have another video's text. The wrong text misleads search, topics and summaries.
+
+**What changed:** New `docs/specs/BAC-97-wrong-youtube-description/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`), with the cause reproduced in Chrome: YouTube keeps the previous video's text in the page when a video has no description. `extension/lib/youtube/page.ts` now saves no description for such a video (6 new tests). BAC-8 R-12 and BAC-72 R-2 refer to the rule. The stored items are repaired in a later pull request. `OVERVIEW.md`: a to-do line.
+
+**Backup:** Git history.
+
 ## 2026-12-18 — BAC-91: TC-C04's expected result corrected
 
 **Who:** Samuel.

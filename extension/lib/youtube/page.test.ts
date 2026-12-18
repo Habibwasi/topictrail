@@ -69,7 +69,7 @@ describe('description after in-app navigation (BAC-72)', () => {
     `<meta property="og:url" content="https://www.youtube.com/watch?v=${OLD}">` +
     '<meta name="description" content="The first video">';
   // Shaped like the watch page seen on YouTube on 2026-11-18.
-  const watchPage = (opts: { videoId?: string; heading?: string; snippet?: string; expanded?: string } = {}) =>
+  const watchPage = (opts: { videoId?: string; heading?: string; snippet?: string; expanded?: string; placeholder?: string } = {}) =>
     `<ytd-watch-flexy video-id="${opts.videoId ?? ID}"><ytd-watch-metadata>` +
     `<h1><yt-formatted-string>${opts.heading ?? TITLE}</yt-formatted-string></h1>` +
     '<div id="info-container">1.2M views  3 days ago</div>' +
@@ -78,7 +78,7 @@ describe('description after in-app navigation (BAC-72)', () => {
     '<div id="snippet"><span id="snippet-text"><yt-attributed-string id="attributed-snippet-text">' +
     `<span>${opts.snippet ?? 'Does Russia have a China problem?'}</span></yt-attributed-string></span></div>` +
     '<tp-yt-paper-button id="expand">...more</tp-yt-paper-button>' +
-    '</ytd-text-inline-expander></ytd-watch-metadata></ytd-watch-flexy>';
+    `</ytd-text-inline-expander>${opts.placeholder ?? ''}</ytd-watch-metadata></ytd-watch-flexy>`;
 
   function navigated(body: string, title = `(8) ${TITLE} - YouTube`) {
     page(`/watch?v=${ID}`, body, staleHead);
@@ -128,6 +128,49 @@ describe('description after in-app navigation (BAC-72)', () => {
     expect(readDescription(ID)).toBeUndefined();
     navigated(watchPage({ snippet: '   ' }));
     expect(readDescription(ID)).toBeUndefined();
+  });
+
+  describe('video without a description (BAC-97)', () => {
+    // Shaped like the watch page seen on YouTube on 2026-12-18: the placeholder is shown and the
+    // hidden box keeps the previous video's text.
+    const placeholder = (text: string, attributes = '') =>
+      `<yt-formatted-string id="description-placeholder" ${attributes}>${text}</yt-formatted-string>`;
+    const SHOWN = placeholder('No description has been added to this video.');
+    const HIDDEN = placeholder('', 'hidden is-empty');
+
+    test('placeholder shown, previous preview left in the box → none', () => {
+      navigated(watchPage({ snippet: 'The first video', placeholder: SHOWN }));
+      expect(readDescription(ID)).toBeUndefined();
+    });
+
+    test('placeholder shown, previous expanded text left in the box → none', () => {
+      navigated(watchPage({ snippet: 'The first video', expanded: 'The first video, in full', placeholder: SHOWN }));
+      expect(readDescription(ID)).toBeUndefined();
+    });
+
+    test('placeholder in another language → none', () => {
+      navigated(watchPage({ snippet: 'The first video', placeholder: placeholder('Der er ikke tilføjet en beskrivelse.') }));
+      expect(readDescription(ID)).toBeUndefined();
+    });
+
+    test('placeholder with the hidden attribute → the box is read, whatever the placeholder says', () => {
+      navigated(watchPage({ placeholder: HIDDEN }));
+      expect(readDescription(ID)).toBe('Does Russia have a China problem?');
+      navigated(watchPage({ placeholder: placeholder('No description has been added to this video.', 'hidden') }));
+      expect(readDescription(ID)).toBe('Does Russia have a China problem?');
+    });
+
+    test('empty placeholder → the box is read', () => {
+      navigated(watchPage({ placeholder: placeholder('  ') }));
+      expect(readDescription(ID)).toBe('Does Russia have a China problem?');
+    });
+
+    test('the next video with a description gets its own text', () => {
+      navigated(watchPage({ snippet: 'The first video', placeholder: SHOWN }));
+      expect(readDescription(ID)).toBeUndefined();
+      navigated(watchPage({ snippet: 'The third video', placeholder: HIDDEN }));
+      expect(readDescription(ID)).toBe('The third video');
+    });
   });
 
   test('Shorts with stale meta tags → none, even with a watch page still in the DOM', () => {
