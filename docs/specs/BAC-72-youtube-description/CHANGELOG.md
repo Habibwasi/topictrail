@@ -4,6 +4,18 @@ Changes to this feature's spec (`requirement.md`, `plan.md`, `validation.md`) an
 
 ---
 
+## 2026-12-18 — BAC-97: no description when YouTube shows its placeholder
+
+**Who:** Habib.
+
+**Why:** On a video without a description, YouTube keeps the previous video's text in the hidden description box, and that text was saved.
+
+**What changed:** R-2 says the box is not read while `#description-placeholder` is shown. Code and tests: see `docs/specs/BAC-97-wrong-youtube-description/CHANGELOG.md`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-11-23 — Definition of done complete
 
 **Who:** Habib (with Claude Code).

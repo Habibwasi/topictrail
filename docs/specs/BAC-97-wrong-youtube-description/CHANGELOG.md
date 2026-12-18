@@ -4,6 +4,23 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-18 — Extension fix
+
+**Who:** Habib.
+
+**Why:** Plan steps 2 to 4.
+
+**What changed:**
+- `extension/lib/youtube/page.ts`: `pageDescription` returns nothing while `#description-placeholder` is shown (R-1). Same signatures, so the capture code is unchanged.
+- `page.test.ts`: 6 new tests (T1 to T6); 4 of them failed before the fix. 581 extension tests pass, and lint, compile and build pass.
+- BAC-8 R-12 and BAC-72 R-2 refer to the rule (R-9).
+- The reading functions, old and new, were run in Chrome over five public videos in a row, three of them without a description. Old code: the previous video's text on all three. New code: no description on those three, and the same text as before on the other two.
+- Still to do: M1 to M4 with the extension itself, and the repair (plan step 6).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-18 — Cause reproduced, requirements changed
 
 **Who:** Habib.

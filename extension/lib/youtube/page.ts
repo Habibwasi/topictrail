@@ -88,17 +88,29 @@ function metaDescription(videoId: string, doc: Document): string | undefined {
 }
 
 /**
+ * Whether YouTube shows its "No description has been added to this video" line (BAC-97 R-1).
+ * The wording depends on the user's language, so only its visibility counts. On a video with a
+ * description the element is empty and has `hidden` (seen on YouTube 2026-12-18).
+ */
+function saysNoDescription(doc: Document): boolean {
+  const placeholder = doc.querySelector('ytd-watch-metadata #description-placeholder');
+  return !!placeholder && !placeholder.hasAttribute('hidden') && !!placeholder.textContent?.trim();
+}
+
+/**
  * The watch page's description box, only when the page shows it belongs to `videoId`
  * (BAC-72 R-2): `ytd-watch-flexy[video-id]` names the video and the heading equals the
  * page title. YouTube can update `video-id` before it redraws the box, so both are needed.
  * The full text is in `#expanded` once "…more" was clicked, otherwise in the snippet
  * (seen on YouTube 2026-11-18). Only the text is read, not the views/date line (R-4).
+ * A video without a description leaves the previous video's text in the hidden box (BAC-97).
  */
 function pageDescription(videoId: string, doc: Document): string | undefined {
   if (doc.location.pathname !== '/watch') return undefined;
   if (doc.querySelector('ytd-watch-flexy')?.getAttribute('video-id') !== videoId) return undefined;
   const title = titleFromDocument(doc).replace(/\s+/g, ' ');
   if (!title || watchHeading(doc).replace(/\s+/g, ' ') !== title) return undefined;
+  if (saysNoDescription(doc)) return undefined;
   const box = doc.querySelector('ytd-watch-metadata #description-inline-expander');
   return (
     cleanDescription(box?.querySelector('#expanded yt-attributed-string')?.textContent) ??
