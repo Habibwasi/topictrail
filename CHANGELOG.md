@@ -31,6 +31,19 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+## 2026-12-18 — Report: Appendix C's opening sentence shortened, bibliography in the contents
+
+**Who:** Habib.
+
+**Why:** The opening does not need to explain how the table is written; the table still names Samuel where only he used the tool. The bibliography was missing from the table of contents.
+
+**What changed:**
+- `docs/report/Chapters/Appendix_GAI.tex`: removed "where only one of us used them for a task, the table says so" from the opening paragraph.
+- `docs/report/main.tex`: the bibliography is listed in the table of contents.
+- `docs/report/main.pdf` rebuilt: 112 pages, no undefined references and no overfull lines.
+
+**Backup:** Git history.
+
 ## 2026-12-17 — BAC-89: the kept-item failure (TC-E05) replayed as a test, not reproduced
 
 **Who:** Samuel.
