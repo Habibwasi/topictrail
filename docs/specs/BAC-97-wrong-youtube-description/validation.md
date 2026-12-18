@@ -17,8 +17,10 @@ In `extension/`: `npm run lint`, `npm run compile`, `npm test`, `npm run build`.
 | T7 | The YouTube selectors appear only in `lib/youtube/page.ts` (existing rule) | R-4 |
 | T8 | The existing BAC-72 tests pass unchanged | R-5 |
 | T9 | Repair: only the given items of the given owner lose their description; title, URL, times and events stay | R-6 |
-| T10 | Repair: embedding is queued for each item and the affected topics' summaries are gone | R-7 |
-| T11 | Repair: the logs hold counts only | R-8 |
+| T10 | Repair: the sweep finds exactly the repaired items, they are embedded from the title only, and a regroup is queued; only the affected topics lose their name and summary | R-7 |
+| T11 | Repair: the output and the error messages hold counts only, never an ID or the given value | R-8 |
+| T12 | Repair: an unknown item, another user's item or a web page among the IDs → nothing changes | R-6 |
+| T13 | Repair: without `--apply` nothing changes; a second run changes nothing | R-6 |
 
 ## 3. Manual checks (real Chrome)
 
@@ -38,6 +40,7 @@ R-3 and R-9 are checked in review.
 - [x] Cause reproduced and recorded (plan step 1, 2026-12-18)
 - [x] T1 to T8 pass (2026-12-18)
 - [ ] M1 to M4 recorded (M2 passed 2026-12-18)
+- [x] T9 to T13 pass (2026-12-18)
 - [ ] Repair run and M5 recorded
 - [x] BAC-8 and BAC-72 specs refer to the new rule
 - [ ] `CHANGELOG.md` entries written; CI green

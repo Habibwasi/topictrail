@@ -7,8 +7,16 @@
 5. **Manual checks** M1 to M4, then a new extension build.
 6. **Repair, in a separate pull request** (decision 2):
    - Habib confirms the list of items. It stays outside the repository.
-   - A one-off job takes the owner and the confirmed item IDs. In one transaction it clears the descriptions and deletes the affected topics' summaries, then queues the embedding job for each item. The embedding job queues the regroup. It logs counts only.
-   - It runs in production only after Habib's explicit yes, after the new extension build is installed and a fresh database backup exists.
+   - `server/app/clear_descriptions.py` takes the owner and the confirmed item IDs from `TOPICTRAIL_REPAIR_ITEMS`. In one transaction, under the user's topic lock, it clears the descriptions, deletes those items' chunks, and marks their topics as after a delete (`derived.mark_stale`): stale, without a name and without a summary, because all of these may hold the wrong text.
+   - It needs no key and no queue. The hourly sweep already embeds items without chunks, and each embedding queues the regroup. Until then the items are missing from semantic search, and their topics show "Updating…".
+   - It changes nothing unless every ID is a YouTube item of that user, only counts without `--apply`, and prints counts only.
+7. **Run the repair in production**, only after Habib's explicit yes, with the fixed extension installed and the pull request merged and deployed:
+   1. Put `{"userId": "…", "itemIds": ["…"]}` in a temporary secret, readable by the API's service account. Not in the job's arguments: those stay in the audit log (R-8).
+   2. Create a temporary Cloud Run job with the deployed image, the migrate job's settings, that secret as `TOPICTRAIL_REPAIR_ITEMS`, and `python -m app.clear_descriptions`.
+   3. Run it without `--apply` and check the counts against the confirmed list.
+   4. Take a database backup, then run it with `--apply`.
+   5. Run the sweep's scheduler job once, instead of waiting for the hour. Check that the regroup finished.
+   6. Do M5, then delete the job and the secret.
 
 | Risk | Handling |
 |---|---|

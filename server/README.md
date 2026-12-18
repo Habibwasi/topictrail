@@ -111,6 +111,7 @@ After an upload commits, each newly inserted item gets one `embed_item` job. The
 - **Logs:** the image starts uvicorn with `logging.json`, which prints the app's `topictrail.*` loggers at INFO (for example `INFO topictrail.jobs job=sweep outcome=done found=1 queued=1`). Job logs hold only job names, outcomes, counts and durations, never content or IDs (R-17).
   - `cloudtasks` creates Cloud Tasks HTTP tasks, and mounts `POST /internal/jobs/embed-item`, `POST /internal/jobs/regroup-topics` (BAC-57) and `POST /internal/jobs/sweep-embeddings`. All accept only a Google OIDC token for the tasks service account.
 - **The sweep** (`app/jobs/sweep.py`) queues items that have no chunks of the current model version. That covers lost jobs, items stored before BAC-45, and model changes. It also queues a regroup for users whose topics were never built or stayed stale for over 10 minutes (BAC-57).
+- **Clearing wrong descriptions** (`app/clear_descriptions.py`, BAC-97) is a one-off job for videos the extension saved with another video's description. It clears the descriptions of confirmed items and deletes their chunks, so the sweep embeds them again. Without `--apply` it only counts. How to run it: `docs/specs/BAC-97-wrong-youtube-description/plan.md`, step 7.
 - **Pure rules** (`app/embedding/chunker.py`, `vectors.py`, `fingerprint.py`, `version.py`) import no database, network or model library; a test checks this. CI tests use `FakeEmbedder`.
 
 | Variable | Meaning |
