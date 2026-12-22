@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-22 — CI: report build updates tlmgr first
+
+**Who:** Habib.
+
+**Why:** The report job failed on `main` after PR #186: live CTAN now needs a newer `tlmgr` than the pinned TeX Live image has, so every package install stopped with "tlmgr itself needs to be updated". The report's content was not the cause.
+
+**What changed:** `.github/workflows/ci.yml` runs `tlmgr update --self` before the package install, inside the same three-try loop.
+
+**Backup:** Git history.
+
 ## 2026-12-22 — FR-1 and FR-2 now cover web pages
 
 **Who:** Habib.
