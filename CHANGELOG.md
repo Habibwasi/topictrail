@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-22 — FR-1 and FR-2 now cover web pages
+
+**Who:** Habib.
+
+**Why:** The web-page rule we built (active dwell time and scroll depth, BAC-7 R-6 to R-8, BAC-9, BAC-49, BAC-78) had no functional requirement. FR-1 and FR-2 covered videos only, so the report described and tested web-page capture without an FR to trace it to.
+
+**What changed:** FR-1 now also covers recording active dwell time and scroll depth for web pages. FR-2 now also keeps a web page after at least 30 s of active dwell and 25 % scroll depth (proposed defaults, fixed in code). Report: requirements table (Biedermann et al. added to FR-1's sources), Theme 1 paragraph, scope bullet and Solution Step 2 (renamed "Engagement Detection for Videos and Web Pages"); TC-C01 to TC-C04 now check FR-1/FR-2 in `Appendix_Tests.tex` and `docs/testing/test-cases.md`. Same change in `Functional_requirements_TopicTrail.docx`, `Product Requirements Document (PRD).docx` (FR-1, FR-2 and the key flow) and `TopicTrail_FR_NFR_Requirements.xlsx` (FR-B, its old ID for FR-1). `main.pdf` rebuilt. The PRD PDF export is not updated yet.
+
+**Backup:** Git history.
+
 ## 2026-12-18 — Job to clear wrong YouTube descriptions, not run yet (BAC-97)
 
 **Who:** Habib.

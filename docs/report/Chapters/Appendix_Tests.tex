@@ -310,7 +310,7 @@ Test steps & 1.~Open a long public Wikipedia article. \newline 2.~Read it for 60
 Expected result & One item of type Article with the article's title; ``Open source'' opens the page without query or fragment. \\
 Actual result & As expected. \\
 Status & \textbf{Pass} \\
-Checks & FR-3; BAC-49 R-12, R-13 \\
+Checks & FR-1, FR-2, FR-3; BAC-49 R-12, R-13 \\
 \bottomrule
 \end{tabular}
 \par\bigskip
@@ -326,7 +326,7 @@ Test steps & 1.~Open another long Wikipedia article, scroll to the middle within
 Expected result & The article does not appear. \\
 Actual result & As expected. \\
 Status & \textbf{Pass} \\
-Checks & BAC-7 R-8 \\
+Checks & FR-2; BAC-7 R-8 \\
 \bottomrule
 \end{tabular}
 \par\bigskip
@@ -342,7 +342,7 @@ Test steps & 1.~Stay 90 s moving the mouse and scrolling only within the first s
 Expected result & The article does not appear. \\
 Actual result & As expected. \\
 Status & \textbf{Pass} \\
-Checks & BAC-7 R-7, R-8 \\
+Checks & FR-2; BAC-7 R-7, R-8 \\
 \bottomrule
 \end{tabular}
 \par\bigskip
@@ -358,7 +358,7 @@ Test steps & 1.~Open a long article and scroll to the middle within 10 s. \newli
 Expected result & The article appears: the scrolling plus the 30 s after the last input give more than 30 s of active dwell (BAC-7 R-6, R-8). The rest of the 2 minutes adds nothing. \\
 Actual result & Captured. Scrolled to the middle of a long public news article, then no mouse or keyboard input for 2 minutes with the tab in front; the article appeared in the library. The expected result is wrong, not the extension: BAC-7 R-6 counts the 30 s after each input as active, so the scrolling plus 30 s already passes 30 s of active dwell. With this rule, an idle tab cannot keep a page below 30 s once it has had input; it only stops adding time after 30 s. Corrected 2026-12-18 (BAC-91): the expected result said the article would not appear, which contradicts BAC-7 R-6; the steps are unchanged. \texttt{engagementProbe.test.ts} replays them with the deployed rule: the page qualifies 23 s after the last scroll, with 37 s of active dwell after the 2 minutes. The status stays Fail until the case is run again by hand. \\
 Status & \textbf{Fail} \\
-Checks & BAC-7 R-6, R-8 \\
+Checks & FR-2; BAC-7 R-6, R-8 \\
 \bottomrule
 \end{tabular}
 \par\bigskip
