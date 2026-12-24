@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-24 — Report: clientItemId marked as storage-only in Solution Step 3
+
+**Who:** Habib.
+
+**Why:** Step 3 of "End-to-End Component Responsibilities" names `clientItemId` before the report explains that it is a storage-only field. A reader who looked for it in the class diagram could not find it and took it for a mistake.
+
+**What changed:** `docs/report/Chapters/Solution.tex` Step 3 now says that `clientItemId` is a storage-only field that appears in the data schema but not in the class diagram, and points to the paragraph at the end of the subsection.
+
+**Backup:** Git history.
+
 ## 2026-12-22 — CI: report build updates tlmgr first
 
 **Who:** Habib.
