@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
+
+**Who:** Samuel.
+
+**Why:** BAC-97 found that 8 of the 74 stored video descriptions in Habib's archive belong to an earlier video. That is the archive the self-evaluation used, and the wrong text is embedded with the items, so it affects the topic results the report discusses. The report did not mention it.
+
+**What changed:** `docs/report/Chapters/Discussion.tex`, SG-4: after the real-archive topic result, a few sentences on the cause, the effect (BCubed F1 0.57 to 0.62 in the local test without them) and the state: extension fixed, stored items not yet repaired. Figures from `docs/specs/BAC-97-wrong-youtube-description/requirement.md`.
+
+**Backup:** Git history.
+
 ## 2026-12-24 — Report: clientItemId marked as storage-only in Solution Step 3
 
 **Who:** Habib.
