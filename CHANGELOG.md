@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Spec: keyword search matches word forms (BAC-99)
+
+**Who:** Habib.
+
+**Why:** On Habib's archive, keyword search missed plain word forms (`stories` found 1 item and missed every "Story"; `perceptrons` found nothing), and the dashboard's empty-result message blamed indexing.
+
+**What changed:** New `docs/specs/BAC-99-keyword-word-forms/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`): a language-neutral word-form match at half weight, and a keyword-specific empty-result message. On the labelled set, keyword recall@10 rises from 0.583 to 0.661 (validation §2). BAC-55 R-3 and BAC-60 R-7 point to it.
+
+**Backup:** Git history.
+
 ## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
 
 **Who:** Samuel.
