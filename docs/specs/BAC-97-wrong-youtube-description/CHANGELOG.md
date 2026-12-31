@@ -4,6 +4,56 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Repair run in production, M5 passed
+
+**Who:** Habib.
+
+**Why:** Plan step 7. Habib confirmed the list (29 videos with another video's description, 1 with YouTube's site text) and asked for the run after the R-10 build was installed and M6 passed.
+
+**What changed:** Data only, no code.
+- The live service still ran the 2026-12-14 image, which predates the repair job, so the job ran from an image built from `main` (`f85a52e21130`, no migrations since the live one); the service itself was not redeployed.
+- The IDs went in a temporary secret readable by the API's service account, not in job arguments (R-8).
+- Dry run: `items=30 with_description=30 topics=8 cleared=0`. On-demand Cloud SQL backup, then `--apply`: `cleared=30`.
+- Sweep run once: `found=30 queued=30`, 30 embeddings stored, topics regrouped (`reason=written`, 15 topics).
+- M5: the dashboard's semantic search for "quran", which ranked three vlogs with copied recitation descriptions in its top 12 before, now shows only recitations in its top 10; the Topics page shows 15 topics, none waiting.
+- The temporary job and secret were deleted, and so were the local copies of the list and the export.
+
+**Backup:** The on-demand Cloud SQL backup of 2026-12-31 09:44 UTC holds the old descriptions.
+
+---
+
+## 2026-12-31 — Manual check M6 passed
+
+**Who:** Habib.
+
+**Why:** Validation M6, for R-10.
+
+**What changed:** Nothing in the code. The extension was built from this branch into `extension/.output/chrome-mv3` and reloaded in Chrome, then three public videos new to the archive were watched past the threshold with the production API:
+- A video with a description, opened by URL: stored with its own description.
+- From it, an in-app navigation to a video without a description. While it played, the page showed the placeholder and still held the first video's text in the description box, and `og:url` and the meta description still named the first video. Stored without a description.
+- A video without a description, opened by URL. Its `og:url` named it and its meta description was YouTube's site text ("Enjoy the videos and music that you love…"), the case R-10 adds. Stored without a description.
+
+Checked in a dashboard export, deleted right after.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — The meta path also checks the placeholder (R-10)
+
+**Who:** Habib.
+
+**Why:** A recheck of Habib's archive found 29 videos stored with another video's description, 19 of them captured with the 2026-12-18 build installed (`extension/.output/chrome-mv3`, which contains the R-1 check). The description is read after the watch threshold, when the placeholder is shown, so the text must have come from the meta path, which R-1 left unchecked.
+
+**What changed:**
+- `extension/lib/youtube/page.ts`: `readDescription` returns nothing when the page shows the video and its placeholder, before the meta or box path (R-10). `showsVideo` shared with `pageDescription`.
+- `page.test.ts`: T14 to T17; T14 and T15 failed before the change. 585 extension tests pass; lint and compile pass.
+- Requirement R-10, plan step 5a, validation T14 to T17 and M6. Not reproduced live: a bulk lookup of the 262 stored descriptions triggered YouTube's bot check.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-18 — Repair job written, not run
 
 **Who:** Habib.

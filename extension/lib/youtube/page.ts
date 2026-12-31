@@ -106,8 +106,7 @@ function saysNoDescription(doc: Document): boolean {
  * A video without a description leaves the previous video's text in the hidden box (BAC-97).
  */
 function pageDescription(videoId: string, doc: Document): string | undefined {
-  if (doc.location.pathname !== '/watch') return undefined;
-  if (doc.querySelector('ytd-watch-flexy')?.getAttribute('video-id') !== videoId) return undefined;
+  if (!showsVideo(videoId, doc)) return undefined;
   const title = titleFromDocument(doc).replace(/\s+/g, ' ');
   if (!title || watchHeading(doc).replace(/\s+/g, ' ') !== title) return undefined;
   if (saysNoDescription(doc)) return undefined;
@@ -125,7 +124,15 @@ function pageDescription(videoId: string, doc: Document): string | undefined {
  * navigation the watch page's own description box is used instead.
  */
 export function readDescription(videoId: string, doc: Document = document): string | undefined {
+  // BAC-97 R-10: YouTube's "no description" line for this video wins over both sources. The
+  // meta tag can keep the previous video's text, or YouTube's own site text on a direct load.
+  if (showsVideo(videoId, doc) && saysNoDescription(doc)) return undefined;
   return metaDescription(videoId, doc) ?? pageDescription(videoId, doc);
+}
+
+/** Whether the watch page currently shows `videoId` (`ytd-watch-flexy[video-id]`). */
+function showsVideo(videoId: string, doc: Document): boolean {
+  return doc.location.pathname === '/watch' && doc.querySelector('ytd-watch-flexy')?.getAttribute('video-id') === videoId;
 }
 
 /** Calls `cb` when YouTube moves to another page without reloading (R-9). */
