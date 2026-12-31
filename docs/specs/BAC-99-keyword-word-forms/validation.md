@@ -52,7 +52,18 @@ R-9 holds: keyword gets better on `queries.tsv` and nothing gets worse. Semantic
 | M1 | After deploy, keyword search on the real archive for `story`, `stories`, `animate`, `perceptrons` | Each finds the items of requirement §1; exact matches first | R-1 to R-3 |
 | M2 | A keyword search with no match | R-7's text | R-7 |
 
-**Results (2026-12-31, revision `topictrail-api-00012`, Habib's archive in Chrome):** M1 in part: keyword search for `perceptrons`, which found nothing before, returned 3 items about the perceptron. `story`, `stories` and `animate` not yet checked. M2 passed: a keyword search for a nonsense word showed "No item contains these words. Try other words, or Semantic search to search by meaning."
+**Results (2026-12-31, revision `topictrail-api-00012`, Habib's archive in Chrome):**
+
+| Query | Before (requirement §1) | After |
+|---|---|---|
+| `story` | 9 items | 25+ items: the "Story" titles and "How to Tell Better **Stories**…" |
+| `stories` | 1 item | 11 items: "Better Stories" first, then the four "…**Story**" titles |
+| `animate` | 4 items | 25+ items, mostly "**animation**" videos; the two titles with "Animate" rank first |
+| `perceptrons` | nothing | 3 items about the perceptron |
+
+M1 finds every item of requirement §1, but "exact matches first" does **not** always hold. For `story`, four copies of "Google One storage management" (`storage` is a form of `story` under R-1, a known false match of decision 1) rank 2nd to 5th, above "…Islamic Anime Story" titles that hold the exact word. For `animate`, "Moho Animation Software" ranks above "[Adobe Animate Guide 2026]". BM25 favours short items with many forms over long items with one exact word; half weight only puts a form below the exact word in items of equal length (T4). Other false matches seen: `animals` and `Animes` for `animate`.
+
+M2 passed: a keyword search for a nonsense word showed "No item contains these words. Try other words, or Semantic search to search by meaning."
 
 ## 4. Checklist
 
@@ -60,4 +71,4 @@ R-9 holds: keyword gets better on `queries.tsv` and nothing gets worse. Semantic
 - [x] All-mode measurement recorded
 - [x] Report updated (pull request; merge after deploy)
 - [x] M2 recorded
-- [ ] M1 recorded (`perceptrons` done; `story`, `stories`, `animate` not yet)
+- [x] M1 recorded (passes on recall; exact matches are not always first, see above)
