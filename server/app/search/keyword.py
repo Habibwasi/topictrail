@@ -2,7 +2,8 @@
 
 The same `terms` runs over the query and the items, so matching is symmetric. Per item only
 the weighted counts of the query's terms and the weighted length are kept (`Doc`); the
-decrypted text is dropped as soon as it is counted (R-4, R-20).
+decrypted text is dropped as soon as it is counted (R-4, R-20). Another form of a query
+word (`stories` for `story`) counts half (BAC-99).
 """
 
 import functools
@@ -18,6 +19,13 @@ from .rank import RankedItem, ordered
 K1 = 1.2  # proposed (Decision 2)
 B = 0.75  # proposed (Decision 2)
 TITLE_WEIGHT = 2  # a title term counts twice (R-4, BM25F-simple)
+# BAC-99: word forms. Two terms of at least `FORM_MIN` letters are forms of one word when one
+# starts with the other's stem: the term less its last two letters, never shorter than
+# `FORM_MIN`, and their lengths differ by at most `FORM_MAX_EXTRA`. Such a match counts
+# `FORM_WEIGHT` of an exact one, so exact matches rank first.
+FORM_MIN = 4
+FORM_MAX_EXTRA = 3
+FORM_WEIGHT = 0.5
 
 _WORD = re.compile(r"[^\W_]+")  # runs of characters for which str.isalnum() is true
 
@@ -48,13 +56,29 @@ def terms(text: str | None) -> list[str]:
     return [t for t in _WORD.findall(_fold(text)) if len(t) > 1 or t.isdigit()]
 
 
+def _stem(term: str) -> str:
+    return term[: max(FORM_MIN, len(term) - 2)]
+
+
+def same_word(a: str, b: str) -> bool:
+    """Whether two different terms are forms of one word (BAC-99 R-1): `stories` and `story`,
+    `animation` and `animate`, `vindmøller` and `vindmølle`. Language-neutral, so it holds for
+    any language whose words change at the end; terms with a digit or under `FORM_MIN`
+    letters match exactly only."""
+    if a == b or min(len(a), len(b)) < FORM_MIN or abs(len(a) - len(b)) > FORM_MAX_EXTRA:
+        return False
+    if not (a.isalpha() and b.isalpha()):
+        return False
+    return a.startswith(_stem(b)) or b.startswith(_stem(a))
+
+
 @dataclass(frozen=True)
 class Doc:
     """What BM25 needs of one item: weighted counts of the query terms it holds, and its
     weighted length (R-4). No text."""
 
     item_id: UUID
-    counts: dict[str, int]
+    counts: dict[str, float]
     length: int
 
 
@@ -62,15 +86,24 @@ def make_doc(
     item_id: UUID, query_terms: Collection[str], title: str, description: str | None
 ) -> Doc:
     """Count the query terms in the item: title terms with weight `TITLE_WEIGHT`, description
-    terms with weight 1; the length is weighted the same way (R-4)."""
-    counts: dict[str, int] = {}
+    terms with weight 1; the length is weighted the same way (R-4). Another form of a query
+    term counts `FORM_WEIGHT` of that (BAC-99 R-2)."""
+    counts: dict[str, float] = {}
     length = 0
+    # Forms of one word share their first `FORM_MIN` letters, so most terms skip the check.
+    heads = {q[:FORM_MIN] for q in query_terms if len(q) >= FORM_MIN}
     for weight, text in ((TITLE_WEIGHT, title), (1, description)):
         found = terms(text)
         length += weight * len(found)
         for term in found:
             if term in query_terms:
                 counts[term] = counts.get(term, 0) + weight
+                continue
+            if term[:FORM_MIN] not in heads:
+                continue
+            for query_term in query_terms:
+                if same_word(term, query_term):
+                    counts[query_term] = counts.get(query_term, 0) + weight * FORM_WEIGHT
     return Doc(item_id, counts, length)
 
 

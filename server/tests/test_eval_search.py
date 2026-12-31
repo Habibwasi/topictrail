@@ -34,6 +34,17 @@ def test_labelled_set_is_consistent(script) -> None:
         assert query.relevant <= keys, query.text
 
 
+def test_word_form_queries_are_consistent(script) -> None:
+    """BAC-99 R-8."""
+    keys = {item.key for item in script.load_items()}
+    queries = script.load_queries("queries_wordforms.tsv")
+    assert len(queries) >= 30
+    assert {query.lang for query in queries} == {"en", "da"}
+    for query in queries:
+        assert 1 <= len(query.relevant) <= 5
+        assert query.relevant <= keys, query.text
+
+
 def test_metrics(script) -> None:
     relevant = frozenset({"a", "b"})
     assert script.recall_at(["x", "a", "y"], relevant) == 0.5

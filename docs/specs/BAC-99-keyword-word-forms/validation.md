@@ -30,13 +30,20 @@ The word-form file was written knowing the rule, so its 1.000 is an upper bound.
 
 Cost (R-6): `make_doc` over 2 000 synthetic items (10 title words, 95 description words, 3 query terms), laptop: about 200 ms both with and without forms, run to run noise larger than the difference. Without the first-letters filter of plan step 3 it was 642 ms against 291 ms.
 
-### All three modes (plan step 4)
+### All three modes (plan step 4, 2026-12-31)
 
-To fill in: `eval_search.py` with the real model, both query files.
+`eval_search.py --queries <file>` with the real model (`614241f622f5|centre-1|chunker-2`, K = 400) against a local PostgreSQL 16, through `SearchService.search`. "Before" is the same code with the word-form rule switched off (`FORM_MAX_EXTRA = -1`), so it is BAC-55's behaviour.
 
-| Query file | Mode | recall@10 | MRR | nDCG@10 |
-|---|---|---|---|---|
-| | | | | |
+| Query file | Mode | Before: recall@10 / MRR / nDCG@10 | After: recall@10 / MRR / nDCG@10 |
+|---|---|---|---|
+| `queries.tsv` (30) | KEYWORD | 0.583 / 0.698 / 0.557 | 0.650 / 0.744 / 0.612 |
+| `queries.tsv` (30) | SEMANTIC | 0.939 / 0.961 / 0.882 | 0.939 / 0.961 / 0.882 |
+| `queries.tsv` (30) | HYBRID | 0.794 / 0.828 / 0.718 | 0.828 / 0.844 / 0.746 |
+| `queries_wordforms.tsv` (35) | KEYWORD | 0.686 / 0.686 / 0.671 | 1.000 / 1.000 / 0.996 |
+| `queries_wordforms.tsv` (35) | SEMANTIC | 1.000 / 1.000 / 0.999 | 1.000 / 1.000 / 0.999 |
+| `queries_wordforms.tsv` (35) | HYBRID | 1.000 / 0.986 / 0.986 | 1.000 / 1.000 / 0.998 |
+
+R-9 holds: keyword gets better on `queries.tsv` and nothing gets worse. Semantic search already finds word forms, so the change matters for keyword and hybrid search. Through the service, keyword recall@10 on `queries.tsv` is 0.650, not the 0.661 of the pure run above: ties are ordered by item ID (BAC-55 R-6), and the IDs differ between the two runs. The "before" row matches the report's table (0.583 / 0.698 / 0.559) up to the same tie order.
 
 ## 3. Manual checks
 
@@ -47,7 +54,7 @@ To fill in: `eval_search.py` with the real model, both query files.
 
 ## 4. Checklist
 
-- [ ] T1 to T8 pass
-- [ ] All-mode measurement recorded
+- [ ] T1 to T8 pass (T1 to T6 and T7 pass locally; CI pending)
+- [x] All-mode measurement recorded
 - [ ] Report updated
 - [ ] M1, M2 recorded

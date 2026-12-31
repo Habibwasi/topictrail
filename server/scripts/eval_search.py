@@ -2,6 +2,7 @@
 
     BAC28_TEST_DATABASE_URL=<url> TOPICTRAIL_MODEL_DIR=<folder> python scripts/eval_search.py
     BAC28_TEST_DATABASE_URL=<url> python scripts/eval_search.py --fake   # smoke run, no model
+    ... python scripts/eval_search.py --queries queries_wordforms.tsv  # word forms (BAC-99 R-8)
 
 Loads the synthetic labelled set in `tests/fixtures/search_eval/` (English and Danish items
 and queries, written by hand, no captured data) for one throw-away user with throw-away local
@@ -75,10 +76,15 @@ def load_items() -> list[EvalItem]:
     return [EvalItem(*row) for row in _rows(FIXTURES / "items.tsv")]
 
 
-def load_queries() -> list[EvalQuery]:
+QUERIES = "queries.tsv"
+
+
+def load_queries(name: str = QUERIES) -> list[EvalQuery]:
+    """A query file of the labelled set: `queries.tsv` (BAC-56 R-21) or
+    `queries_wordforms.tsv` (BAC-99 R-8)."""
     return [
         EvalQuery(text, lang, frozenset(keys.split(",")))
-        for text, lang, keys in _rows(FIXTURES / "queries.tsv")
+        for text, lang, keys in _rows(FIXTURES / name)
     ]
 
 
@@ -200,10 +206,10 @@ def ranked_keys(
 
 
 def evaluate(
-    corpus: Corpus, embedder, candidates: int | None
+    corpus: Corpus, embedder, candidates: int | None, queries_file: str = QUERIES
 ) -> dict[str, dict[str, float] | None]:
     """Mean recall@10, MRR and nDCG@10 per mode; None for a mode that isn't built yet."""
-    queries = load_queries()
+    queries = load_queries(queries_file)
     report: dict[str, dict[str, float] | None] = {}
     for mode in MODES:
         if mode not in search_service.RANKERS:
@@ -260,6 +266,7 @@ def get_embedder(fake: bool):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--fake", action="store_true", help="fake embedder (smoke run)")
+    parser.add_argument("--queries", default=QUERIES, help=f"query file (default {QUERIES})")
     args = parser.parse_args()
     url = os.environ.get("BAC28_TEST_DATABASE_URL")
     if not url:
@@ -268,9 +275,10 @@ def main() -> None:
     candidates = config.search_candidates()
     with tempfile.TemporaryDirectory() as keys, throwaway_schema(url) as connect:
         corpus = load_corpus(connect, LocalKeyEncryptionKeys(keys), embedder)
-        report = evaluate(corpus, embedder, candidates)
+        report = evaluate(corpus, embedder, candidates, args.queries)
     print(f"model version: {embedder.model_version}; K = {candidates}")
-    print(f"items: {len(corpus.key_of)}, queries: {len(load_queries())}")
+    count = len(load_queries(args.queries))
+    print(f"items: {len(corpus.key_of)}, queries: {count} ({args.queries})")
     print(f"{'mode':<10} {'recall@10':>10} {'MRR':>7} {'nDCG@10':>8}")
     for mode, scores in report.items():
         if scores is None:
