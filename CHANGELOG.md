@@ -31,6 +31,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** BAC-99 R-10 and BAC-100 R-8: keyword search now matches word forms and query words inside longer words, so the report's Search Quality table no longer described the deployed code. Samuel asked (closing #195) that the remaining limit, the source URL, be stated in the same paragraph.
 
 **What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph mentions word forms at half weight, part words at a quarter and that the source URL is not searched; Table "Search quality per mode" has the 31 December numbers for the deployed code (keyword 0.667 / 0.750 / 0.621, hybrid 0.828 / 0.867 / 0.762, semantic unchanged), the text keeps the 4 December numbers as the before, and two sentences report the word-form and part-word query sets. Numbers from `docs/specs/BAC-100-keyword-part-words/validation.md` §2.
+## 2026-12-31 — Keyword search ranks exact matches first (BAC-101, server)
+
+**Who:** Habib.
+
+**Why:** `story` ranked "Google One storage management" (a word form) above titles with the exact word "Story" (BAC-101 requirement §1).
+
+**What changed:** `server/app/search/keyword.py`: for each query word, the BM25 share of items that hold it only as a form or part word is scaled to at most 0.9 of the lowest share of an item that holds it exactly (BAC-101 R-1 to R-4). The labelled sets give the same numbers as before; BAC-100's validation is corrected (its hybrid MRR gain was a tie-order effect).
+
+**Backup:** Git history.
+
+## 2026-12-31 — Spec: keyword search ranks exact matches first (BAC-101)
+
+**Who:** Habib.
+
+**Why:** After BAC-99 and BAC-100 were deployed, `story` ranked "Google One storage management" (a word form) above titles with the exact word "Story".
+
+**What changed:** `docs/specs/BAC-101-keyword-exact-first/` (requirement, plan, validation, change log): for each query word, scores of items that hold it only as a form or part word are scaled below the lowest score of an item that holds it exactly.
 
 **Backup:** Git history.
 

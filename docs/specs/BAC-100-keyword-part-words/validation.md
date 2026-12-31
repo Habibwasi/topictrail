@@ -49,7 +49,7 @@ Cost (R-5): `make_doc` and `bm25` over 2 000 synthetic items (10 title words, 95
 | `queries_partwords.tsv` (12) | SEMANTIC | 0.917 / 0.644 / 0.710 | 0.917 / 0.644 / 0.710 |
 | `queries_partwords.tsv` (12) | HYBRID | 0.917 / 0.686 / 0.741 | 1.000 / 1.000 / 1.000 |
 
-R-7 holds: nothing gets worse, keyword and hybrid get better on `queries.tsv`. Unlike word forms, semantic search does not find part words well either (MRR 0.644 on the part-word file), so hybrid search gains most. The "before" keyword row (0.644 / 0.748) differs slightly from BAC-99's recorded 0.650 / 0.744: ties are ordered by item ID (BAC-55 R-6), and the IDs are new in every run.
+R-7 holds: nothing gets worse. Correction (2026-12-31, BAC-101 validation §2): measured on one corpus, so that ties are ordered the same, hybrid MRR on `queries.tsv` is 0.867 with BAC-99 alone too; the hybrid gain above comes from different tie orders between the two runs. The real gain on `queries.tsv` is one more keyword target in the top ten. Unlike word forms, semantic search does not find part words well either (MRR 0.644 on the part-word file), so hybrid search gains most. The "before" keyword row (0.644 / 0.748) differs slightly from BAC-99's recorded 0.650 / 0.744: ties are ordered by item ID (BAC-55 R-6), and the IDs are new in every run.
 
 ## 3. Manual checks
 
