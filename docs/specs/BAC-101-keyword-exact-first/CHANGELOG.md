@@ -4,6 +4,18 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Deployed, M1 passed
+
+**Who:** Habib.
+
+**Why:** Plan step 5 and validation M1.
+
+**What changed:** `main` at `01992dc` deployed as `topictrail-api-00013-qkc` (only `server/app/search/keyword.py` changed since `00012`; no migrations, the dashboard unchanged). `/health`, the hosting 404 and the 401 without a token answer as expected. M1 on Habib's archive passed: exact matches now rank above "Google One storage management" for `story` and above "Moho Animation Software" for `animate` (validation §3). Checklist ticked.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Server code and measurement
 
 **Who:** Habib.

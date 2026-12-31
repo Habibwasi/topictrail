@@ -4,6 +4,50 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — BAC-97: manual checks M1, M3 and M4 passed
+
+**Who:** Habib.
+
+**Why:** The last open BAC-97 checks.
+
+**What changed:** Five public videos watched in one page load with the installed extension and the production API: one with a description opened by URL (M4), two without a description in a row, then two with one (M3; the last step is M1). Each item was stored with its own description or none (checked with keyword searches in the deployed dashboard). Recorded in `docs/specs/BAC-97-wrong-youtube-description/` (validation checklist and change log). Videos 2 and 3 repeat M2's case, which the plan asks for before the hand-in, so `OVERVIEW.md` drops the BAC-97 to-do.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — BAC-101 deployed, M1 passed
+
+**Who:** Habib.
+
+**Why:** BAC-101 plan step 5: the report (#193, #201) says exact matches rank first, which holds only once it is deployed.
+
+**What changed:** `main` at `01992dc` deployed as revision `topictrail-api-00013-qkc`. M1 passed on Habib's archive: `story` ranks the four "Story" titles first and the "Google One storage management" items at 8 to 11; `animate` ranks "Adobe Animate Guide" above "Moho Animation Software". Recorded in `docs/specs/BAC-101-keyword-exact-first/validation.md` §3 and its change log.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — Report: what changed between the deploys of 14 and 31 December
+
+**Who:** Habib.
+
+**Why:** The report described the system as it was before the deploys of 17 December (dashboard and extension redesign) and 31 December (keyword search, the BAC-97 repair). The topic measurement on Habib's archive (BAC-98) and the search failures found in use were not in it. Habib decided on 2026-12-31 that TopicTrail keeps BERTopic for the hand-in, with its measured limits stated, and that another grouping method is future work.
+
+**What changed:**
+- `Implementation.tex`: test counts from CI on `main` at `75e0d01` (585 / 330 / 944 with 11 skipped) and nine migrations; the extension's popup, toolbar icon, privacy page and the YouTube "no description" rule; the dashboard's library (day groups, grid and list, Load more, filter chips, previews), topic shelves and the keyword empty-search message; the deploys of 14, 17 and 31 December and how the one-off repair job ran; the TC-E05 and TC-H05 follow-ups; new Table "Topic grouping on a real archive" (BAC-98, scores only) with what it shows.
+- `Discussion.tex`: SG-4 states the archive score, the repair and that BERTopic stays; new Challenges paragraphs "Search failures found in use" (BAC-99, BAC-100, BAC-101, the tie-order correction) and "Data that looked right" (BAC-97: 8 of 74, the incomplete first fix, 29 found, 30 cleared, 8 to 15 topics); "Measuring instead of guessing" mentions the checks after deploy; new subsection "Future Work" (grouping candidate from BAC-98, pages without a subject, summaries, search, evaluation).
+- `SE.tex`: the identity pepper's production secret had not been created by 31 December (checked in Secret Manager); the service has no pepper variable.
+- `Appendix_Tests.tex`: the failure table notes BAC-89 (not reproduced) and BAC-90 (deployed 17 December).
+- `Abstract.tex`, `Conclusion.tex`: one clause each on the later topic measurement.
+- `main.pdf` rebuilt. `OVERVIEW.md`: the BAC-97 to-do says the repair is done.
+
+After BAC-101 was deployed (`topictrail-api-00013-qkc`), Deployment names that revision.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: exact matches rank first (BAC-101)
 
 **Who:** Habib.

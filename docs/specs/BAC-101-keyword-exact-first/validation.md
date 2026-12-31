@@ -56,9 +56,11 @@ The paired runs also correct BAC-100's validation §2: its hybrid MRR gain on `q
 |---|---|---|---|
 | M1 | After deploy, keyword search on the real archive for `story` and `animate` | Every item with the exact word ranks above "Google One storage management" (`story`) and above items with only "animation" (`animate`) | R-3 |
 
+M1 passed on 2026-12-31 on revision `topictrail-api-00013-qkc` (`main` at `01992dc`), in the deployed dashboard on Habib's archive. `story`: the four titles with the word "Story" rank 1 to 4, and the four "Google One storage management" items 8 to 11 (before: 2 to 5); titles with only a form ("Stories", "Storytime", "Storyboard") rank below them. `animate`: the three titles with "animate" or "Animate" rank 1 to 3, including "Adobe Animate Guide" at 3, above "Moho Animation Software" at 5 (before the change, Moho ranked above the Adobe guide). Only titles were checked; whether an item holds the word in its description is not visible in the list.
+
 ## 4. Checklist
 
-- [ ] T1 to T6 pass (T1 to T5 pass locally; CI pending)
+- [x] T1 to T6 pass (CI on `main` at `c935318` and `01992dc`)
 - [x] All-mode measurement recorded
-- [ ] Report updated (#193)
-- [ ] M1 recorded
+- [x] Report updated (#193)
+- [x] M1 recorded (2026-12-31)
