@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Keyword search matches word forms (BAC-99, server)
+
+**Who:** Habib.
+
+**Why:** Keyword search matched whole words only (BAC-99 requirement §1).
+
+**What changed:** `server/app/search/keyword.py` counts another form of a query word at half weight (BAC-99 R-1 to R-6); a word-form query file and `eval_search.py --queries`. Measured on the labelled set: keyword recall@10 0.583 → 0.650, hybrid 0.794 → 0.828, semantic unchanged (`docs/specs/BAC-99-keyword-word-forms/validation.md` §2).
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Spec: keyword search matches word forms (BAC-99)
 
 **Who:** Habib.

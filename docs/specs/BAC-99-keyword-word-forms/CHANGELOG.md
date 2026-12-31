@@ -4,6 +4,22 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Server code and measurement
+
+**Who:** Habib.
+
+**Why:** Plan steps 2 to 4.
+
+**What changed:**
+- `server/app/search/keyword.py`: `same_word`, `FORM_MIN`, `FORM_MAX_EXTRA`, `FORM_WEIGHT`; `make_doc` counts forms at half weight behind a first-four-letters filter. `server/tests/test_search_keyword.py`: T1 to T4; the no-stemming test now only checks that terms are not stemmed.
+- `server/tests/fixtures/search_eval/queries_wordforms.tsv` (35 queries) and `eval_search.py --queries`; `test_eval_search.py` checks the new file.
+- Validation §2: all three modes measured before and after on both files. Keyword recall@10 on `queries.tsv` 0.583 → 0.650, hybrid 0.794 → 0.828, semantic unchanged.
+- The whole server suite passes against PostgreSQL 16 locally, apart from three tests that fail on Windows on `main` too (two key-file permission tests, one migration deploy check).
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Spec drafted
 
 **Who:** Habib.
