@@ -4,6 +4,23 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Manual check M6 passed
+
+**Who:** Habib.
+
+**Why:** Validation M6, for R-10.
+
+**What changed:** Nothing in the code. The extension was built from this branch into `extension/.output/chrome-mv3` and reloaded in Chrome, then three public videos new to the archive were watched past the threshold with the production API:
+- A video with a description, opened by URL: stored with its own description.
+- From it, an in-app navigation to a video without a description. While it played, the page showed the placeholder and still held the first video's text in the description box, and `og:url` and the meta description still named the first video. Stored without a description.
+- A video without a description, opened by URL. Its `og:url` named it and its meta description was YouTube's site text ("Enjoy the videos and music that you love…"), the case R-10 adds. Stored without a description.
+
+Checked in a dashboard export, deleted right after.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — The meta path also checks the placeholder (R-10)
 
 **Who:** Habib.
