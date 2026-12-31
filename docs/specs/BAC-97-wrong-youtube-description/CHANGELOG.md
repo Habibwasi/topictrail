@@ -4,6 +4,24 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Manual checks M1, M3 and M4 passed
+
+**Who:** Habib.
+
+**Why:** Validation M1, M3 and M4, the last open checks.
+
+**What changed:** Nothing in the code. Habib's Chrome runs the extension built with R-10, whose extension code is the same as `main`'s; production API `topictrail-api-00013-qkc`. Five public videos new to the archive, in one page load (in-app navigation only, checked by the page's unchanged load time), each played past the threshold:
+1. A video with a description, opened by URL (M4).
+2. and 3. Two videos without a description, one after the other. On both, YouTube showed its placeholder while the description box and the meta description still held the first video's text, and `og:url` still named the first video.
+4. A video with a description. The box showed its own text; the meta description still held the first video's text.
+5. Another video with a description, clicked through from 4 (M1). The box showed its own text.
+
+Checked with keyword searches in the deployed dashboard: the first video's description words find only video 1; words found only in the descriptions of 4 and 5 find those videos first (their titles don't contain them). Videos 2 and 3 match none of these searches, so they were stored without a description. M3 (each of the five has its own description or none), M1 and M4 passed. Videos 2 and 3 are M2's case, so this run also repeats M2 before the hand-in, as the plan's risk table asks.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Repair run in production, M5 passed
 
 **Who:** Habib.

@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — BAC-97: manual checks M1, M3 and M4 passed
+
+**Who:** Habib.
+
+**Why:** The last open BAC-97 checks.
+
+**What changed:** Five public videos watched in one page load with the installed extension and the production API: one with a description opened by URL (M4), two without a description in a row, then two with one (M3; the last step is M1). Each item was stored with its own description or none (checked with keyword searches in the deployed dashboard). Recorded in `docs/specs/BAC-97-wrong-youtube-description/` (validation checklist and change log). Videos 2 and 3 repeat M2's case, which the plan asks for before the hand-in, so `OVERVIEW.md` drops the BAC-97 to-do.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — BAC-101 deployed, M1 passed
 
 **Who:** Habib.
