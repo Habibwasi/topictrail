@@ -3,7 +3,8 @@
 The same `terms` runs over the query and the items, so matching is symmetric. Per item only
 the weighted counts of the query's terms and the weighted length are kept (`Doc`); the
 decrypted text is dropped as soon as it is counted (R-4, R-20). Another form of a query
-word (`stories` for `story`) counts half (BAC-99).
+word (`stories` for `story`) counts half (BAC-99), and a query word inside a longer word
+(`wasi` in `habibwasi`) a quarter (BAC-100).
 """
 
 import functools
@@ -26,6 +27,11 @@ TITLE_WEIGHT = 2  # a title term counts twice (R-4, BM25F-simple)
 FORM_MIN = 4
 FORM_MAX_EXTRA = 3
 FORM_WEIGHT = 0.5
+# BAC-100: part words. A query term of at least `PART_MIN` letters that occurs inside a longer
+# item term, and is not a form of it, counts `PART_WEIGHT` of an exact match: below a form, so
+# exact matches and forms rank first.
+PART_MIN = 4
+PART_WEIGHT = 0.25
 
 _WORD = re.compile(r"[^\W_]+")  # runs of characters for which str.isalnum() is true
 
@@ -48,12 +54,16 @@ def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", stripped)
 
 
+def _split(folded: str) -> list[str]:
+    return [t for t in _WORD.findall(folded) if len(t) > 1 or t.isdigit()]
+
+
 def terms(text: str | None) -> list[str]:
     """The terms of `text`, in order: folded (R-3), split on every non-alphanumeric character,
     one-character terms dropped unless they are digits. No stop words, no stemming."""
     if not text:
         return []
-    return [t for t in _WORD.findall(_fold(text)) if len(t) > 1 or t.isdigit()]
+    return _split(_fold(text))
 
 
 def _stem(term: str) -> str:
@@ -72,6 +82,18 @@ def same_word(a: str, b: str) -> bool:
     return a.startswith(_stem(b)) or b.startswith(_stem(a))
 
 
+def part_of(query_term: str, term: str) -> bool:
+    """Whether `query_term` occurs inside the longer `term` (BAC-100 R-1): `wasi` in
+    `habibwasi`, `vindmølle` in `havvindmølleparker`. Query terms with a digit or under
+    `PART_MIN` letters never do."""
+    return (
+        len(query_term) >= PART_MIN
+        and len(term) > len(query_term)
+        and query_term.isalpha()
+        and query_term in term
+    )
+
+
 @dataclass(frozen=True)
 class Doc:
     """What BM25 needs of one item: weighted counts of the query terms it holds, and its
@@ -87,23 +109,34 @@ def make_doc(
 ) -> Doc:
     """Count the query terms in the item: title terms with weight `TITLE_WEIGHT`, description
     terms with weight 1; the length is weighted the same way (R-4). Another form of a query
-    term counts `FORM_WEIGHT` of that (BAC-99 R-2)."""
+    term counts `FORM_WEIGHT` of that (BAC-99 R-2); a query term inside a longer term counts
+    `PART_WEIGHT` (BAC-100 R-2). An item term that matches exactly or as a form is not also
+    counted as a part word; one term can hold several part words."""
     counts: dict[str, float] = {}
     length = 0
     # Forms of one word share their first `FORM_MIN` letters, so most terms skip the check.
     heads = {q[:FORM_MIN] for q in query_terms if len(q) >= FORM_MIN}
+    parts = [q for q in query_terms if len(q) >= PART_MIN and q.isalpha()]
     for weight, text in ((TITLE_WEIGHT, title), (1, description)):
-        found = terms(text)
+        folded = _fold(text) if text else ""
+        found = _split(folded)
         length += weight * len(found)
+        # A query term that isn't in the field's text can't be inside one of its terms.
+        inside = [q for q in parts if q in folded]
         for term in found:
             if term in query_terms:
                 counts[term] = counts.get(term, 0) + weight
                 continue
-            if term[:FORM_MIN] not in heads:
-                continue
-            for query_term in query_terms:
-                if same_word(term, query_term):
+            if term[:FORM_MIN] in heads:
+                forms = [q for q in query_terms if same_word(term, q)]
+                for query_term in forms:
                     counts[query_term] = counts.get(query_term, 0) + weight * FORM_WEIGHT
+                if forms:
+                    continue
+            if inside:
+                for query_term in inside:
+                    if part_of(query_term, term):
+                        counts[query_term] = counts.get(query_term, 0) + weight * PART_WEIGHT
     return Doc(item_id, counts, length)
 
 

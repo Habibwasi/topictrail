@@ -4,13 +4,33 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
-## 2026-12-31 — Report: search quality after word-form matching (BAC-99)
+## 2026-12-31 — Report: search quality after word-form and part-word matching (BAC-99, BAC-100)
 
 **Who:** Habib.
 
-**Why:** BAC-99 R-10: keyword search now matches word forms, so the report's Search Quality table no longer described the deployed code.
+**Why:** BAC-99 R-10 and BAC-100 R-8: keyword search now matches word forms and query words inside longer words, so the report's Search Quality table no longer described the deployed code. Samuel asked (closing #195) that the remaining limit, the source URL, be stated in the same paragraph.
 
-**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph mentions word forms at half weight; Table "Search quality per mode" has the 31 December numbers (keyword 0.650 / 0.744 / 0.612, hybrid 0.828 / 0.844 / 0.746, semantic unchanged), the text keeps the 4 December numbers as the before, and one sentence reports the word-form query set. Numbers from `docs/specs/BAC-99-keyword-word-forms/validation.md` §2.
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph mentions word forms at half weight, part words at a quarter and that the source URL is not searched; Table "Search quality per mode" has the 31 December numbers for the deployed code (keyword 0.667 / 0.750 / 0.621, hybrid 0.828 / 0.867 / 0.762, semantic unchanged), the text keeps the 4 December numbers as the before, and two sentences report the word-form and part-word query sets. Numbers from `docs/specs/BAC-100-keyword-part-words/validation.md` §2.
+
+**Backup:** Git history.
+
+## 2026-12-31 — Keyword search finds a query word inside a longer word (BAC-100, server)
+
+**Who:** Habib.
+
+**Why:** A keyword search for `wasi` found nothing, although "Habibwasi" is in the item's title (BAC-100 requirement §1).
+
+**What changed:** `server/app/search/keyword.py` counts a query word of 4+ letters inside a longer word at a quarter, below exact matches and word forms (BAC-100 R-1 to R-5); a part-word query file. Measured on the labelled set: keyword recall@10 0.644 → 0.667, hybrid MRR 0.844 → 0.867, semantic unchanged; on the part-word file hybrid 0.917 → 1.000 (`docs/specs/BAC-100-keyword-part-words/validation.md` §2).
+
+**Backup:** Git history.
+
+## 2026-12-31 — Spec: keyword search finds a query word inside a longer word (BAC-100)
+
+**Who:** Habib.
+
+**Why:** A keyword search for `wasi` found nothing, although "Habibwasi" is in the item's title.
+
+**What changed:** `docs/specs/BAC-100-keyword-part-words/` (requirement, plan, validation, change log): a query word of 4+ letters inside a longer word counts a quarter, below exact matches and word forms. BAC-99 §3 and BAC-55 R-3 point to it.
 
 **Backup:** Git history.
 
@@ -34,6 +54,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-12-31 — Wrong YouTube descriptions repaired in production (BAC-97)
+
+**Who:** Habib.
+
+**Why:** BAC-97 plan step 7: 30 confirmed items in Habib's archive held another video's description (29) or YouTube's site text (1), which misled search and topics.
+
+**What changed:** Data only. `app.clear_descriptions` ran as a temporary Cloud Run job from a `main` image: 30 descriptions cleared, the items embedded again from their titles, topics regrouped. Details and counts in `docs/specs/BAC-97-wrong-youtube-description/CHANGELOG.md`.
+
+**Backup:** On-demand Cloud SQL backup, 2026-12-31 09:44 UTC.
+
+## 2026-12-31 — YouTube: the meta description also respects "no description" (BAC-97 R-10)
+
+**Who:** Habib.
+
+**Why:** 19 of the 29 videos in Habib's archive with another video's description were captured after the 2026-12-18 fix. That fix only guarded the description box; the meta-description path could still return the previous video's text, or YouTube's site text on a direct load.
+
+**What changed:** `extension/lib/youtube/page.ts`: `readDescription` returns nothing when the watch page shows the video and YouTube's "no description" line, whichever source would answer. Four tests. BAC-97 requirement R-10, plan, validation and change log.
+
+---
+
 ## 2026-12-31 — Spec: keyword search matches word forms (BAC-99)
 
 **Who:** Habib.
@@ -43,6 +85,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** New `docs/specs/BAC-99-keyword-word-forms/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`): a language-neutral word-form match at half weight, and a keyword-specific empty-result message. On the labelled set, keyword recall@10 rises from 0.583 to 0.661 (validation §2). BAC-55 R-3 and BAC-60 R-7 point to it.
 
 **Backup:** Git history.
+
+---
+
+## 2026-12-31 — Report: Appendix C text-generation row in the first person plural
+
+**Who:** Samuel, agreed with Habib.
+
+**Why:** The "Text generation and paraphrasing" row named Samuel alone as using the tool for four named chapters and said the other chapters were "written by us". The rest of the declaration speaks for both authors, who used the same tools, and we agreed the row should do the same.
+
+**What changed:** `docs/report/Chapters/Appendix_GAI.tex`, that row only: its first three sentences now say that we used the tool for first drafts of parts of the report from our own material, rewrote them, and reviewed each chapter in a pull request. The rest of the row (Appendix B, abbreviations and glossary, the first Contributions table, the checks) is unchanged.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
 

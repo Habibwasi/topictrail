@@ -33,7 +33,7 @@ The archive is mostly English, Bengali, Urdu in Latin letters, Turkish and Arabi
 
 In: matching other forms of a query word in keyword and hybrid search, and the dashboard's empty-result message in keyword mode.
 
-Out: synonyms, typo tolerance, phrase or boolean queries, compound splitting (Danish `vindmøllepark` does not match `vindmølle`), searching text the extension doesn't capture (BAC-75), and the semantic ranking.
+Out: synonyms, typo tolerance, phrase or boolean queries, compound splitting (Danish `vindmøllepark` does not match `vindmølle`; now BAC-100, which finds a query word inside a longer word), searching text the extension doesn't capture (BAC-75), and the semantic ranking.
 
 ## 4. Requirements
 

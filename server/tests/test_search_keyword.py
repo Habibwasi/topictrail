@@ -118,6 +118,70 @@ def test_bm25_ranks_a_form_below_the_exact_term() -> None:  # T4
     assert [r.item_id for r in ranked] == [ID[2], ID[1]]
 
 
+# --- part words (BAC-100 R-1 to R-4) ---
+
+
+@pytest.mark.parametrize(
+    ("query_term", "term"),
+    [
+        ("wasi", "habibwasi"),  # a name joined to another word
+        ("habib", "habibwasi"),
+        ("vindmølle", "havvindmølleparker"),  # inside a compound
+        ("loven", "persondataloven"),
+        ("rust", "trust"),  # a known false match, ranked low
+    ],
+)
+def test_part_of_finds_a_query_term_inside_a_longer_term(query_term: str, term: str) -> None:  # T1
+    assert keyword.part_of(query_term, term)
+
+
+@pytest.mark.parametrize(
+    ("query_term", "term"),
+    [
+        ("wasi", "wasi"),  # equal terms are an exact match
+        ("habibwasi", "wasi"),  # only the query term inside the item term, not the reverse
+        ("was", "habibwasi"),  # under four letters
+        ("2026", "x2026"),  # digits
+        ("wasi", "habib"),  # not inside
+    ],
+)
+def test_part_of_rejects_other_pairs(query_term: str, term: str) -> None:  # T2
+    assert not keyword.part_of(query_term, term)
+
+
+def test_terms_keep_a_joined_name_as_one_term() -> None:  # T1: the match is at ranking time
+    assert terms("Habibwasi/topictrail") == ["habibwasi", "topictrail"]
+
+
+def test_make_doc_counts_a_part_word_at_a_quarter() -> None:  # T3
+    doc = make_doc(ID[1], {"wasi"}, "Habibwasi/topictrail", "Code by Habib Wasi and habibwasi")
+    # title part 2 × 0.25, description exact 1 and part 0.25
+    assert doc == Doc(ID[1], {"wasi": 0.5 + 1 + 0.25}, 2 * 2 + 6)
+
+
+def test_a_form_is_not_also_counted_as_a_part_word() -> None:  # T3
+    # `stories` is a form of `story` (half) and holds `tori` (a part): it counts once, as a form.
+    doc = make_doc(ID[1], {"story", "tori"}, "stories", None)
+    assert doc.counts == {"story": 1}
+
+
+def test_one_term_can_hold_two_query_terms() -> None:  # T3
+    doc = make_doc(ID[1], {"persondata", "loven"}, "Persondataloven", None)
+    assert doc.counts == {"persondata": 0.5, "loven": 0.5}
+
+
+def test_bm25_ranks_a_part_word_below_a_form_and_the_exact_term() -> None:  # T4
+    query = terms("wasi")
+    docs = [
+        make_doc(ID[1], set(query), "Habibwasi notes", None),
+        make_doc(ID[2], set(query), "Wasi notes", None),
+        make_doc(ID[3], set(query), "Wasis notes", None),
+        make_doc(ID[4], set(query), "Something else", None),
+    ]
+    ranked = bm25(query, docs)
+    assert [r.item_id for r in ranked] == [ID[2], ID[3], ID[1]]
+
+
 # --- make_doc (R-4, R-20) ---
 
 
