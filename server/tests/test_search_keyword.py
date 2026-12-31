@@ -56,9 +56,66 @@ def test_terms_are_symmetric_for_query_and_item() -> None:
     assert terms(title.upper()) == terms(title.lower()) == ["emile", "resume", "tips"]
 
 
-def test_no_stemming_is_a_known_limit() -> None:
+def test_terms_do_no_stemming() -> None:
+    # Word forms are matched at ranking time (BAC-99), not by changing the terms.
     assert terms("LLMs") == ["llms"]
-    assert "llm" not in terms("LLMs")
+
+
+# --- word forms (BAC-99 R-1 to R-4) ---
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("story", "stories"),
+        ("animate", "animation"),
+        ("perceptron", "perceptrons"),
+        ("network", "networks"),
+        ("vindmølle", "vindmøller"),
+        ("rust", "rusty"),
+    ],
+)
+def test_same_word_matches_forms_both_ways(a: str, b: str) -> None:  # T1
+    assert keyword.same_word(a, b)
+    assert keyword.same_word(b, a)
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("story", "story"),  # equal terms are an exact match, not a form
+        ("anime", "animation"),  # lengths differ by 4
+        ("run", "running"),  # under four letters
+        ("1920", "19200"),  # digits
+        ("rust", "trust"),  # not a prefix
+        ("data", "dato"),  # differ inside the stem
+    ],
+)
+def test_same_word_rejects_non_forms(a: str, b: str) -> None:  # T2
+    assert not keyword.same_word(a, b)
+    assert not keyword.same_word(b, a)
+
+
+def test_make_doc_counts_a_form_at_half_weight() -> None:  # T3
+    doc = make_doc(ID[1], {"story"}, "Better stories", "One story and more stories")
+    # title form 2 × 0.5, description exact 1 and form 0.5
+    assert doc == Doc(ID[1], {"story": 1 + 1 + 0.5}, 2 * 2 + 5)
+
+
+def test_an_exact_match_is_not_also_counted_as_a_form() -> None:  # T3
+    doc = make_doc(ID[1], {"story", "stories"}, "stories", None)
+    assert doc.counts == {"stories": 2}
+
+
+def test_bm25_ranks_a_form_below_the_exact_term() -> None:  # T4
+    query = terms("perceptron")
+    docs = [
+        make_doc(ID[1], set(query), "Perceptrons explained", None),
+        make_doc(ID[2], set(query), "Perceptron explained", None),
+        make_doc(ID[3], set(query), "Something else", None),
+    ]
+    ranked = bm25(query, docs)
+    assert [r.item_id for r in ranked] == [ID[2], ID[1]]
 
 
 # --- make_doc (R-4, R-20) ---

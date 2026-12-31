@@ -1,0 +1,38 @@
+# BAC-99 R-8: synthetic word-form queries, written by hand. Each query uses another form of a word
+# in its targets (plural, verb form, compound part), not a paraphrase. Relevant keys from items.tsv.
+# query	lang	relevant keys (comma-separated, best first is not implied)
+rust lifetime annotation	en	rust-life
+transformer architectures	en	ml-transf
+text embedding	en	ml-embed,ml-search,ml-bert
+cluster documents	en	ml-bert,ml-kmeans
+bake sourdough	en	bread-sour
+brewed tea	en	tea-green
+shift gear	en	bike-gear
+puncture tyres	en	bike-tyre
+running shoe	en	run-shoe
+marathons training	en	run-train
+heat pump	en	climate-heat
+solar panel	en	climate-solar
+electric car	en	climate-ev
+viking ship	en	hist-viking
+castles	en	hist-castle
+chess opening	en	chess-open
+guitar chord	en	guitar-chord,guitar-blues,music-theory
+growing tomato	en	garden-tom
+houseplant	en	house-plant
+index fund	en	fin-index
+black hole	en	space-black
+stretch after running	en	health-run
+react hook	en	web-react
+database index	en	db-index
+password manager	en	sec-pass
+photograph street	en	photo-street
+ferment vegetable	en	cook-ferment
+spanish verb	en	lang-spanish
+vindmølle	da	climate-wind
+bolle	da	bread-boller
+sprogmodel	da	ml-da2
+kæder	da	bike-da2
+aktiesparekonto	da	fin-da
+astronaut	da	space-da
+vandretur	da	travel-da
