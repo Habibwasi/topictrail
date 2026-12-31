@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: class diagram without the explanatory notes and relationship key
+
+**Who:** Habib.
+
+**Why:** The five yellow notes and the arrow-type key crowded the class diagram in the report; the report text already explains what they said.
+
+**What changed:** `docs/report/Images/class-diagram-v3.pdf` re-exported (draw.io Desktop, `--export --format pdf --crop`) from a copy of `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio` without the notes `note_capture`, `note_engage`, `note_login`, `note_jobs`, `note_encrypt`, their dotted connectors `e30`–`e34`, and the *Relationships* text `lg_lines`; the colour key stays, its box narrowed to fit. The design `.drawio` itself is unchanged. `docs/report/Chapters/Solution.tex`: Figure 4.2's caption says the notes and relationship key are left out. `docs/report/main.pdf` rebuilt. Screenshot: `docs/report/review-screenshots/2026-12-31-class-diagram-no-notes.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — AGENTS.md: report changes come with screenshots
 
 **Who:** Habib.
