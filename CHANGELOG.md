@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Manual checks after deploy (BAC-99, BAC-100)
+
+**Who:** Habib.
+
+**Why:** BAC-100 M1 and BAC-99 M1, M2 run on the deployed code (revision `topictrail-api-00012`).
+
+**What changed:** Validation results recorded: `wasi` now finds 24 "Habibwasi" items (BAC-100 M1 passed), `perceptrons` finds 3 items (BAC-99 M1, in part), an empty keyword search shows the new message (BAC-99 M2 passed).
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Report: search quality after word-form and part-word matching (BAC-99, BAC-100)
 
 **Who:** Habib.

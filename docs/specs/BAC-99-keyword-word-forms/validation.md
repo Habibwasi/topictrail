@@ -52,9 +52,12 @@ R-9 holds: keyword gets better on `queries.tsv` and nothing gets worse. Semantic
 | M1 | After deploy, keyword search on the real archive for `story`, `stories`, `animate`, `perceptrons` | Each finds the items of requirement §1; exact matches first | R-1 to R-3 |
 | M2 | A keyword search with no match | R-7's text | R-7 |
 
+**Results (2026-12-31, revision `topictrail-api-00012`, Habib's archive in Chrome):** M1 in part: keyword search for `perceptrons`, which found nothing before, returned 3 items about the perceptron. `story`, `stories` and `animate` not yet checked. M2 passed: a keyword search for a nonsense word showed "No item contains these words. Try other words, or Semantic search to search by meaning."
+
 ## 4. Checklist
 
 - [ ] T1 to T8 pass (T1 to T6 and T7 pass locally; CI pending)
 - [x] All-mode measurement recorded
 - [x] Report updated (pull request; merge after deploy)
-- [ ] M1, M2 recorded
+- [x] M2 recorded
+- [ ] M1 recorded (`perceptrons` done; `story`, `stories`, `animate` not yet)
