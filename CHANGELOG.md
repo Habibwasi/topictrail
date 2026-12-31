@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Spec: keyword search finds a query word inside a longer word (BAC-100)
+
+**Who:** Habib.
+
+**Why:** A keyword search for `wasi` found nothing, although "Habibwasi" is in the item's title.
+
+**What changed:** `docs/specs/BAC-100-keyword-part-words/` (requirement, plan, validation, change log): a query word of 4+ letters inside a longer word counts a quarter, below exact matches and word forms. BAC-99 §3 and BAC-55 R-3 point to it.
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Dashboard: empty keyword search names its cause (BAC-99)
 
 **Who:** Habib.
