@@ -46,7 +46,7 @@ R-3 and R-9 are checked in review.
 - [x] T1 to T8 pass (2026-12-18)
 - [ ] M1 to M4 recorded (M2 passed 2026-12-18)
 - [x] T9 to T13 pass (2026-12-18)
-- [ ] Repair run and M5 recorded
+- [x] Repair run and M5 recorded (2026-12-31)
 - [x] T14 to T17 pass (2026-12-31, locally); M6 passed (2026-12-31)
 - [x] BAC-8 and BAC-72 specs refer to the new rule
 - [ ] `CHANGELOG.md` entries written; CI green

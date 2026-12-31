@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Wrong YouTube descriptions repaired in production (BAC-97)
+
+**Who:** Habib.
+
+**Why:** BAC-97 plan step 7: 30 confirmed items in Habib's archive held another video's description (29) or YouTube's site text (1), which misled search and topics.
+
+**What changed:** Data only. `app.clear_descriptions` ran as a temporary Cloud Run job from a `main` image: 30 descriptions cleared, the items embedded again from their titles, topics regrouped. Details and counts in `docs/specs/BAC-97-wrong-youtube-description/CHANGELOG.md`.
+
+**Backup:** On-demand Cloud SQL backup, 2026-12-31 09:44 UTC.
+
 ## 2026-12-31 — YouTube: the meta description also respects "no description" (BAC-97 R-10)
 
 **Who:** Habib.

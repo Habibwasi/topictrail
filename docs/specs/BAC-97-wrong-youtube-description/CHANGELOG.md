@@ -4,6 +4,24 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Repair run in production, M5 passed
+
+**Who:** Habib.
+
+**Why:** Plan step 7. Habib confirmed the list (29 videos with another video's description, 1 with YouTube's site text) and asked for the run after the R-10 build was installed and M6 passed.
+
+**What changed:** Data only, no code.
+- The live service still ran the 2026-12-14 image, which predates the repair job, so the job ran from an image built from `main` (`f85a52e21130`, no migrations since the live one); the service itself was not redeployed.
+- The IDs went in a temporary secret readable by the API's service account, not in job arguments (R-8).
+- Dry run: `items=30 with_description=30 topics=8 cleared=0`. On-demand Cloud SQL backup, then `--apply`: `cleared=30`.
+- Sweep run once: `found=30 queued=30`, 30 embeddings stored, topics regrouped (`reason=written`, 15 topics).
+- M5: the dashboard's semantic search for "quran", which ranked three vlogs with copied recitation descriptions in its top 12 before, now shows only recitations in its top 10; the Topics page shows 15 topics, none waiting.
+- The temporary job and secret were deleted, and so were the local copies of the list and the export.
+
+**Backup:** The on-demand Cloud SQL backup of 2026-12-31 09:44 UTC holds the old descriptions.
+
+---
+
 ## 2026-12-31 — Manual check M6 passed
 
 **Who:** Habib.
