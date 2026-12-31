@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Keyword search finds a query word inside a longer word (BAC-100, server)
+
+**Who:** Habib.
+
+**Why:** A keyword search for `wasi` found nothing, although "Habibwasi" is in the item's title (BAC-100 requirement §1).
+
+**What changed:** `server/app/search/keyword.py` counts a query word of 4+ letters inside a longer word at a quarter, below exact matches and word forms (BAC-100 R-1 to R-5); a part-word query file. Measured on the labelled set: keyword recall@10 0.644 → 0.667, hybrid MRR 0.844 → 0.867, semantic unchanged; on the part-word file hybrid 0.917 → 1.000 (`docs/specs/BAC-100-keyword-part-words/validation.md` §2).
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Spec: keyword search finds a query word inside a longer word (BAC-100)
 
 **Who:** Habib.
