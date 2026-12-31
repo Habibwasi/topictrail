@@ -56,5 +56,5 @@ R-9 holds: keyword gets better on `queries.tsv` and nothing gets worse. Semantic
 
 - [ ] T1 to T8 pass (T1 to T6 and T7 pass locally; CI pending)
 - [x] All-mode measurement recorded
-- [ ] Report updated
+- [x] Report updated (pull request; merge after deploy)
 - [ ] M1, M2 recorded

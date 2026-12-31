@@ -4,6 +4,18 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Report updated
+
+**Who:** Habib.
+
+**Why:** R-10, plan step 6.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: Search paragraph, Search Quality table and text with validation §2's numbers. To be merged after the server change is deployed, since the table describes the deployed code.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Dashboard message
 
 **Who:** Habib.

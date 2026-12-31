@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: search quality after word-form matching (BAC-99)
+
+**Who:** Habib.
+
+**Why:** BAC-99 R-10: keyword search now matches word forms, so the report's Search Quality table no longer described the deployed code.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph mentions word forms at half weight; Table "Search quality per mode" has the 31 December numbers (keyword 0.650 / 0.744 / 0.612, hybrid 0.828 / 0.844 / 0.746, semantic unchanged), the text keeps the 4 December numbers as the before, and one sentence reports the word-form query set. Numbers from `docs/specs/BAC-99-keyword-word-forms/validation.md` §2.
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Dashboard: empty keyword search names its cause (BAC-99)
 
 **Who:** Habib.
