@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: requirements table moves to Chapter 4 and points to the problem statement
+
+**Who:** Habib.
+
+**Why:** The requirements table sat in Project Background and its last column listed bibliography entries. It belongs with the proposed solution, and naming the part of the problem statement each requirement addresses shows why it exists better than repeating the citations, which the literature themes already give.
+
+**What changed:** `docs/report/Chapters/Project_Background.tex`: section *Requirements Overview* and its table removed. `docs/report/Chapters/Solution.tex`: the section and table (now Table 4.1) added as Section 4.1; the column *Literature Basis* became *Problem Statement*, naming for each requirement its sub-goal (SG-1 to SG-6), user problem (P1, P2) and engineering challenge (C1 to C4); the intro points to Section 3.1 for the literature. `docs/report/Chapters/Problem.tex`: the two failures labelled P1 and P2, the four challenges C1 to C4, and the table reference now names Chapter 4. `docs/report/main.pdf` rebuilt. Screenshot of the new table page: `docs/report/review-screenshots/2026-12-31-table-4.1-requirements.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: the rejected ranking rules' numbers come from the keyword ranking alone
 
 **Who:** Samuel.
