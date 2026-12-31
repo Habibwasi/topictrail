@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: exact matches rank first (BAC-101)
+
+**Who:** Habib.
+
+**Why:** BAC-101 R-7.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph says that, per query word, exact matches score above forms and part words. BAC-99 and BAC-100's validation files point to BAC-101. The table is unchanged: BAC-101 gives the same numbers (BAC-101 validation §2). Merge after BAC-101 is deployed.
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Manual checks after deploy (BAC-99, BAC-100)
 
 **Who:** Habib.

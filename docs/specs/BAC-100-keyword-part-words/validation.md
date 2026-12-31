@@ -57,7 +57,7 @@ R-7 holds: nothing gets worse, keyword and hybrid get better on `queries.tsv`. U
 |---|---|---|---|
 | M1 | After deploy, keyword search on the real archive for `wasi` | Finds the `Habibwasi/topictrail` item; items with `Wasi` as a word of its own rank above it | R-1 to R-3 |
 
-**Results (2026-12-31, revision `topictrail-api-00012`, Habib's archive in Chrome):** M1 passed. Keyword search for `wasi` returned 24 items, all with "Habibwasi" in the title (GitHub pages of `Habibwasi/topictrail`, and the Wikipedia page "Hello, Habibwasi!"); before the deploy it returned nothing. No item has `Wasi` as a word of its own, so the ranking part of M1 couldn't be seen on the archive; T4 covers it.
+**Results (2026-12-31, revision `topictrail-api-00012`, Habib's archive in Chrome):** M1 passed. Keyword search for `wasi` returned 24 items, all with "Habibwasi" in the title (GitHub pages of `Habibwasi/topictrail`, and the Wikipedia page "Hello, Habibwasi!"); before the deploy it returned nothing. No item has `Wasi` as a word of its own, so the ranking part of M1 couldn't be seen on the archive; T4 covers it. Forms and part words could still outrank exact matches in items of different length (BAC-99 M1); BAC-101 fixes that.
 
 ## 4. Checklist
 

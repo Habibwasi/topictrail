@@ -61,7 +61,7 @@ R-9 holds: keyword gets better on `queries.tsv` and nothing gets worse. Semantic
 | `animate` | 4 items | 25+ items, mostly "**animation**" videos; the two titles with "Animate" rank first |
 | `perceptrons` | nothing | 3 items about the perceptron |
 
-M1 finds every item of requirement §1, but "exact matches first" does **not** always hold. For `story`, four copies of "Google One storage management" (`storage` is a form of `story` under R-1, a known false match of decision 1) rank 2nd to 5th, above "…Islamic Anime Story" titles that hold the exact word. For `animate`, "Moho Animation Software" ranks above "[Adobe Animate Guide 2026]". BM25 favours short items with many forms over long items with one exact word; half weight only puts a form below the exact word in items of equal length (T4). Other false matches seen: `animals` and `Animes` for `animate`.
+M1 finds every item of requirement §1, but "exact matches first" does **not** always hold. For `story`, four copies of "Google One storage management" (`storage` is a form of `story` under R-1, a known false match of decision 1) rank 2nd to 5th, above "…Islamic Anime Story" titles that hold the exact word. For `animate`, "Moho Animation Software" ranks above "[Adobe Animate Guide 2026]". BM25 favours short items with many forms over long items with one exact word; half weight only puts a form below the exact word in items of equal length (T4). Other false matches seen: `animals` and `Animes` for `animate`. BAC-101 (2026-12-31) fixes the order: per query word, exact matches score above forms and part words.
 
 M2 passed: a keyword search for a nonsense word showed "No item contains these words. Try other words, or Semantic search to search by meaning."
 
@@ -71,4 +71,4 @@ M2 passed: a keyword search for a nonsense word showed "No item contains these w
 - [x] All-mode measurement recorded
 - [x] Report updated (pull request; merge after deploy)
 - [x] M2 recorded
-- [x] M1 recorded (passes on recall; exact matches are not always first, see above)
+- [x] M1 recorded (passes on recall; exact matches were not always first, see above; fixed by BAC-101)
