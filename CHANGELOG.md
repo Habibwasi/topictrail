@@ -10,7 +10,7 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Why:** A keyword search for "wasi" found nothing although the name was visible on the item. Checked in the code and on the deployed dashboard: keyword search matches whole words in titles and descriptions only (BAC-55 R-3, Decision 3), so "essent" does not find "Essentia", "wasi" does not match inside "Habibwasi", and words that occur only in the URL are not found. The report did not state this limit.
 
-**What changed:** `docs/report/Chapters/Implementation.tex`, Search paragraph: one sentence on the whole-word matching and its effect, with partial-word matching and URL search left for later. No code change.
+**What changed:** `docs/report/Chapters/Implementation.tex`, Search paragraph: one sentence saying that keyword search compares the words of the title and description only, so a name joined to another word or a word only in the URL is not found, with splitting joined words and URL search left for later. Worded so it stays true after BAC-99 (word forms), which does not split joined words or search the URL. No code change.
 ## 2026-12-31 — Report: Appendix C text-generation row in the first person plural
 
 **Who:** Samuel, agreed with Habib.
