@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Dashboard: empty keyword search names its cause (BAC-99)
+
+**Who:** Habib.
+
+**Why:** An empty keyword search blamed indexing ("Recently captured items may not be searchable yet").
+
+**What changed:** `dashboard/src/App.tsx`: in keyword mode the empty-result line says no item contains the words and suggests Semantic search (BAC-99 R-7). Test and screenshots in `docs/specs/BAC-99-keyword-word-forms/`.
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Keyword search matches word forms (BAC-99, server)
 
 **Who:** Habib.
