@@ -4,6 +4,18 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Report updated
+
+**Who:** Habib.
+
+**Why:** R-8, plan step 5.
+
+**What changed:** `docs/report/Chapters/Implementation.tex` (in #193, with `main` merged in): Search paragraph names part words and that the source URL is not searched; the Search Quality table has validation §2's "after" numbers for `queries.tsv`; one sentence on the part-word query set. Validation checklist updated.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Server code and measurement
 
 **Who:** Habib.

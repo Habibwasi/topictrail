@@ -4,6 +4,33 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: exact matches rank first (BAC-101)
+
+**Who:** Habib.
+
+**Why:** BAC-101 R-7.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph says that, per query word, exact matches score above forms and part words. BAC-99 and BAC-100's validation files point to BAC-101. The table is unchanged: BAC-101 gives the same numbers (BAC-101 validation §2). Merge after BAC-101 is deployed.
+
+**Backup:** Git history.
+
+## 2026-12-31 — Manual checks after deploy (BAC-99, BAC-100)
+
+**Who:** Habib.
+
+**Why:** BAC-100 M1 and BAC-99 M1, M2 run on the deployed code (revision `topictrail-api-00012`).
+
+**What changed:** Validation results recorded: `wasi` now finds 24 "Habibwasi" items (BAC-100 M1 passed), `story`, `stories`, `animate` and `perceptrons` find the items BAC-99 missed (BAC-99 M1), but false word forms can rank above exact matches (`storage` above "Story" titles for `story`); an empty keyword search shows the new message (BAC-99 M2 passed).
+
+**Backup:** Git history.
+
+## 2026-12-31 — Report: search quality after word-form and part-word matching (BAC-99, BAC-100)
+
+**Who:** Habib.
+
+**Why:** BAC-99 R-10 and BAC-100 R-8: keyword search now matches word forms and query words inside longer words, so the report's Search Quality table no longer described the deployed code. Samuel asked (closing #195) that the remaining limit, the source URL, be stated in the same paragraph.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph mentions word forms at half weight, part words at a quarter and that the source URL is not searched; Table "Search quality per mode" has the 31 December numbers for the deployed code (keyword 0.667 / 0.750 / 0.621, hybrid 0.828 / 0.867 / 0.762, semantic unchanged), the text keeps the 4 December numbers as the before, and two sentences report the word-form and part-word query sets. Numbers from `docs/specs/BAC-100-keyword-part-words/validation.md` §2.
 ## 2026-12-31 — Keyword search ranks exact matches first (BAC-101, server)
 
 **Who:** Habib.
