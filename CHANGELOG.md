@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: the rejected ranking rules' numbers come from the keyword ranking alone
+
+**Who:** Samuel.
+
+**Why:** The Discussion's *Search failures found in use* gives keyword recall@10 on the labelled set as 0.678 before the rejected rules, while the Search Quality table gives 0.667 for the same set. Both are right: 0.678 is the run of the keyword ranking alone (BAC-101 validation §2), 0.667 the run through the search service. Without saying so, a reader sees two "before" numbers.
+
+**What changed:** `docs/report/Chapters/Discussion.tex`: "in a run of the keyword ranking alone" added after the numbers. `docs/report/main.pdf` rebuilt.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — BAC-97: manual checks M1, M3 and M4 passed
 
 **Who:** Habib.
