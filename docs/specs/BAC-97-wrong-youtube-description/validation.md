@@ -21,6 +21,10 @@ In `extension/`: `npm run lint`, `npm run compile`, `npm test`, `npm run build`.
 | T11 | Repair: the output and the error messages hold counts only, never an ID or the given value | R-8 |
 | T12 | Repair: an unknown item, another user's item or a web page among the IDs → nothing changes | R-6 |
 | T13 | Repair: without `--apply` nothing changes; a second run changes nothing | R-6 |
+| T14 | `og:url` names the video but the meta description is the previous video's, placeholder shown → none | R-10 |
+| T15 | Direct load, YouTube's site text in the meta description, placeholder shown → none | R-10 |
+| T16 | Placeholder hidden → the meta description, as before | R-10, R-5 |
+| T17 | Placeholder shown on a page whose `video-id` names another video → the meta description is not hidden | R-10 |
 
 ## 3. Manual checks (real Chrome)
 
@@ -31,6 +35,7 @@ In `extension/`: `npm run lint`, `npm run compile`, `npm test`, `npm run build`.
 | M3 | Click through five videos in a row, two of them without a description, one after the other | Each item has its own description or none | R-1, R-2 |
 | M4 | Open a video by URL | The meta description, as before | R-5 |
 | M5 | After the repair, open the confirmed items and the Topics page | No wrong description; topics rebuilt | R-6, R-7 |
+| M6 | With the R-10 build: open a video with a description, click through to one without, watch past the threshold; and open a video without a description by URL | Neither item has a description | R-10 |
 
 R-3 and R-9 are checked in review.
 
@@ -42,5 +47,6 @@ R-3 and R-9 are checked in review.
 - [ ] M1 to M4 recorded (M2 passed 2026-12-18)
 - [x] T9 to T13 pass (2026-12-18)
 - [ ] Repair run and M5 recorded
+- [ ] T14 to T17 pass (2026-12-31, locally); M6 recorded
 - [x] BAC-8 and BAC-72 specs refer to the new rule
 - [ ] `CHANGELOG.md` entries written; CI green

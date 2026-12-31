@@ -1,6 +1,6 @@
 # BAC-97 – YouTube videos saved with another video's description
 
-Status: extension fix written (2026-12-18). Open: manual checks M1, M3 and M4, and the repair of the stored items.
+Status: extension fix written (2026-12-18), found incomplete and extended with R-10 (2026-12-31). Open: manual checks M1, M3, M4 and M6, and the repair of the stored items.
 
 ## 1. Problem
 
@@ -38,6 +38,7 @@ Out: fuller descriptions (BAC-75), Shorts, the grouping algorithm, any change to
 - **R-7** After the repair those items are embedded again, the topics are rebuilt, and summaries made from the wrong text are deleted.
 - **R-8** No title, description or item ID from the archive goes into the repository, the logs or Linear.
 - **R-9** BAC-8 R-12 and BAC-72 R-2 refer to the new rule.
+- **R-10** (2026-12-31) When the watch page shows `videoId` (`ytd-watch-flexy[video-id]`) and the placeholder of R-1 is shown, no description is sent, whichever source would give one: the description box (R-1) or the meta description (BAC-72 R-1). Found on 2026-12-31: of 29 videos in Habib's archive stored with another video's description, 19 were captured with the R-1 build installed. The description is read after the watch threshold, so the placeholder was shown; the text came from the meta path, which R-1 didn't check. One more video, opened by URL without a description, stored YouTube's site text from the meta tag. Not reproduced live yet (M6).
 
 ## 5. Decisions (confirmed 2026-12-18)
 

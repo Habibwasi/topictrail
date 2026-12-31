@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — YouTube: the meta description also respects "no description" (BAC-97 R-10)
+
+**Who:** Habib.
+
+**Why:** 19 of the 29 videos in Habib's archive with another video's description were captured after the 2026-12-18 fix. That fix only guarded the description box; the meta-description path could still return the previous video's text, or YouTube's site text on a direct load.
+
+**What changed:** `extension/lib/youtube/page.ts`: `readDescription` returns nothing when the watch page shows the video and YouTube's "no description" line, whichever source would answer. Four tests. BAC-97 requirement R-10, plan, validation and change log.
+
+**Backup:** Git history.
+
 ## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
 
 **Who:** Samuel.
