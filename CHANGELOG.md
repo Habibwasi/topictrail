@@ -34,6 +34,28 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-12-31 — Wrong YouTube descriptions repaired in production (BAC-97)
+
+**Who:** Habib.
+
+**Why:** BAC-97 plan step 7: 30 confirmed items in Habib's archive held another video's description (29) or YouTube's site text (1), which misled search and topics.
+
+**What changed:** Data only. `app.clear_descriptions` ran as a temporary Cloud Run job from a `main` image: 30 descriptions cleared, the items embedded again from their titles, topics regrouped. Details and counts in `docs/specs/BAC-97-wrong-youtube-description/CHANGELOG.md`.
+
+**Backup:** On-demand Cloud SQL backup, 2026-12-31 09:44 UTC.
+
+## 2026-12-31 — YouTube: the meta description also respects "no description" (BAC-97 R-10)
+
+**Who:** Habib.
+
+**Why:** 19 of the 29 videos in Habib's archive with another video's description were captured after the 2026-12-18 fix. That fix only guarded the description box; the meta-description path could still return the previous video's text, or YouTube's site text on a direct load.
+
+**What changed:** `extension/lib/youtube/page.ts`: `readDescription` returns nothing when the watch page shows the video and YouTube's "no description" line, whichever source would answer. Four tests. BAC-97 requirement R-10, plan, validation and change log.
+
+---
+
 ## 2026-12-31 — Spec: keyword search matches word forms (BAC-99)
 
 **Who:** Habib.
@@ -43,6 +65,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **What changed:** New `docs/specs/BAC-99-keyword-word-forms/` (`requirement.md`, `plan.md`, `validation.md`, `CHANGELOG.md`): a language-neutral word-form match at half weight, and a keyword-specific empty-result message. On the labelled set, keyword recall@10 rises from 0.583 to 0.661 (validation §2). BAC-55 R-3 and BAC-60 R-7 point to it.
 
 **Backup:** Git history.
+
+---
+
+## 2026-12-31 — Report: Appendix C text-generation row in the first person plural
+
+**Who:** Samuel, agreed with Habib.
+
+**Why:** The "Text generation and paraphrasing" row named Samuel alone as using the tool for four named chapters and said the other chapters were "written by us". The rest of the declaration speaks for both authors, who used the same tools, and we agreed the row should do the same.
+
+**What changed:** `docs/report/Chapters/Appendix_GAI.tex`, that row only: its first three sentences now say that we used the tool for first drafts of parts of the report from our own material, rewrote them, and reviewed each chapter in a pull request. The rest of the row (Appendix B, abbreviations and glossary, the first Contributions table, the checks) is unchanged.
+
+**Backup:** Git history.
+
+---
 
 ## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
 
