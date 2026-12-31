@@ -11,6 +11,13 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 **Why:** A keyword search for "wasi" found nothing although the name was visible on the item. Checked in the code and on the deployed dashboard: keyword search matches whole words in titles and descriptions only (BAC-55 R-3, Decision 3), so "essent" does not find "Essentia", "wasi" does not match inside "Habibwasi", and words that occur only in the URL are not found. The report did not state this limit.
 
 **What changed:** `docs/report/Chapters/Implementation.tex`, Search paragraph: one sentence on the whole-word matching and its effect, with partial-word matching and URL search left for later. No code change.
+## 2026-12-31 — Report: Appendix C text-generation row in the first person plural
+
+**Who:** Samuel, agreed with Habib.
+
+**Why:** The "Text generation and paraphrasing" row named Samuel alone as using the tool for four named chapters and said the other chapters were "written by us". The rest of the declaration speaks for both authors, who used the same tools, and we agreed the row should do the same.
+
+**What changed:** `docs/report/Chapters/Appendix_GAI.tex`, that row only: its first three sentences now say that we used the tool for first drafts of parts of the report from our own material, rewrote them, and reviewed each chapter in a pull request. The rest of the row (Appendix B, abbreviations and glossary, the first Contributions table, the checks) is unchanged.
 
 **Backup:** Git history.
 
