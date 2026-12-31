@@ -38,6 +38,7 @@ interface ShownSearch extends SearchQuery {
 }
 
 const UNAVAILABLE_MESSAGE = 'Search isn\'t available right now. Your items are still listed.'
+const NO_KEYWORD_MATCH = 'No item contains these words. Try other words, or Semantic search to search by meaning.'
 // The text is already 1 to 500 characters (R-2, maxLength), so a first-page 422 in these modes is
 // BAC-55 R-20's fixed answer above its candidate cap; the dashboard has no date range to narrow it.
 const CANDIDATE_CAP_MESSAGE = 'Too many items for Hybrid or Keyword search. Choose Semantic.'
@@ -509,6 +510,8 @@ function emptyKindMessage(count: number, more: boolean): string {
 function searchStatus(searching: boolean, slow: boolean, search: ShownSearch | null): string {
   if (searching) return slow ? 'Searching… the first search can take a few seconds.' : 'Searching…'
   const count = search?.items.length ?? 0
+  // BAC-99 R-7: an empty keyword search means no words matched, not that items are still embedding.
+  if (count === 0 && search?.mode === 'KEYWORD') return NO_KEYWORD_MATCH
   if (count === 0) return 'No matching items. Recently captured items may not be searchable yet.'
   return count === 1 ? '1 result shown.' : `${count} results shown.`
 }

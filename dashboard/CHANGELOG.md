@@ -1,5 +1,13 @@
 # Dashboard – Change log
 
+## 2026-12-31 — Empty keyword search names its cause (BAC-99 R-7)
+
+**Who:** Habib.
+
+**Why:** An empty keyword search said "Recently captured items may not be searchable yet", which blames indexing; for keyword search it means no item contains the words.
+
+**What changed:** `App.tsx`: `searchStatus` shows "No item contains these words. Try other words, or Semantic search to search by meaning." when the shown search's mode is `KEYWORD`; `SEMANTIC` and `HYBRID` keep BAC-60 R-7's text. One new test in `App.test.tsx`. 330 tests.
+
 ## 2026-12-17 — Shelf requests aborted on unmount (BAC-93 R-18)
 
 **Who:** Samuel.

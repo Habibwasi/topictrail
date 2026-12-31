@@ -540,6 +540,25 @@ test('R-7: an empty search says items may not be searchable yet; an empty list s
   expect(screen.queryByText('No captured items yet.')).toBeNull()
 })
 
+test('BAC-99 R-7: an empty keyword search says no item contains the words; semantic keeps R-7', async () => {
+  const requests = stubFetch()
+  render(<App />)
+  await signedIn('me@example.test', [])
+
+  chooseMode('Keyword')
+  submitSearch('perceptrons')
+  await answer(await nextRequest(requests, 1), page([]))
+  expect(
+    await screen.findByText('No item contains these words. Try other words, or Semantic search to search by meaning.'),
+  ).toBeTruthy()
+  expect(screen.queryByText('No matching items. Recently captured items may not be searchable yet.')).toBeNull()
+
+  chooseMode('Semantic')
+  submitSearch('perceptrons')
+  await answer(await nextRequest(requests, 2), page([]))
+  expect(await screen.findByText('No matching items. Recently captured items may not be searchable yet.')).toBeTruthy()
+})
+
 test('R-8: the search text never reaches the URL, history, storage, cookies or the console', async () => {
   const marker = 'QUERY-MARKER-7731'
   const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((name) => vi.spyOn(console, name))

@@ -4,6 +4,18 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Dashboard message
+
+**Who:** Habib.
+
+**Why:** Plan step 5.
+
+**What changed:** `dashboard/src/App.tsx` shows R-7's text for an empty `KEYWORD` search; T7 in `App.test.tsx`. Screenshots at 1280 and 390 px with sample data in `screenshots/`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Server code and measurement
 
 **Who:** Habib.
