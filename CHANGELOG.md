@@ -4,6 +4,26 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: what changed between the deploys of 14 and 31 December
+
+**Who:** Habib.
+
+**Why:** The report described the system as it was before the deploys of 17 December (dashboard and extension redesign) and 31 December (keyword search, the BAC-97 repair). The topic measurement on Habib's archive (BAC-98) and the search failures found in use were not in it. Habib decided on 2026-12-31 that TopicTrail keeps BERTopic for the hand-in, with its measured limits stated, and that another grouping method is future work.
+
+**What changed:**
+- `Implementation.tex`: test counts from CI on `main` at `75e0d01` (585 / 330 / 944 with 11 skipped) and nine migrations; the extension's popup, toolbar icon, privacy page and the YouTube "no description" rule; the dashboard's library (day groups, grid and list, Load more, filter chips, previews), topic shelves and the keyword empty-search message; the deploys of 14, 17 and 31 December and how the one-off repair job ran; the TC-E05 and TC-H05 follow-ups; new Table "Topic grouping on a real archive" (BAC-98, scores only) with what it shows.
+- `Discussion.tex`: SG-4 states the archive score, the repair and that BERTopic stays; new Challenges paragraphs "Search failures found in use" (BAC-99, BAC-100, BAC-101, the tie-order correction) and "Data that looked right" (BAC-97: 8 of 74, the incomplete first fix, 29 found, 30 cleared, 8 to 15 topics); "Measuring instead of guessing" mentions the checks after deploy; new subsection "Future Work" (grouping candidate from BAC-98, pages without a subject, summaries, search, evaluation).
+- `SE.tex`: the identity pepper's production secret had not been created by 31 December (checked in Secret Manager); the service has no pepper variable.
+- `Appendix_Tests.tex`: the failure table notes BAC-89 (not reproduced) and BAC-90 (deployed 17 December).
+- `Abstract.tex`, `Conclusion.tex`: one clause each on the later topic measurement.
+- `main.pdf` rebuilt. `OVERVIEW.md`: the BAC-97 to-do says the repair is done.
+
+The Discussion says exact matches rank first (BAC-101), so merge after BAC-101 is deployed, and update the revision name in Deployment if it changes.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Keyword search finds a query word inside a longer word (BAC-100, server)
 
 **Who:** Habib.

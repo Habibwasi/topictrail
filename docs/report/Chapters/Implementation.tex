@@ -9,32 +9,36 @@
 
 \subsection{Technologies and Code Base}
 
-\noindent Table~\ref{tab:impl_components} lists the main technologies per component and the size of each automated test suite on the main branch on 3~December~2026.
+\noindent Table~\ref{tab:impl_components} lists the main technologies per component and the size of each automated test suite on the main branch on 31~December~2026.
 
 \begin{table}[htbp]
   \centering
-  \caption[Components, main technologies and automated tests]{Components, main technologies and automated tests (main branch, 2026-12-03).}
+  \caption[Components, main technologies and automated tests]{Components, main technologies and automated tests (main branch, 2026-12-31).}
   \label{tab:impl_components}
   \footnotesize
   \begin{tabular}{p{2.2cm}p{7.2cm}p{4.2cm}}
     \toprule
     \textbf{Component} & \textbf{Main technologies} & \textbf{Automated tests} \\
     \midrule
-    Extension & TypeScript~5.9, React~19, WXT~0.21 (Manifest~V3), Firebase Authentication software development kit (SDK)~12 & 547 Vitest tests in 26 files \\
-    Dashboard & TypeScript~5.9, React~19, Vite~8, Firebase Authentication SDK~12, Firebase Hosting & 234 Vitest tests in 13 files \\
-    Server & Python~3.12, FastAPI, psycopg~3 with a connection pool, Google Tink, Cloud KMS client, ONNX Runtime and \texttt{tokenizers}, scikit-learn, UMAP and HDBSCAN & 867 pytest tests (11 skipped) \\
+    Extension & TypeScript~5.9, React~19, WXT~0.21 (Manifest~V3), Firebase Authentication software development kit (SDK)~12 & 585 Vitest tests in 28 files \\
+    Dashboard & TypeScript~5.9, React~19, Vite~8, Firebase Authentication SDK~12, Firebase Hosting & 330 Vitest tests in 16 files \\
+    Server & Python~3.12, FastAPI, psycopg~3 with a connection pool, Google Tink, Cloud KMS client, ONNX Runtime and \texttt{tokenizers}, scikit-learn, UMAP and HDBSCAN & 944 pytest tests (11 skipped) \\
     API contract & OpenAPI~3.1 (\texttt{docs/design/api/openapi.yaml}) & Linted with Redocly \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\noindent The server's dependencies are installed from a lock file\footnote{\emph{Lock file}: A file that fixes the exact version of every dependency.} in which every package is pinned by version and hash (\texttt{requirements.lock}); CI checks that the lock file matches \texttt{pyproject.toml} and runs \texttt{pip-audit} on the locked versions. The database schema is created by eight numbered SQL migrations\footnote{\emph{Migration}: A numbered script that changes the database schema.}, each with an \texttt{up} and a \texttt{down} file, applied by a small migration runner (\texttt{app.migrate}) that records a checksum per applied file and refuses to start when an applied migration has changed.
+\noindent The server's dependencies are installed from a lock file\footnote{\emph{Lock file}: A file that fixes the exact version of every dependency.} in which every package is pinned by version and hash (\texttt{requirements.lock}); CI checks that the lock file matches \texttt{pyproject.toml} and runs \texttt{pip-audit} on the locked versions. The database schema is created by nine numbered SQL migrations\footnote{\emph{Migration}: A numbered script that changes the database schema.}, each with an \texttt{up} and a \texttt{down} file, applied by a small migration runner (\texttt{app.migrate}) that records a checksum per applied file and refuses to start when an applied migration has changed.
 
 \subsection{Browser Extension}
 
 \noindent The extension is built with WXT, which produces a Manifest~V3 extension from TypeScript entry points: a background service worker, content scripts for YouTube and for web pages, and a React popup. Most logic sits in plain TypeScript modules under \texttt{extension/lib/} so that it can be unit-tested without a browser: \texttt{captureRules} and \texttt{engagement} implement the qualifying rules of Section~\ref{sec:class_design}, \texttt{urlRules} the excluded sites, \texttt{consentManager} the opt-in, \texttt{extensionStorage} the local queue, and \texttt{syncClient} and \texttt{syncScheduler} the upload. The browser APIs are passed in as small interfaces, so tests replace them with fakes.
 
 \noindent Captured items wait in the local queue until the next sync. A periodic alarm in the service worker starts the upload, and a failed upload is retried later with a separate alarm, because a Manifest~V3 service worker can be stopped at any time and timers inside it are not reliable. Each item carries its \texttt{clientItemId}, so an upload that is repeated after a lost response does not create a duplicate on the server. Sign-in uses Google through Firebase Authentication; every request carries the Firebase ID token.
+
+\noindent The popup shows the tracking state in a status card with the switch, any upload problem, a card for excluding the current site and a link to the dashboard; the account actions (privacy settings, sign out, withdraw consent) are in a menu under the account button. The toolbar icon is green while tracking is on and grey otherwise, next to the ``ON'' badge. A separate privacy settings page holds the tracking switch, the allowed content types, the excluded sites, the video rule and the reminders. The popup, the privacy page and the dashboard share one set of colours and fonts, and the fonts are bundled with the extension rather than loaded from another host.
+
+\noindent On YouTube the description is read from the page's meta description or from the description box under the video. When the user clicks from one video to the next, YouTube does not reload the page, and on a video without a description it keeps the previous video's text in both places while it shows its line ``No description has been added to this video''. The extension therefore stores no description while that line is visible, and checks only whether it is visible, not its wording, so the rule works in every interface language (Section~\ref{sec:discussion}).
 
 \subsection{Server}
 
@@ -54,19 +58,21 @@
 
 \subsection{Dashboard}
 
-\noindent The dashboard is a React single-page application built with Vite and served from Firebase Hosting, which also forwards \texttt{/v1} requests to the Cloud Run service. It has three views: the library (item list with a delete button per item, and search with a mode switch between keyword, semantic and hybrid), topics, and privacy. The privacy view lets the user manage excluded sites, see and withdraw consent, delete a date range or all data, export their data as one JSON file, and delete their account. Every change is shown only after the server has confirmed it, and destructive actions ask for confirmation; deleting all data and deleting the account require typing a phrase.
+\noindent The dashboard is a React single-page application built with Vite and served from Firebase Hosting, which also forwards \texttt{/v1} requests to the Cloud Run service. It has three views: library, topics and privacy. The library shows the latest 50 items, grouped by day, as a grid of cards or as a list, with a \emph{Load more} button for older items and filter chips by kind (videos, articles, code, shopping, social, other). Each item has a generated preview drawn from its address and title, so no image is fetched from the source site, and actions to open the source, copy the link or delete the item. The search box has a mode switch between semantic, keyword and hybrid search; when a keyword search finds nothing, the dashboard says that no item contains the words and suggests semantic search. The topics view shows one shelf per topic with its first four items, and each topic has its own page with all its items. The privacy view lets the user manage excluded sites, see and withdraw consent, delete a date range or all data, export their data as one JSON file, and delete their account. Every change is shown only after the server has confirmed it, and destructive actions ask for confirmation; deleting all data and deleting the account require typing a phrase.
 
 \subsection{Deployment and Operations}
 
 \noindent The server runs in the Google Cloud project \texttt{topictrail} in \texttt{europe-west1}. Two shell scripts in \texttt{server/deploy/} do the work: \texttt{setup.sh} creates the one-time resources (service accounts and their roles, the KMS key ring, the Cloud SQL instance, the database connection secret in Secret Manager and the Cloud Tasks queue), and \texttt{deploy.sh} builds the image with Cloud Build, runs the migrations as a Cloud Run job, deploys a new revision and sets the two hourly Cloud Scheduler jobs (the sweep and the reconciler). The service runs with 1~CPU and 2~GiB memory, scales to zero, and is capped at two instances. The container image includes the embedding model and a warmed numba cache, so a cold instance\footnote{\emph{Cold instance}: A server instance that has just started and has not yet loaded what it needs.} does not download anything. Cloud SQL keeps seven daily backups, with point-in-time recovery switched off so no transaction logs are kept beyond them, and requires TLS for connections.
 
-\noindent Production was first deployed on 17~November~2026 from an integration branch and has been deployed from the main branch since 24~November~2026.
+\noindent Production was first deployed on 17~November~2026 from an integration branch and has been deployed from the main branch since 24~November~2026. The last deploys before the hand-in were the API on 14~December~2026 (dropping the stored YouTube video ID, Section~\ref{sec:discussion}) and on 31~December~2026 (keyword search with word forms and part words, revision \texttt{topictrail-\allowbreak{}api-\allowbreak{}00012}), and the dashboard on 17~December~2026 (the redesign above) and on 31~December~2026. The extension is not published in the Chrome Web Store; we load a production build into our own browsers.
+
+\noindent Repairs of stored data run as one-off Cloud Run jobs from the same image as the service. On 31~December~2026 such a job cleared 30 wrong YouTube descriptions (Section~\ref{sec:discussion}): the item IDs were passed in a temporary secret rather than as job arguments, which stay in the cloud's audit log; a dry run counted the items, an on-demand database backup was taken, and the job then deleted the descriptions and the items' chunks. The hourly sweep embedded the items again and regrouped the topics. The job and its secret were deleted afterwards.
 
 \subsection{Testing and Continuous Integration}
 
 \noindent Every pull request runs six CI jobs: the OpenAPI lint; a build of this report, which fails on undefined references or text running into the margin; lint, type check, tests and build for the extension and for the dashboard; and for the server the lock-file check, \texttt{pip-audit}, \texttt{ruff}, \texttt{pytest} against a real PostgreSQL database, and \texttt{shellcheck} on the deploy scripts. A sixth job starts the whole stack with \texttt{docker compose}, applies the migrations twice to show they are idempotent, and checks the health endpoint and the migrated tables. The main branch requires one approving review from the other team member and passing checks before a pull request can be merged; a few early pull requests were merged before this rule.
 
-\noindent Each feature was specified before it was coded: its \texttt{validation.md} lists the automated test that proves each requirement and the manual checks that need a real browser or the cloud. Manual checks were recorded in the feature's change log when they were run. In addition, 65 manual test cases covering every area of the product (\texttt{docs/testing/test-cases.md}) were run once on the deployed system on 8 and 9~December~2026, after Habib's self-evaluation session: 57 passed, 3 failed and 5 were blocked; Appendix~\ref{app:manual_tests} lists every case with its steps and actual result. One failure was an error in the test case's expected result. The other two each have their own issue: an item kept for another account on a shared browser is not uploaded when that account signs in again, and the deployed dashboard was older than the backup note in delete confirmations. Four blocked cases need the summary endpoint, which is not deployed, and one needs an archive of more than 2\,000 items.
+\noindent Each feature was specified before it was coded: its \texttt{validation.md} lists the automated test that proves each requirement and the manual checks that need a real browser or the cloud. Manual checks were recorded in the feature's change log when they were run. In addition, 65 manual test cases covering every area of the product (\texttt{docs/testing/test-cases.md}) were run once on the deployed system on 8 and 9~December~2026, after Habib's self-evaluation session: 57 passed, 3 failed and 5 were blocked; Appendix~\ref{app:manual_tests} lists every case with its steps and actual result. One failure was an error in the test case's expected result. The other two each have their own issue: an item kept for another account on a shared browser is not uploaded when that account signs in again, and the deployed dashboard was older than the backup note in delete confirmations. The dashboard deploy of 17~December~2026 includes the note. The first failure could not be reproduced: its steps pass as an automated test with the real sign-in, storage and upload code, so the case has to be run again by hand. Four blocked cases need the summary endpoint, which is not deployed, and one needs an archive of more than 2\,000 items.
 
 \section{Results}
 \label{sec:results}
@@ -137,7 +143,27 @@
 
 \noindent $k$-means chose two clusters and split the items by language, English against Danish, with all eight topics in each half. BERTopic found most topics, and centring the item vectors on the batch mean before grouping raised its V-measure further, so the shipped version does that. Close pairs (savings and stocks, bread and pasta) were split by language under every method, which shows that language is the strongest signal in these vectors for short titles. An archive with one topic was split into two or three topics by every method.
 
+\noindent Because topics on Habib's real archive looked worse than on the synthetic set in the self-evaluation (Section~\ref{sec:self_eval}), the grouping was measured again on that archive on 18~December~2026 (Table~\ref{tab:topics_archive}). By then it held 189 items, which Habib had sorted into 17 subjects before any method was run. Each score is the mean over the last 41 sizes of the archive, one after each capture, and only the scores left the private files. Purity and completeness are BCubed precision and recall\footnote{\emph{BCubed}: Scores computed per item: \emph{purity} is the share of the items in an item's topic that share its subject, \emph{completeness} the share of the items with its subject that are in its topic, and \emph{overall} ($F_1$) combines the two.}; \emph{reshuffled} is the share of item pairs that one new capture moves apart.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Topic grouping on a real archive]{Topic grouping on Habib's archive (189 items, 17 subjects), measured 2026-12-18, mean over 41 archive sizes.}
+  \label{tab:topics_archive}
+  \footnotesize
+  \begin{tabular}{p{6.0cm}cccc}
+    \toprule
+    \textbf{Version} & \textbf{Purity} & \textbf{Completeness} & \textbf{Overall} & \textbf{Reshuffled} \\
+    \midrule
+    BERTopic as deployed & 0.56 & 0.60 & 0.57 & 26\,\% \\
+    BERTopic, wrong descriptions removed & 0.60 & 0.64 & 0.62 & 25\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent The embeddings are not the main problem: for 85\,\% of the items with a subject, the most similar other item has the same subject. The weak step is the grouping. Removing the wrong YouTube descriptions (Section~\ref{sec:discussion}) helped a little. Removing site names, counters and emoji from titles made the topics worse. We kept BERTopic for the hand-in and report these numbers as its measured limits; other grouping methods are future work (Section~\ref{sec:future_work}).
+
 \subsection{Self-Evaluation on Our Own Archive}
+\label{sec:self_eval}
 
 \noindent The self-evaluation (BAC-65) was planned as two sessions, one per team member, each on the archive the extension had built from that person's own browsing. Only Habib's session was run, on 8~December~2026 on the deployed system; Samuel's session and the rating of summaries were not run. The numbers below therefore come from one archive and one person, and only counts and scores left the private task sheet (\texttt{docs/specs/BAC-65-self-evaluation/results.md}). All result tables are in Appendix~\ref{app:self_eval}.
 

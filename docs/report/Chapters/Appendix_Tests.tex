@@ -1178,8 +1178,8 @@ J. Account deletion & 3 & 3 & 0 & 0 \\
 \textbf{Case} & \textbf{Kind of failure} & \textbf{Linear issue} \\
 \midrule
 TC-C04 & Test case error: the expected result contradicts BAC-7 R-6 (the 30 s after an input count as active). Not a defect in the extension. Expected result corrected 2026-12-18; the manual re-run is still to do. & BAC-91 \\
-TC-E05 & An item kept for another account (``Keep them'') is not uploaded when that account signs in again (BAC-32 R-6, R-7). & BAC-89 \\
-TC-H05 & Deployed dashboard is older than main: the backup note in delete confirmations (BAC-59 R-32) is not deployed. & BAC-90 \\
+TC-E05 & An item kept for another account (``Keep them'') is not uploaded when that account signs in again (BAC-32 R-6, R-7). Not reproduced 2026-12-17: the steps pass as an automated test (\texttt{keptItems.test.ts}) with the real sign-in, storage and upload code; the manual re-run is still to do. & BAC-89 \\
+TC-H05 & Deployed dashboard is older than main: the backup note in delete confirmations (BAC-59 R-32) is not deployed. Deployed 2026-12-17 with the dashboard redesign; the note is in the live dashboard. & BAC-90 \\
 \bottomrule
 \end{tabular}
 \end{center}
