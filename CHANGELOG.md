@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — BAC-101 deployed, M1 passed
+
+**Who:** Habib.
+
+**Why:** BAC-101 plan step 5: the report (#193, #201) says exact matches rank first, which holds only once it is deployed.
+
+**What changed:** `main` at `01992dc` deployed as revision `topictrail-api-00013-qkc`. M1 passed on Habib's archive: `story` ranks the four "Story" titles first and the "Google One storage management" items at 8 to 11; `animate` ranks "Adobe Animate Guide" above "Moho Animation Software". Recorded in `docs/specs/BAC-101-keyword-exact-first/validation.md` §3 and its change log.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: what changed between the deploys of 14 and 31 December
 
 **Who:** Habib.
@@ -18,11 +30,58 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 - `Abstract.tex`, `Conclusion.tex`: one clause each on the later topic measurement.
 - `main.pdf` rebuilt. `OVERVIEW.md`: the BAC-97 to-do says the repair is done.
 
-The Discussion says exact matches rank first (BAC-101), so merge after BAC-101 is deployed, and update the revision name in Deployment if it changes.
+After BAC-101 was deployed (`topictrail-api-00013-qkc`), Deployment names that revision.
 
 **Backup:** Git history.
 
 ---
+
+## 2026-12-31 — Report: exact matches rank first (BAC-101)
+
+**Who:** Habib.
+
+**Why:** BAC-101 R-7.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph says that, per query word, exact matches score above forms and part words. BAC-99 and BAC-100's validation files point to BAC-101. The table is unchanged: BAC-101 gives the same numbers (BAC-101 validation §2). Merge after BAC-101 is deployed.
+
+**Backup:** Git history.
+
+## 2026-12-31 — Manual checks after deploy (BAC-99, BAC-100)
+
+**Who:** Habib.
+
+**Why:** BAC-100 M1 and BAC-99 M1, M2 run on the deployed code (revision `topictrail-api-00012`).
+
+**What changed:** Validation results recorded: `wasi` now finds 24 "Habibwasi" items (BAC-100 M1 passed), `story`, `stories`, `animate` and `perceptrons` find the items BAC-99 missed (BAC-99 M1), but false word forms can rank above exact matches (`storage` above "Story" titles for `story`); an empty keyword search shows the new message (BAC-99 M2 passed).
+
+**Backup:** Git history.
+
+## 2026-12-31 — Report: search quality after word-form and part-word matching (BAC-99, BAC-100)
+
+**Who:** Habib.
+
+**Why:** BAC-99 R-10 and BAC-100 R-8: keyword search now matches word forms and query words inside longer words, so the report's Search Quality table no longer described the deployed code. Samuel asked (closing #195) that the remaining limit, the source URL, be stated in the same paragraph.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`: the Search paragraph mentions word forms at half weight, part words at a quarter and that the source URL is not searched; Table "Search quality per mode" has the 31 December numbers for the deployed code (keyword 0.667 / 0.750 / 0.621, hybrid 0.828 / 0.867 / 0.762, semantic unchanged), the text keeps the 4 December numbers as the before, and two sentences report the word-form and part-word query sets. Numbers from `docs/specs/BAC-100-keyword-part-words/validation.md` §2.
+## 2026-12-31 — Keyword search ranks exact matches first (BAC-101, server)
+
+**Who:** Habib.
+
+**Why:** `story` ranked "Google One storage management" (a word form) above titles with the exact word "Story" (BAC-101 requirement §1).
+
+**What changed:** `server/app/search/keyword.py`: for each query word, the BM25 share of items that hold it only as a form or part word is scaled to at most 0.9 of the lowest share of an item that holds it exactly (BAC-101 R-1 to R-4). The labelled sets give the same numbers as before; BAC-100's validation is corrected (its hybrid MRR gain was a tie-order effect).
+
+**Backup:** Git history.
+
+## 2026-12-31 — Spec: keyword search ranks exact matches first (BAC-101)
+
+**Who:** Habib.
+
+**Why:** After BAC-99 and BAC-100 were deployed, `story` ranked "Google One storage management" (a word form) above titles with the exact word "Story".
+
+**What changed:** `docs/specs/BAC-101-keyword-exact-first/` (requirement, plan, validation, change log): for each query word, scores of items that hold it only as a form or part word are scaled below the lowest score of an item that holds it exactly.
+
+**Backup:** Git history.
 
 ## 2026-12-31 — Keyword search finds a query word inside a longer word (BAC-100, server)
 
