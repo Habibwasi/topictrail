@@ -165,6 +165,35 @@ describe('description after in-app navigation (BAC-72)', () => {
       expect(readDescription(ID)).toBe('Does Russia have a China problem?');
     });
 
+    // BAC-97 R-10: the meta path is checked too. Seen in Habib's archive 2026-12-31: videos
+    // without a description, captured after the R-1 fix, still had the previous video's text.
+    const freshHead = (text: string) =>
+      `<meta property="og:url" content="https://www.youtube.com/watch?v=${ID}"><meta name="description" content="${text}">`;
+
+    test('og:url updated but the old meta description left, placeholder shown → none', () => {
+      page(`/watch?v=${ID}`, watchPage({ snippet: 'The first video', placeholder: SHOWN }), freshHead('The first video'));
+      document.title = `${TITLE} - YouTube`;
+      expect(readDescription(ID)).toBeUndefined();
+    });
+
+    test("direct load of a video without a description: YouTube's site text in the meta tag → none", () => {
+      page(`/watch?v=${ID}`, watchPage({ snippet: '', placeholder: SHOWN }), freshHead('Enjoy the videos and music you love.'));
+      document.title = `${TITLE} - YouTube`;
+      expect(readDescription(ID)).toBeUndefined();
+    });
+
+    test('meta description used when the placeholder is hidden', () => {
+      page(`/watch?v=${ID}`, watchPage({ placeholder: HIDDEN }), freshHead('Meta text'));
+      document.title = `${TITLE} - YouTube`;
+      expect(readDescription(ID)).toBe('Meta text');
+    });
+
+    test('a placeholder of another video (video-id differs) does not hide the meta description', () => {
+      page(`/watch?v=${ID}`, watchPage({ videoId: OLD, placeholder: SHOWN }), freshHead('Meta text'));
+      document.title = `${TITLE} - YouTube`;
+      expect(readDescription(ID)).toBe('Meta text');
+    });
+
     test('the next video with a description gets its own text', () => {
       navigated(watchPage({ snippet: 'The first video', placeholder: SHOWN }));
       expect(readDescription(ID)).toBeUndefined();

@@ -1,0 +1,15 @@
+# BAC-100 R-6: synthetic part-word queries, written by hand. Each query word occurs in its targets
+# only inside a longer word (a compound or a joined name), not on its own. Relevant keys from items.tsv.
+# query	lang	relevant keys (comma-separated, best first is not implied)
+frames	en	py-pandas
+propagation	en	ml-intro
+keeper	en	foot-gk
+seeding	en	garden-lawn
+pendling	da	bike-da
+slanger	da	bike-da
+loven	da	sec-da
+træning	da	ml-da2
+køkken	da	garden-da
+handbold	da	hand-da
+jylland	da	hist-da2
+vindmølle parker	da	climate-wind

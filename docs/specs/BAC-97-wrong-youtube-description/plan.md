@@ -5,6 +5,7 @@
 3. **`lib/youtube/page.ts`:** `pageDescription` returns nothing when the placeholder is shown (R-1), after the `video-id` and heading checks. `readDescription` keeps its signature, so the capture code doesn't change.
 4. **Specs:** BAC-8 R-12 and BAC-72 R-2 refer to this rule (R-9).
 5. **Manual checks** M1 to M4, then a new extension build.
+5a. **R-10 (2026-12-31):** failing tests first (T14 to T17), then `readDescription` returns nothing when the page shows the video and its placeholder, before either source is read. Rebuild the extension and reload it in Chrome before the repair, then M6.
 6. **Repair, in a separate pull request** (decision 2):
    - Habib confirms the list of items. It stays outside the repository.
    - `server/app/clear_descriptions.py` takes the owner and the confirmed item IDs from `TOPICTRAIL_REPAIR_ITEMS`. In one transaction, under the user's topic lock, it clears the descriptions, deletes those items' chunks, and marks their topics as after a delete (`derived.mark_stale`): stale, without a name and without a summary, because all of these may hold the wrong text.
