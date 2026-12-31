@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Spec: keyword search ranks exact matches first (BAC-101)
+
+**Who:** Habib.
+
+**Why:** After BAC-99 and BAC-100 were deployed, `story` ranked "Google One storage management" (a word form) above titles with the exact word "Story".
+
+**What changed:** `docs/specs/BAC-101-keyword-exact-first/` (requirement, plan, validation, change log): for each query word, scores of items that hold it only as a form or part word are scaled below the lowest score of an item that holds it exactly.
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Keyword search finds a query word inside a longer word (BAC-100, server)
 
 **Who:** Habib.
