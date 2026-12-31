@@ -4,6 +4,38 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Class diagram v3: edges and multiplicities checked against the code
+
+**Who:** Habib.
+
+**Why:** Every association, composition, aggregation and dependency in the class diagram was checked against the database migrations and the extension and server code. The compositions and aggregations had the right type, but one multiplicity and six edges said something the code does not do.
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - **Topic ◇ ContentItem:** the Topic end is now `0..1` instead of `*`. `topic_memberships` has `UNIQUE (user_id, content_item_id)`, so an item is in at most one topic.
+  - **ConsentManager ⇢ SyncClient** is reversed to SyncClient ⇢ ConsentManager ("sends consent"), because `syncClient.ts` imports `consentManager`, not the other way round. A new edge, ConsentManager → ExtensionStorage ("stores consent"), shows where the consent is kept until it is sent.
+  - **BrowserExtension ⇢ WebApp** is relabelled "opens the dashboard". Privacy settings are the extension's own page.
+  - **SyncService ⇢ ConsentRecord** is relabelled "checks consent". A new edge, PrivacyService ⇢ ConsentRecord ("records, revokes consent"), covers the `POST` and `DELETE /v1/consent` routes, which run in `privacy_service`.
+  - **Summarizer ⇢ SearchService** ("finds relevant items") is replaced by Summarizer ⇢ Topic ("summarises the items of"). The summary job reads the topic's members and never calls search.
+  - **SearchService ⇢ Topic** is relabelled "lists and filters by". Grouping is the background job `regroup_topics`.
+  - **Methods moved:** `getSettings` and `saveConsent` move from SyncService to PrivacyService, and PrivacyService gains `revokeConsent`, as in the code. The upload edge says "HTTPS: upload items", and a new edge SyncClient → PrivacyService says "HTTPS: settings, consent". The services box is 60 px taller.
+- `docs/design/diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: the cards changed to match the diagram:
+  - **BrowserExtension** opens its privacy page and the dashboard.
+  - **ConsentManager** stores consent in ExtensionStorage.
+  - **SyncClient** talks to SyncService for uploads and to PrivacyService for settings and consent.
+  - **SyncService** checks consent and pause instead of returning settings and recording consent.
+  - **PrivacyService** returns settings and records and revokes consent.
+  - **SearchService** lists topics and filters by them, with no Summarizer collaborator.
+  - **Summarizer** collaborates with Topic, not SearchService.
+  - **ConsentRecord and Topic** collaborators were updated to match.
+- `docs/design/TopicTrail Class Diagram explainer.html`: the same corrections, including "Topic ◇ ContentItem (0..1 to many)" instead of "many to many".
+- `docs/report/Images/class-diagram-v3.pdf` re-exported from the corrected diagram, still without the notes and relationship key. `docs/report/Images/crc-cards.pdf` re-exported. `docs/report/main.pdf` rebuilt.
+- Screenshots: `docs/report/review-screenshots/2026-12-31-class-diagram-edges-fixed.png` and `2026-12-31-crc-cards-edges-fixed.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: Discussion and Conclusion answer the problem statement
 
 **Who:** Habib.
