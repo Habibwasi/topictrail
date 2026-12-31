@@ -14,6 +14,20 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 **Backup:** Git history.
 
+---
+
+## 2026-12-31 — Report: Appendix C text-generation row in the first person plural
+
+**Who:** Samuel, agreed with Habib.
+
+**Why:** The "Text generation and paraphrasing" row named Samuel alone as using the tool for four named chapters and said the other chapters were "written by us". The rest of the declaration speaks for both authors, who used the same tools, and we agreed the row should do the same.
+
+**What changed:** `docs/report/Chapters/Appendix_GAI.tex`, that row only: its first three sentences now say that we used the tool for first drafts of parts of the report from our own material, rewrote them, and reviewed each chapter in a pull request. The rest of the row (Appendix B, abbreviations and glossary, the first Contributions table, the checks) is unchanged.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
 
 **Who:** Samuel.
