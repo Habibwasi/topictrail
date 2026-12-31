@@ -27,6 +27,7 @@ Stack B: WXT + React + TypeScript extension, React + Vite dashboard on Firebase 
 - **Specs:** we work spec-driven. Each issue gets a folder `docs/specs/<issue>-<name>/` with `requirement.md` (what and why, numbered requirements), `plan.md` (how, in steps) and `validation.md` (how each requirement is proven), written and agreed before the code, plus its own `CHANGELOG.md`. Keep the three files consistent: a requirement change updates the plan and validation too.
 - **Old versions:** Git history keeps every committed version, so new `Earlier drafts/` copies are optional. Keep the existing ones.
 - **Word, Excel and ODT files can't be merged.** Before editing one: pull, and tell the other person which file you're editing. Commit and push right after. Close the file in Word before pulling.
+- **Report changes come with screenshots.** A commit that changes the report (`docs/report/`) also rebuilds `main.pdf` and adds a PNG of each changed page to `docs/report/review-screenshots/` (named `YYYY-MM-DD-<what>.png`, e.g. with `pdftoppm -f N -l N -r 110 -png -singlefile`). Name it in the `CHANGELOG.md` entry and show it in the pull request. If the change does not alter how the page looks (for example a link), say so instead of adding a copy.
 - Reading `.docx` without Word: unzip it and read `word/document.xml`. `.drawio` files are plain XML.
 
 ## Working together

@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — AGENTS.md: report changes come with screenshots
+
+**Who:** Habib.
+
+**Why:** Reviewers should see how a report change looks without building the LaTeX themselves.
+
+**What changed:** `AGENTS.md` *Rules*: a commit that changes `docs/report/` rebuilds `main.pdf` and adds a PNG of each changed page to `docs/report/review-screenshots/`, named in the changelog entry and shown in the pull request.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: requirements table moves to Chapter 4 and points to the problem statement
 
 **Who:** Habib.
