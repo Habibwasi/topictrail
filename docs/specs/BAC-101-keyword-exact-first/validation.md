@@ -30,9 +30,25 @@ Rejected variants (decision 1), on `queries.tsv`: any exact word puts the item i
 
 Cost (R-5): `make_doc` and `bm25` over 2 000 synthetic items, best of 9, against BAC-100's code: −3 %, +3 % and +1 % for three queries, within run-to-run noise (measured while the evaluation below ran on the same laptop).
 
-### All three modes (plan step 4)
+### All three modes (plan step 4, 2026-12-31)
 
-To be filled in with the code pull request.
+Through `SearchService.search` with the real model (`intfloat/multilingual-e5-small` at `614241f622f5`) against a local PostgreSQL 16. Unlike the earlier BAC-99 and BAC-100 runs, every setting is measured on **one** embedded corpus, so the item IDs that break ties (BAC-55 R-6) are the same for all three; the whole run was repeated on a second corpus. Each cell is recall@10 / MRR / nDCG@10.
+
+| Query file | Setting | Corpus 1: KEYWORD | HYBRID | Corpus 2: KEYWORD | HYBRID |
+|---|---|---|---|---|---|
+| `queries.tsv` (30) | BAC-99 | 0.633 / 0.750 / 0.609 | 0.828 / 0.867 / 0.758 | 0.644 / 0.753 / 0.615 | 0.828 / 0.867 / 0.761 |
+| `queries.tsv` (30) | BAC-100 | 0.650 / 0.750 / 0.613 | 0.828 / 0.867 / 0.760 | 0.661 / 0.753 / 0.620 | 0.828 / 0.867 / 0.764 |
+| `queries.tsv` (30) | BAC-101 | 0.650 / 0.750 / 0.613 | 0.828 / 0.867 / 0.760 | 0.661 / 0.753 / 0.620 | 0.828 / 0.867 / 0.764 |
+| `queries_wordforms.tsv` (35) | all three | 1.000 / 1.000 / 0.996 | 1.000 / 1.000 / 0.998 | same | same |
+| `queries_partwords.tsv` (12) | BAC-99 | 0.250 / 0.194 / 0.208 | 0.917 / 0.686 / 0.741 | same | same |
+| `queries_partwords.tsv` (12) | BAC-100 | 1.000 / 0.958 / 0.969 | 1.000 / 0.958 / 0.969 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
+| `queries_partwords.tsv` (12) | BAC-101 | same as BAC-100 | same as BAC-100 | same as BAC-100 | same as BAC-100 |
+
+Semantic search is the same in every row (0.939 / 0.961 / 0.882 on `queries.tsv`, 1.000 / 1.000 / 0.999 on the word-form file, 0.917 / 0.644 / 0.710 on the part-word file).
+
+R-6 holds: BAC-101 gives exactly BAC-100's numbers on all three files in both corpora; on these sets the change only reorders items outside the targets. Its effect is the order of real archives' false forms (M1).
+
+The paired runs also correct BAC-100's validation §2: its hybrid MRR gain on `queries.tsv` (0.844 → 0.867) came from comparing two runs with different tie orders. On one corpus, BAC-99 already reaches 0.867; BAC-100's real gain there is one more keyword target in the top ten (0.633 → 0.650, 0.644 → 0.661). The tie order alone moves keyword recall@10 by about 0.01 between corpora.
 
 ## 3. Manual checks
 
@@ -42,7 +58,7 @@ To be filled in with the code pull request.
 
 ## 4. Checklist
 
-- [ ] T1 to T6 pass
-- [ ] All-mode measurement recorded
+- [ ] T1 to T6 pass (T1 to T5 pass locally; CI pending)
+- [x] All-mode measurement recorded
 - [ ] Report updated (#193)
 - [ ] M1 recorded

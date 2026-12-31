@@ -4,6 +4,21 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2026-12-31 — Server code and measurement
+
+**Who:** Habib.
+
+**Why:** Plan steps 2 to 4.
+
+**What changed:**
+- `server/app/search/keyword.py`: `Doc.inexact`, `EXACT_MARGIN`; `make_doc` records the query terms an item holds only as a form or part word; `bm25` scales those shares per query term below the lowest exact share. `server/tests/test_search_keyword.py`: T1 to T3, T4 extended.
+- Validation §2: all three settings (BAC-99, BAC-100, BAC-101) measured on one corpus, twice. BAC-101 equals BAC-100 on all three files. The paired runs correct BAC-100's hybrid MRR claim (a tie-order effect); BAC-100's validation says so.
+- The whole server suite passes against PostgreSQL 16 locally, apart from the three tests that fail on Windows on `main` too; one topic-regroup timing test failed once in the full run and passed three times alone.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Spec drafted
 
 **Who:** Habib.

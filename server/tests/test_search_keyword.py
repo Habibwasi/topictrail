@@ -182,6 +182,76 @@ def test_bm25_ranks_a_part_word_below_a_form_and_the_exact_term() -> None:  # T4
     assert [r.item_id for r in ranked] == [ID[2], ID[3], ID[1]]
 
 
+# --- exact matches first (BAC-101 R-1 to R-3) ---
+
+
+def test_make_doc_marks_query_terms_held_only_inexactly() -> None:  # T1
+    doc = make_doc(ID[1], {"story", "wasi", "rust"}, "Better stories by Habibwasi", "Rust")
+    assert doc.inexact == {"story", "wasi"}
+    both = make_doc(ID[2], {"story"}, "Story", "more stories")
+    assert both.inexact == frozenset()  # the exact word is there too
+
+
+def test_a_short_item_with_many_forms_ranks_below_a_long_item_with_the_exact_word() -> None:
+    # T2: the deployed `story` case: "storage" five times in a short item against one "Story"
+    # in a long one. Plain BM25 with half weight put the short item first.
+    query = terms("story")
+    filler = " ".join(f"w{n}" for n in range(60))
+    docs = [
+        make_doc(ID[1], set(query), "Google One storage", "storage storage storage storage"),
+        make_doc(ID[2], set(query), "An Anime Story", filler),
+        make_doc(ID[3], set(query), "Something else", None),
+    ]
+    ranked = bm25(query, docs)
+    assert [r.item_id for r in ranked] == [ID[2], ID[1]]
+
+
+def test_every_exact_match_ranks_above_every_inexact_one_for_one_word() -> None:  # T2
+    query = terms("animate")
+    docs = [
+        make_doc(ID[1], set(query), "Moho Animation Software", "animation animation"),
+        make_doc(ID[2], set(query), "Adobe Animate Guide", " ".join(["x"] * 80)),
+        make_doc(ID[3], set(query), "animated animator", None),
+        make_doc(ID[4], set(query), "animate", "animate"),
+    ]
+    ranked = bm25(query, docs)
+    assert [r.item_id for r in ranked][:2] == [ID[4], ID[2]]
+    assert {r.item_id for r in ranked[2:]} == {ID[1], ID[3]}
+
+
+def test_inexact_scores_keep_their_order_and_margin() -> None:  # T3
+    query = ["story"]
+    docs = [
+        Doc(ID[1], {"story": 2}, 4),
+        Doc(ID[2], {"story": 4}, 4, frozenset({"story"})),
+        Doc(ID[3], {"story": 1}, 4, frozenset({"story"})),
+    ]
+    by_id = {r.item_id: r.score for r in bm25(query, docs)}
+    assert by_id[ID[2]] == pytest.approx(keyword.EXACT_MARGIN * by_id[ID[1]], abs=1e-6)
+    assert by_id[ID[1]] > by_id[ID[2]] > by_id[ID[3]]
+
+
+def test_inexact_scores_already_below_are_not_raised() -> None:  # T3
+    query = ["story"]
+    plain = [Doc(ID[1], {"story": 8}, 4), Doc(ID[2], {"story": 0.5}, 40, frozenset({"story"}))]
+    as_exact = [Doc(ID[1], {"story": 8}, 4), Doc(ID[2], {"story": 0.5}, 40)]
+    assert bm25(query, plain) == bm25(query, as_exact)
+
+
+def test_other_query_terms_are_not_scaled() -> None:  # T3
+    query = ["story", "anime"]
+    docs = [
+        Doc(ID[1], {"story": 1, "anime": 2}, 6),
+        Doc(ID[2], {"story": 4, "anime": 2}, 6, frozenset({"story"})),
+    ]
+    scaled = bm25(query, docs)
+    unscaled = bm25(["anime"], docs)
+    assert len(scaled) == 2
+    # `anime` is exact in both, so its share is unchanged; only `story` in item 2 shrinks.
+    anime_share = {r.item_id: r.score for r in unscaled}
+    assert anime_share[ID[1]] == anime_share[ID[2]]
+
+
 # --- make_doc (R-4, R-20) ---
 
 
@@ -196,8 +266,9 @@ def test_make_doc_with_missing_description_counts_it_as_empty() -> None:
 
 def test_make_doc_keeps_no_text() -> None:
     doc = make_doc(ID[1], {"rust"}, "Secret title words", "secret description")
-    assert set(vars(doc)) == {"item_id", "counts", "length"}
+    assert set(vars(doc)) == {"item_id", "counts", "length", "inexact"}
     assert doc.counts == {}
+    assert doc.inexact == frozenset()  # query terms only, never item text (BAC-101 R-4)
 
 
 # --- bm25 (R-4 to R-6) ---

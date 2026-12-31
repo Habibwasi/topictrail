@@ -4,6 +4,16 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Keyword search ranks exact matches first (BAC-101, server)
+
+**Who:** Habib.
+
+**Why:** `story` ranked "Google One storage management" (a word form) above titles with the exact word "Story" (BAC-101 requirement §1).
+
+**What changed:** `server/app/search/keyword.py`: for each query word, the BM25 share of items that hold it only as a form or part word is scaled to at most 0.9 of the lowest share of an item that holds it exactly (BAC-101 R-1 to R-4). The labelled sets give the same numbers as before; BAC-100's validation is corrected (its hybrid MRR gain was a tie-order effect).
+
+**Backup:** Git history.
+
 ## 2026-12-31 — Spec: keyword search ranks exact matches first (BAC-101)
 
 **Who:** Habib.
