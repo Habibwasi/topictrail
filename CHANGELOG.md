@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: the whole-word limit of keyword search
+
+**Who:** Samuel.
+
+**Why:** A keyword search for "wasi" found nothing although the name was visible on the item. Checked in the code and on the deployed dashboard: keyword search matches whole words in titles and descriptions only (BAC-55 R-3, Decision 3), so "essent" does not find "Essentia", "wasi" does not match inside "Habibwasi", and words that occur only in the URL are not found. The report did not state this limit.
+
+**What changed:** `docs/report/Chapters/Implementation.tex`, Search paragraph: one sentence on the whole-word matching and its effect, with partial-word matching and URL search left for later. No code change.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-29 — Report: the wrong YouTube descriptions (BAC-97) in the Discussion
 
 **Who:** Samuel.
