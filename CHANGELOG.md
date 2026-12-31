@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Report: Discussion and Conclusion answer the problem statement
+
+**Who:** Habib.
+
+**Why:** Feedback on Chapters 7 and 8: they should answer the original problem statement rather than summarise the implementation and results, say clearly which objectives are achieved, need further evaluation or are incomplete, and the conclusion should answer every part of the problem statement, including user control and platform policy compliance, which it did not mention.
+
+**What changed:** `docs/report/Chapters/Discussion.tex`: Section *How Well the Solution Addresses the Problem* now answers P1 and P2 and the challenges C1–C4 of Chapter 2, and adds Table 7.1 with the status of each objective (achieved / needs further evaluation / incomplete, with evidence and what is missing), including user control and platform policy (extension loaded unpacked and never reviewed by the Chrome Web Store; no Hugging Face DPA; compliance still to be verified before any participant data). *Challenges* shortened, each paragraph labelled with the problem or challenge it concerns. *Future Work* adds checking the engagement rules and a compliance step before publishing. `docs/report/Chapters/Conclusion.tex` rewritten: it opens with a direct answer to the research question and then answers engagement detection, semantic organisation, search, summarisation, privacy, user control and platform policy compliance one by one. `docs/report/main.tex`: loads `array` for the table's left-aligned columns. `docs/report/main.pdf` rebuilt. Screenshots: `docs/report/review-screenshots/2026-12-31-discussion-conclusion-p60.png` to `-p66.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: class diagram without the explanatory notes and relationship key
 
 **Who:** Habib.
