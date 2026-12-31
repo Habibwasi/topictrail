@@ -45,6 +45,23 @@ def test_word_form_queries_are_consistent(script) -> None:
         assert query.relevant <= keys, query.text
 
 
+def test_part_word_queries_are_consistent(script) -> None:
+    """BAC-100 R-6: each query word occurs in its targets only inside a longer word."""
+    from app.search.keyword import terms
+
+    items = {item.key: item for item in script.load_items()}
+    queries = script.load_queries("queries_partwords.tsv")
+    assert len(queries) >= 10
+    assert {query.lang for query in queries} == {"en", "da"}
+    for query in queries:
+        assert 1 <= len(query.relevant) <= 5
+        assert query.relevant <= set(items), query.text
+        for key in query.relevant:
+            item = items[key]
+            words = terms(item.title) + terms(item.description)
+            assert any(q in w and q != w for q in terms(query.text) for w in words), query.text
+
+
 def test_metrics(script) -> None:
     relevant = frozenset({"a", "b"})
     assert script.recall_at(["x", "a", "y"], relevant) == 0.5

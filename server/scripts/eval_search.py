@@ -3,6 +3,7 @@
     BAC28_TEST_DATABASE_URL=<url> TOPICTRAIL_MODEL_DIR=<folder> python scripts/eval_search.py
     BAC28_TEST_DATABASE_URL=<url> python scripts/eval_search.py --fake   # smoke run, no model
     ... python scripts/eval_search.py --queries queries_wordforms.tsv  # word forms (BAC-99 R-8)
+    ... python scripts/eval_search.py --queries queries_partwords.tsv  # part words (BAC-100 R-6)
 
 Loads the synthetic labelled set in `tests/fixtures/search_eval/` (English and Danish items
 and queries, written by hand, no captured data) for one throw-away user with throw-away local

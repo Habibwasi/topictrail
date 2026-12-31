@@ -33,9 +33,23 @@ The part-word file was written knowing the rule, so its 1.000 is an upper bound.
 
 Cost (R-5): `make_doc` and `bm25` over 2 000 synthetic items (10 title words, 95 description words), best of 9, laptop, against BAC-99's code: 106 → 114 ms (+7 %) for `wasi story network`, 106 → 110 ms (+5 %) for `rust borrow checker`, 100 → 102 ms (+1 %) for `data`. A first version that compared every term with every query term cost +11 % to +12 %; the text pre-check of plan step 3 brought it under 10 %.
 
-### All three modes (plan step 4)
+### All three modes (plan step 4, 2026-12-31)
 
-To be filled in with the code pull request.
+`eval_search.py --queries <file>` with the real model (`intfloat/multilingual-e5-small` at `614241f622f5`, fetched with `scripts/fetch_model.py`) against a local PostgreSQL 16, through `SearchService.search`. "Before" is the same code with part words switched off (`PART_MIN` set out of reach), so it is BAC-99's behaviour.
+
+| Query file | Mode | Before: recall@10 / MRR / nDCG@10 | After: recall@10 / MRR / nDCG@10 |
+|---|---|---|---|
+| `queries.tsv` (30) | KEYWORD | 0.644 / 0.748 / 0.612 | 0.667 / 0.750 / 0.621 |
+| `queries.tsv` (30) | SEMANTIC | 0.939 / 0.961 / 0.882 | 0.939 / 0.961 / 0.882 |
+| `queries.tsv` (30) | HYBRID | 0.828 / 0.844 / 0.751 | 0.828 / 0.867 / 0.762 |
+| `queries_wordforms.tsv` (35) | KEYWORD | 1.000 / 1.000 / 0.996 | 1.000 / 1.000 / 0.996 |
+| `queries_wordforms.tsv` (35) | SEMANTIC | 1.000 / 1.000 / 0.999 | 1.000 / 1.000 / 0.999 |
+| `queries_wordforms.tsv` (35) | HYBRID | 1.000 / 1.000 / 0.998 | 1.000 / 1.000 / 0.998 |
+| `queries_partwords.tsv` (12) | KEYWORD | 0.250 / 0.194 / 0.208 | 1.000 / 1.000 / 1.000 |
+| `queries_partwords.tsv` (12) | SEMANTIC | 0.917 / 0.644 / 0.710 | 0.917 / 0.644 / 0.710 |
+| `queries_partwords.tsv` (12) | HYBRID | 0.917 / 0.686 / 0.741 | 1.000 / 1.000 / 1.000 |
+
+R-7 holds: nothing gets worse, keyword and hybrid get better on `queries.tsv`. Unlike word forms, semantic search does not find part words well either (MRR 0.644 on the part-word file), so hybrid search gains most. The "before" keyword row (0.644 / 0.748) differs slightly from BAC-99's recorded 0.650 / 0.744: ties are ordered by item ID (BAC-55 R-6), and the IDs are new in every run.
 
 ## 3. Manual checks
 
@@ -45,7 +59,7 @@ To be filled in with the code pull request.
 
 ## 4. Checklist
 
-- [ ] T1 to T8 pass
-- [ ] All-mode measurement recorded
+- [ ] T1 to T8 pass (T1 to T7 pass locally; CI pending)
+- [x] All-mode measurement recorded
 - [ ] Report updated (in BAC-99's report pull request)
 - [ ] M1 recorded
