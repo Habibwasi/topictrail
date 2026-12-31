@@ -210,7 +210,8 @@ def test_every_exact_match_ranks_above_every_inexact_one_for_one_word() -> None:
     query = terms("animate")
     docs = [
         make_doc(ID[1], set(query), "Moho Animation Software", "animation animation"),
-        make_doc(ID[2], set(query), "Adobe Animate Guide", " ".join(["x"] * 80)),
+        # Two-letter filler: one-letter words are not terms, so they would add no length.
+        make_doc(ID[2], set(query), "Adobe Animate Guide", " ".join(["xx"] * 80)),
         make_doc(ID[3], set(query), "animated animator", None),
         make_doc(ID[4], set(query), "animate", "animate"),
     ]
@@ -244,12 +245,17 @@ def test_other_query_terms_are_not_scaled() -> None:  # T3
         Doc(ID[1], {"story": 1, "anime": 2}, 6),
         Doc(ID[2], {"story": 4, "anime": 2}, 6, frozenset({"story"})),
     ]
-    scaled = bm25(query, docs)
-    unscaled = bm25(["anime"], docs)
-    assert len(scaled) == 2
-    # `anime` is exact in both, so its share is unchanged; only `story` in item 2 shrinks.
-    anime_share = {r.item_id: r.score for r in unscaled}
-    assert anime_share[ID[1]] == anime_share[ID[2]]
+    scaled = {r.item_id: r.score for r in bm25(query, docs)}
+    anime = {r.item_id: r.score for r in bm25(["anime"], docs)}
+    as_exact = [docs[0], Doc(ID[2], {"story": 4, "anime": 2}, 6)]
+    unscaled = {r.item_id: r.score for r in bm25(query, as_exact)}
+    # Item 1 holds both words exactly, so its score is unchanged.
+    assert scaled[ID[1]] == unscaled[ID[1]]
+    # Item 2 keeps its whole `anime` share; only its `story` share shrinks, to the margin of
+    # item 1's `story` share.
+    story_1 = scaled[ID[1]] - anime[ID[1]]
+    assert scaled[ID[2]] == pytest.approx(anime[ID[2]] + keyword.EXACT_MARGIN * story_1, abs=3e-6)
+    assert scaled[ID[2]] < unscaled[ID[2]]
 
 
 # --- make_doc (R-4, R-20) ---
