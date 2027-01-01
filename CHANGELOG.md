@@ -4,6 +4,86 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2026-12-31 — Class diagram v3: edges and multiplicities checked against the code
+
+**Who:** Habib.
+
+**Why:** Every association, composition, aggregation and dependency in the class diagram was checked against the database migrations and the extension and server code. The compositions and aggregations had the right type, but one multiplicity and six edges said something the code does not do.
+
+**What changed:**
+- `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio`:
+  - **Topic ◇ ContentItem:** the Topic end is now `0..1` instead of `*`. `topic_memberships` has `UNIQUE (user_id, content_item_id)`, so an item is in at most one topic.
+  - **ConsentManager ⇢ SyncClient** is reversed to SyncClient ⇢ ConsentManager ("sends consent"), because `syncClient.ts` imports `consentManager`, not the other way round. A new edge, ConsentManager → ExtensionStorage ("stores consent"), shows where the consent is kept until it is sent.
+  - **BrowserExtension ⇢ WebApp** is relabelled "opens the dashboard". Privacy settings are the extension's own page.
+  - **SyncService ⇢ ConsentRecord** is relabelled "checks consent". A new edge, PrivacyService ⇢ ConsentRecord ("records, revokes consent"), covers the `POST` and `DELETE /v1/consent` routes, which run in `privacy_service`.
+  - **Summarizer ⇢ SearchService** ("finds relevant items") is replaced by Summarizer ⇢ Topic ("summarises the items of"). The summary job reads the topic's members and never calls search.
+  - **SearchService ⇢ Topic** is relabelled "lists and filters by". Grouping is the background job `regroup_topics`.
+  - **Methods moved:** `getSettings` and `saveConsent` move from SyncService to PrivacyService, and PrivacyService gains `revokeConsent`, as in the code. The upload edge says "HTTPS: upload items", and a new edge SyncClient → PrivacyService says "HTTPS: settings, consent". The services box is 60 px taller.
+- `docs/design/diagrams/TopicTrail_CRC_Cards_WebApp.drawio`: the cards changed to match the diagram:
+  - **BrowserExtension** opens its privacy page and the dashboard.
+  - **ConsentManager** stores consent in ExtensionStorage.
+  - **SyncClient** talks to SyncService for uploads and to PrivacyService for settings and consent.
+  - **SyncService** checks consent and pause instead of returning settings and recording consent.
+  - **PrivacyService** returns settings and records and revokes consent.
+  - **SearchService** lists topics and filters by them, with no Summarizer collaborator.
+  - **Summarizer** collaborates with Topic, not SearchService.
+  - **ConsentRecord and Topic** collaborators were updated to match.
+- `docs/design/TopicTrail Class Diagram explainer.html`: the same corrections, including "Topic ◇ ContentItem (0..1 to many)" instead of "many to many".
+- `docs/report/Images/class-diagram-v3.pdf` re-exported from the corrected diagram, still without the notes and relationship key. `docs/report/Images/crc-cards.pdf` re-exported. `docs/report/main.pdf` rebuilt.
+- Screenshots: `docs/report/review-screenshots/2026-12-31-class-diagram-edges-fixed.png` and `2026-12-31-crc-cards-edges-fixed.png`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — Report: Discussion and Conclusion answer the problem statement
+
+**Who:** Habib.
+
+**Why:** Feedback on Chapters 7 and 8: they should answer the original problem statement rather than summarise the implementation and results, say clearly which objectives are achieved, need further evaluation or are incomplete, and the conclusion should answer every part of the problem statement, including user control and platform policy compliance, which it did not mention.
+
+**What changed:** `docs/report/Chapters/Discussion.tex`: Section *How Well the Solution Addresses the Problem* now answers, by name, the two ways existing tools fail (manual saving takes effort; browser history keeps everything and only matches exact words) and the four engineering challenges of Chapter 2, and ends with a paragraph *Status of the objectives* that lists what is achieved, what needs further evaluation and what is incomplete, including user control and platform policy (extension loaded unpacked and never reviewed by the Chrome Web Store; no Hugging Face DPA; compliance still to be verified before any participant data). A status table was tried and removed again, and the Discussion does not use the short labels P1, P2 or C1–C4. *Challenges* shortened. *Future Work* adds checking the engagement rules and a compliance step before publishing. `docs/report/Chapters/Conclusion.tex` rewritten: it opens with the research question as one we formulated ourselves in Chapter 2 (not "the project asked"), a direct answer to it and then answers engagement detection, semantic organisation, search, summarisation, privacy, user control and platform policy compliance one by one. `docs/report/main.pdf` rebuilt. Screenshots: `docs/report/review-screenshots/2026-12-31-discussion-conclusion-p60.png` to `-p67.png`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — Report: class diagram without the explanatory notes and relationship key
+
+**Who:** Habib.
+
+**Why:** The five yellow notes and the arrow-type key crowded the class diagram in the report; the report text already explains what they said.
+
+**What changed:** `docs/report/Images/class-diagram-v3.pdf` re-exported (draw.io Desktop, `--export --format pdf --crop`) from a copy of `docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio` without the notes `note_capture`, `note_engage`, `note_login`, `note_jobs`, `note_encrypt`, their dotted connectors `e30`–`e34`, and the *Relationships* text `lg_lines`; the colour key stays, its box narrowed to fit. The design `.drawio` itself is unchanged. `docs/report/Chapters/Solution.tex`: Figure 4.2's caption says the notes and relationship key are left out. `docs/report/main.pdf` rebuilt. Screenshot: `docs/report/review-screenshots/2026-12-31-class-diagram-no-notes.png`.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — AGENTS.md: report changes come with screenshots
+
+**Who:** Habib.
+
+**Why:** Reviewers should see how a report change looks without building the LaTeX themselves.
+
+**What changed:** `AGENTS.md` *Rules*: a commit that changes `docs/report/` rebuilds `main.pdf` and adds a PNG of each changed page to `docs/report/review-screenshots/`, named in the changelog entry and shown in the pull request.
+
+**Backup:** Git history.
+
+---
+
+## 2026-12-31 — Report: requirements table moves to Chapter 4 and points to the problem statement
+
+**Who:** Habib.
+
+**Why:** The requirements table sat in Project Background and its last column listed bibliography entries. It belongs with the proposed solution, and naming the part of the problem statement each requirement addresses shows why it exists better than repeating the citations, which the literature themes already give.
+
+**What changed:** `docs/report/Chapters/Project_Background.tex`: section *Requirements Overview* and its table removed. `docs/report/Chapters/Solution.tex`: the section and table (now Table 4.1) added as Section 4.1; the column *Literature Basis* became *Problem Statement*, naming for each requirement its sub-goal (SG-1 to SG-6), user problem (P1, P2) and engineering challenge (C1 to C4), each label a link to that exact item in Chapter 2; the intro points to Section 3.1 for the literature. `docs/report/Chapters/Problem.tex`: the two failures labelled P1 and P2, the four challenges C1 to C4 (each item has a `\label`, `ps:sg1` and so on, for the table's links), and the table reference now names Chapter 4. `docs/report/main.pdf` rebuilt. Screenshot of the new table page: `docs/report/review-screenshots/2026-12-31-table-4.1-requirements.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Report: the rejected ranking rules' numbers come from the keyword ranking alone
 
 **Who:** Samuel.

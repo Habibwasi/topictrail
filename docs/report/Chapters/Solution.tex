@@ -2,6 +2,43 @@
 % Proposed Solution
 % -------------------------------------------------------------
 
+\section{Requirements Overview}
+\label{sec:requirements}
+
+\noindent Table~\ref{tab:requirements_summary} summarises the in-scope functional requirements (\texttt{FR-1}--\texttt{FR-9}) and non-functional requirements (\texttt{NFR-1}--\texttt{NFR-9}), and names for each the sub-goal (SG-1 to SG-6), the user problem (P1, P2) and the engineering challenge (C1--C4) from Chapter~\ref{chap:problem} that it addresses. The literature behind each requirement is discussed in Section~\ref{sec:pb}. The requirements are derived from four user stories: automatic retention (\texttt{US-001}, Must Have), automatic topic organisation (\texttt{US-002}, Must Have), efficient search (\texttt{US-003}, Should Have) and skimmable summarisation (\texttt{US-004}, Could Have). The search and topic-grouping evaluations in Section~\ref{sec:results} cover \texttt{NFR-1}--\texttt{NFR-3}; BCubed (\texttt{NFR-3}) was not computed.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Summary of functional and non-functional requirements]{Summary of in-scope functional (\texttt{FR-1}--\texttt{FR-9}) and non-functional (\texttt{NFR-1}--\texttt{NFR-9}) requirements and the sub-goals (SG), user problems (P) and engineering challenges (C) of Chapter~\ref{chap:problem} that each addresses.}
+  \label{tab:requirements_summary}
+  \footnotesize
+  \begin{tabular}{lp{2.4cm}p{6.8cm}p{2.6cm}}
+    \toprule
+    \textbf{ID} & \textbf{Area} & \textbf{Requirement Summary} & \textbf{Problem}\newline\textbf{Statement} \\
+    \midrule
+    \texttt{FR-1} & Engagement & Compute a floating-point, duration-normalised watch ratio ($t_{\text{watched}} / t_{\text{duration}}$) for videos, and active dwell time and scroll depth for web pages. & \hyperref[ps:sg1]{SG-1}; \hyperref[ps:p1]{P1}, \hyperref[ps:c1]{C1} \\
+    \texttt{FR-2} & Engagement & Keep only videos whose watch ratio reaches a configurable threshold (default $0.1$) and whose watched time reaches a continuation checkpoint (default $5\,\text{s}$, or the whole video if shorter) as a secondary signal, and web pages with at least $30\,\text{s}$ of active dwell and $25\,\%$ scroll depth. & \hyperref[ps:sg1]{SG-1}; \hyperref[ps:p2]{P2}, \hyperref[ps:c1]{C1} \\
+    \texttt{FR-3} & Retrieval & Capture normalised source URL, capture timestamp, and content type as queryable search filters. & \hyperref[ps:sg4]{SG-4}; \hyperref[ps:p2]{P2} \\
+    \texttt{FR-4} & Retrieval & Provide a browse-by-topic view alongside direct search. & \hyperref[ps:sg4]{SG-4}; \hyperref[ps:p2]{P2} \\
+    \texttt{FR-5} & Retrieval & Implement a keyword search baseline and a two-step semantic search (embeddings encrypted at rest, searched in memory), and compare both against their combination. & \hyperref[ps:sg4]{SG-4}; \hyperref[ps:p2]{P2}, \hyperref[ps:c2]{C2} \\
+    \texttt{FR-6} & Retrieval & Support single-fact lookup, known-item, and multi-item gathering retrieval scenarios. & \hyperref[ps:sg4]{SG-4}; \hyperref[ps:p2]{P2} \\
+    \texttt{FR-7} & Summarisation & Format summaries using structured headings and grouped concepts rather than unstructured prose. & \hyperref[ps:sg5]{SG-5}; \hyperref[ps:p2]{P2} \\
+    \texttt{FR-8} & Summarisation & Generate a concise overview by default with an expand-for-detail option. & \hyperref[ps:sg5]{SG-5}; \hyperref[ps:p2]{P2} \\
+    \texttt{FR-9} & Summarisation & Attach source links and video timestamps to every summary; never replace the original source. & \hyperref[ps:sg5]{SG-5}; \hyperref[ps:p2]{P2} \\
+    \midrule
+    \texttt{NFR-1} & Evaluation & Use Mean Reciprocal Rank (MRR) and Hit@$k$ as the primary retrieval metrics, not nDCG. & \hyperref[ps:sg6]{SG-6}; \hyperref[ps:p2]{P2} \\
+    \texttt{NFR-2} & Evaluation & Report nDCG@10 and Recall@$k$ as secondary retrieval metrics, favouring recall over precision. & \hyperref[ps:sg6]{SG-6}; \hyperref[ps:p2]{P2} \\
+    \texttt{NFR-3} & Evaluation & Report V-measure as the main topic-grouping metric, with BCubed precision, recall and $F_1$ alongside it. & \hyperref[ps:sg6]{SG-6}; \hyperref[ps:p2]{P2} \\
+    \texttt{NFR-4} & Evaluation & Evaluate summary quality with RAGAS (Faithfulness, Context Relevance, Answer Relevance) and human spot-checking. & \hyperref[ps:sg6]{SG-6} \\
+    \texttt{NFR-5} & Privacy / Consent & Require explicit, granular opt-in before any capture begins and keep consent scope visible during use. & \hyperref[ps:sg2]{SG-2}; \hyperref[ps:c4]{C4} \\
+    \texttt{NFR-6} & Privacy / Security & Enforce data minimisation, per-user envelope encryption with one Cloud KMS key per user (crypto-shredding on account deletion), and no captured content sent to a third-party AI service outside our control (the summarisation model is planned to run on a managed endpoint under our own account). & \hyperref[ps:sg3]{SG-3}; \hyperref[ps:c2]{C2} \\
+    \texttt{NFR-7} & Privacy / user experience (UX) & Explicitly separate raw engagement signals, stored \texttt{ContentItem}s, and derived topics/summaries in the UI. & \hyperref[ps:sg6]{SG-6}; \hyperref[ps:c4]{C4} \\
+    \texttt{NFR-8} & Privacy / Control & Provide real API and UI controls to pause tracking, exclude sites (with sensitive-site defaults), delete items/date ranges/all data, and export data. & \hyperref[ps:sg2]{SG-2}; \hyperref[ps:c3]{C3}, \hyperref[ps:c4]{C4} \\
+    \texttt{NFR-9} & Privacy / UX & Display a persistent tracking awareness indicator and periodic reminders linking directly to privacy controls. & \hyperref[ps:sg2]{SG-2}; \hyperref[ps:c4]{C4} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \sectionshort{Architectural Evolution: From Local Desktop App to Cloud-Backed Web System}{Architectural Evolution}
 \label{sec:arch_evolution}
 
@@ -114,7 +151,7 @@ We therefore redesigned the system as a web application with a cloud server, kee
 \begin{figure}[p]
   \centering
   \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{Images/class-diagram-v3.pdf}
-  \caption[Class diagram (v3) of the web app and server design]{Class diagram (v3) of the current web app and server design, exported from \nolinkurl{docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio}. Blue: browser extension; green: web app; orange: server services; purple: stored data. The diagram is vector graphics and can be zoomed in the PDF.}
+  \caption[Class diagram (v3) of the web app and server design]{Class diagram (v3) of the current web app and server design, exported from \nolinkurl{docs/design/diagrams/TopicTrail_ClassDiagram_Simplified_WebApp_v3.drawio} without its explanatory notes and relationship key. Blue: browser extension; green: web app; orange: server services; purple: stored data. The diagram is vector graphics and can be zoomed in the PDF.}
   \label{fig:class_diagram}
 \end{figure}
 

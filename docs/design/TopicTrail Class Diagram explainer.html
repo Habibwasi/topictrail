@@ -157,7 +157,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
       <rect x="725" y="150" width="170" height="36" rx="3" class="box l-web"/><text x="810" y="173" text-anchor="middle">WebApp</text>
       <text x="660" y="220" class="small">login · topics · search</text>
       <text x="660" y="238" class="small">summary · privacy settings</text>
-      <path d="M430 68 H700 V150" class="flow dash" marker-end="url(#arr)"/><text x="470" y="60" class="small">opens privacy settings</text>
+      <path d="M430 68 H700 V150" class="flow dash" marker-end="url(#arr)"/><text x="470" y="60" class="small">opens the dashboard</text>
 
       <!-- services -->
       <rect x="25" y="410" width="170" height="36" rx="3" class="box l-srv"/><text x="110" y="433" text-anchor="middle">SyncService</text>
@@ -200,7 +200,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
     <li style="--c:var(--ext)"><span class="who">ContentCaptureScript → ConsentManager, ExtensionStorage</span><h3>Check before capturing</h3><p>You open a video. <code>isCaptureAllowed(url)</code> first asks: did the user opt in to this content type, is the site excluded, is tracking paused? If any answer is no, nothing is captured.</p></li>
     <li style="--c:var(--ext)"><span class="who">EngagementDetector</span><h3>Was it worth keeping?</h3><p>The script sends a signal with seconds watched and length. The detector computes the watch ratio and keeps the item only if it reaches the threshold (0.1 by default). For a web page the signal is active reading time and scroll depth instead: the page is kept once it has at least 30 s of active dwell and 25 % scroll depth.</p></li>
     <li style="--c:var(--ext)"><span class="who">ExtensionStorage</span><h3>Wait locally</h3><p>Engaged items sit in a pending list in the browser, together with a cached copy of the user's settings, until the next sync.</p></li>
-    <li style="--c:var(--srv)"><span class="who">SyncClient → SyncService</span><h3>Upload over HTTPS</h3><p>The SyncClient sends pending items and consent to the server and fetches the latest settings. SyncService saves each item as a ContentItem and stores the consent as a ConsentRecord. Every request carries the OAuth login token.</p></li>
+    <li style="--c:var(--srv)"><span class="who">SyncClient → SyncService, PrivacyService</span><h3>Upload over HTTPS</h3><p>The SyncClient sends pending items to SyncService, which checks for an active consent and saves each item as a ContentItem. Consent (stored on the device by ConsentManager) and settings go to PrivacyService, which records the consent as a ConsentRecord and returns the latest settings. Every request carries the OAuth login token.</p></li>
     <li style="--c:var(--srv)"><span class="who">SearchService · Summarizer · PrivacyService</span><h3>The server does the heavy work</h3><p>Background jobs split each item into chunks, compute an embedding for each chunk (for semantic search), group items into topics, and generate summaries with an AI model on a managed Hugging Face inference endpoint on AWS in Ireland, under our own account (planned).</p></li>
     <li style="--c:var(--web)"><span class="who">WebApp</span><h3>The user finds it again</h3><p>In the dashboard the user browses topics, searches by keyword or meaning with a date range, reads a summary that links back to the sources, and manages privacy.</p></li>
   </ol>
@@ -252,10 +252,10 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
       <dt>WebApp</dt><dd>The dashboard: login (OAuth 2.0), topics, search with date range, summaries, settings.</dd>
     </dl></div>
     <div class="zone" style="--c:var(--srv)"><h3>Server services</h3><dl>
-      <dt>SyncService</dt><dd>Receives uploads, saves items, records consent, returns settings.</dd>
-      <dt>SearchService</dt><dd>Keyword search, semantic search, grouping into topics.</dd>
+      <dt>SyncService</dt><dd>Receives uploads, checks consent, saves items.</dd>
+      <dt>SearchService</dt><dd>Keyword search, semantic search, lists topics and filters by topic.</dd>
       <dt>Summarizer</dt><dd>Summaries from a model on a managed Hugging Face inference endpoint (AWS, Ireland) under our account; <code>expand()</code> for more detail.</dd>
-      <dt>PrivacyService</dt><dd>Settings, delete items, a date range or all data, export, delete account.</dd>
+      <dt>PrivacyService</dt><dd>Settings, consent (record and revoke), delete items, a date range or all data, export, delete account.</dd>
     </dl></div>
     <div class="zone" style="--c:var(--data)"><h3>Stored data</h3><dl>
       <dt>User</dt><dd>id and email. Consent is kept in ConsentRecord.</dd>
@@ -306,7 +306,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
     <div><h3>User ◆ ContentItem (1 to many)</h3><p>A user owns all their saved items. Deleting the account deletes them.</p></div>
     <div><h3>User ◆ ConsentRecord (1 to many)</h3><p>Every time a user gives or withdraws consent, a record is kept. This shows which privacy text they agreed to and when.</p></div>
     <div><h3>ContentItem ◆ ContentChunk (1 to many)</h3><p>An item's text is split into chunks, each with its own embedding. The chunks are deleted with the item.</p></div>
-    <div><h3>Topic ◇ ContentItem (many to many)</h3><p>Hollow diamond: a topic groups items but does not own them. One item can be in several topics, and deleting a topic keeps the items.</p></div>
+    <div><h3>Topic ◇ ContentItem (0..1 to many)</h3><p>Hollow diamond: a topic groups items but does not own them. A topic holds many items; an item is in at most one topic, or in none if it fits no topic. Deleting a topic keeps the items.</p></div>
     <div><h3>Topic ◆ Summary (1 to 0..1)</h3><p>A topic may have one summary, or none yet. The summary is deleted with its topic.</p></div>
   </div>
 </section>
