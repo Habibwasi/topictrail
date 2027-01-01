@@ -4,6 +4,25 @@ Changes to this feature's spec and code. Newest first. Repo-wide changes go in t
 
 ---
 
+## 2027-01-01 — Production (plan step 3)
+
+**Who:** Samuel.
+
+**Why:** Plan step 3: production stops using the development pepper that is in the public code.
+
+**What changed (production, project `topictrail`, `europe-west1`):**
+- **Gate (R-6):** a reconciler run at 2027-01-01 15:52 UTC logged `reconcile gate: 0 accounts waiting for deletion, 0 tombstones from the last 24 h`. The hourly runs since 2026-12-31 09:30 logged the same.
+- **Secret (R-1, R-5):** `topictrail-identity-pepper` created with user-managed replication in `europe-west1`. Version 1 (enabled) was added from `openssl rand -base64 48` piped into `gcloud secrets versions add --data-file=-`; the value was never printed or written to a file.
+- **Deploy:** `bash server/deploy/deploy.sh` from main `a9786a01119f` printed "identity pepper from topictrail-identity-pepper". Revision `topictrail-api-00014-2t8` serves 100 % of traffic, and `/health` answers.
+- **Checks (validation.md):**
+  - `gcloud run services describe topictrail-api` and `gcloud run jobs describe topictrail-reconcile` both list `TOPICTRAIL_IDENTITY_PEPPER` from `topictrail-identity-pepper:latest` (R-3, R-4).
+  - `gcloud secrets get-iam-policy` shows one binding: `roles/secretmanager.secretAccessor` for `topictrail-api` (R-2).
+  - A reconciler run after the deploy (15:59 UTC) logged the same 0 and 0.
+
+**Backup:** Git history. From now on, a deploy that can't read the secret stops (R-4).
+
+---
+
 ## 2026-12-03 — Code (plan step 2)
 
 **Who:** Samuel.

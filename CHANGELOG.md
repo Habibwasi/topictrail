@@ -4,6 +4,23 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2027-01-01 — BAC-80: the identity pepper is live in production
+
+**Who:** Samuel.
+
+**Why:** BAC-80 plan step 3. Production used the development pepper from the public code for deleted-identity tombstones (security finding S-3).
+
+**What changed:**
+- **Production:** the gate held (0 accounts waiting for deletion, 0 tombstones from the last 24 h). The secret `topictrail-identity-pepper` was created in `europe-west1` and `deploy.sh` ran from main `a9786a0`. Revision `topictrail-api-00014-2t8` and the reconciler job both read the secret. Details and checks: `docs/specs/BAC-80-identity-pepper/CHANGELOG.md`.
+- **Documents:**
+  - `docs/report/Chapters/SE.tex`: the two sentences that said the secret had not been created now say it has been, since 1 January 2027.
+  - `docs/specs/BAC-63-security-review/findings.md`: S-3 is marked fixed.
+  - `docs/report/main.pdf` rebuilt. Screenshot: `docs/report/review-screenshots/2027-01-01-se-identity-pepper.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Class diagram v3: edges and multiplicities checked against the code
 
 **Who:** Habib.
