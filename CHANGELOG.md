@@ -4,6 +4,18 @@ Newest entries at the top. Each entry records **when**, **why**, **what** change
 
 ---
 
+## 2027-01-01 — Report: FR-4 also addresses C2; two lessons back in the Conclusion
+
+**Who:** Samuel.
+
+**Why:** Samuel's review of #203. Browsing by topic needs BERTopic clustering over encrypted embeddings, which is challenge C2, as FR-5 already says for search. The Conclusion rewrite dropped two of the lessons from Samuel's draft that the report supports: the Hugging Face endpoint had to move to AWS in Ireland because its Google Cloud endpoints run only in the US, and the deletion and consent defects found in review were privacy promises without their own tests.
+
+**What changed:** `docs/report/Chapters/Solution.tex`: Table 4.1, FR-4's *Problem Statement* column reads `SG-4; P2, C2`. `docs/report/Chapters/Conclusion.tex`: the last sentence adds "check a provider's current regions and terms before relying on it, and treat privacy promises as code paths that need their own tests". `docs/report/main.pdf` rebuilt. Screenshots: `docs/report/review-screenshots/2027-01-01-table-4.1-fr4-c2.png`, `docs/report/review-screenshots/2027-01-01-conclusion-lessons.png`.
+
+**Backup:** Git history.
+
+---
+
 ## 2026-12-31 — Class diagram v3: edges and multiplicities checked against the code
 
 **Who:** Habib.
